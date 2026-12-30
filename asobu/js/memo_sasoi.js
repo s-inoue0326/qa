@@ -43,7 +43,9 @@
     t = String(t).replace(/《[^》]*》/g, '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }); var m = /^[^0-9]*(\d{1,4})\s*([＋+−－\-×])\s*(\d{1,4})\s*(?:は|＝|=)?\s*[□？?]?\s*$/.exec(t);
     if (m) return { op: { '+': '＋', '-': '−', '－': '−' }[m[2]] || m[2], a: +m[1], b: +m[3] }; m = /^(\d{1,4})から\s*(\d{1,4})を\s*(?:引|ひ)くと\s*(?:いくつ|何)/.exec(t); return m ? { op: '−', a: +m[1], b: +m[2] } : null;
   }
-  function box(s, op) { s.ms = s.ms || {}; return s.ms[op] = s.ms[op] || { n: 0, r: 0, w: 0, d: 0, c: 0 }; }
+  // 2けた×2けたは、べつに数える。2けた×1けたに慣れた子にも、4段のますは はじめから出す（本人 2026-12-30「点線の四角いマスの数、行の件」）。手本を見た数は引きつぐ
+  function shu(p) { return p.op === '×' && p.a > 9 && p.b > 9 ? '××' : p.op; }
+  function box(s, op) { s.ms = s.ms || {}; var o = op === '××' && s.ms['×'] || {}; return s.ms[op] = s.ms[op] || { n: 0, r: 0, w: 0, d: o.d || 0, c: 0, t: o.t || 0 }; }
   function step(z, R) { return z.off ? 3 : Math.min(2, Math.floor(z.n / R.per)); }
   function show(z, R) { var st = step(z, R); return z.m > 0 ? Math.min(1, st) : st; }   // 1回でも まちがえた後は、マスをしばらく戻す（本人 2026-12-28「必要な場合は枠をちゃんと追加」）
   // 1問の、はじめての答えの結果。used＝メモに書いた
@@ -89,7 +91,7 @@
   // 一言が入る形をえらぶ。そのままで入らなければ、ますを少し小さくして、下に1行あける（段の数を かえても ますが動かないように、いつも4段の方で決める）
   function yohaku(w, h, G) { var f = Math.min(18, Math.max(13, G.c * .24)); return G.y + G.h + f * 1.3 <= h || G.x > 145; }
   function gridN(w, h, tl, p, k, kyp) { var a = grid(w, h, tl, p, 0, 1), j = a ? 1 : k; a = a || grid(w, h, tl, p, 0, k); return a && kyp && !yohaku(w, h, a) && grid(w, h, tl, p, 0, j, 20) && grid(w, h, tl, p, 0, k, 20) || grid(w, h, tl, p, 0, k); }
-  var X = { gridN: gridN, yohaku: yohaku, bun: bun, tiers: tiers, norm: norm, show: show, need: need, read: read, step: step, count: count, lesson: lesson, example: example, grid: grid, box: box, lit: lit, ups: ups };
+  var X = { gridN: gridN, yohaku: yohaku, bun: bun, tiers: tiers, norm: norm, show: show, need: need, read: read, step: step, shu: shu, count: count, lesson: lesson, example: example, grid: grid, box: box, lit: lit, ups: ups };
   if (typeof module !== 'undefined') { module.exports = X; return; }
 
   // ---- 画面 ----
@@ -126,7 +128,9 @@
     word(p.op, G.x + c / 2, G.Y.b + c / 2, c * .6); [G.Y.line].concat(G.two ? [G.Y.ans] : []).forEach(function (y) { mk('line', { x1: G.x, y1: y, x2: G.x + c * G.cols, y2: y, 'class': G.two && y === G.Y.ans ? 'sum' : '' }); }); return G;
   }
   // 紙に書いた数は、答えにならない。数字のボタンで答える問題では、答えのマスの すぐ下でそう言う（お子さん 2026-12-30「0と書いたのに 9になってます」）
-  function note(G) { if (!G || !B || !B.querySelector('.kyp')) return; var z = size(), y = G.y + G.h, f = Math.min(18, Math.max(13, G.c * .24)); if (y + f * 1.3 > z.h) { if (G.x > 145) ['答えは 数字の', 'ボタンで 入れてね'].forEach(function (t, i) { word(t, G.x / 2, G.Y.ans + (G.two ? -40 : 6) + i * 20, 15, 'bdn'); }); return; } word('答えは 数字の ボタンで 入れてね', G.x + f * 8.2, y + f * .85, f, 'bdn'); }
+  function note(G) { if (!G || !B || !B.querySelector('.kyp')) return; var z = size(), y = G.y + G.h, f = Math.min(18, Math.max(13, G.c * .24)); if (y + f * 1.3 > z.h) { if (G.x > 145) ['答えは 数字の', 'ボタンで 入れてね'].forEach(function (t, i) { word(t, G.x / 2, G.Y.ans + (G.two ? -40 : 6) + i * 20, 15, 'bdn'); }); return; } var P = E.querySelector('.mp').getBoundingClientRect(), L = P.width, x = G.x + f * 8.2;
+    [].forEach.call(E.querySelectorAll('button'), function (b) { var q = b.getBoundingClientRect(); if (q.width && q.top - P.top < y + f * 1.4 && q.bottom - P.top > y) L = Math.min(L, q.left - P.left > P.width / 3 ? q.left - P.left : L); });   // 下の道具に当たる時は、左へよける
+    word('答えは 数字の ボタンで 入れてね', L - 8 - f * 8.2 > f * 8.2 ? Math.min(x, L - 8 - f * 8.2) : x, y + f * .85, f, 'bdn'); }
   // 答えのマスに書き始めたら、数字のボタンの方の いま入るますを はねさせる
   function point(e) { var b = B && B.querySelector('.kyd .on'); if (!b || !b.animate || H.still() || !kt) return; if ([].some.call(kt.querySelectorAll(kt.querySelector('.ko') ? '.ko' : '.an'), function (r) { var q = r.getBoundingClientRect(); return e.clientX > q.left && e.clientX < q.right && e.clientY > q.top && e.clientY < q.bottom; })) b.animate([{ transform: 'none' }, { transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 500, iterations: 2 }); }
   // 「ここから書く」：一の位の答えのマスを光らせ、指でさす。1画目で消える
@@ -146,7 +150,7 @@
     return Promise.race([dumb, Yomi.say(t.replace(/[一-龥]+《([^》]+)》/g, '$1')).then(function (r) { off = true; return r ? 'ok' : 'cut'; })]);
   }
   async function demo(p) {
-    var me = ++run, c = cur, z = H.box(p.op), e = example(p), ls = lesson(e[0], p.op, e[1]), mute = !root.Yomi || !Yomi.ok() || !H.sound(), G, f, i, j, q, k, w, r, t0, vo; c.demo = true; if (Memo.dan) Memo.dan(0); kt.textContent = '';
+    var me = ++run, c = cur, z = H.box(shu(p)), e = example(p), ls = lesson(e[0], p.op, e[1]), mute = !root.Yomi || !Yomi.ok() || !H.sound(), G, f, i, j, q, k, w, r, t0, vo; c.demo = true; if (Memo.dan) Memo.dan(0); kt.textContent = '';
     await wait(700); for (i = 0; i < 100 && me === run && root.Yomi && Yomi.busy(); i++) await wait(200);   // 問題の読み上げが終わるのを待つ
     if (me !== run) return; G = cells({ op: p.op, a: e[0], b: e[1] }, true, true); if (G && p.op === '×' && e[0] > 99 && G.n < 2) { e = example(p, true); ls = lesson(e[0], p.op, e[1]); G = cells({ op: p.op, a: e[0], b: e[1] }, true, true); } if (!G) return endDemo(); f = word('👆', 0, 0, Math.round(Math.min(56, G.c * .6))); f.setAttribute('visibility', 'hidden'); z.t = (z.t || 0) + 1; H.save();
     for (i = 0; i < ls.length; i++) {
@@ -181,7 +185,7 @@
   function look(el, M, b) {
     if (!H || !H.s()) return; if (!M) { stop(); cur = null; shape = ''; return; } dress(el); B = b;
     if (!cur || cur.M !== M) {
-      stop(); shape = ''; var R = H.R(), q = H.on() ? read(M.k) : null, z = q && H.box(q.op), st = z ? show(z, R) : 3, p = st > 2 ? null : q, was = auto, tl = el.classList.contains('tl'); auto = false;
+      stop(); shape = ''; var R = H.R(), q = H.on() ? read(M.k) : null, z = q && H.box(shu(q)), st = z ? show(z, R) : 3, p = st > 2 ? null : q, was = auto, tl = el.classList.contains('tl'); auto = false;
       cur = { M: M, k: M.k, q: q, p: p, st: st, done: false };                              // q＝数える問題（もう出さない子でも数え、続けて外れたら戻す）、p＝さそう問題
       el.classList.toggle('sas', !!p); el.classList.toggle('sst', H.still()); el.classList.remove('eka'); el.querySelector('.sayb').textContent = el.classList.contains('mbar') ? '👇' : tl ? '👈' : '👉'; el.style.setProperty('--sx', tl ? '10px' : '-10px');
       if (was && M.o && !M.l.length && st > 0) Memo.open(false);                            // さそいで開いた紙は、要らない問題では閉じる
@@ -194,17 +198,17 @@
   // 自分で鉛筆を押した時：紙を閉じる子には、続けて2回で、もう勝手に開かない
   function tap(open) {
     if (cur && cur.e) { if (open) H.box('絵').c = 0; else { stop(); if (auto && !Memo.now.l.length) H.box('絵').c++; } auto = false; H.save(); return; }
-    if (!cur || !cur.p) return; if (open) H.box(cur.p.op).c = 0; else { stop(); if (auto && !Memo.now.l.length) H.box(cur.p.op).c++; } auto = false; H.save(); }
+    if (!cur || !cur.p) return; if (open) H.box(shu(cur.p)).c = 0; else { stop(); if (auto && !Memo.now.l.length) H.box(shu(cur.p)).c++; } auto = false; H.save(); }
   // ui.js の note1 から：1問の はじめての答え
   // 「絵で ヒント」（kakezu.js）が出ている問題では、紙を自分から開かない。まちがえた後は、そちらの絵が先に出る
   function ezu() { return !!document.querySelector('.cmd [data-kz],.cmd .kzin'); }
   function done(good, a) {   // a＝正しい答え（文章題かを見分けるためだけに使う）
     var w = cur && !cur.q && !cur.done && H && H.on() && bun(cur.k, a); if (w) { cur.done = true; if (good) { stop(); delete again[cur.k]; } else if (!seen[cur.k] && !ezu()) { again[cur.k] = w; retry(1500); } return; }
-    if (!cur || !cur.q || cur.done || !H) return; cur.done = true; stop(); if (good) delete seen[cur.k]; count(H.box(cur.q.op), good, cur.M.l.length > 1, H.R()); if (!good) { again[cur.k] = 1; retry(1500); } }
+    if (!cur || !cur.q || cur.done || !H) return; cur.done = true; stop(); if (good) delete seen[cur.k]; count(H.box(shu(cur.q)), good, cur.M.l.length > 1, H.R()); if (!good) { again[cur.k] = 1; retry(1500); } }
   // まちがえた後：メモを開いて、筆算のマスを出す（本人 2026-12-29「計算のメモも使えるように促し、また表示する」）。1問に1回だけ。続けて自分で閉じる子には開かず、鉛筆を光らせるだけ
   function retry(ms) {
     var c = cur; setTimeout(function () {
-      if (cur !== c || !again[c.k] || Memo.now !== c.M || E.classList.contains('see') || !E.classList.contains('s')) return; var w = again[c.k]; delete again[c.k]; seen[c.k] = 1; if (!c.q && ezu()) return; if (!c.q) { c.e = 1; E.classList.add('eka'); if (H.box('絵').c < H.R().shut) sasou((w === 'k' ? '絵《え》や 計算《けいさん》を' : '丸《まる》や 絵《え》を') + ' かいて、もう1回《かい》 かんがえよう。'); return; } var z = H.box(c.q.op); if (!c.M.l.length) remark(c, z); if (z.c < H.R().shut) sasou('メモに かいて、もう1回《かい》 かんがえよう。');
+      if (cur !== c || !again[c.k] || Memo.now !== c.M || E.classList.contains('see') || !E.classList.contains('s')) return; var w = again[c.k]; delete again[c.k]; seen[c.k] = 1; if (!c.q && ezu()) return; if (!c.q) { c.e = 1; E.classList.add('eka'); if (H.box('絵').c < H.R().shut) sasou((w === 'k' ? '絵《え》や 計算《けいさん》を' : '丸《まる》や 絵《え》を') + ' かいて、もう1回《かい》 かんがえよう。'); return; } var z = H.box(shu(c.q)); if (!c.M.l.length) remark(c, z); if (z.c < H.R().shut) sasou('メモに かいて、もう1回《かい》 かんがえよう。');
     }, ms);
   }
   function remark(c, z) { c.p = c.q; c.st = Math.min(2, show(z, H.R())); shape = ''; E.classList.add('sas'); paint(); }
