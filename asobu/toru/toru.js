@@ -11,9 +11,11 @@
   // 消すのは、ゲームへ進んだ時と、「もどる」でこの画面を出た時だけ。j＝撮っている途中の写真の束（Yomu の番号）
   var IMA = 'toru_ima', KARI = 'toru:kari', AIDA = 72e5;
   function ima() { try { var o = JSON.parse(localStorage.getItem(IMA)); return o && o.w === WHO && Date.now() - o.at < AIDA && o.at <= Date.now() + 6e4 ? o : null; } catch (e) { return null; } }
-  function oboe() { if (!WHO || !KID || ALL || SK === null && two()) return; try { localStorage.setItem(IMA, JSON.stringify({ w: WHO, at: Date.now(), sk: SK, mk: MK, gp: GP, sel: SEL, ng: NG, j: ban() })); } catch (e) { console.error(e); } }
+  function oboe() { if (!WHO || !KID || ALL || SK === null && two()) return; try { localStorage.setItem(IMA, JSON.stringify({ w: WHO, at: Date.now(), sk: SK, mk: MK, gp: GP, sel: SEL, ng: NG, j: ban(), n: BAN || (BAN = ban2()) })); } catch (e) { console.error(e); } }
   function ban() { var j = Yomu.job(); return j && Yomu.list().length ? j.id : ''; }   // 今の撮影の番号（まだ1枚も無ければ ''）
-  function wasure() { try { localStorage.removeItem(IMA); } catch (e) {} Pack.del(KARI).catch(function () {}); }
+  var BAN = '';   // 撮影を始めた時（学校か問題集かを選んだ時）に出す番号。1枚も決めていない間も、別の撮影と見分ける
+  function ban2() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function wasure() { BAN = ''; try { localStorage.removeItem(IMA); } catch (e) {} Pack.del(KARI).catch(function () {}); }
   function fuda() { $('camt').textContent = SK === 1 ? '宿題を撮る' : MK ? 'できた 紙を撮る' : '紙を撮る'; $('wt').textContent = SK === 1 ? '宿題を食べさせよう' : MK ? 'できた紙を 撮ろう' : '紙を食べさせよう'; }
   function mkq() { return SK === 0 && MK === null && !!window.Matomete; }
   function two() { return !!window.Gakkou && !!KID && !ALL && !!WHO && !KID.s.small; } function num() { return KID.s.gk ? KID.s.gk.n : 0; } function loud() { return !(KID.s.opt && KID.s.opt.sound === false); }
@@ -22,7 +24,7 @@
     var k = SK === null ? 'i' : mkq() ? 'm' : 'a' + GP, b = $('s2'), o = { base: '../', n: num(), auto: false }; b.hidden = false; if (b.dataset.k === k) return; b.dataset.k = k; b.textContent = '';
     b.append(SK === null ? Gakkou.iri(Object.assign(o, { go: kime })) : mkq() ? Matomete.iri(Object.assign(o, { auto: loud(), go: function (k) { MK = k; fuda(); oboe(); show('s1', true); shelf(); scrollTo(0, 0); } })) : Gakkou.annai(GP, Object.assign(o, { auto: loud(), ok: function () { if (GP === 0) { GP = 1; oboe(); return iri(); } toCam(); } }))); b.scrollTop = 0;
   }
-  function kime(k) { SK = k; MK = null; GP = k && Gakkou.first(KID.s) ? 0 : null; fuda(); oboe(); if (k && GP === null) return toCam(); show('s1', true); shelf(); scrollTo(0, 0); }
+  function kime(k) { BAN = ''; SK = k; MK = null; GP = k && Gakkou.first(KID.s) ? 0 : null; fuda(); oboe(); if (k && GP === null) return toCam(); show('s1', true); shelf(); scrollTo(0, 0); }
   function toCam() { GP = null; oboe(); show('s1', true); shelf(); $('cam').click(); }   // 学校の宿題は、本を選ばずに、すぐカメラ
   function el(t, x) { var e = document.createElement(t); if (x != null) e.textContent = x; return e; }
   function say(t, btns) { $('mt').textContent = t || ''; $('mb').textContent = ''; (btns || []).forEach(function (b) { var e = el('button', b[0]); e.onclick = function () { say(''); b[1](); }; $('mb').append(e); }); show('msg', t); if (t) $('msg').scrollIntoView({ block: 'nearest' }); }
@@ -53,7 +55,7 @@
   // 切り直せるように、切る前の写真も このページを開いている間だけ持っておく（o.org）
   // 角を合わせている間の写真も、仮に端末へ残す（kari）。「これで OK」の前に読み直されても、同じ写真から続けられる
   async function shoot(src, w, h, op) {
-    op = op || {}; var vv = Yosumi.ask(src, w, h, Object.assign({ say: function (t) { Yomi.say(t); } }, op)), og = keepOrg({}, src, w, h, null).then(async function (o) { if (o.org && !ALL && !op.kari && !/shiro|kuro/.test(op.bad || '')) await Pack.put(KARI, { w: WHO, j: ban(), at: Date.now(), b: await o.org.b.arrayBuffer(), q: op.q, bad: op.bad }).catch(function (e) { console.error(e); }); return o.org; }), v = await vv, org = await og;
+    op = op || {}; var vv = Yosumi.ask(src, w, h, Object.assign({ say: function (t) { Yomi.say(t); } }, op)), og = keepOrg({}, src, w, h, null).then(async function (o) { if (o.org && !ALL && !op.kari && !/shiro|kuro/.test(op.bad || '')) await Pack.put(KARI, { w: WHO, j: ban(), n: BAN, at: Date.now(), b: await o.org.b.arrayBuffer(), q: op.q, bad: op.bad }).catch(function (e) { console.error(e); }); return o.org; }), v = await vv, org = await og;
     if (!v) { if (!ALL) await Pack.del(KARI).catch(function () {}); return null; } var o = await make(src, w, h, v.q); if (/shiro|kuro/.test(o.q)) { URL.revokeObjectURL(o.u); if (!ALL) await Pack.del(KARI).catch(function () {}); await Yosumi.ask(src, w, h, { bad: o.q, say: function (t) { Yomi.say(t); } }); return null; } if (org) o.org = { b: org.b, q: v.q }; return o; }   // 切った絵に字が見えない物は、入れない
 
   async function tsuzuki(k) { hold(true); var m = await pic(new Blob([k.b], { type: 'image/jpeg' })), w = m.naturalWidth, h = m.naturalHeight, o = await shoot(m, w, h, { q: k.q, bad: k.bad, kari: 1 }); m.removeAttribute('src'); if (o && room() > 0) await put(o); hold(false); }
@@ -335,8 +337,8 @@
     if (J && J.all && J.g && (Yomu.left() || Yomu.of('ok').length)) { todoke(J.g, J.nm || '', J.chi); fresh(true); return run(); }   // 届ける途中で閉じた時：残りを読んで、届ける
     var im = KID && !ALL ? ima() : null; if (J && !(KID && J.w === WHO && (Yomu.left() || Yomu.of('ok').some(function (p) { return !p.own; }) || im && im.j === J.id && Yomu.list().length))) await Yomu.end();   // 撮りかけの続き（表紙だけの時も）。終わった物は閉じる
     var la = Yomu.list().pop(), ls = la && la.sel || ''; if (/^new/.test(ls)) { SEL = 'new'; NG = ls.slice(3); } else SEL = ls; if (la) { SK = la.sk ? 1 : 0; MK = la.mk ? 1 : 0; }   // 撮っている途中で開き直しても、選んでいた本のまま
-    if (KID && im && (la ? im.j === Yomu.job().id : !im.j)) { SK = im.sk; MK = im.mk; GP = la ? null : im.gp; SEL = im.sel || ''; NG = im.ng || ''; } if (KID && SK !== null) fuda();
-    var ka = KID && im && await Pack.get(KARI).catch(function () {}); if (ka && !(ka.w === WHO && ka.j === ban() && Date.now() - ka.at < AIDA)) { await Pack.del(KARI).catch(function () {}); ka = null; } if (ka) { try { await tsuzuki(ka); } catch (e) { console.error(e); hold(false); } }   // 角を合わせている途中だった写真
+    if (KID && im && (la ? im.j === Yomu.job().id : !im.j)) { SK = im.sk; MK = im.mk; GP = la ? null : im.gp; SEL = im.sel || ''; NG = im.ng || ''; BAN = im.n || ''; } if (KID && SK !== null) fuda();
+    var ka = KID && im && await Pack.get(KARI).catch(function () {}); if (ka && !(ka.w === WHO && ka.j === ban() && !!BAN && ka.n === BAN && Date.now() - ka.at < AIDA)) { await Pack.del(KARI).catch(function () {}); ka = null; } if (ka) { try { await tsuzuki(ka); } catch (e) { console.error(e); hold(false); } }   // 角を合わせている途中だった写真
     if (KID && Yomu.list().length) tray(); fresh();
   })();
 })();
