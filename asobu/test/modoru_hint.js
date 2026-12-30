@@ -8,6 +8,7 @@ var QS = {   // 絵のヒントが ある型（かけ算の「いくつ分」・
   kake: function (i) { return ['1ふくろに みかんが 5こずつ 入っています。同じ ふくろが ' + (i + 2) + 'ふくろ あります。「いくつ分」の 数は いくつ？', String(i + 2), '5', String((i + 2) * 5), 'いくつ分は、同じ ふくろが 何ふくろ あるかを 見るよ。']; },
   saigo: function (i) { return QS.kake(i); },
   hiku: function (i) { return [(132 + i) + ' − 58 は？', String(74 + i), String(84 + i), String(86 + i), '一のくらいから 順に ひくよ。']; },
+  yaji: function (i) { var n = 43 + i; return [n + " × 29 は？", String(n * 29), String(n * 29 + 10), String(n * 29 - 9), "一のくらいから 順に かけるよ。"]; },   // 2けた×2けたは、矢印の箱（yajirushi.js）
   nashi: function (i) { return ['「大きい」の はんたいの ことばは どれ？' + i, '小さい', '高い', '長い', 'くらべる ことばだよ。']; }
 };
 (async function () {
@@ -23,7 +24,7 @@ var QS = {   // 絵のヒントが ある型（かけ算の「いくつ分」・
       await p.reload(); await p.waitForSelector('#go'); await p.click('#go'); if (sho) for (var y = 0; y < 8; y++) { await p.click('#ag', { timeout: 2500 }).catch(function () {}); if (await T(function () { return !!(window.Walk && Walk.now); })) break; await T(function () { var b = document.querySelector('.ov button.go'); if (b) b.click(); }); } await p.waitForFunction(function () { return window.Walk && Walk.now && document.querySelector('#fd') === Walk.now.canvas; }, null, { timeout: 40000 }); await p.waitForTimeout(900);
       for (var i = 0; i < 14; i++) { if (await p.locator('.talk').count()) await p.locator('.talk').click({ timeout: 900 }).catch(function () {}); else if (await p.locator('.ov .row button').count()) await p.locator('.ov .row button').last().click({ timeout: 900 }).catch(function () {}); else break; await p.waitForTimeout(280); }
       await T(function () { return fetch('data/field.json').then(function (r) { return r.json(); }).then(function (F) { var e = F.ev.filter(function (x) { return x.kind === 'tochi'; })[0]; Walk.now.go(e.at[0], e.at[1] + 1, e); Clock.boost = 6; }); }); await p.waitForFunction(function () { return window.Tochi && Tochi.now && Tochi.now.walk() && document.querySelector('.tc-pal button') && !document.querySelector('.tc-load'); }, null, { timeout: 60000 }); await p.waitForTimeout(600); await T(function () { Clock.boost = 1; }); if (await p.locator('.tc-hi').count()) await p.click('.tc-ov .go');
-      var OPEN = async function () { await p.waitForSelector('.ov.qd [data-z]', { timeout: 30000 }); await p.waitForTimeout(400); return T(function () { return JSON.stringify(Tochu.get('kami').q.x.k); }); }, HL = '.kzo,.hbx';
+      var OPEN = async function () { await p.waitForSelector('.ov.qd [data-z]', { timeout: 30000 }); await p.waitForTimeout(400); return T(function () { return JSON.stringify(Tochu.get('kami').q.x.k); }); }, HL = '.kzo,.hbx,.ov.yjr';
       var BACK = async function () { if (await p.locator('.kzo').count()) { await p.locator('.kzo [data-kz=end]').click(); await p.waitForTimeout(300); } await p.locator('.ov.qd [data-z]').first().click(); await p.locator('.tcq [data-tb]').click(); await p.waitForSelector('.ov.qd', { state: 'detached' }); }, REC = function () { return T(function () { return GameSave.load().then(function (s) { var a = s.aida, d = Object.keys(a || {}).pop(); return d && a[d].ie; }); }); };
       var q1 = await OPEN(); await p.waitForTimeout(1200); ck(kata + ' 1回目は いつもの形', await p.locator(HL).count() === (kata === 'saigo' ? 1 : 0)); if (kata === 'kake') await shot(kata + '_1回目'); await BACK();
       var q2 = await OPEN(); await p.waitForTimeout(1200); ck(kata + ' 2回目も いつもの形・同じ問題', await p.locator(HL).count() === (kata === 'saigo' ? 1 : 0) && q1 === q2, [q1, q2]); await BACK(); var t0 = Date.now();
@@ -31,12 +32,12 @@ var QS = {   // 絵のヒントが ある型（かけ算の「いくつ分」・
       if (kata === 'saigo') {   // 絵を最後まで動かすと、順の問いをとばして 最後の問いへ
         for (var i = 0; i < 40 && !await p.locator('.kzo .kzyo').count(); i++) { await p.locator('.kzo .kzg').click(); await p.waitForTimeout(450); } await shot('最後_絵'); await p.waitForTimeout(700); await p.locator('.kzo .kzyo').click(); await p.waitForTimeout(700);
         ck('絵を最後までやると、ぜんぶの数を聞く問いへ', !await p.locator('.kzo').count() && !await p.locator('.ov.qd [data-b]').count() && await p.locator('.ov.qd [data-z]').count() === 1); await shot('最後_問い');
-      } else if (kata !== 'nashi') { await p.locator('.kzo [data-kz=end], .hbx [data-n]').first().click({ timeout: 4000 }); await p.waitForTimeout(600); ck(kata + ' ヒントを閉じると 問題が残る', !await p.locator(HL).count() && await p.locator('.ov.qd [data-z]').count() === 1); await shot(kata + '_閉じた後'); }
-      if (kata === 'hiku') { await BACK(); ck('3回目も「もどる」で閉じられる', true); await OPEN(); await p.waitForTimeout(1500); ck('4回目も 開く', await p.locator(HL).count() === 1); await p.locator('.kzo [data-kz=end], .hbx [data-n]').first().click({ timeout: 4000 }); await p.waitForTimeout(500); }
+      } else if (kata !== 'nashi') { await p.locator('.kzo [data-kz=end], .hbx [data-n], .ov.yjr [data-w=out]').first().click({ timeout: 4000 }); await p.waitForTimeout(600); ck(kata + ' ヒントを閉じると 問題が残る', !await p.locator(HL).count() && await p.locator('.ov.qd [data-z]').count() === 1); await shot(kata + '_閉じた後'); }
+      if (kata === 'hiku') { await BACK(); ck('3回目も「もどる」で閉じられる', true); await OPEN(); await p.waitForTimeout(1500); ck('4回目も 開く', await p.locator(HL).count() === 1); await p.locator('.kzo [data-kz=end], .hbx [data-n], .ov.yjr [data-w=out]').first().click({ timeout: 4000 }); await p.waitForTimeout(500); }
       await H.quiz(); await p.waitForSelector('.ov.qd', { state: 'detached', timeout: 9000 }); ck(kata + ' 答えられて、数は消える', await T(function () { return !Tochu.get('kami'); }));
       if (kata === 'hiku') { await OPEN(); await p.waitForTimeout(1500); ck('次の問題は いつもの形にもどる', !await p.locator(HL).count()); }
     } catch (e) { bad++; console.log('ERR', z, kata, e.message.split('\n')[0]); await shot('エラー_' + kata).catch(function () {}); } await cx.close();
   }
-  var J = []; (process.env.SIZES || '1024x665').split(',').forEach(function (z) { (process.env.K || 'kake,saigo,hiku,nashi').split(',').forEach(function (k) { J.push(one(z, k)); }); }); await Promise.all(J);
+  var J = []; (process.env.SIZES || '1024x665').split(',').forEach(function (z) { (process.env.K || 'kake,saigo,hiku,yaji,nashi').split(',').forEach(function (k) { J.push(one(z, k)); }); }); await Promise.all(J);
   await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
 })();
