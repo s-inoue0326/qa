@@ -10,7 +10,7 @@
     function show(w, k) { var e = el[w]; if (e && e.k !== k) { e.k = k; KAO.forEach(function (x) { e[x].style.visibility = x === k ? 'visible' : 'hidden'; }); } }
     function rest(w) { show(w, kao[w] || (joy ? 'joy' : 'n')); }
     function put() { var n = who.length, H = dai ? Math.min(P.h * .68, 430) : HH, x0 = Math.max(P.x + H * .3, 0), step = dai ? H * .47 : Math.min(H * .66, P.bx + P.z * .2 - H * .2 - x0); who.forEach(function (w, i) { K.tr(el[w].g, x0 + i * step, dai ? P.h + 14 : P.g + 16, H / HH); }); }
-    function look() { who.forEach(function (w) { if (el[w]) el[w].g.style.filter = !sp || w === sp ? '' : 'brightness(.82)'; }); if (tag && !hin) { var h = HITO[sp]; tag.textContent = h ? h.name : ''; if (h) tag.style.background = h.col; } }
+    function look() { who.forEach(function (w) { if (el[w]) el[w].g.style.filter = !sp || w === sp ? '' : 'brightness(.92)'; }); if (tag && !hin) { var h = HITO[sp]; tag.textContent = h ? h.name : ''; if (h) tag.style.background = h.col; } }
     function tick() {
       id = 0; if (!sp || !el[sp]) return; var on = au && !au.paused && !au.ended, c = on && mouth[Math.floor(au.currentTime * 20)];
       if (c) { show(sp, c); } else rest(sp); id = requestAnimationFrame(tick);
