@@ -13,11 +13,11 @@
     '-': [
       { id: 'nokori', q: new RegExp('(?:のこり|残り|のこっ|残っ)[^、をに\\d]{0,9}' + NAN), look: 'はじめは Aだね。そこから Bが へった。「のこり」は どこかな？', al: 'はじめ A', l1: 'へった B', l2: '？ のこり' },
       { id: 'chigai', q: new RegExp('(?:ちがい|違い)[^、\\d]{0,9}' + NAN + '|(?:どちら|どっち)[^\\d]*' + NAN + '|' + NAN + '[^、\\d]{0,6}(?:(?:多|おお|少な|すくな|長|なが|短|みじか|高|たか|低|ひく|重|おも|軽|かる)[いく]|大き|おおき|小さ|ちいさ)'), look: 'Aと Bを くらべるよ。長《なが》さが ちがう 所《ところ》は どこかな？', kura: 1 },
-      { id: 'hiku', look: '長《なが》い おびが A。その中《なか》の Bは 分《わ》かっているね。聞《き》かれているのは「？」の 所《ところ》だよ。', al: 'A', l1: 'B', l2: '？' }
+      { id: 'hiku', look: '長《なが》い テープが A。その中《なか》の Bは 分《わ》かっているね。聞《き》かれているのは「？」の 所《ところ》だよ。', al: 'A', l1: 'B', l2: '？' }
     ],
     '+': [
       { id: 'awase', q: new RegExp('(?:ぜんぶ|全部|あわせ|合わせ|みんな|合計)[^\\d]{0,14}' + NAN), look: 'Aと Bが あるね。「ぜんぶ」は、どこから どこまでかな？', al: '？ ぜんぶ', l1: 'A', l2: 'B' },
-      { id: 'tasu', look: 'Aと Bを つないだ おびだよ。聞《き》かれているのは「？」の 長《なが》さ 全部《ぜんぶ》だよ。', al: '？', l1: 'A', l2: 'B' }
+      { id: 'tasu', look: 'Aと Bを つないだ テープだよ。聞《き》かれているのは「？」の 長《なが》さ 全部《ぜんぶ》だよ。', al: '？', l1: 'A', l2: 'B' }
     ],
     '*': [{ id: 'kakeru', look: '1つ分《ぶん》が A。それが B回《かい》 ならんでいるね。聞《き》かれているのは、全部《ぜんぶ》の 長《なが》さだよ。' }],
     '/': [
@@ -54,10 +54,16 @@
   // 位のブロック：百の板・十のぼう・一のつぶ。引く時は、足りない位だけ 上の位を 10こに かえ、とる分を点線にする
   function blocks(a, o, b) {
     var A = [a % 10, Math.floor(a / 10) % 10, Math.floor(a / 100)], B = [b % 10, Math.floor(b / 10) % 10, Math.floor(b / 100)], T = [], K = [0, 0];
-    if (o === '+') return { show: { t: 'blk', l: [{ n: A }, { n: B, b: 1 }] }, say: '四角《しかく》い 板《いた》は 100、ぼうは 10、つぶは 1。同《おな》じ 形《かたち》どうしを 合《あ》わせよう。' + (A[0] + B[0] > 9 ? 'つぶが 10こ そろったら、ぼう 1本《ぽん》に なるよ。' : A[1] + B[1] > 9 ? 'ぼうが 10本《ぽん》 そろったら、板《いた》 1まいに なるよ。' : '') };
-    if (A[0] < B[0]) { if (!A[1]) { A[2]--; A[1] = 10; K[1] = 9; T.push('板《いた》 1まいを ぼう 10本《ぽん》に'); } A[1]--; K[0] = 10; A[0] += 10; T.push('ぼう 1本《ぽん》を つぶ 10こに'); }
-    if (A[1] < B[1]) { A[2]--; K[1] = 10; A[1] += 10; T.unshift('板《いた》 1まいを ぼう 10本《ぽん》に'); }
-    return { show: { t: 'blk', l: [{ n: A, x: B, k: K }] }, say: (T.length ? 'たりないので、' + T.join('、') + ' かえたよ（黄色《きいろ》い わく）。' : '四角《しかく》い 板《いた》は 100、ぼうは 10、つぶは 1。') + '点線《てんせん》は、とった ' + b + '。のこりは どれだけかな？' };
+    if (o === '+') return { show: { t: 'blk', l: [{ n: A }, { n: B, b: 1 }] }, say: '四角《しかく》い 板《いた》は 100、ぼうは 10、つぶは 1。' + (A[0] + B[0] > 9 && A[1] + B[1] > 8 ? 'つぶが 10こで ぼう 1本《ぽん》、ぼうが 10本《ぽん》で 板《いた》 1まいに なるよ。' : A[0] + B[0] > 9 ? 'つぶが 10こ そろったら、ぼう 1本《ぽん》に なるよ。' : A[1] + B[1] > 9 ? 'ぼうが 10本《ぽん》 そろったら、板《いた》 1まいに なるよ。' : '同《おな》じ 形《かたち》どうしを 合《あ》わせよう。') };
+    if (A[0] < B[0]) { if (!A[1]) { A[2]--; A[1] = 10; K[1] = 9; T.push('100を ぼう 10本《ぽん》に、その 1本《ぽん》を つぶ 10こに'); } else T.push('ぼう 1本《ぽん》を つぶ 10こに'); A[1]--; K[0] = 10; A[0] += 10; }
+    if (A[1] < B[1]) { A[2]--; K[1] = 10; A[1] += 10; T.unshift('100を ぼう 10本《ぽん》に'); }
+    return { show: { t: 'blk', l: [{ n: A, x: B, k: K }] }, say: (T.length ? '黄色《きいろ》い わくは、' + T.join('、') + ' かえた 所《ところ》。' : '四角《しかく》い 板《いた》は 100、ぼうは 10、つぶは 1。') + TOTTA(b) };
+  }
+  function TOTTA(b) { return '点線《てんせん》は、とった ' + b + '。のこりは どれだけかな？'; }
+  // ひき算の絵は「とった・のこり」で話す。くらべる問題と、どちらとも言えない問題では、言い方を替える
+  function iikae(say, id, b) {
+    if (id !== 'chigai' && id !== 'hiku') return say; var s = id === 'chigai' ? '点線《てんせん》は、すくない ほうと 同《おな》じ ' + b + '。青《あお》い 所《ところ》が ちがいだよ。' : '点線《てんせん》は、分《わ》かっている ' + b + '。青《あお》い 所《ところ》が「？」だよ。';
+    return say.replace(TOTTA(b), s).replace(/点線は、とった分。(.*)$/, '$1' + s).replace(/^10のわくから .*$/, s);
   }
 
   // ---- 型ごと ----
@@ -97,7 +103,7 @@
     var y = d.y, M = function (v) { var n = nums(plain(v)); if (n[0] === z) return k.kura ? '数《かず》は 合《あ》っているよ。どちらなのかを、もう一度《いちど》 くらべよう。' : '数《かず》の ほかの 所《ところ》を、見直《みなお》そう。'; return chigau(n[0]) ? '何《なに》を 聞《き》かれているか、絵《え》を 見《み》て たしかめよう。' : Hint.miss(d.st, y, String(n[0])); };
     function chigau(n) { return ['+', '-', '*', '/'].some(function (v) { return v !== o && calc(v, Math.max(a, b), Math.min(a, b)) === n; }); }   // ちがう計算をした答え
     var F = { q: 'どの 式《しき》で 計算《けいさん》する？', a: S, c: [S].concat(ng), n: '' };
-    return { zu: k.id, look: put(k.look, a, b), show1: s1, show: d.show, say: o === '/' && !k.ko && d.show.t === 'rows' ? b + ' つに 1こずつ くばると、よこ 1列《れつ》。何列《なんれつ》 できるかな？' : d.say, steps: [F].concat(big, { q: S === end.replace(/ は？$/, '') ? S + ' は？' : end, a: x.a, c: x.c.slice(), n: '' }), y: y, iro: o === '*' || o === '/' && !k.ko ? [a] : [a, b], miss: M, ask: function (v) { return chigau(nums(plain(v))[0]) ? { q: '「？」を 出《だ》す 式《しき》は、どちらかな？', a: S, c: [S].concat(ng), n: S, m: M(v), fig: s1 } : null; } };
+    return { zu: k.id, look: put(k.look, a, b), show1: s1, show: d.show, say: o === '/' && !k.ko && d.show.t === 'rows' ? b + ' つに 1こずつ くばると、よこ 1列《れつ》。何列《なんれつ》 できるかな？' : iikae(d.say, k.id, b), steps: [F].concat(big, { q: S === end.replace(/ は？$/, '') ? S + ' は？' : end, a: x.a, c: x.c.slice(), n: '' }), y: y, iro: o === '*' || o === '/' && !k.ko ? [a] : [a, b], miss: M, ask: function (v) { return chigau(nums(plain(v))[0]) ? { q: '「？」を 出《だ》す 式《しき》は、どちらかな？', a: S, c: [S].concat(ng), n: S, m: M(v), fig: s1 } : null; } };
   }
   // 計算が2回以上の問題。問題に付いた zu（撮った時に AI が作った材料）を、文の数と答えで確かめてから使う
   function kasane(x, t) {
@@ -109,7 +115,7 @@
       var q = i + 1 < S.length ? '①②③'[i] : '？', A = s.A[0] === '@' ? '①②③'[s.A.slice(1) - 1] : String(s.a), B = s.B[0] === '@' ? '①②③'[s.B.slice(1) - 1] : String(s.b);
       return s.o === '+' ? { t: 'tape', all: q, p: [[s.a, A], [s.b, B]] } : s.o === '-' ? { t: 'tape', all: A, p: [[s.b, B, 'b'], [s.z, q, 'q']] } : s.o === '*' && s.b < 13 ? { t: 'tape', all: q, p: Array.apply(null, Array(s.b)).map(function () { return [1, A, 'a']; }) } : s.o === '/' && s.b < 13 ? { t: 'tape', all: A, p: Array.apply(null, Array(s.b)).map(function (_, j) { return [1, j ? '' : q, j ? 'a' : 'q']; }) } : null;
     }, G = S.map(fig); if (G.some(function (g) { return !g; })) return null;
-    return { zu: 'kasane', look: '計算《けいさん》が ' + S.length + '回《かい》 いるよ。まず、「①」の 数《かず》を 出《だ》そう。', show1: G[0], show: { t: 'narabi', l: G }, say: '上《うえ》から 順《じゅん》に 考《かんが》えよう。①の 答《こた》えを、次《つぎ》の おびで 使《つか》うよ。',
+    return { zu: 'kasane', look: '計算《けいさん》が ' + S.length + '回《かい》 いるよ。まず、「①」の 数《かず》を 出《だ》そう。', show1: G[0], show: { t: 'narabi', l: G }, say: '上《うえ》から 順《じゅん》に 考《かんが》えよう。①の 答《こた》えを、次《つぎ》の テープで 使《つか》うよ。',
       steps: S.map(function (s, j) { var e = s.a + ' ' + OP[s.o] + ' ' + s.b, c; if (j + 1 < S.length) { c = step('①②③'[j] + 'は、' + e + '。いくつ？', s.z, [10, -10, 1]); return c; } return { q: nm(s.A, s.a) + 'と ' + nm(s.B, s.b) + 'を 使《つか》うよ。' + e + ' は？', a: x.a, c: x.c.slice(), n: '' }; }), y: { k: '', q: x.q, a: x.a, c: x.c }, iro: [],
       miss: function (w) { var n = nums(plain(w))[0]; return S.slice(0, -1).some(function (s) { return s.z === n; }) ? 'それは とちゅうの 答《こた》えだよ。聞《き》かれているのは 何《なに》かな？' : 'とちゅうの 計算《けいさん》を、1つずつ たしかめよう。'; } };
   }
