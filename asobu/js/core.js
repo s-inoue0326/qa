@@ -563,6 +563,8 @@
     C.mixSub = function (s) { var l = C.subOn(s), w = T.nao.tick(s); s.mix = (s.mix || 0) + 1; if (w && l.indexOf(w.b) >= 0) return w.b; if (!l.length || s.mix % R.learn.mixEvery) return ''; return l[Math.floor(s.mix / R.learn.mixEvery) % l.length]; };
     // 戦いの画面に大きく出せる、短い問題だけ（問い26字・答え9字まで）。{ b: 教科, id, x }。無ければ null（算数を出す）
     C.mixMake = function (s, rand, plain, day) { var b = C.mixSub(s), z = b && C.subMake(s, b, rand, day, function (x) { return plain(x.q).length <= 26 && x.c.every(function (c) { return plain(c).length <= 9; }); }); if (!z) return null; z.b = b; return z; };
+    // 遊べる時間（matomete.js）の戦いの1手：問題は出さず、1回目で合った時と同じに進める（ボスのランプ・たまごの数え方）
+    C.himaMark = function (s, B) { C.caveMark(s, { right: true }, B); C.eggMark(B, { right: true }); if (B.lamp) T.bossAnswer(B, true); };
     C.subFight = function (s, B, r, day) { var e = C.subDone(s, r, day); C.thinkLog(s, B, r, day); if (B.lamp) T.bossAnswer(B, r.right); B.ask = (B.ask || 0) + 1; return e; };   // 戦いの中の ほかの教科（この手番の問題は解いた、と数える）
     // よける は、続けて dodgeRow 回まで。その次は書いて受ける（ちがっても「雑」と同じ軽さ。よけるより損にしない）
     // ---- 2章からの頼みごと（town.json の tale）。s.tale＝w どの章か・i 何個目の頼みか・on 引き受けたか・n 進んだ数 ----
