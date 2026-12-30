@@ -2,7 +2,7 @@
 // 自分の家（tochi.js）と同じブロック・同じ道具で、9×9の中だけに建てる。まわりは、地図の その場所の景色（TochiAki.at で決める）。建てた家は pic() で1枚の絵にして、地図に立てる
 (function (root) {
   'use strict';
-  var SZ = [11, 11, 20, 20], MAP = null, AT = [0, 0], G = 'kusa', KIND = { ':': 'suna', '=': 'ishidatami', '~': 'mizu', '-': 'ita' };   // SZ＝使える所（x0,z0,x1,z1）
+  var SZ = [11, 11, 20, 20], MAP = null, AT = [0, 0], G = 'kusa', GI = 'kusa', KIND = { ':': 'suna', '=': 'ishidatami', '~': 'mizu', '-': 'ita' };   // SZ＝使える所（x0,z0,x1,z1）
   // ブロックの場所 → 地図のマス。地図の1マス＝ブロック3つ。しき地の手前（z=20）が、家の前のマス
   function tx(x) { return AT[0] - 1 + Math.floor((x - SZ[0]) / 3); }
   function tz(z) { return z >= SZ[3] ? AT[1] + 1 + Math.floor((z - SZ[3]) / 3) : z >= SZ[1] ? AT[1] - 1 + Math.floor((z - SZ[1]) / 4.5) : AT[1] - 2 - Math.floor((SZ[1] - 1 - z) / 3); }
@@ -10,7 +10,7 @@
   function ch(x, z) { return lot(x, z, 0) || !MAP ? '.' : MAP.tile(tx(x), tz(z)); }
   function fill(C, a) {
     var W = C.W, x, z, k; for (z = 0; z < C.D; z++) for (x = 0; x < W; x++) {
-      k = KIND[ch(x, z)] || (z >= SZ[3] && ch(x, z) === '#' ? 'ishi' : G); if (k === 'suna' && G === 'suna') k = 'tsuchi'; a[z * W + x] = C.KEY[k === 'mizu' || k === 'ita' ? 'suna' : 'tsuchi'].id * 4; a[W * C.D + z * W + x] = C.KEY[k].id * 4;
+      var g = lot(x, z, 0) ? GI : G; k = KIND[ch(x, z)] || (z >= SZ[3] && ch(x, z) === '#' ? 'ishi' : g); if (k === 'suna' && g === 'suna') k = 'tsuchi'; a[z * W + x] = C.KEY[k === 'mizu' || k === 'ita' ? 'suna' : 'tsuchi'].id * 4; a[W * C.D + z * W + x] = C.KEY[k].id * 4;
     }
   }
   // まわりに立つ物（さわれない景色）：地図の木・岩・花・橋の さく。手前は、建てる時のじゃまにならないよう 低くする
@@ -26,11 +26,11 @@
     }
     for (i = SZ[0] - 1; i <= SZ[2]; i++) { p(i, 0, SZ[1] - 1, 'saku'); if (i < 14 || i > 16) p(i, 0, SZ[3], 'saku'); } for (i = SZ[1]; i < SZ[3]; i++) { p(SZ[0] - 1, 0, i, 'saku', 1); p(SZ[2], 0, i, 'saku', 1); } return o;
   }
-  var A = { size: SZ, fill: fill, at: function (m, at, skin) { MAP = m; AT = at; G = { sabaku: 'suna', yuki: 'yuki' }[skin] || 'kusa'; }, view: function (V, C, scene) { V.fence.visible = false; var g = V.lot(deco(C)); g.position.set(-C.W / 2, -C.BASE, -C.D / 2); scene.add(g); } };
+  var A = { size: SZ, fill: fill, at: function (m, at, skin, ie) { var K = { sabaku: 'suna', yuki: 'yuki' }; MAP = m; AT = at; G = K[skin] || 'kusa'; GI = ie ? K[ie] || 'kusa' : G; }, view: function (V, C, scene) { V.fence.visible = false; var g = V.lot(deco(C)); g.position.set(-C.W / 2, -C.BASE, -C.D / 2); scene.add(g); } };
   // 地図に立てる絵：正面の少し上から（地図の部品と同じ向き）。9マス＝地図の3マス。u＝地図1マスの点の数、dn＝足もとより下
   A.pic = function (T3, ren, V, C, W, day) {
     var o = {}, x, y, z, v, H = 0, N = 4, u = 96, w = 480, h; for (y = C.BASE; y < C.H; y++) for (z = SZ[1]; z < SZ[3]; z++) for (x = SZ[0]; x < SZ[2]; x++) if ((v = W.id(x, y, z)) && (H = Math.max(H, y - C.BASE + 1))) o[(x - SZ[0]) + ',' + (y - C.BASE) + ',' + (z - SZ[1])] = v * 4 + W.rot(x, y, z);
-    W.nuri().forEach(function (p) { if (p[1] === C.BASE - 1 && (v = W.id(p[0], p[1], p[2]))) { o[(p[0] - SZ[0]) + ',-1,' + (p[2] - SZ[1])] = v * 4 + W.rot(p[0], p[1], p[2]); H = H || 1; } });   // ぬった地面も写す
+    if (W.nuri().length) { H = H || 1; y = C.BASE - 1; for (z = SZ[1]; z < SZ[3]; z++) for (x = SZ[0]; x < SZ[2]; x++) if (v = W.id(x, y, z)) o[(x - SZ[0]) + ',-1,' + (z - SZ[1])] = v * 4 + W.rot(x, y, z); }   // 地面をぬった家は、しき地の地面を全部写す（ぬった所だけだと、地図の茶色い土台が すき間から見える）
     h = 48 + Math.max(300, Math.ceil((2.4 + H * 0.225) * u)); var g = V.lot(o), s = new T3.Scene(), hw = w / u * 3 / 2, a = 0.86, cam = new T3.OrthographicCamera(-hw, hw, hw * 2 * h / w - 1.5, -1.5, 0.1, 120), rt = new T3.WebGLRenderTarget(w, h), px = new Uint8Array(w * h * 4), c = document.createElement('canvas'), q = c.getContext('2d'), im, i, j;
     rt.texture.colorSpace = T3.SRGBColorSpace; rt.samples = N; s.add(g); g.position.set(-4.5, 0, -9); cam.position.set(0, 40 * Math.sin(a), 40 * Math.cos(a)); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
     var ca = ren.getClearAlpha(); try { V.day(true); ren.setClearAlpha(0); ren.setRenderTarget(rt); ren.clear(); ren.render(s, cam); ren.readRenderTargetPixels(rt, 0, 0, w, h, px); } finally { ren.setRenderTarget(null); ren.setClearAlpha(ca); V.day(day); V.unlot(g); rt.dispose(); }   // 途中で失敗しても、描く先を画面へ戻す
