@@ -1361,10 +1361,10 @@
   }
   var HAKO = 'img/hako/ue.webp';
   // 遊び id の「問題の間」を見る物。s.aida＝{ 日: { id: [遊んだ秒, 答えた数, いちばん長い間] } }、3日分（前と後を比べるため）
-  // 数で補給（js/hokyu.js）の1回。s.hky＝{ 日: { 形: [1回目で合った, まちがえた, 取らずに通りすぎた, { '空きx1つ分': まちがえた回数 }] } }、7日分。合った時は 答えた事に数える（90秒ごとの1問と 二重に出さない）
+  // 数で補給（js/hokyu.js）の1回。s.hky＝{ 日: { 形: [1回目で合った, まちがえた, 取らずに通りすぎた, { '空きx1つ分': まちがえた回数 }] } }、7日分。1回目で合うと、90秒ごとの1問が 20秒だけ先になる（すぐ続けて出さない。宿題の紙の1問が 無くなるほどは のばさない）
   function hokyuNote(r) {
     if (!s) return; var a = s.hky = s.hky || {}, d = today(), x; Object.keys(a).sort().slice(0, -6).forEach(function (z) { if (z !== d) delete a[z]; }); a[d] = a[d] || {}; x = a[d][r.k] = a[d][r.k] || [0, 0, 0, {}];
-    if (r.ok) { askedAt = T.active; if (r.n === 1) x[0]++; } else if (r.pick == null) x[2]++; else { x[1]++; var k = r.kara + 'x' + r.one; x[3][k] = (x[3][k] || 0) + 1; } save();
+    if (r.ok) { if (r.n === 1) { x[0]++; askedAt = Math.min(T.active, askedAt + 20); } } else if (r.pick == null) x[2]++; else { x[1]++; var k = r.kara + 'x' + r.one; x[3][k] = (x[3][k] || 0) + 1; } save();
   }
   function aida(id) {
     if (!window.Aida || !R.aida || !s || !s.friend) return null;
