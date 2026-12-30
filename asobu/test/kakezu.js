@@ -1,5 +1,5 @@
 // node asobu/test/kakezu.js … かけ算の絵のヒント（js/kakezu.js）：文から読む所と、まちがえた時の一言
-var K = require('../js/kakezu.js'), bad = 0;
+var K = require('../js/kakezu.js'), bad = 0; K.e = true;   // 前半は、物の絵を使う形（e）の読み取り。今の設定（いつもブロック）は、終わりで見る
 function is(n, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
 function f(q, a) { var k = K.of({ q: q, a: a }); return k && [k.ireru, k.mono, k.hitotsu, k.ikutsu, k.kiku]; }
 is('どのおさらにも', f('おさらが 3まい あります。どの おさらにも りんごが 4こ のっています。りんごは 1まいに 何《なん》こずつ ありますか？', '4こずつ'), ['おさら', 'りんご', 4, 3, 'hitotsu']);
@@ -47,4 +47,8 @@ var F=['1ふくろに @が 2こと #が 2こ 入っています。ふくろは 3
 A.forEach(a=>B.forEach(b=>{if(a===b)return;F.forEach(f=>[a,b].forEach(w=>{nn++;var k=K.of({q:f.replace(/@/g,a).replace(/#/g,b).replace(/\$/g,w),a:'6こ'});if(k&&k.mono&&k.mono!==w)tg.push(k.mono+' ← '+f.replace(/@/g,a).replace(/#/g,b).replace(/\$/g,w));}))}));
 is('組み合わせた ' + nn + '文で、ちがう絵が出ない', tg.slice(0, 5), []);
 })();
+// 今の設定：文から読んだ問題は、どれも中の物がブロック。1つ分・いくつ分は同じ
+K.e = false; var kb = K.of({ q: '1さらに りんごが 4こずつ のっています。同じ さらが 3さら あります。「1つ分の 数」は いくつ？', a: '4' });
+is('いつもブロック', [kb.mono, kb.hitotsu, kb.ikutsu, kb.kiku], ['', 4, 3, 'hitotsu']); is('ブロックの時の一言', [K.miss(kb, '3'), K.miss(kb, '12')].map(function (s) { return s.replace(/《[^》]*》/g, ''); }), ['3は、おさらの 数だよ。おさら 1まいに のっている 物を、指で かぞえよう。', '12は、ぜんぶの 数だよ。おさら 1まいに のっている 物を、指で かぞえよう。']);
+is('絵は ブロックだけ', /blk\.webp/.test(K.html(kb)) && !/ringo/.test(K.html(kb)), true); is('既定は ブロック', /e: false,/.test(require('fs').readFileSync(require.resolve('../js/kakezu.js'), 'utf8')), true);
 console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);

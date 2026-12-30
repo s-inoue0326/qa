@@ -34,7 +34,7 @@
   function nm(kz) { return ire(kz)[1] === 'kumi' ? 'わ' : ire(kz)[2]; }                       // 声と文に使う、入れ物の名前。決まった絵が無い時は「わ」
   function mn(kz) { return find(MONO, kz.mono) ? kz.mono : 'ブロック'; }
   function per(kz) { return nm(kz) + (ire(kz)[1] === 'sara' ? ' 1まい' : ' 1つ'); }
-  function naka(kz) { return per(kz) + (ire(kz)[1] === 'sara' ? 'に のっている ' : 'に 入《はい》っている ') + mn(kz); }   // 「1つ分」の言いかえ
+  function naka(kz) { return per(kz) + (ire(kz)[1] === 'sara' ? 'に のっている ' : 'に 入《はい》っている ') + (find(MONO, kz.mono) ? mn(kz) : '物《もの》'); }   // 「1つ分」の言いかえ
   function cnt(kz, n) { return ire(kz)[1] === 'sara' ? n + 'まい' : n + 'つ'; }
   function src(n) { return BASE + n + '.webp' + VER; }
   function img(n, c, st) { return '<img class="' + c + '" src="' + src(n) + '" alt="" draggable="false"' + (st ? ' style="' + st + '"' : '') + '>'; }
@@ -60,7 +60,7 @@
     if (/(?:まい|枚|つ|こ|個|はこ|箱|番|さら|ふくろ)[目め]/.test(t) || (t.match(/\d+/g) || []).some(function (s) { return +s !== 1 && +s !== h && +s !== n; }) || h !== 1 && new RegExp('(?:^|[^\\d])1' + U + '(?![にの]|あた)').test(t)) return null;
     if ([/さら|\u76bf/, /ふくろ|\u888b/, /はこ|箱/, /ケース/, /れつ|列/, /組/, /かご/, /たば/].filter(function (e) { return e.test(t); }).length > 1) return null;
     var q = t.split(/[。]/).filter(function (s) { return /何|なん|いくつ/.test(s); }).pop() || '', kk = /ぜんぶ|全部|みんな|あわせて/.test(q) ? 'zenbu' : /1つ分|1まい分/.test(q) ? 'hitotsu' : /いくつ分/.test(q) ? 'ikutsu' : /ずつ/.test(q) ? 'hitotsu' : new RegExp('(?:何|なん)(?:' + C + '|つ分)|(?:' + C + ')[はが](?:何|なん|いくつ)').test(q) ? 'ikutsu' : '';
-    return done({ ireru: c[0], mono: u === '人' ? '人' : pick(t, h, n), hitotsu: h, ikutsu: n, tani: u, kazoe: '', kiku: kk });
+    return done({ ireru: c[0], mono: !K.e ? '' : u === '人' ? '人' : pick(t, h, n), hitotsu: h, ikutsu: n, tani: u, kazoe: '', kiku: kk });
     function done(z) { return good(z) && num(x.a) === want(z) ? z : null; }   // 答えと合わない時は、読みちがいなので出さない
   }
   // 問題の文の数に色を付ける。KY（ふりがな）の前に印を入れ、後で色に替える
@@ -105,7 +105,7 @@
     var n = num(v), h = kz.hitotsu, i = kz.ikutsu, all = h * i, I = nm(kz), M = mn(kz), go = kz.kiku === 'hitotsu' ? naka(kz) + 'を、指《ゆび》で かぞえよう。' : kz.kiku === 'ikutsu' ? I + 'を、指《ゆび》で 1つずつ かぞえよう。' : I + 'に ' + M + 'を 入《い》れて、同《おな》じ ' + I + 'を ならべよう。';
     if (h !== i && kz.kiku === 'hitotsu' && n === i) return n + 'は、' + I + 'の 数《かず》だよ。' + go;
     if (h !== i && kz.kiku === 'ikutsu' && n === h) return n + 'は、' + naka(kz) + 'の 数《かず》だよ。' + go;
-    if (kz.kiku !== 'zenbu' && n === all) return n + 'は、' + M + ' ぜんぶの 数《かず》だよ。' + go;
+    if (kz.kiku !== 'zenbu' && n === all) return n + 'は、' + (find(MONO, kz.mono) ? M + ' ' : '') + 'ぜんぶの 数《かず》だよ。' + go;
     if (kz.kiku === 'zenbu' && n === h + i && n !== all) return h + 'と ' + i + 'を たすと、' + I + 'の 数《かず》も まざるよ。' + go;
     return go;
   }
@@ -191,6 +191,7 @@
       + '@media(max-height:480px) and (orientation:landscape){.kzo{padding:4px}.kzo .kzp{max-width:none;height:96vh;max-height:96vh;padding:6px 10px;display:grid;grid-template-columns:46% minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:4px 10px}.kzt{grid-column:2;grid-row:1;font-size:15px;min-height:46px}.kzt button{min-height:36px}.kzq{grid-column:2;grid-row:2;font-size:15px;line-height:1.5}.kzs{grid-column:2;grid-row:3}.kzs span{font-size:13px;border-width:2px;padding:1px 2px}.kzg{grid-column:1;grid-row:1/6;min-height:0}.kzw{grid-column:2;grid-row:4;font-size:17px;min-height:0}.kzd{grid-column:2;grid-row:5;gap:4px}.kzd button{min-height:44px;font-size:17px;padding:2px 14px}.kzl{grid-template-columns:repeat(10,minmax(0,38px))}.kzd .kzy{min-height:34px}.kze{font-size:18px}.kzd .kzx{font-size:24px}}';
     document.head.appendChild(s);
   }
-  var K = { of: of, html: html, fig: fig, miss: miss, open: open, color: color, css: css };
+  var K = { e: false,   // e＝文から読んだ物の絵（りんご など）を使うか。今は使わず、中の物は いつもブロックで見せる（ちがう物の絵を出さないため。kz に mono を書いた問題は、その絵）
+    of: of, html: html, fig: fig, miss: miss, open: open, color: color, css: css };
   if (typeof module !== 'undefined' && module.exports) module.exports = K; else root.Kakezu = K;
 })(typeof window !== 'undefined' ? window : this);
