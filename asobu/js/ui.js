@@ -1021,7 +1021,7 @@
   // ---- みんなでバトル ---- iPad を1人1台 持ちよって、同じ敵と戦う（中身は kyo.js、つなぐのは mini/heya.js）。中継につながっている端末にだけ、地図にボタンを出す
   var KYI = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="4"/><circle cx="17" cy="8" r="3.4"/><path d="M1 21v-3a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v3zM16.5 21v-3c0-1.9-.6-3.6-1.700-5H18a5 5 0 0 1 5 5v3z"/></svg>';
   function kyoBtn() { var b = $('#kyb'), H = window.Hikae; if (!b) return; on('#kyb', function () { if (inEv && inEv()) return; keepPos(); kyo(); }); if (H && H.cred) Promise.resolve(H.cred()).then(function (c) { if (c) b.hidden = false; }, function () {}); }
-  function script(u) { return new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = u; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error(u)); }; document.head.appendChild(x); }); }
+  var SCR = {}; function script(u) { return SCR[u] = SCR[u] || new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = u; x.onload = ok; x.onerror = function () { x.remove(); delete SCR[u]; ng(new Error(u)); }; document.head.appendChild(x); }); }
   // 見た目だけの番号（みんなでバトル・いっしょの せかい）。名前・レベルは入れない。ほかの端末から来た知らない番号は、はじめの物にする
   function has(l, id) { return l.some(function (x) { return x.id === id; }); }
   function fr(w) { return w && typeof w.f === 'string' && C.mon(w.f) ? w.f : 'p1'; }
@@ -1031,7 +1031,7 @@
   function palPic(w) { var id = fr(w); return C.evolves(id) && !C.isPet(id) ? (function (a) { return { idle: a.smile, attack: a.attack, hit: a.hit, joy: a.joy, out: a.ko, lay: 1, wd: 1, flip: true, st: a.st }; })(kidArt(id, stOf(w.s))) : friendArt(id, stOf(w.s)); }
   // ---- いっしょの せかい ---- 同じ家で遊んでいる子の姿を、地図に重ねる（中身は issho.js）。中継につながっている端末だけ。大人が「出さない」にできる
   function issho(me) {
-    if (!window.Issho) return; Issho.start({ me: mePic(), hero: function (w) { var a = heroPic(w); if (w.h) a.make = Dress.make(a.o, a.a, has(R.items, w.w) ? w.w : 'w0').then(function (x) { return x.idle; }); return a; }, pal: palPic, map: FM, state: fieldState, here: function () { return me === scene && walk && !T.paused && !document.hidden ? walk.pos() : null; }, off: function () { return !s || !!s.opt.nohoka || Yoru.on(); }, sound: function (k) { Sound.play(k); }, chip: function () { return me === scene ? $('#iss') : null; },
+    if (!window.Issho) return; Issho.start({ me: Object.assign(mePic(), { w: 'w0' }) /* 武器は進み具合が分かるので送らない */, hero: function (w) { var a = heroPic(w); if (w.h) a.make = Dress.make(a.o, a.a, has(R.items, w.w) ? w.w : 'w0').then(function (x) { return x.idle; }); return a; }, pal: palPic, map: FM, state: fieldState, here: function () { return me === scene && walk && !T.paused && !document.hidden ? walk.pos() : null; }, ev: function () { return !!(inEv && inEv()); }, play: function () { return !!document.querySelector('.mi,.rc'); }, off: function () { return !s || !!s.opt.nohoka || Yoru.on(); }, sound: function (k) { Sound.play(k); }, chip: function () { return me === scene ? $('#iss') : null; },
       link: function () { var H = window.Hikae; return H && H.cred ? Promise.resolve(H.cred()).then(function (c) { return !!c; }, function () { return false; }) : Promise.resolve(false); }, script: function () { return window.Heya ? Promise.resolve() : script('mini/heya.js' + V); } }); Issho.step(s.pos);
   }
   async function kyo(re) {                       // re＝「もう1回」の時（始まりの話を出さない）
