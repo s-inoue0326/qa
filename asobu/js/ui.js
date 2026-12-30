@@ -1616,8 +1616,8 @@
     function hwq() { return !boss && advOk() && hwOn() && C.owNow(s, today()).length ? packAsk(true) : null; }
     function hwFin() { if (!hwWas || C.owNow(s, today()).length || Yomu.left() || more1()) return false; B.enemy.hp = Math.min(1, B.enemy.hp); if (B.mid) B.mid.g = 2; return true; }
     // 地図の敵との戦いが長くならないように：rules.json の meet.most 問に答えたら、次の攻撃で必ず倒せる（12-30。1体に8問・約6分かかっていた）。読まずに押したまちがいは数えない
-    function tari() { return !boss && !!wild && (B.qs || 0) >= (R.meet.most || 5); }   // 受ける番の問題も数える
-    function owari5() { if (!tari()) return false; B.enemy.hp = Math.min(1, B.enemy.hp); return true; }
+    function tari() { return !boss && !!wild && (B.qs || 0) >= (R.meet.most || 5) + (mid ? R.chu.more : 0); }   // 受ける番の問題も数える
+    function owari5() { if (!tari()) return false; B.enemy.hp = Math.min(1, B.enemy.hp); if (B.mid) B.mid.g = 2; return true; }
     async function solve(use) {
       if (owari5()) { foeHp = B.enemy.hp; bars(B); Sound.play('charge'); T.speed(1); cmd.innerHTML = '<div class="wz st a"><b>とどめだ！</b><span>敵は もう ふらふら。' + (B.friend.hp > 0 ? esc(C.nameOf(s, s.friend)) + 'が、最後の攻撃！' : '最後の攻撃！') + '</span></div>'; await T.wait(800); return me === scene ? {} : null; }
       if (hwFin() && use.some(function (m) { return m && m.pow; })) { Sound.play('charge'); T.speed(1); cmd.innerHTML = '<div class="wz st a"><b>とどめだ！</b><span>宿題の問題は、全部できた！</span></div>'; await T.wait(800); return me === scene ? {} : null; }
@@ -1652,7 +1652,7 @@
       var d = C.midHit(B, r.ok); foeHp = B.enemy.hp; keep(); cmd.innerHTML = '<div class="hd"><span class="grow">' + esc(mid.ok[g]) + '</span></div>'; if (s.opt.sound && Yomi.ok()) Yomi.say(mid.ok[g]); Sound.play('big'); shake('enemy', true); num('enemy', d, 'up', r.ok ? 'かんぺき！' : 'きいた！'); bars(B); await T.wait(1100);
     }
     while (!B.over && !B.flee) {                 // B.flee＝早い間違いが続いて、敵が逃げる（core.js の thinkLog）
-      if (me !== scene) return 'left'; if (mid && C.midDue(B)) { keep(); await waza(); if (me !== scene) return 'left'; } saying(); if (B.hero.hp > 0) pose(U.hero, 'idle'); busy = false; keep(); var act = {}, todo = owari5();   // todo＝決めた数の問題に答えた。技は選ばず、仲間のとどめで終わる（回復や守りの技を選んで、6問目へ進まないように）
+      if (me !== scene) return 'left'; var todo = owari5(); if (!todo && mid && C.midDue(B)) { keep(); await waza(); if (me !== scene) return 'left'; } saying(); if (B.hero.hp > 0) pose(U.hero, 'idle'); busy = false; keep(); var act = {};   // todo＝決めた数の問題に答えた。技は選ばず、仲間のとどめで終わる（回復や守りの技を選んで、6問目へ進まないように）
       if (todo) { act.todome = 1; act.hero = C.renMove(s, B, 'hero'); act.friend = C.renMove(s, B, 'friend'); } else if (B.hero.hp > 0) { if (fusing && !au() && C.canFuse(s, B)) { await once('fuse', A.story.fuse); if (me !== scene) return 'left'; } act.hero = au() ? C.autoPick(s, B, 'hero') : await choose('hero', true); if (act.hero === 'gattai') { if (C.fuse(s, B)) { keep(); await gattai(); if (me !== scene) return 'left'; saying(); busy = false; } act.hero = await choose('hero', true); } while (act.hero === 'tame') { await tame(); if (me !== scene) return 'left'; act.hero = await choose('hero', true); if (act.hero === 'gattai') { if (C.fuse(s, B)) { keep(); await gattai(); if (me !== scene) return 'left'; saying(); busy = false; } act.hero = await choose('hero', true); } } if (act.hero === 'run') return leave(); if (act.hero === 'renkei') { act.ren = R.renkei.hit; act.hero = C.renMove(s, B, 'hero'); act.friend = C.renMove(s, B, 'friend'); } } else act.hero = 'tap'; U.hero.classList.toggle('tmd', !!B.tame);
       if (me !== scene) return 'left';
       if (!todo && B.friend.hp > 0 && !s.opt.auto && s.clear && !s.seen.type && (R.beats[C.mon(s.friend).type] === type || R.beats[type] === C.mon(s.friend).type)) {   // はじめの1回だけ、属性の相性を 絵で見せる（強い・弱いがある2体の時）
