@@ -16,7 +16,7 @@
       function line(i, l, z) { var e = l.pop(); return '<p data-i="' + i + '">' + l.map(function (w) { return '<span>' + w + '</span>'; }).join('') + '<span>' + e + '<b class="kkb k' + i + '"></b>' + z + '</span></p>'; }
       function box(i) { return d.querySelector('.kkb.k' + i); }
       function ato(f, ms) { tm.push(setTimeout(function () { if (d.isConnected) f(); }, ms)); }
-      function end() { tm.forEach(clearTimeout); clearInterval(iv); if (!d.isConnected) return; F.off(); if (koe.a) { koe.a.onplaying = null; koe.a.pause(); } d.remove(); ok(R); }
+      function end() { tm.forEach(clearTimeout); clearInterval(iv); if (koe.a) { koe.a.onplaying = null; koe.a.pause(); } if (!d.isConnected) return; F.off(); d.remove(); ok(R); }
       function mark(f) { C.forEach(function (c, i) { c.classList.toggle('kkon', f(i)); c.querySelectorAll('.kkn').forEach(function (e) { e.remove(); }); }); }
       function num(c, t, m) { var e = document.createElement('i'); e.className = 'kkn' + (m ? ' m' : ''); e.textContent = t; if (m) { e.style.left = parseFloat(m.style.left) + parseFloat(m.style.width) * .28 + '%'; e.style.top = parseFloat(m.style.top) + parseFloat(m.style.width) * .25 + '%'; } c.appendChild(e); }
       function go(i) { at = i; v = ''; busy = false; W.innerHTML = ''; mark(function () { return false; }); d.querySelectorAll('.kkl p').forEach(function (p, k) { p.className = k === i ? 'on' : k < i ? 'z' : ''; }); d.querySelector('.kkp').dataset.at = i; draw(); if (o.say) o.say([I + (sr ? ' 1まいに、' : ' 1つに、') + M + 'は 何こずつ？', I + 'は いくつ？', M + 'は ぜんぶで いくつ？'][i]); }
