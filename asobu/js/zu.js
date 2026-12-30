@@ -81,6 +81,35 @@
     var s = h.show, l = [h.look, h.say].concat(h.steps, (s && s.l || []).filter(function (v) { return typeof v === 'string'; })); if (s && s.t === 'shikaku') s.a.forEach(function (a) { s.b.forEach(function (b) { l.push(a + ' × ' + b); }); }); return deru(l, F, kumi);
   }
 
+  // ---- 文章題の「物の絵」（本人 2026-12-30：いちごの問題なのに水色のブロックは変） ----
+  // 文の2つの数が 何の数かを、数のすぐ前の「〜が」から読む。絵は kakezu.js の物の絵（専用の絵か、色つきの玉・箱）。名前が表に無い・迷う文は null（ちがう物の絵を出すより、字だけの帯のまま）
+  // 2つ目の数に名前が無い時（「5こ あげました」）は、1つ目と同じ物とする。人の名前（「弟が 5こ」）も同じ。かわりに、文のほかの所に 別の物の名前がある時は null
+  var DARE = /(?:さん|くん|君|ちゃん|(?:お)?(?:兄|姉|にい|ねえ|父|母|とう|かあ|じい|ばあ)さん|あに|あね|おとうと|いもうと|兄|姉|弟|妹|父|母|友だち|ともだち|わたし|私|ぼく|自分|先生|のうち)$/, IROWA = { '赤': 'aka', 'あか': 'aka', '青': 'mizu', 'あお': 'mizu', '黄色': 'ki', 'きいろ': 'ki', '白': 'shiro', 'しろ': 'shiro', '黒': 'kuro', 'くろ': 'kuro', '茶色': 'cha', 'みどり': 'midori', '緑': 'midori', 'ピンク': 'pink' };
+  function e1(w) {   // 名前 → [見せる名前, 絵]。知らない名前は null
+    var K = typeof module !== 'undefined' ? require('./kakezu.js') : root.Kakezu, m = /^(赤|あか|青|あお|黄色|きいろ|白|しろ|黒|くろ|茶色|みどり|緑|ピンク)(?:い|の)(.+)$/.exec(w), c = m && IROWA[m[1]], n = m ? m[2] : w, p; if (!K || !K.katachi) return null;
+    if (/^(?:子ども|こども|人|ひと|男の子|女の子|おとな|大人)$/.test(n)) return m ? null : [w, 'hito']; p = K.katachi(n);
+    if (p === 'tama_ki' && !/^(?:レモン|バナナ|なし|梨|くり|栗|たこやき|たこ焼き|ピンポン玉)$/.test(n)) return null;   // 表に無い名前には、黄色い玉が返る
+    if (!m) return [w, p]; return /^(tama|hako)_/.test(p) ? [w, p.replace(/_.*/, '_' + c)] : null;
+  }
+  function mono2(t, a, b) {
+    var l = [], re = /(\d+)([^\d、。]{0,3})/g, m, u, w, i, k, c, z; while ((m = re.exec(t))) { c = t.slice(0, m.index).split(/[。、\d]/).pop(); l.push([+m[1], c, m[2]]); } if (l.length !== 2 || !l.every(function (v) { return /^(?:こ|個|つ|本|ほん|ぽん|ぼん|まい|枚|人|さつ|冊)/.test(v[2]); }) || !(l[0][0] === a && l[1][0] === b || l[0][0] === b && l[1][0] === a)) return null;
+    for (i = 0; i < 2; i++) {
+      w = l[i][1]; u = l[i][2]; if (/より|と$/.test(w)) return null;
+      w = w.replace(/^(?:はこ|箱|かご|ふくろ|おさら|さら|お?みせ|店|木|公園|こうえん|教室|きょうしつ|にわ|庭)(?:の中)?(?:に|には|で)/, ''); k = /^(.+?)[がをはも]$/.exec(w); c = null;
+      if (k && !DARE.test(k[1])) { c = k[1]; if (!e1(c)) c = c.replace(/^(.{1,6}?)[はがも](?=.{2})/, function (v, n) { return DARE.test(n) ? '' : v; }); if (!e1(c)) c = c.replace(/^.*[でに](?=.)/, ''); c = e1(c); if (!c) return null; }
+      else if (/^人/.test(u)) c = ['人', 'hito']; else if (i) { if (/[を]/.test(w) || !k && w && !/(?:に|そのうち|その中で)$/.test(w)) return null; c = z; } if (!c) return null; if (!i) z = c; l[i].e = c;
+    }
+    if (/^人/.test(l[0][2]) !== /^人/.test(l[1][2])) return null; return [l[0], l[1]].map(function (v) { return { n: v[0], w: v.e[0], e: v.e[1] }; });
+  }
+  // 物の絵が分かる文章題の、①の絵を作り直す。少ない数（合わせて20まで）は 物を その数だけ、大きい数は 帯の頭に 物の絵と名前。ならべる順は、文に出てくる順
+  function monoE(s, id, t, a, b) {
+    var l = mono2(t, a, b); if (!l) return s; var R = function (v, x) { return { n: v.n, w: v.w, e: v.e, x: x || 0, c: v.n === a ? 1 : 2 }; }, same = l[0].e === l[1].e && l[0].w === l[1].w;
+    if (id === 'chigai') { if (a < 11) return { t: 'mo', kura: 1, l: l.map(function (v) { return R(v); }) }; return Object.assign({}, s, { p: l.map(function (v) { return [v.n, String(v.n), v.e, v.w]; }) }); }
+    if (id === 'nokori' && same && l[0].n === a) return a < 21 ? { t: 'mo', l: [R(l[0], b)], hera: 1 } : Object.assign({}, s, { e: [l[0].e] });
+    if (id === 'awase') return a + b < 21 ? { t: 'mo', l: l.map(function (v) { return R(v); }) } : Object.assign({}, s, { e: l.map(function (v) { return v.e; }) });
+    return s;
+  }
+
   // ---- 型ごと ----
   // 式だけの問題：「37 ＋ 48 は？」
   function shiki(x, t) {
@@ -116,10 +145,11 @@
     k = KATA[o].filter(function (r) { return !r.q || r.q.test(W) && (o === '*' || hitotsu(t) && !(r.id === 'nokori' && nokoru(t))); })[0];
     var d = dai(a, o, b, x); if (!d) return null; big = d.steps.slice(); var end = big.pop().q, S = a + ' ' + OP[o] + ' ' + b, ng = o === '+' ? [Math.max(a, b) + ' − ' + Math.min(a, b)] : o === '-' ? [a + ' ＋ ' + b] : [a + ' ＋ ' + b]; if (o === '+' && a === b) ng = [a + ' ＋ ' + (a === 1 ? 2 : 1)];
     var s1 = k.kura ? { t: 'tape2', p: [[a, String(a)], [b, String(b)]], q: '？ ちがい' } : o === '*' ? { t: 'tape', all: '？ ぜんぶ', p: Array.apply(null, Array(b)).map(function () { return [1, String(a), 'a']; }) } : { t: 'tape', all: put(k.al, a, b), p: o === '-' ? [[b, put(k.l1, a, b), 'b'], [a - b, k.l2]] : [[a, String(a)], [b, String(b)]] };
+    s1 = monoE(s1, k.id, t, a, b);
     var y = d.y, M = function (v) { var n = nums(plain(v)); if (n[0] === z) return k.kura ? '数《かず》は 合《あ》っているよ。どちらなのかを、もう一度《いちど》 くらべよう。' : '数《かず》の ほかの 所《ところ》を、見直《みなお》そう。'; return chigau(n[0]) ? '何《なに》を 聞《き》かれているか、絵《え》を 見《み》て たしかめよう。' : Hint.miss(d.st, y, String(n[0])); };
     function chigau(n) { return ['+', '-', '*', '/'].some(function (v) { return v !== o && calc(v, Math.max(a, b), Math.min(a, b)) === n; }); }   // ちがう計算をした答え
     var F = { q: 'どの 式《しき》で 計算《けいさん》する？', a: S, c: [S].concat(ng), n: '' };
-    return { zu: k.id, look: put(k.look, a, b), show1: s1, show: d.show, say: iikae(d.say, k.id, b), steps: [F].concat(big, { q: S === end.replace(/ は？$/, '') ? S + ' は？' : end, a: x.a, c: x.c.slice(), n: '' }), y: y, iro: o === '*' ? [a] : [a, b], miss: M, ask: function (v) { return chigau(nums(plain(v))[0]) ? { q: '「？」を 出《だ》す 式《しき》は、どちらかな？', a: S, c: [S].concat(ng), n: S, m: M(v), fig: s1 } : null; } };
+    return { zu: k.id, look: s1.t === 'mo' ? (k.id === 'nokori' ? put(k.look, a, b).replace(/「のこり」は.*$/, 'うすい 絵《え》が、へった 分《ぶん》だよ。') : k.kura ? s1.l[0].n + 'と ' + s1.l[1].n + 'を くらべるよ。ちがう 所《ところ》は どこかな？' : put(k.look, s1.l[0].n, s1.l[1].n)) : s1.t === 'tape2' ? put(k.look, s1.p[0][0], s1.p[1][0]) : put(k.look, a, b), show1: s1, show: d.show, say: iikae(d.say, k.id, b), steps: [F].concat(big, { q: S === end.replace(/ は？$/, '') ? S + ' は？' : end, a: x.a, c: x.c.slice(), n: '' }), y: y, iro: o === '*' ? [a] : [a, b], miss: M, ask: function (v) { return chigau(nums(plain(v))[0]) ? { q: '「？」を 出《だ》す 式《しき》は、どちらかな？', a: S, c: [S].concat(ng), n: S, m: M(v), fig: s1 } : null; } };
   }
   // 文の全体が、下の形に ぴったり合う時だけ式を決める（単位がちがう文・聞く言葉が無い文のため。1か所でも外れたら null）
   // つなぐ：「ゼリーが 5こ、スプーンが 8本 あります。1こに 1本ずつ つけると、スプーンは なん本 あまる？」＝1つずつ線でつないで、つながらない物を光らせる
