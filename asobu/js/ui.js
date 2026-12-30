@@ -257,7 +257,7 @@
       var mode = v === 'ch' ? 'check' : 'all', P = { exp: 0, coin: 0 }, lv = s.hero.lv, now = null, end = function (r) { C.juDone(s, r, mode, today()); log('ju', mode + (r.clear ? ' ok' : ''), r.solo + '/' + (r.solo + r.help)); };
       X.out = function () { var r = now && now(); if (r) { r.stop = true; end(r); } };
       var r = await Ju.play(Object.assign({ mode: mode, at: j.at, max: n.max, kai: n.kai, out: function (f) { now = f; }, kotae: function (e) { var g = C.juPay(s, e, today()); P.exp += g.exp; P.coin += g.coin; save(); }, save: function (at) { C.juSave(s, at, mode, today()); save(); } }, X.B)); if (X.gone()) return; X.out = null; end(r); await save();
-      if (P.exp) await ask('経験値 ＋' + P.exp + '　' + coins('＋' + P.coin) + '<div class="sub">数だけで、1人で 答えられた<br>計算の 分だよ</div>', ['わかった']); if (X.gone()) return;
+      if (P.exp) await ask('経験値 ＋' + P.exp + '　' + coins('＋' + P.coin) + '<div class="sub">1人で できた<br>計算の 分だよ</div>', ['わかった']); if (X.gone()) return;
       if (s.hero.lv > lv) await grew(lv, true); if (X.gone()) return; var nt = window.Yoru && Yoru.turn && Yoru.turn(); if (nt) await nt; if (X.gone()) return;
     }
   }); }
@@ -1885,7 +1885,7 @@
           if (!H && !o.boss && !r.blank && !x.only) { r.blank = 1; keepMiss(); Sound.play('guard'); var mj = Naoshi.moji(x.a, x.c); note = x.kz ? Quiz.kzNote(x.kz, 1) : mj && KK ? '「' + mj + '」の □も 考えて、全部《ぜんぶ》 入れよう。' : mj ? '答えは「' + mj + '」。□に入る字は？' : '「' + v + '」ではないよ。もう一度、問題をよく見てみよう。'; put(x.c.filter(function (c) { return c !== v; })); return; }
           if (H && !hs.done && hs.x < 4) { note = ''; lock = 0; await hint(true); if (cmd.isConnected) put(Quiz.shuffle(x.c, rnd)); return; }
           // くり下がりのある引き算で、一の位を続けてまちがえた時：10の箱で、一の位だけを一緒に（1問に1回。dojo/ju.js）。答えは出さず、同じ問題へもどる
-          var jt = !o.boss && !r.jut && C.juMiss(s, x.q, v, x.a, today()); if (jt && juCan(jt)) { r.jut = 1; keepMiss(); lock = 0; T.speed(1); var jo = await juTasuke(jt[0], jt[1]); if (!cmd.isConnected) return; note = !jo ? '' : jt[0] < 20 ? '今《いま》 出《だ》した 数《かず》を 入《い》れよう。' : '今《いま》 出《だ》した 数《かず》を、一の位《くらい》に 入《い》れよう。'; put(x.c); return; }
+          var jt = !o.boss && !r.jut && C.juMiss(s, x.q, v, x.a, today()); if (jt && juCan(jt)) { r.jut = 1; keepMiss(); lock = 0; T.speed(1); var jo = await juTasuke(jt[0], jt[1]); if (!cmd.isConnected) return; note = !jo ? '' : jt[0] < 20 ? '今《いま》 出《だ》した 数《かず》を 入《い》れよう。' : '一の位《くらい》は ' + (10 + jt[0] % 10 - jt[1] % 10) + 'だったね。十の位《くらい》は、1へって いるよ。'; put(x.c); return; }
           // 紙の問題で2回まちがえて、合う授業がある時：答えを見る前に、後回しにして先生に聞ける（C.atAble。1まとまりに1回。読まずに押した時は誘わない）。後回しにしたら、この箱のまま次の問題へ
           var at = pk1 && !o.boss && !quick && C.atAble(s, x, today());
           if (at) {
@@ -2475,9 +2475,9 @@
   /*ADULT*/
   function juHtml() {
     var j = s.ju || {}, n = C.juNow(s, today()), M = C.juMai(s), md = function (d) { return d.slice(5).replace('-', '/'); };
-    return '<p>「10から ひく」（10−8 など）を、絵にさわる・見る・ふたをする・数だけ、の順に、絵を減らしながら練習します。1日10問まで、5分くらいです。町の「知恵の先生」からいつでも入れます。指を使ってもよく、まちがえても減る物はありません。</p><div class="row" style="margin:8px 0"><span style="min-width:8em">さそい方</span>' + [['mai', '毎日1回'], ['miss', 'つまずいた日だけ'], ['off', 'さそわない']].map(function (x) { return '<button class="opt" data-jm="' + x[0] + '"' + (M === x[0] ? ' style="background:#ffd84d"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div><p class="sub">戦いに勝った後に、1日1回だけ声をかけます。お子さんは「あとで」で断れます。「つまずいた日だけ」は、くり下がりの引き算をまちがえた日に声をかけます。「数だけ」の5問が1人でできた日が2日あると、毎日のさそいは終わり、3日後と、その2週間後に3問だけ確かめます。</p><p class="sub">くり下がりの引き算を2回まちがえて、一の位がちがう時の助け（10の箱）は、この切り替えと関係なく出ます。</p>'
-      + '<p>いま：' + (n.kai >= 2 ? '「10から ひく」は、のぼりました' + (j.nx ? '（次の確かめ ' + md(j.nx) + '）' : '（確かめも終わり）') : '合格した日 ' + n.kai + '／2日') + '</p>'
-      + ((j.l || []).length ? '<table class="ad"><tr><th>日</th><th>内容</th><th>数だけ・1人で</th><th>助けあり</th><th>1問の時間</th></tr>' + j.l.slice(0, 8).map(function (x) { return '<tr><td>' + md(x[0]) + '</td><td>' + (x[1] === 'check' ? '後の日の3問' : 'いつもの分') + (x[4] ? '（合格）' : '') + '</td><td>' + x[2] + '問</td><td>' + x[3] + '問</td><td>' + x[5] + '秒</td></tr>'; }).join('') + '</table>' : '')
+    return '<p>「10から ひく」（10−8 など）を、絵にさわる・見る・ふたをする・数だけ、の順に、絵を減らしながら練習します。1日10問まで、5分くらいです。町の「知恵の先生」からいつでも入れます。指を使ってもよく、まちがえても減る物はありません。</p><div class="row" style="margin:8px 0"><span style="min-width:8em">さそい方</span>' + [['mai', '毎日1回'], ['miss', 'つまずいた日だけ'], ['off', 'さそわない']].map(function (x) { return '<button class="opt" data-jm="' + x[0] + '"' + (M === x[0] ? ' style="background:#ffd84d"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div><p class="sub">戦いに勝った後に、1日1回だけ声をかけます。お子さんは「あとで」で断れます。</p><p class="sub">毎日1回：身につくまで、毎日声をかけます。<br>つまずいた日だけ：くり下がりの引き算をまちがえた日に、声をかけます。<br>さそわない：声はかけません。先生からは入れます。</p><p class="sub">絵なしの5問が1人でできた日が2日になったら、毎日のさそいは終わりです。その後は、3日後と2週間後に3問だけ確かめます。</p><p class="sub">宿題の引き算の式を2回まちがえた時の助け（10この箱の絵）は、どれを選んでいても出ます。</p>'
+      + '<p>いま：' + (n.kai >= 2 ? '「10から ひく」は、のぼりました' + (j.nx ? '（次の確かめ ' + md(j.nx) + '）' : '（確かめも終わり）') : '絵なしの5問が1人でできた日は ' + n.kai + '日（あと' + (2 - n.kai) + '日で のぼります）') + '</p>'
+      + ((j.l || []).length ? '<table class="ad"><tr><th>日</th><th>内容</th><th>絵なしで1人で</th><th>助けあり</th><th>1問の時間</th></tr>' + j.l.slice(0, 8).map(function (x) { return '<tr><td>' + md(x[0]) + '</td><td>' + (x[1] === 'check' ? '後の日の3問' : 'いつもの分') + (x[4] ? '（合格）' : '') + '</td><td>' + x[2] + '問</td><td>' + x[3] + '問</td><td>' + x[5] + '秒</td></tr>'; }).join('') + '</table>' : '')
       + ((j.t || []).length ? '<b>宿題で止まった時の助け</b><table class="ad"><tr><th>日</th><th>式</th><th>1人でできた計算</th></tr>' + j.t.slice(0, 6).map(function (x) { return '<tr><td>' + md(x[0]) + '</td><td>' + x[1] + '−' + x[2] + '</td><td>' + x[3] + '／' + (x[1] % 10 ? 2 : 1) + (x[4] ? '' : '（とちゅうで やめた）') + '</td></tr>'; }).join('') + '</table>' : '') + '<p class="sub">先生の声：VOICEVOX:九州そら</p>';
   }
   function dojoHtml() {
