@@ -1,4 +1,4 @@
-// 2けた×2けたの筆算を、矢印で1手ずつ助ける箱（本人 2026-12-30「矢印などで助けるボタンを」「小3は計算の順番さえ分かれば できる。ヒントが分かりにくい」）
+// 2けた×2けたと、2・3けた×1けたの筆算を、矢印で1手ずつ助ける箱（本人 2026-12-30「矢印などで助けるボタンを」「小3は計算の順番さえ分かれば できる。ヒントが分かりにくい」）
 // Yajirushi.open({ a, b, lost: まちがえた直後の一言 }) → { done: 最後まで解いた, m: まちがえた回数 }
 //   主役は筆算の上の矢印。1つの画面に、矢印1本・式1つ・光るます。言葉は1行だけ。答えの数は、入れるまで見せない（3回まちがえた時だけ教える）
 //   段は学校の形（下の数字1つで1段）。43×26 なら 6→3、6→4（くり上がりの1をたす）、2→3、2→4、最後に たてに たす
@@ -8,7 +8,7 @@
 (function (root) {
   'use strict';
   function dg(n) { return String(n).split('').reverse().map(Number); }   // 右の位から
-  function can(a, b) { return a > 9 && a < 100 && b > 9 && b < 100; }   // 40×29・43×20 の形も（本人の写真 2026-12-30）。0に かける所も1手ずつ書く
+  function can(a, b) { return a > 9 && (a < 100 && b > 9 && b < 100 || a < 1000 && b > 1 && b < 10); }   // 40×29・43×20 の形も（本人の写真 2026-12-30）。0に かける所も1手ずつ書く。2・3けた×1けた（344×6）は、段が1つで、その段が答え。たし算の手は無い
   // t＝k：かける、u：くり上がりをたす、s：たてにたす。r＝段（下の数字の番号）、c＝書く位（右から）、w＝書く数字（右から。[] なら まだ書かない）、up＝となりへ くり上げる数
   function steps(a, b) {
     var A = dg(a), B = dg(b), L = [], R = [], up, c;
@@ -17,6 +17,7 @@
       if (up) { o = { t: 'u', r: j, i: i, q: q, p: p, c: i + j, z: v, u: up, v: v + up, end: end, w: [], up: 0 }; L.push(o); }
       o.w = end ? dg(o.v) : [o.v % 10]; up = o.up = end ? 0 : Math.floor(o.v / 10);
     }); R.push([].concat(new Array(j + 1).join('0').split('').map(Number), dg(q * a))); });
+    if (B.length < 2) return L;
     var n = Math.max.apply(null, R.map(function (r) { return r.length; })); up = 0;
     for (c = 0; c < n; c++) { var l = R.map(function (r) { return r[c]; }).filter(function (d) { return d !== undefined; }); if (up) l.push(up); if (l.length < 2) l.push(0); var t = l.reduce(function (m, d) { return m + d; }, 0), e = c === n - 1; L.push({ t: 's', c: c, l: l, u: up, v: t, end: e, w: e ? dg(t) : [t % 10], up: e ? 0 : Math.floor(t / 10) }); up = Math.floor(t / 10); }
     return L;
@@ -33,8 +34,11 @@
     if (s.t === 'u') { for (i = 0; i < s.u; i++) o.push(s.z + i); return { t: s.z + 'から ' + s.u + 'つ すすむと？', l: o.join(' → ') + ' → ？' }; }
     if (s.l.length < 3) return { t: 'ひかっている れつだけを たそう。' }; t = s.l[0] + s.l[1]; return { t: '1つずつ たそう。', l: s.l[0] + ' ＋ ' + s.l[1] + ' ＝ ' + t + '　' + t + ' ＋ ' + s.l[2] + ' は？' };
   }
-  // 問題から：数だけの 2けた×2けた（「43 × 26 は？」）だけ。文章題では出さない（何算かを教えてしまうため）
-  function of(x) { var m = /^\s*(\d+)\s*×\s*(\d+)\s*(?:は|＝|=)?\s*[？?□]?\s*$/.exec(String(x && x.q || '').replace(/《[^》]*》/g, '')); return m && can(+m[1], +m[2]) && parseInt(x.a, 10) === m[1] * m[2] ? { a: +m[1], b: +m[2] } : null; }
+  // 問題から：数だけの かけ算（「43 × 26 は？」「344 × 6 は？」）だけ。文章題では出さない（何算かを教えてしまうため）
+  // 「計算 344×6 は？」「344×6を ひっ算で 計算しよう。」や、全角・「2,064」の書き方も同じに読む。飾りの言葉を取って、式だけが残る物だけ（「344×6に なる 文は どれ？」は残るので出さない）
+  var KAZARI = /筆算|ひっ算|ひっさん|計算|けいさん|しましょう|しなさい|しよう|すると|する|して|答えは?|こたえは?|いくつですか|いくつ|ですか|つぎの|次の|[をでのは=?□、。:\s]/g;
+  function nk(t) { return String(t == null ? '' : t).replace(/《[^》]*》/g, '').normalize('NFKC').replace(/(\d),(?=\d{3}(?!\d))/g, '$1'); }
+  function of(x) { var t = nk(x && x.q), m = !/\d[□、。?\s]+\d/.test(t) && /^(\d+)×(\d+)$/.exec(t.replace(KAZARI, '')), v = m && /^\s*(\d+)\s*$/.exec(nk(x.a)); return v && can(+m[1], +m[2]) && +v[1] === m[1] * m[2] ? { a: +m[1], b: +m[2] } : null; }
   var X = { of: of, steps: steps, can: can, bun: bun, tasuke: tasuke };
   if (typeof module !== 'undefined') { module.exports = X; return; }
 
@@ -43,36 +47,40 @@
     + '.yjr-w{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:14px;align-items:center}.yjr-g{height:100%;min-height:0;display:grid;place-items:center;background:#fff;border:3px solid #d8c79c;border-radius:12px;padding:6px;box-sizing:border-box}.yjr-g svg{width:100%;height:100%;display:block}.yjr-r{display:flex;flex-direction:column;gap:10px;min-height:0;justify-content:center}'
     + '.yjr-lost{font-size:17px;font-weight:800;color:var(--gob);text-align:center}.yjr-q{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:900;font-size:clamp(30px,5vw,46px);line-height:1.15;white-space:nowrap}.yjr-q.long{font-size:clamp(24px,4vw,36px)}.yjr-q b{color:var(--k)}.yjr-a{min-width:1.7em;height:1.3em;border:4px solid var(--k);border-radius:10px;background:#fffbe0;display:inline-grid;place-items:center;padding:0 .15em;box-sizing:border-box}.yjr-q small{font-size:.6em}.yjr-s{font-size:clamp(18px,2.4vw,22px);line-height:1.6;text-align:center;font-weight:700;text-wrap:balance}.yjr-t{background:#fff0c2;border:3px solid #e0a100;border-radius:12px;padding:4px 10px;text-align:center;font-size:clamp(17px,2.3vw,21px);font-weight:800;line-height:1.5}.yjr-t p{margin:0;letter-spacing:.02em}'
     + '.yjk{display:flex;align-items:center;justify-content:center;gap:18px;background:#fffdf4;color:#2b2340;border-radius:14px;padding:8px 16px!important;cursor:pointer}.yjk-g svg{display:block;height:min(42vh,330px);width:auto;max-width:44vw}.yjk-l{min-width:8.6em;font-size:clamp(17px,2.3vw,23px);font-weight:800;line-height:1.35;text-align:left}.yjk-l p{margin:6px 0}.yjk-l p b{color:var(--k)}.yjk-l small{display:block;font-size:.72em}.yjk-l .mada{visibility:hidden}.yjk-n{height:1.7em;white-space:nowrap}.yjk-n span{background:#fff0c2;border-radius:8px;padding:2px 8px}.yjk-n b{color:var(--k)}'
-    + '.qs:has(>.yjk)>div:not(.yjk){display:none}.cmd:has(.yjk) .row.rt.rt{position:static;margin:6px auto 0}.cmd:has(.yjk) .qs{flex:none}@media(orientation:portrait){.yjk-g svg{height:min(26vh,300px)}}@media(orientation:portrait) and (max-width:480px){.cmd:has(.yjk) .q0{display:none}.yjk-g svg{height:min(24vh,240px)}.yjk-l{font-size:16px}.yjk-l p{margin:2px 0}}@media(max-height:480px){.cmd:has(.yjk) .q0{display:none}.yjk.yjk{padding:2px 14px!important}.yjk-g svg{height:min(41vh,190px)}.yjk-l{font-size:16px}.yjk-l p{margin:2px 0}.cmd:has(.yjk) .row.rt.rt{position:absolute;margin:0}.cmd.cmd:has(.yjk):has(.osb):not(:has(.zbk)) .row.rt.rt{right:128px}}'   // 答えは黄色いますに書くので、「答えは」の行は出さない
+    + '.arena:has(+.cmd .yjk) .ygi{visibility:hidden}@media(max-height:480px) and (orientation:landscape){.arena:has(+.cmd .yjk) .plate{visibility:hidden}}'   // 考え方を見ている間は箱が高く、ヤギの札が HP の札の後ろに半分かくれるので休ませる。横向きのスマホでは、HP の札も「ホーム」の下に入るので休ませる
+    + '.qs:has(>.yjk)>div:not(.yjk){display:none}.cmd:has(.yjk) .row.rt.rt{position:static;margin:6px auto 0}.cmd:has(.yjk) .qs{flex:none}@media(orientation:portrait){.yjk-g svg{height:min(26vh,300px)}}@media(orientation:portrait) and (max-width:480px){.cmd:has(.yjk) .q0{display:none}.yjk.yjk{padding:6px 10px!important;gap:10px}.yjk-g svg{height:min(35vh,270px);max-width:50vw}.yjk-l{font-size:16px}.yjk-l p{margin:2px 0}}@media(max-height:480px){.cmd:has(.yjk) .q0{display:none}.yjk.yjk{padding:2px 14px!important}.yjk-g svg{height:min(51vh,210px)}.yjk-l{font-size:17px}.yjk-l p{margin:2px 0}.cmd:has(.yjk) .row.rt.rt{position:absolute;margin:0}.cmd.cmd:has(.yjk):has(.osb):not(:has(.zbk)) .row.rt.rt{right:128px}}'   // 答えは黄色いますに書くので、「答えは」の行は出さない
     + '.yjr-k{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.yjr-k button{min-height:54px;padding:0;font-size:28px;font-weight:900}.yjr-k .w{grid-column:span 2;font-size:20px}.yjr-k .g{grid-column:span 3;font-size:22px}.yjr-b{display:flex;gap:10px;justify-content:center}.yjr-b button{min-height:58px;font-size:20px;padding:6px 18px}.yjr-b .go{flex:1;max-width:300px}'
     + '.yjr text{font-weight:900;text-anchor:middle;dominant-baseline:central;font-family:inherit}.yjr-hi{animation:yjrhi .7s ease-in-out infinite alternate}@keyframes yjrhi{from{fill:#fff6cc}to{fill:#ffd84d}}.yjr-ya{animation:yjrya .7s ease-in-out infinite alternate}@keyframes yjrya{to{transform:translateX(7px)}}.yjr-dr{stroke-dasharray:1;stroke-dashoffset:1;animation:yjrdr .5s .15s ease-out forwards}@keyframes yjrdr{to{stroke-dashoffset:0}}.yjr-in{animation:yjrin .45s ease-out}@keyframes yjrin{from{opacity:0;transform:translateY(-22px)}}.yjr.still *{animation-duration:.01s!important;animation-iteration-count:1!important}.yjr rt{font-size:.5em}'
-    + '@media(orientation:portrait){.yjr-w{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px}.yjr-r{gap:8px}}@media(max-height:480px){.yjr{padding:4px!important}.yjr .panel{padding:5px 10px;gap:4px}.yjr-h{font-size:15px}.yjr-h button{min-height:36px;font-size:15px}.yjr-r{gap:5px}.yjr-q{font-size:28px}.yjr-s{font-size:16px;line-height:1.4}.yjr-t{font-size:15px;line-height:1.35;padding:2px 8px}.yjr-k{grid-template-columns:repeat(6,1fr);gap:5px}.yjr-k button{min-height:42px;font-size:22px}.yjr-k .w,.yjr-k .g{grid-column:auto;font-size:15px;order:1}.yjr-b button{min-height:46px;font-size:17px}}@media(max-width:480px){.yjr{padding:4px!important}.yjr .panel>.yjr-h{padding-left:58px}.yjr-h>b{display:none}.yjr .panel{padding:8px}.yjr-h{font-size:15px;gap:3px}.yjr-h i{width:11px;height:11px}.yjr-h i.s1{margin-left:6px}.yjr-h button{font-size:15px;padding:4px 8px}.yjr-k{gap:5px}.yjr-k button{min-height:48px;font-size:25px}}@media(max-width:400px){.yjr-h{gap:2px}.yjr-h i{width:8px;height:8px;border-width:1px}.yjr-h i.s1{margin-left:4px}.yjr-h button{padding:4px 6px}}';
+    + '@media(orientation:portrait){.yjr-w{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px}.yjr-r{gap:8px}}@media(max-height:480px){.yjr{padding:4px!important}.yjr .panel{padding:5px 10px;gap:4px}.yjr-h{font-size:15px}.yjr-h button{min-height:36px;font-size:15px}.yjr-r{gap:5px}.yjr-q{font-size:28px}.yjr-s{font-size:16px;line-height:1.4}.yjr-t{font-size:15px;line-height:1.35;padding:2px 8px}.yjr-k{grid-template-columns:repeat(6,1fr);gap:5px}.yjr-k button{min-height:42px;font-size:22px}.yjr-k .w,.yjr-k .g{grid-column:auto;font-size:15px;order:1}.yjr-b button{min-height:46px;font-size:17px}}@media(max-width:480px){.yjr{padding:4px!important}.yjr-b{flex-direction:column}.yjr-b .go{order:-1;flex:none;max-width:none}.yjr .panel>.yjr-h{padding-left:58px}.yjr-h>b{display:none}.yjr .panel{padding:8px}.yjr-h{font-size:15px;gap:3px}.yjr-h i{width:11px;height:11px}.yjr-h i.s1{margin-left:6px}.yjr-h button{font-size:15px;padding:4px 8px}.yjr-k{gap:5px}.yjr-k button{min-height:48px;font-size:25px}}@media(max-height:340px){.yjk-g svg{height:41vh}.yjk-l p{margin:0;line-height:1.25}}@media(max-width:400px),(max-width:600px) and (max-height:340px){.yjr-h{gap:2px}.yjr-h i{width:8px;height:8px;border-width:1px}.yjr-h i.s1{margin-left:4px}.yjr-h button{padding:4px 6px}}';
 
   // 筆算の絵。n＝いまの手、did＝入れた後
   function hissan(a, b, L, n, did) {
-    var A = dg(a), B = dg(b), s = L[n], tasu = !s || s.t === 's', hot = !tasu, col = hot ? IRO[s.r] : '#d9480f', cols = 4, up = 26, w = LX + C * cols + 8, ya = 4, yb = ya + C + GAP, l1 = yb + C + 7, y0 = l1 + 6, H1 = C + up, l2 = y0 + H1 * 2 + 5, yans = l2 + 6 + up, h = yans + C + 6, o = '';
+    var A = dg(a), B = dg(b), one = B.length < 2, s = L[n], tasu = !one && !s || !!s && s.t === 's', hot = !!s && !tasu, col = hot ? IRO[s.r] : '#d9480f', cols = 4, up = one ? 0 : 26, w = LX + C * cols + 8, ya = one ? 42 : 4, yb = ya + C + GAP, l1 = yb + C + 7, y0 = l1 + 6, H1 = C + up, l2 = y0 + H1 * 2 + 5, yans = l2 + 6 + up, h = one ? y0 + H1 + 8 : yans + C + 6, o = '';
     var at = function (c) { return LX + C * (cols - 1 - c) + C / 2; }, tx = function (t, x, y, z, f, c) { return '<text x="' + x + '" y="' + y + '" font-size="' + z + '" fill="' + f + '"' + (c ? ' class="' + c + '"' : '') + '>' + t + '</text>'; }, box = function (c, y, f, k, cl, wd) { return '<rect x="' + (at(c) - C / 2 + 3) + '" y="' + (y + 3) + '" width="' + (C - 6) + '" height="' + (C - 6) + '" rx="8" fill="' + f + '" stroke="' + k + '" stroke-width="' + (wd || 2) + '"' + (cl ? ' class="' + cl + '"' : '') + '/>'; };
     var aka = function (u, c, y, on, nw) { return '<circle cx="' + at(c) + '" cy="' + (y - 11) + '" r="' + (on ? 16 : 13) + '" fill="' + (on ? '#ffd84d' : '#ffe3e3') + '" stroke="#d11a2a" stroke-width="' + (on ? 4 : 2.5) + '"/>' + tx(u, at(c), y - 10, on ? 25 : 21, '#d11a2a', nw ? 'yjr-in' : ''); };
     var ry = function (r) { return y0 + H1 * r + up; }, done = function (q) { var k = L.indexOf(q); return n > k || n === k && did; }, hiku = function (q) { return s === q && !did && !!q.w.length; };
     if (s && tasu && !did) o += '<rect x="' + (at(s.c) - C / 2 - 1) + '" y="' + (y0 + 4) + '" width="' + (C + 2) + '" height="' + (yans - y0 - 4) + '" rx="10" fill="#fff3c4" stroke="#e0a100" stroke-width="3"/>';
     [[A, ya, 'i'], [B, yb, 'r']].forEach(function (r) { r[0].forEach(function (d, c) { var on = hot && s[r[2]] === c; if (on) o += '<circle cx="' + at(c) + '" cy="' + (r[1] + C / 2) + '" r="28" fill="' + USU[s.r] + '" stroke="' + col + '" stroke-width="5"/>'; o += tx(d, at(c), r[1] + C / 2 + 2, 44, on ? col : '#2b2340'); }); });
-    o += tx('×', at(2), yb + C / 2, 36, '#2b2340') + '<path d="M' + LX + ' ' + l1 + 'H' + (w - 6) + '" stroke="#2b2340" stroke-width="4" stroke-linecap="round"/>';
+    o += tx('×', at(A.length), yb + C / 2, 36, '#2b2340') + '<path d="M' + LX + ' ' + l1 + 'H' + (w - 6) + '" stroke="#2b2340" stroke-width="4" stroke-linecap="round"/>';
     if (hot) {                                     // 下の数字から 上の数字への矢印（1本だけ）
       var x1 = at(s.r), x2 = at(s.i), dx = x2 - x1, q1 = yb + C / 2, q2 = ya + C / 2, ln = Math.sqrt(dx * dx + (q2 - q1) * (q2 - q1)), ux = dx / ln, uy = (q2 - q1) / ln, sx = x1 + ux * 32, sy = q1 + uy * 32, ex = x2 - ux * 33, ey = q2 - uy * 33;
       o += '<path class="yjr-dr" pathLength="1" d="M' + sx + ' ' + sy + 'L' + (ex - ux * 16) + ' ' + (ey - uy * 16) + '" stroke="' + col + '" stroke-width="11" fill="none"/><path d="M' + ex + ' ' + ey + 'L' + (ex - ux * 26 - uy * 18) + ' ' + (ey - uy * 26 + ux * 18) + 'L' + (ex - ux * 26 + uy * 18) + ' ' + (ey - uy * 26 - ux * 18) + 'Z" fill="' + col + '"/>';
     }
-    [0, 1].forEach(function (r) {
+    B.forEach(function (_, r) {
       var y = ry(r), Q = L.filter(function (q) { return q.r === r && q.t !== 's'; }), D = {}, T = {}, U = {}, c;
       Q.forEach(function (q) { if (done(q)) q.w.forEach(function (d, k) { D[q.c + k] = [d, s === q]; }); if (done(q) && q.up) U[q.c + 1] = [q.up, s === q]; if (hiku(q)) q.w.forEach(function (d, k) { T[q.c + k] = 1; }); });
-      for (c = 0; c < 4; c++) { var used = c >= r && c < r + 3; o += T[c] ? box(c, y, '#fff6cc', col, 'yjr-hi', 5) : D[c] ? box(c, y, USU[r], IRO[r]) : box(c, y, '#fbf8ef', used ? '#d6caa8' : '#ece4cd'); if (D[c]) o += tx(D[c][0], at(c), y + C / 2 + 2, 42, IRO[r], D[c][1] ? 'yjr-in' : ''); if (r && !c && (tasu || s.r)) o += tx(0, at(0), y + C / 2 + 2, 34, '#aaa2b6'); }
-      if (hot && s.r === r) Object.keys(U).forEach(function (c) { o += aka(U[c][0], +c, y, s.t === 'u' && s.r === r && !did, U[c][1]); });   // くり上がりは、その段を書いている間だけ見せる（ほかの段・たし算の赤と まざらないように）
+      for (c = 0; c < 4; c++) { var used = c >= r && c < r + A.length + 1; o += T[c] ? box(c, y, '#fff6cc', col, 'yjr-hi', 5) : one ? box(c, y, '#fff8dc', '#d98a00', '', 3) : D[c] ? box(c, y, USU[r], IRO[r]) : box(c, y, '#fbf8ef', used ? '#d6caa8' : '#ece4cd'); if (D[c]) o += tx(D[c][0], at(c), y + C / 2 + 2, 42, IRO[r], D[c][1] ? 'yjr-in' : ''); if (r && !c && (tasu || s.r)) o += tx(0, at(0), y + C / 2 + 2, 34, '#aaa2b6'); }
+      if (one || hot && s.r === r) Object.keys(U).forEach(function (c) { o += aka(U[c][0], +c, one ? ya - 8 : y, hot && s.t === 'u' && s.i === +c - r && !did, U[c][1]); });   // くり上がりは、その段を書いている間だけ見せる（ほかの段・たし算の赤と まざらないように）。×1けたは、計算メモの筆算と同じく、上の数の上に書いて残す
       if (hot && s.r === r && hiku(s)) o += koko(y + C / 2, col);
     });
+    if (one) return svg(o + (s && !did && s.w.length ? '' : kotae(ry(0))));
     o += '<path d="M' + LX + ' ' + l2 + 'H' + (w - 6) + '" stroke="#2b2340" stroke-width="5" stroke-linecap="round"/>';
     var W = {}, V = {}, G = {}; L.forEach(function (q) { if (q.t !== 's') return; if (done(q)) { q.w.forEach(function (d, k) { W[q.c + k] = [d, s === q]; }); if (q.up) V[q.c + 1] = [q.up, s === q]; } if (hiku(q)) q.w.forEach(function (d, k) { G[q.c + k] = 1; }); });
     for (var i = 0; i < cols; i++) { o += G[i] ? box(i, yans, '#fff6cc', '#d9480f', 'yjr-hi', 5) : box(i, yans, '#fff8dc', '#d98a00', '', 3); if (W[i]) o += tx(W[i][0], at(i), yans + C / 2 + 2, 44, '#2b2340', W[i][1] ? 'yjr-in' : ''); if (V[i]) o += aka(V[i][0], i, yans, false, V[i][1]); }
-    o += s && tasu && !did ? koko(yans + C / 2, '#d9480f') : tx('答え', LX / 2 - 4, yans + C / 2, 24, '#8a5200');
-    return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="筆算">' + o + '</svg>';
+    o += s && tasu && !did ? koko(yans + C / 2, '#d9480f') : kotae(yans);
+    return svg(o);
+    function kotae(y) { return tx('答え', LX / 2 - 4, y + C / 2, 24, '#8a5200'); }
+    function svg(o) { return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="筆算">' + o + '</svg>'; }
     function koko(y, c) { return '<g class="yjr-ya"><rect x="0" y="' + (y - 17) + '" width="58" height="34" rx="9" fill="' + c + '"/><path d="M56 ' + (y - 15) + 'L78 ' + y + 'L56 ' + (y + 15) + 'Z" fill="' + c + '"/><text x="30" y="' + (y + 1) + '" font-size="21" fill="#fff">ここ</text></g>'; }
   }
   // 「考え方」の画面：書きこまれた筆算を、上から1手ずつ見せる（本人 2026-12-30「これ系は何ですか？よくわかんない」。前は「462と660をたす」だけで、どこから来たか無かった）
@@ -81,14 +89,15 @@
   function sty() { if (!css) { css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css); } }
   function kaki(x) {
     var y = of(x), B, h; if (!y || !E) return ''; sty(); B = dg(y.b); h = '<div class="yjr yjk' + (E.still() ? ' still' : '') + '" data-a="' + y.a + '" data-b="' + y.b + '" data-kk="' + ++KK + '"><div class="yjk-g"></div><div class="yjk-l"><div class="yjk-n"></div>'
-      + B.map(function (q, j) { return '<p style="--k:' + IRO[j] + '"><b>' + q + '</b> × ' + y.a + ' ＝ <b>' + q * y.a + '</b>' + (j ? '<small>' + E.KY('1つ 左《ひだり》へ') + '</small>' : '') + '</p>'; }).join('') + '<p style="--k:#d9480f">' + E.KY('たすと') + ' <b>' + y.a * y.b + '</b></p></div></div>';
+      + (B.length < 2 ? steps(y.a, y.b).filter(function (q) { return q.w.length; }).map(function (q) { return '<p data-i="' + q.i + '" style="--k:' + IRO[0] + '">' + q.q + ' × ' + q.p + (q.t === 'u' ? ' ＋ ' + q.u : '') + ' ＝ <b>' + q.v + '</b></p>'; }).join('') + '</div></div>'
+      : B.map(function (q, j) { return '<p style="--k:' + IRO[j] + '"><b>' + q + '</b> × ' + y.a + ' ＝ <b>' + q * y.a + '</b>' + (j ? '<small>' + E.KY('1つ 左《ひだり》へ') + '</small>' : '') + '</p>'; }).join('') + '<p style="--k:#d9480f">' + E.KY('たすと') + ' <b>' + y.a * y.b + '</b></p></div></div>');
     setTimeout(function () { [].forEach.call(document.querySelectorAll('.yjk:not(.ugo)'), ugoku); }, 0); return h;
   }
   function ugoku(d) {
     d.classList.add('ugo'); var a = +d.dataset.a, b = +d.dataset.b, L = steps(a, b), n = E.still() ? L.length : 0, P = d.querySelectorAll('.yjk-l p'), G = d.querySelector('.yjk-g'), N = d.querySelector('.yjk-n'), tm = 0;
     function draw() {
       clearTimeout(tm); if (!d.isConnected) return; var s = L[n], f = function (t, r) { return L.some(function (q, i) { return (t ? q.t === 's' : q.t !== 's' && q.r === r) && i > n; }); };
-      G.innerHTML = hissan(a, b, L, n, true); N.innerHTML = s ? '<span style="--k:' + (s.t === 's' ? '#d9480f' : IRO[s.r]) + '"><b>' + bun(s).q + '</b> ＝ <b>' + s.v + '</b></span>' : ''; [0, 1, 2].forEach(function (r) { P[r].classList.toggle('mada', f(r > 1, r)); });
+      G.innerHTML = hissan(a, b, L, n, true); N.innerHTML = s ? '<span style="--k:' + (s.t === 's' ? '#d9480f' : IRO[s.r]) + '"><b>' + bun(s).q + '</b> ＝ <b>' + s.v + '</b></span>' : ''; [].forEach.call(P, function (p, r) { p.classList.toggle('mada', p.dataset.i ? L.some(function (q, i) { return i > n && q.i === +p.dataset.i; }) : f(r > 1, r)); });
       if (s) tm = setTimeout(function () { n++; draw(); }, 1500);
     }
     d.addEventListener('click', function () { E.tap(); n = n < L.length ? n + 1 : 0; draw(); }); draw();
