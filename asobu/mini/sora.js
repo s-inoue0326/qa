@@ -57,11 +57,10 @@
     var H = K.hito(T3, a[2], X.mat), B = new T3.Group(), roll = new T3.Group(), wing = X.mesh(P.wing), p = { x: 0, y: 8, z: 6, yaw: 0, v: 0, w: 0, vy: 0, fly: false }, doll = { x: 0, y: -1.95, z: 0.35, yaw: 0, speed: 0, on: false, airT: 1, vy: 1, lift: 0, land: 0 }, pad = null, sh = null, cy = 0, cx = new T3.Vector3(), look = new T3.Vector3();
     wing.rotation.y = Math.PI; wing.scale.setScalar(0.95); roll.add(wing, H.root); B.add(roll); sc.add(B); sh = X.shadow(4, 4); keep(sh.geometry); sc.add(sh);
     function put(x, y, z, yaw) { p.x = x; p.y = y; p.z = z; p.yaw = cy = yaw; p.v = p.w = p.vy = 0; p.fly = false; cx.set(x + Math.sin(yaw) * 10, y + 3.2, z + Math.cos(yaw) * 10); look.set(x, y, z); }
-    function yasu() { return W && PLAN[W.i] === 'tegami' ? 15 : 5; }
     function move(dt) {
       var ix = pad.x, iy = pad.y, on = mode === 'play' || mode === 'bonus'; if (!on) ix = iy = 0; if (Math.abs(ix) + Math.abs(iy) > 0.2 || pad.jump) { p.fly = true; p.te = 0; } else p.te = (p.te || 0) + dt;
       // 大きく曲がる間は 少しゆっくり＝小回りがきく
-      var fast = on && pad.jump, V = tk.r(8.6, 7.2) * (fast ? 1.75 : 1) * (1 - 0.38 * Math.abs(ix)); if (HO && on) V *= HO.hayai > 0 ? (fast ? 1.35 : 2) : W.kan && W.kan.t < W.kan.yuk ? 0.3 : !HO.ari ? 0.6 : 1; if (!p.fly || p.te > yasu()) V = 0;   // 5秒（遠い島へ まっすぐ飛ぶ 手紙の時は 15秒）さわらなければ、その場に うかんで待つ（何もしていないのに 進んで終わらない。お子さんの声 12-30）
+      var fast = on && pad.jump, V = tk.r(8.6, 7.2) * (fast ? 1.75 : 1) * (1 - 0.38 * Math.abs(ix)); if (HO && on) V *= HO.hayai > 0 ? (fast ? 1.35 : 2) : W.kan && W.kan.t < W.kan.yuk ? 0.3 : !HO.ari ? 0.6 : 1; if (!p.fly || p.te > 5) V = 0;   // 5秒（遠い島へ まっすぐ飛ぶ 手紙の時は 15秒）さわらなければ、その場に うかんで待つ（何もしていないのに 進んで終わらない。お子さんの声 12-30）
       p.v += (V - p.v) * (1 - Math.exp(-dt * 2.2)); var k = 1 - Math.exp(-dt * 6); p.w += (-ix * 1.55 - p.w) * k; p.vy += (-iy * 7.5 - (HO && on && !HO.ari && p.y > 6 ? 1.6 : 0) - p.vy) * k;   // 燃料が 空の時は、落ちずに ゆっくり 下りるだけ
      
       var d = Math.hypot(p.x, p.z); if (d > RIM) { var back = K.wrap(Math.atan2(p.x, p.z) - p.yaw); p.w += clamp(back, -1, 1) * Math.min(3, (d - RIM) * 0.5) * dt * 8; }   // 遠くへ行くと 風が ゆっくり もどしてくれる
@@ -127,7 +126,7 @@
     function kaze(n) { var a = p.yaw, w = naka(50), x = p.x, z = p.z, y = p.y, i; for (i = 0; i < n; i++) { a += clamp(K.wrap(w - a), -0.3, 0.3); x -= Math.sin(a) * 15; z -= Math.cos(a) * 15; y = clamp(y + (i % 2 ? 0.8 : -0.4), 9, 18); if (W.hit.some(function (h) { return Math.hypot(x - h[0], z - h[1]) < h[2] + 4; })) y = Math.max(y, 16); var m = X.mesh(P.ring, tm(COLS[i % COLS.length])); m.position.set(x, y, z); m.rotation.y = a; W.g.add(m); W.kaze.push({ x: x, y: y, z: z, m: m, i: i }); } }
     function kazeOff() { W.kaze.forEach(function (o) { W.g.remove(o.m); }); W.kaze = []; }
     function kan(dt) {
-      if (!HO || !W) return; var on = mode === 'play' || mode === 'bonus', a = W.kan, w = W; HO.show(mode !== 'menu' && mode !== 'end'); HO.tick(dt, on && p.fly && p.v > 2 && !(p.te > yasu())); w.kw = Math.max(0, w.kw - dt);
+      if (!HO || !W) return; var on = mode === 'play' || mode === 'bonus', a = W.kan, w = W; HO.show(mode !== 'menu' && mode !== 'end'); HO.tick(dt, on && p.fly && p.v > 2 && !(p.te > 5)); w.kw = Math.max(0, w.kw - dt);
       w.kaze.slice().forEach(function (o) { o.m.rotation.z += dt; if (near(o, 3.4)) { w.kaze.splice(w.kaze.indexOf(o), 1); w.g.remove(o.m); X.burst(o.x, o.y, o.z, 20, 6); X.tone(NOTE[o.i % 6] * 1.2, 0.3, 0.13, 'triangle'); H.joy = 0.5; } else if (near(o, 25) && ato([o])) { w.kaze.splice(w.kaze.indexOf(o), 1); w.g.remove(o.m); } }); if (w.kaze.length && (HO.hayai <= 0 || !on)) kazeOff();
       // 空：雲が 下から来て 受けとめる
       if (on && !HO.ari && !w.kumo && !a) { w.kumo = X.mesh(R.cloud); w.kumo.scale.setScalar(1.15); w.g.add(w.kumo); w.ku = -9; p.v *= 0.3; } if (w.kumo) { w.ku += ((HO.ari && !a ? -14 : -5.4) - w.ku) * Math.min(1, dt * 2.2); w.kumo.position.set(p.x, p.y + w.ku, p.z); if (HO.ari && !a && w.ku < -12) { w.g.remove(w.kumo); w.kumo = null; } }
@@ -204,7 +203,7 @@
     function free() { return (mode === 'play' || mode === 'bonus') && !!W && !W.kan && !W.kaze.length && !(HO && HO.hoshii) && !an.length && !X.$('.mi-ov') && (!p.fly || W.idle > 15 || !W.rings.concat(W.hoops).some(function (r) { return r.on && near(r, 7); })); }
     function tick(dt) {
       if (AI && mode !== 'menu' && mode !== 'end' && AI.tick(dt, free(), !!X.$('.mi-ov'))) return; t += dt; anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) X.tip(''); if (!W) return; W.clouds.forEach(function (c, i) { c.position.x += dt * (0.3 + i % 4 * 0.1); if (c.position.x > 130) c.position.x = -130; c.visible = c.position.distanceTo(cam.position) > 15; }); if (W.blade && !X.still) W.blade.rotation.z += dt * 0.8;
-      if (mode !== 'menu') { pad.tick(dt); move(dt); if (p.fly && !(p.te > yasu())) W.idle += dt; tk.tick(dt, W.idle); kan(dt); rings(dt); compass(); here(); keepT += dt; if (keepT > 4) { keepT = 0; save(); } if (mode === 'end' && !X.still && Math.random() < dt * 5) X.burst(p.x + (Math.random() - 0.5) * 10, p.y + 2, p.z + (Math.random() - 0.5) * 10, 6, 5); } pose(dt); camera(dt);
+      if (mode !== 'menu') { pad.tick(dt); move(dt); if (p.fly && !(p.te > 5)) W.idle += dt; tk.tick(dt, W.idle); kan(dt); rings(dt); compass(); here(); keepT += dt; if (keepT > 4) { keepT = 0; save(); } if (mode === 'end' && !X.still && Math.random() < dt * 5) X.burst(p.x + (Math.random() - 0.5) * 10, p.y + 2, p.z + (Math.random() - 0.5) * 10, 6, 5); } pose(dt); camera(dt);
     }
     function play() {
       var re = X.re; X.re = null; X.begin(S, 0); log = X.log = re ? re.log : []; an = []; world(re); put(4, 9, 5, 0); if (re && re.at) put(re.at[0], re.at[1], re.at[2], re.at[3]); pad.show(true); X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini2 ? 'mini2' : 'field'); X.msg(re ? 'つづきから！' : 'しゅっぱつ！', 'ok dg', 1.4); mode = 'rest'; W.help = !!(re && re.help); if (HO) { HO.reset(); if (re) HO.modosu(re.nen); } next(!!(re && re.q));
