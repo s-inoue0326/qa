@@ -1,7 +1,7 @@
 // かけ算の意味の 短い授業「もんだい文から しきへ」（1つ分×いくつ分。約2分）。文章題の文を さいしょから さいごまで 画面に残し、文→くばる→しき→答え とつなぐ。絵の部品は js/kakezu.js（fig・html）を そのまま使う
 // 本人 2026-12-30「同じ数を配るのも大切でいい感じですが、そもそもの問題文があったと思います。問題文をベースにお願いします」
 // Osara.play({ box, au, koe, dir, at, onAt(次の番号), sound(名前), img(名前) }) → { clear, at, log }
-// 2つ：0＝いっしょに（紙のプリントと同じ形。絵は はじめから全部見えていて、文の□に 上から順に 3つ入れる → 入れた数が そのまま しきになる：「1つ分 × いくつ分 ＝ ぜんぶ」） 1＝ひとりで（絵の無い ふつうの文章題。いくつ分が 先に書いてある文。しきと答えを 自分で入れる。「えで かんがえる」で、0と同じ絵が出る）
+// 2つ：0＝いっしょに（紙のプリントと同じ形。絵は はじめから全部見えていて、文の□に 上から順に 3つ入れる → 入れた数が そのまま しきになる：「1つ分 × いくつ分 ＝ ぜんぶ」） 1＝ひとりで（絵の無い ふつうの文章題を2問。はじめは ①と同じ言い方、次は いくつ分が 先に書いてある文。しきと答えを 自分で入れる。「えで かんがえる」で、0と同じ絵が出る）
 // 本人 12-30：小2のお子さんは「お皿の絵＋文の□」の紙なら 1人で全部できた。＝かけ算の場面は分かっていて、アプリの言い方（1つ分・いくつ分）と 絵の無い文で止まる。だから、できる形から始めて、アプリの言い方へ つなぐ。物を指で運ぶ形はやめた（運ぶヒントは js/kakezu.js にある）
 // 決まり：しきは 1つ分×いくつ分（1つ分＝だいだい、いくつ分＝青）。答えの数は 案内に出さない。OKを押すまで合否を出さない。まちがえたら、見る所を光らせて 1つずつ数える番号を絵に出す（ぜんぶの数だけは、さいごを「？」にして、3回目から出す）
 //   適当に押しても終わらない：1 で 2つの数を 逆に入れたら、直せても 別の文で もう1回（順番は2通りしか無いため）。しきの まちがい2回で 絵を出し、別の文で もう1回。3回つづいたら「つづきは とっておくね」（at は そのまま）
@@ -20,16 +20,16 @@
     + '.os-kn{position:absolute;z-index:4;right:0;top:34%;min-width:46px;padding:2px 8px;border:3px solid #fff;border-radius:16px;background:#d9560b;color:#fff;font-size:28px;line-height:1.2;text-align:center;box-shadow:0 2px 5px rgba(0,0,0,.35);animation:ospu .35s ease-out}.os-kn.b{background:#0b57b0}.os-kn.t{background:#1d6b2f}.os-kn.q{background:#c8102e;animation:osb .6s ease-in-out infinite alternate}'
     + '.os-t p{margin:0;font-size:clamp(20px,3.9vmin,34px);line-height:1.35}.os-t p span{border-radius:8px;padding:2px 0}.os-t p .yo{background:#fff0a8}.os .ph{display:inline-block;border:0;border-radius:8px;background:none;padding:1px 0;margin:0;font-weight:800;pointer-events:none;white-space:nowrap}.os .ask .ph{pointer-events:auto;border:3px dashed #8a6a3a;background:#fff8e6;padding:7px 9px;margin:2px 3px}.os .ph.f1{color:#c2410c;background:#ffe6d2}.os .ph.f2{color:#0b57b0;background:#dcebff}@media(min-height:701px){.os-t p>span{display:table;margin:0 0 3px}}@media(min-width:600px) and (min-height:481px){.os-t p>span{display:table;margin:0}.os .ph,.os .ask .ph{border:3px dashed transparent;padding:5px 8px;margin:1px 0;min-height:44px}.os .ask .ph{border-color:#8a6a3a}.os-f label{font-size:19px!important}}.os .ph.hk{outline:4px solid #ffb020;outline-offset:1px}.os-s{margin-top:4px;padding-top:4px;border-top:2px dotted #c9b98f;color:#5a3200;min-height:1.6em}'
     + '.os-d.pd{height:auto;flex-direction:column;gap:8px}.os-f{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:8px;font-size:32px;line-height:1}.os-f>span{padding-bottom:9px}.os-f label{display:grid;gap:2px;justify-items:center;font-size:15px;line-height:1.1}.os .os-f button,.os-f output{display:grid;place-items:center;min-width:64px;height:50px;padding:0 6px;border:3px solid #b9a98a;border-radius:12px;background:#fff;font-size:32px;font-weight:800;line-height:1}.os .os-f .s0{color:#c2410c}.os .os-f .s1{color:#0b57b0}.os .os-f .s2{min-width:84px}.os .os-f .cur{border-color:#ff8a1f;background:#fff3c4;box-shadow:0 0 0 3px rgba(255,138,31,.35)}.os-np{display:grid;grid-template-columns:repeat(6,minmax(44px,92px));gap:6px;width:100%;justify-content:center}.os .os-np button{height:54px;border:3px solid #4a3a2a;border-radius:12px;background:#fff;box-shadow:0 3px 0 rgba(0,0,0,.35);font-size:28px;font-weight:800;padding:0}.os .os-np .c{font-size:18px;background:#efe6d2}.os .os-np .k{background:#ff8a1f;border-color:#7a3600;color:#fff;font-size:24px}'
-    + '.os-e{position:absolute;inset:0;margin:auto;width:min(300px,80%);height:min(200px,92%);border:4px dashed #8a6a3a!important;border-radius:20px;background:rgba(255,248,230,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:22px!important;box-shadow:none}.os-e .kzh{margin:0;width:110px}.os-hd{position:absolute;z-index:5;font-size:54px;pointer-events:none;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}'
+    + '.os-e{position:absolute;inset:0;margin:auto;width:min(300px,80%);height:min(200px,92%);border:4px solid #4a3a2a!important;border-radius:20px;background:#fff8e6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:22px!important;box-shadow:0 5px 0 rgba(0,0,0,.4)!important}.os-e .kzh{margin:0;width:110px}.os-hd{position:absolute;z-index:5;font-size:54px;pointer-events:none;line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}'
     + '@media(max-width:480px){.os{padding:6px 8px 12px}.os-y{grid-template-columns:repeat(4,minmax(0,58px))}.os-q{gap:8px;padding:6px 8px}.os-d{gap:8px;padding:8px;height:146px}.os-b{padding:6px 12px;font-size:20px}}'
     + '@media(max-width:480px) and (max-height:700px){.os{gap:5px;padding:5px 7px 8px}.os-x{min-height:44px;font-size:17px;padding:2px 12px}.os-n b{font-size:26px}.os-q{padding:4px 7px}.os-r{font-size:20px;padding:2px 7px}.os-t p{font-size:17px;line-height:1.25}.os .ask .ph{padding:9px 5px;margin:0 2px}.os-s{font-size:15px;line-height:1.25;margin-top:2px;padding-top:2px}.os-d{height:112px;padding:5px}.os-y{grid-template-columns:repeat(4,minmax(0,48px))}.os-y.pl{grid-template-columns:minmax(0,92px)}.os-d.pd{gap:4px}.os .os-np button{height:45px}.os .os-f button,.os-f output{height:40px;font-size:26px}.os-f>span{padding-bottom:7px;font-size:26px}.os-f label{font-size:12px}.os-e .kzh{width:76px}.os-e{font-size:19px!important}}'
     + '@media(max-height:480px) and (orientation:landscape){.os{display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) 43%;gap:6px 10px;padding:6px 10px}.os-h{grid-area:1/2}.os-q{grid-area:2/2;padding:4px 8px;gap:8px}.os-g{grid-area:1/1/4/2}.os-d{grid-area:3/2;height:auto;padding:6px 8px}.os-y{grid-template-columns:repeat(4,minmax(0,50px))}.os-y.pl{grid-template-columns:minmax(0,96px)}.os-t p{font-size:16px;line-height:1.25}.os .ask .ph{padding:9px 6px}.os-s{font-size:15px;margin-top:2px;padding-top:2px}.os-r{font-size:20px;padding:2px 8px}.os-f{font-size:24px;gap:5px}.os .os-f button,.os-f output{height:40px;min-width:48px;font-size:25px}.os-f>span{padding-bottom:8px}.os-f label{font-size:12px}.os-d.pd{padding:4px 6px;gap:4px}.os-np{gap:4px;grid-template-columns:repeat(6,minmax(44px,1fr))}.os .os-np button{height:44px;font-size:22px}.os .os-np .c{font-size:14px}.os-e{font-size:18px!important}.os-x{min-height:44px;font-size:17px}.os-b{font-size:18px;padding:4px 12px}}';
-  CSS += '.os .ph.cur{border:4px solid #ff8a1f!important;background:#fff3c4!important;animation:osph .7s ease-in-out infinite alternate}.os-km .ph{border:3px solid #b9a98a!important;background:#fff!important;border-radius:10px;min-width:2.1em;text-align:center;padding:2px 6px!important;margin:2px 3px}.os-km .ph.f1{color:#c2410c}.os-km .ph.f2{color:#0b57b0}.os-kj{position:absolute;z-index:4;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#d9560b;border:2px solid #fff;color:#fff;line-height:1;animation:none}.os-km .os-t p>span{display:block!important}.os-sn{font-size:44px;font-weight:800;text-shadow:0 0 6px #fff,0 0 6px #fff}';
+  CSS += '.os .ph.cur{border:4px solid #ff8a1f!important;background:#fff3c4!important;animation:osph .7s ease-in-out infinite alternate}.os-km .ph{border:3px solid #b9a98a!important;background:#fff!important;border-radius:10px;min-width:2.1em;text-align:center;padding:2px 6px!important;margin:2px 3px}.os-km .ph.f1{color:#c2410c}.os-km .ph.f2{color:#0b57b0}.os-kj{position:absolute;z-index:4;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#d9560b;border:2px solid #fff;color:#fff;line-height:1;animation:none}.os .os-t p>span{display:block!important}.os-f small{display:block;font-size:.8em; font-weight:700;color:#6b5a3a}@media(max-height:480px) and (orientation:landscape){.os-f small{display:none}}.os .os-kn.b{top:4%;left:50%;right:auto;margin-left:-23px}.os-sn{font-size:44px;font-weight:800;text-shadow:0 0 6px #fff,0 0 6px #fff}';
   var SAY = {}, AU = {}, BL = {}, LU = '', GO = null, MU = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
   // 文：[h:…]＝1つ分の数、[n:…]＝いくつ分の数、[z:…]＝きかれている所。｜＝声の切れ目
   var KID = ['k022', 'k001', 'k061', 'k025', 'k006', 'k099'], Q = {
-    a: { kami: '1まいの おさらに クッキーが [h:　]こずつ。｜おさらは [n:　]まい。｜クッキーは ぜんぶで [z:　]こ。',  ireru: 'さら', mono: 'クッキー', img: 'cookie', h: 4, n: 3, u: 'ma', t: '1さらに クッキーが [h:4こずつ] のって\u00a0います。｜おさらは [n:3まい] あります。｜クッキーは ぜんぶで [z:何こ] ありますか。' },
-    b: { ireru: 'はこ', mono: 'みかん', img: 'mikan', h: 5, n: 3, u: 'tu', t: 'はこが [n:3つ] あります。｜どの はこにも、みかんが [h:5こ] 入って\u00a0います。｜みかんは ぜんぶで [z:何こ] ありますか。' },
+    a: { kami: '1まいの おさらに {クッキーが [h:　]こずつ。}｜おさらは [n:　]まい。｜クッキーは ぜんぶで [z:　]こ。',  ireru: 'さら', mono: 'クッキー', img: 'cookie', h: 4, n: 3, u: 'ma', t: '1さらに クッキーが [h:4こずつ] のって\u00a0います。｜おさらは [n:3まい] あります。｜クッキーは ぜんぶで [z:何こ] ありますか。' },
+    b: { ireru: 'はこ', mono: 'みかん', img: 'mikan', h: 5, n: 3, u: 'tu', t: '1つの はこに、みかんが [h:5こずつ] 入って\u00a0います。｜はこは [n:3つ] あります。｜みかんは ぜんぶで [z:何こ] ありますか。' },
     c: { ireru: 'ふくろ', mono: 'あめ', img: 'ame', h: 2, n: 4, u: 'tu', t: 'ふくろが [n:4つ] あります。｜どの ふくろにも、あめが [h:2こ] 入って\u00a0います。｜あめは ぜんぶで [z:何こ] ありますか。' },
     d: { ireru: 'さら', mono: 'いちご', img: 'ichigo', h: 4, n: 5, u: 'ma', t: 'おさらが [n:5まい] あります。｜どの おさらにも、いちごが [h:4こ] のって\u00a0います。｜いちごは ぜんぶで [z:何こ] ありますか。' } };
   function kz(q, n) { return { ireru: q.ireru, mono: q.mono, hitotsu: q.h, ikutsu: n, tani: 'こ', kazoe: '', kiku: 'zenbu' }; }
@@ -51,7 +51,7 @@
     function $(s) { return W.querySelector(s); }
     function end() { if (dead) return; dead = true; T++; au.pause(); clearTimeout(idle); if (ro) ro.disconnect(); document.querySelectorAll('.os-go').forEach(function (e) { e.remove(); }); box.innerHTML = ''; over(res); }
     function wait(ms) { return new Promise(function (ok) { setTimeout(function () { if (!dead) ok(); }, ms / SP); }); }
-    function paint(t) { return t.replace(/(^(?=\dこ。 )|いま )(\d)こ。/, '$1<b class="kz1">$2こ</b>。').replace(/ぜんぶ (?=\d)/, 'ぜんぶ\u00a0').replace(/ だね/, '\u00a0だね').replace(/(\d)こずつ/g, '<b class="kz1">$1こずつ</b>').replace(/(\d)(まい|つ)/g, '<b class="kz2">$1$2</b>').replace(/(\d) × (\d)/g, '<i><b class="kz1">$1</b> × <b class="kz2">$2</b></i>'); }
+    function paint(t) { return t.replace(/(^(?=\dこ。 )|いま )(\d)こ。/, '$1<b class="kz1">$2こ</b>。').replace(/ぜんぶ (?=\d)/, 'ぜんぶ\u00a0').replace(/ だね/, '\u00a0だね').replace(/(\d)こずつ/g, '<b class="kz1">$1こずつ</b>').replace(/([2-9])(まい|つ)/g, '<b class="kz2">$1$2</b>').replace(/(\d) × (\d)/g, '<i><b class="kz1">$1</b> × <b class="kz2">$2</b></i>'); }
     // 声をつなげて言う。画面の文も同じ（問題の文を読む時は、読んでいる所を黄色にし、下の案内は消す）。新しい声が来たら前の声は止まる。言い終わったら解ける（声が出ない端末でも、文の長さだけ待って進む）
     async function say() {
       var l = [].slice.call(arguments), t = ++T; last = l; $('.os-s').innerHTML = paint(l.filter(function (x) { return !/^p\w_/.test(x); }).map(function (x, i, m) { return (SAY[x] || '') + (m[i - 1] === 'ima' && /^(ma|tu)/.test(x) ? '。' : ''); }).join(' ')); yomi();
@@ -63,14 +63,11 @@
     function yomi(x) { var m = /^p\w_(\d)/.exec(x || ''); [].forEach.call(W.querySelectorAll('.os-t p>span'), function (e, i) { e.classList.toggle('yo', !!m && i === m[1] - 1); }); if (m) [].forEach.call(W.querySelectorAll('.os-k'), function (e, i) { e.classList.toggle('on', i === m[1] - 1); }); }
     function nav() { $('.os-n').innerHTML = [0, 1].map(function (i) { return '<b class="' + (i < res.at ? 'on' : i === res.at ? 'now' : '') + '">★</b>'; }).join(''); }
     // 問題の文を出す。さわる所は、聞いている時だけ 点線の箱になる
-    function mondai(q, kami) { P0 = q; $('.os-t p').innerHTML = (W.classList.toggle('os-km', !!kami), kami ? q.kami : q.t).split('｜').map(function (x) { return '<span>' + x.replace(/\[(\w):([^\]]+)\]/g, '<button class="ph" data-p="$1" tabindex="-1">$2</button>').replace(/<button.*/, kami ? '<i>$&</i>' : '$&') + '</span>'; }).join(' '); }
+    function mondai(q, kami) { P0 = q; $('.os-t p').innerHTML = (W.classList.toggle('os-km', !!kami), kami ? q.kami : q.t).split('｜').map(function (x) { return '<span>' + x.replace(/\[(\w):([^\]]+)\]/g, '<button class="ph" data-p="$1" tabindex="-1">$2</button>').replace('{', '<i>').replace('}', '</i>') + '</span>'; }).join(' '); }
     function iro(k) { $('.ph[data-p=' + k + ']').classList.add(k === 'h' ? 'f1' : 'f2'); }
-    function hk(k) { var b = $('.ph[data-p=' + k + ']'); b.classList.add('hk'); setTimeout(function () { b.classList.remove('hk'); }, 3500 / SP); }
-    // 音が無くても分かるように：文の1つずつに 絵の札をつける（だいだい＝1つ分、青＝いくつ分、茶＝ぜんぶ）。まだ分からない数は「？」。物の数は 絵からは分からない
-    function ic(k) {
-      var d = { 'さら': 'sara', 'はこ': 'hako', 'ふくろ': 'fukuro' }[P0.ireru], m = 'kakezu/' + P0.img, v = 'kakezu/' + d, f = function (n, l, t, w) { return '<img alt="" src="' + img(n) + '" style="left:' + l + '%;top:' + t + '%;width:' + w + '%;height:' + w + '%">'; };
-      return '<span class="os-ic">' + (k === 'h' ? (d === 'sara' ? f(v, 5, 12, 90) + f(m, 32, 22, 38) : f(m, 32, 0, 42) + f(v, 12, 24, 76)) : k === 'n' ? f(v, 0, 0, 58) + f(v, 20, 18, 58) + f(v, 40, 36, 58) : f(m, 4, 38, 48) + f(m, 46, 40, 48) + f(m, 25, 6, 48)) + '</span>';
-    }
+    function hk(k, one) { if (one) W.querySelectorAll('.ph.hk').forEach(function (e) { e.classList.remove('hk'); }); var b = $('.ph[data-p=' + k + ']'); b.classList.add('hk'); setTimeout(function () { b.classList.remove('hk'); }, 3500 / SP); }
+    // 式の枠の名前。アプリの言い方の下に、何の数かを そえる。枠の中に絵は入れない（絵を数えて、その数を入れてしまう。写真の点検 12-30）
+    function na() { var s = P0.u === 'ma', I = { 'さら': 'おさら' }[P0.ireru] || P0.ireru; return ['1つ分<small>' + (s ? '1まいの ' : '1つの ') + I + '</small>', 'いくつ分<small>' + I + 'の かず</small>', 'ぜんぶ<small>' + P0.mono + 'の かず</small>']; }
     // 数えた数を、その場所の上に出す（声と同じ数）。c＝''（1つ分）・b（いくつ分）・t（ぜんぶ）・q（？）
     function kn(e, t, c) { var b = e.d.querySelector('.os-kn'); if (b) b.remove(); if (t == null) return; b = document.createElement('b'); b.className = 'os-kn ' + (c || ''); b.textContent = t; e.d.appendChild(b); }
     function yomu() { var k = P0.k; return ['p' + k + '_1', 'p' + k + '_2', 'p' + k + '_3']; }
@@ -90,33 +87,32 @@
     // 紙と同じ形：絵は全部見えている。文の□に 上から順に入れる。まちがえたら、見る所だけ 光らせて数える
     function ana() {
       return new Promise(function (ok) {
-        var L = ['h', 'n', 'z'], want = [P0.h, P0.n, P0.h * P0.n], ids = [['qh_' + P0.k], ['qn_' + P0.k], ['p' + P0.k + '_3']], i = -1, v = '', m = 0, t0 = 0, b; naraberu(); D.innerHTML = PAD; D.classList.add('pd');
-        function hikaru() { cells.forEach(function (e, j) { e.d.classList.remove('hi'); e.d.style.opacity = i === 0 && j ? .35 : ''; kn(e); e.d.querySelectorAll('.os-kj').forEach(function (x) { x.remove(); }); }); }
-        function kj(k) { var a = cells[0].d.querySelectorAll('.kzm')[k - 1], x = document.createElement('b'), g = a.getBoundingClientRect(), c = cells[0].d.getBoundingClientRect(); x.className = 'os-kj'; x.textContent = k; x.style.width = x.style.height = Math.min(34, g.width * .8) + 'px'; x.style.fontSize = Math.min(21, g.width * .5) + 'px'; x.style.left = g.left - c.left + g.width / 2 + 'px'; x.style.top = g.top - c.top + g.height / 2 + 'px'; cells[0].d.appendChild(x); }   // 1つずつの上に 番号
+        var L = ['h', 'n', 'z'], want = [P0.h, P0.n, P0.h * P0.n], ids = [['qh_' + P0.k], ['qn_' + P0.k], ['qz_' + P0.k]], i = -1, v = '', m = 0, t0 = 0, b; naraberu(); D.innerHTML = PAD; D.classList.add('pd');
+        function hikaru() { cells.forEach(function (e, j) { e.d.classList.remove('hi'); e.d.style.filter = i === 0 && j ? 'opacity(.45)' : ''; kn(e); }); kjoff(); }
         function next() { if (b) b.classList.remove('cur'); if (++i > 2) { D.onclick = null; hand(); hikaru(); return ok(); } v = ''; m = 0; b = $('.ph[data-p=' + L[i] + ']'); b.classList.add('cur'); hikaru(); say.apply(null, ids[i]); hand($('.os-np'), b, ids[i], 12000); }
         D.onclick = async function (e) {
           var x = e.target.closest('button'); if (!x || !(x = x.dataset.n) || i > 2) return; hand($('.os-np'), b, ids[i], 12000);
           if (x !== 'OK') { S(x === 'けす' ? 'tap' : 'put'); v = x === 'けす' ? v.slice(0, -1) : v.length < 2 ? v + x : v; b.textContent = v || '　'; return; }
           if (Date.now() - t0 < 400 / SP || !v) return; t0 = Date.now(); T++; if (+v === want[i]) { S('get'); b.textContent = +v; if (i < 2) iro(L[i]); return next(); }
-          res.log.push(['a' + L[i], P0.k, v]); S('tap'); v = ''; b.textContent = '　'; m++; hikaru(); if (i === 2) return kazu(m > 2);
+          res.log.push(['a' + L[i], P0.k, v]); S('tap'); v = ''; b.textContent = '　'; m++; hikaru(); if (i === 2) return kazu(m);
 var c = i, me = T, k;   // 声の順番（T）が変わったら、次の数を押したという事
-          for (k = 1; k <= want[c]; k++) { if (T !== me || dead) return; if (c) { cells[k - 1].d.classList.add('hi'); kn(cells[k - 1], k, 'b'); } else kj(k); await Promise.all([say((c ? P0.u : 'ko') + k), wait(500)]); if (c) cells[k - 1].d.classList.remove('hi'); me = T; }
+          for (k = 1; k <= want[c]; k++) { if (T !== me || dead) return; if (c) { cells[k - 1].d.classList.add('hi'); kn(cells[k - 1], k, 'b'); } else kj(0, k - 1, k); await Promise.all([say((c ? P0.u : 'ko') + k), wait(500)]); if (c) cells[k - 1].d.classList.remove('hi'); me = T; }
         }; next();
       });
     }
     // 入れた数を、そのまま しきへ：1つ分 × いくつ分 ＝ ぜんぶ
     async function tsunagu() {
-      var y = ['h', 'n', 'z'], w = [P0.h, P0.n, P0.h * P0.n], n = ['1つ分', 'いくつ分', 'ぜんぶ']; D.classList.remove('pd'); D.innerHTML = '<div class="os-f">' + w.map(function (x, i) { return '<label style="visibility:hidden">' + n[i] + '<output class="s' + i + '">' + x + '</output></label>' + ['<span>×</span>', '<span>＝</span>', ''][i]; }).join('') + '</div>';
-      for (var i = 0; i < 3; i++) { var l = D.querySelectorAll('label')[i], b = $('.ph[data-p=' + y[i] + ']'), a = b.getBoundingClientRect(), c = l.querySelector('output').getBoundingClientRect(), g = document.createElement('div'); hk(y[i]); g.className = 'os-go os-sn'; g.textContent = w[i]; g.style.color = ['#c2410c', '#0b57b0', ''][i]; g.style.left = a.left + a.width / 2 + 'px'; g.style.top = a.top + a.height / 2 + 'px'; document.body.appendChild(g); if (g.animate) g.animate([{ left: g.style.left, top: g.style.top }, { left: c.left + c.width / 2 + 'px', top: c.top + c.height * .6 + 'px' }], { duration: 800 / SP, fill: 'forwards', easing: 'ease-in-out' }); await wait(800); g.remove(); l.style.visibility = ''; S('put'); if (i < 2) await Promise.all([say(['fh', 'fn'][i]), wait(1400)]); }
+      var y = ['h', 'n', 'z'], w = [P0.h, P0.n, P0.h * P0.n], n = na(); D.classList.remove('pd'); D.innerHTML = '<div class="os-f">' + w.map(function (x, i) { return '<label style="visibility:hidden">' + n[i] + '<output class="s' + i + '">' + x + '</output></label>' + ['<span>×</span>', '<span>＝</span>', ''][i]; }).join('') + '</div>';
+      for (var i = 0; i < 3; i++) { var l = D.querySelectorAll('label')[i], b = $('.ph[data-p=' + y[i] + ']'), a = b.getBoundingClientRect(), c = l.querySelector('output').getBoundingClientRect(), g = document.createElement('div'); hk(y[i], true); if (i === 2) say('ko' + w[2]); cells.forEach(function (e, j) { if (i === 1) kn(e, j + 1, 'b'); else kn(e); e.d.style.filter = i === 0 && j ? 'opacity(.45)' : ''; }); g.className = 'os-go os-sn'; g.textContent = w[i]; g.style.color = ['#c2410c', '#0b57b0', ''][i]; g.style.left = a.left + a.width / 2 + 'px'; g.style.top = a.top + a.height / 2 + 'px'; document.body.appendChild(g); if (g.animate) g.animate([{ left: g.style.left, top: g.style.top }, { left: c.left + c.width / 2 + 'px', top: c.top + c.height * .6 + 'px' }], { duration: 800 / SP, fill: 'forwards', easing: 'ease-in-out' }); await wait(800); g.remove(); l.style.visibility = ''; S('put'); if (i < 2) await Promise.all([say(['fh', 'fn'][i]), wait(1400)]); }
       await wait(300);
     }
     // しきと ぜんぶの数を 自分で入れる。esc＝絵が まだ無い（「えで かんがえる」を出す）。返す物＝{ rev 逆に入れた, e 絵を出した（1＝しきの まちがい2回、2＝自分で おした） }
     function shiki(esc, pre) {
       return new Promise(function (ok) {
-        var v = ['', '', ''], cur = 0, fm = 0, km = 0, R = { rev: 0, e: 0 }, t0 = 0, L = ['1つ分', 'いくつ分', 'ぜんぶ'], ids = ['sik'], bx = function () { return $('.os-f .cur') || D; }, bun = $('.os-t p'); D.innerHTML = '<div class="os-f"></div>' + PAD; D.classList.add('pd');
-        function put() { $('.os-f').innerHTML = v.map(function (x, i) { return '<label>' + L[i] + '<button class="s' + i + (i === cur ? ' cur' : '') + '" data-i="' + i + '" aria-label="' + L[i] + '">' + (x || ic('hnz'[i])) + '</button></label>' + ['<span>×</span>', '<span>＝</span>', ''][i]; }).join(''); }
+        var v = ['', '', ''], cur = 0, fm = 0, km = 0, R = { rev: 0, e: 0 }, t0 = 0, L = na(), ids = ['sik'], bx = function () { return $('.os-f .cur') || D; }, bun = $('.os-t p'); D.innerHTML = '<div class="os-f"></div>' + PAD; D.classList.add('pd');
+        function put() { $('.os-f').innerHTML = v.map(function (x, i) { return '<label>' + L[i] + '<button class="s' + i + (i === cur ? ' cur' : '') + '" data-i="' + i + '" aria-label="' + L[i].replace(/<.*/, '') + '">' + (x || '') + '</button></label>' + ['<span>×</span>', '<span>＝</span>', ''][i]; }).join(''); }
         function out() { hand(); D.onclick = null; ok(R); }
-        function dasuE(e) { if (R.e) return; R.e = e; iro('h'); iro('n'); naraberu(); }
+        function dasuE(e) { if (R.e) return; R.e = e; iro('h'); iro('n'); naraberu(); cells.forEach(function (e, j) { kn(e, j + 1, 'b'); }); }
         D.onclick = function (e) {
           var b = e.target.closest('button'), x; if (!b) return; if (b.dataset.i) { hand(bun, bx, ids, 12000); cur = +b.dataset.i; S('tap'); return put(); } if (!(x = b.dataset.n)) return; hand(bun, bx, ids, 12000);
           if (x === 'けす') { S('tap'); if (!v[cur] && cur) cur--; v[cur] = v[cur].slice(0, -1); return put(); }
@@ -125,30 +121,33 @@ var c = i, me = T, k;   // 声の順番（T）が変わったら、次の数を�
           var a = +v[0], n = +v[1], z = +v[2], h = P0.h, m = P0.n; if (a === h && n === m && z === h * m) { S('get'); D.innerHTML = ''; D.classList.remove('pd'); return out(); }
           res.log.push(['k', P0.k, v.join(',')]); S('tap');
           if (a === h && n === m) {   // しきは合っている：絵を出して（無ければ作って）いっしょに数える
-            v[2] = ''; cur = 2; put(); if (!cells.length) { if (esc) dasuE(0); if (!cells.length) naraberu(); } km++; return say(z === h + m ? 'tasu_' + P0.k : 'kazu').then(function () { return kazu(km > 2); });
+            v[2] = ''; cur = 2; put(); if (!cells.length) { if (esc) dasuE(0); if (!cells.length) naraberu(); } km++; return say(z === h + m ? 'tasu_' + P0.k : 'kazu').then(function () { return kazu(km); });
           }
-          fm++; if (a === m && n === h) R.rev = 1; if (esc && fm > 1) dasuE(1); v = ['', '', '']; cur = 0; put();
+          fm++; if (a === m && n === h) R.rev = 1; v = ['', '', '']; cur = 0; put(); if (esc && fm > 1) { dasuE(1); return say('ede', 'qh_' + P0.k); }
           if (a === m && n === h) { hk('n'); iro('n'); return say('cn_' + P0.k); }   // 先に書いてある数を 先に入れた時：その数が何の数かを言う
           hk('h'); hk('n'); say.apply(null, ['mou'].concat(yomu()));
         }; if (esc) { G.innerHTML = '<button class="os-e">' + Kakezu.html(kz(P0, 1), { max: 110 }).replace(/<span class="kzi">.*?<\/span>/, '') + 'えで かんがえる</button>'; cells = []; $('.os-e').onclick = function () { S('tap'); res.log.push(['e', P0.k]); dasuE(2); }; } put(); say.apply(null, (pre || []).concat(ids)); hand(bun, bx, ids, 12000);
       });
     }
     function naraberu() { seats(P0.n, false); cells.forEach(function (e) { e.F.set(1); e.F.fill(0, P0.h); }); lay(); }
-    // 1つ分ずつ 光らせて いっしょに数える。さいごの1つは 言わずに きく（all＝3回目からは言う）
-    async function kazu(all) { var n = P0.n, me = T; for (var i = 0; i < n; i++) { if (T !== me || dead || !cells[i]) return; cells[i].d.classList.add('hi'); kn(cells[i], i < n - 1 || all ? P0.h * (i + 1) : '？', i < n - 1 || all ? 't' : 'q'); if (i < n - 1 || all) await Promise.all([say('ko' + P0.h * (i + 1)), wait(800)]); else await say('sai'); if (cells[i]) cells[i].d.classList.remove('hi'); me = T; } }
+    // 物の上に番号。c＝何番目の お皿、k＝その中の何番目、x＝出す数
+    function kj(c, k, x) { var d = cells[c].d, a = d.querySelectorAll('.kzm')[k], e = document.createElement('b'), g = a.getBoundingClientRect(), o = d.getBoundingClientRect(); e.className = 'os-kj'; e.textContent = x; e.style.left = g.left - o.left + g.width / 2 + 'px'; e.style.top = g.top - o.top + g.height / 2 + 'px'; e.style.width = e.style.height = Math.min(34, g.width * .8) + 'px'; e.style.fontSize = Math.min(20, g.width * .46) + 'px'; d.appendChild(e); }
+    function kjoff() { W.querySelectorAll('.os-kj').forEach(function (x) { x.remove(); }); }
+    // ぜんぶを いっしょに数える：1から通しの番号を、お皿ごとに出す。lv 1＝さいごの お皿は 数えずに きく、2＝さいごの1つだけ残す、3＝全部
+    async function kazu(lv) { var n = P0.n, h = P0.h, me = T; kjoff(); cells.forEach(function (e) { kn(e); }); for (var i = 0; i < n; i++) { if (T !== me || dead || !cells[i]) return; var z = i < n - 1 || lv > 2, m = z ? h : lv > 1 ? h - 1 : 0; for (var k = 0; k < m; k++) kj(i, k, h * i + k + 1); if (z) await Promise.all([say('ko' + h * (i + 1)), wait(900)]); else await say('sai'); me = T; } }
     // できあがり：客が来て、1つ分ずつ光る
-    async function dekita() {
-      var n = P0.n; if (cells.length < n) naraberu(); iro('h'); iro('n'); D.classList.remove('pd'); D.innerHTML = '<div class="os-f"><label>1つ分<output class="s0">' + P0.h + '</output></label><span>×</span><label>いくつ分<output class="s1">' + n + '</output></label><span>＝</span><label>ぜんぶ<output class="s2">' + P0.h * n + '</output></label><span style="margin-left:.4em;white-space:nowrap">こたえ ' + P0.h * n + 'こ</span></div>';
+    async function dekita() { kjoff();
+      var n = P0.n; if (cells.length < n) naraberu(); iro('h'); iro('n'); D.classList.remove('pd'); D.innerHTML = '<div class="os-f"><label>' + na()[0] + '<output class="s0">' + P0.h + '</output></label><span>×</span><label>' + na()[1] + '<output class="s1">' + n + '</output></label><span>＝</span><label>' + na()[2] + '<output class="s2">' + P0.h * n + '</output></label><span style="margin-left:.4em;white-space:nowrap">こたえ ' + P0.h * n + 'こ</span></div>';
       cells.forEach(function (e, i) { if (i < n) { e.m.classList.remove('no'); kao(e, 'joy'); } }); await wait(350);
-      var p = say('x_' + P0.k); for (var i = 0; i < n; i++) { cells[i].d.classList.add('hi'); kn(cells[i], P0.h * (i + 1), 't'); await wait(700); cells[i].d.classList.remove('hi'); } await p; await wait(250); S('win'); cells.forEach(function (e, i) { if (i < n) e.m.classList.add('ya'); }); await say('kue'); await wait(300);
+      var p = say('x_' + P0.k); for (var i = 0; i < n; i++) { for (var k = 0; k < P0.h; k++) kj(i, k, P0.h * i + k + 1); await wait(700); } await p; await wait(250); S('win'); cells.forEach(function (e, i) { if (i < n) e.m.classList.add('ya'); }); await say('kue'); await wait(300);
     }
     function dasu(k, kami) { nav(); D.innerHTML = ''; D.classList.remove('pd'); G.innerHTML = ''; cells = []; Q[k].k = k; mondai(Q[k], kami); }
     async function issho() { dasu('a', true); await ana(); await tsunagu(); await dekita(); return true; }
     async function hitori() {
-      var l = ['b'].concat(['c', 'd'].sort(function () { return Math.random() - .5; }));
-      for (var i = 0; i < 3; i++) {
+      var l = ['b'].concat(['c', 'd'].sort(function () { return Math.random() - .5; })); l.push(l[1]);   // b＝①と同じ言い方で 絵だけ無い文、c・d＝いくつ分が先に書いてある文
+      for (var i = 0; i < 4; i++) {
         dasu(l[i]); var r = await shiki(true, [i ? 'chigau' : 'kondo'].concat(yomu()));
-        await dekita(); if (r.e !== 1 && !r.rev) return true;   // 数を逆に入れた・しきを2回まちがえた時は、別の文で もう1回。自分から「えで かんがえる」を選ぶのは 自分の力
+        await dekita(); if (i && r.e !== 1 && !r.rev) return true;   // 数を逆に入れた・しきを2回まちがえた時は、別の文で もう1回。自分から「えで かんがえる」を選ぶのは 自分の力
       }
       return false;
     }

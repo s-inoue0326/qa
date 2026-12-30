@@ -12,11 +12,11 @@
 <div id="s"><p id="m"></p><button id="g"></button><button id="r" class="w">↩ さいしょから</button><small style="font-size:14px;font-weight:600">声：VOICEVOX:九州そら</small></div>
 <!-- かけ算の意味（1つ分×いくつ分）の 短い授業（osara.js）の見本。記録もコインも付かない。途中でやめると、できた所の次から -->
 <script src="../js/kakezu.js"></script>
-<script src="osara.js?v=4"></script>
+<script src="osara.js?v=5"></script>
 <script>
 (function () {
   var I = window.OSIMG, $ = function (i) { return document.getElementById(i); }, KEY = 'nk_osara2', at = +localStorage.getItem(KEY) || 0, ac, au = new Audio();
-  function show() { $('s').style.display = ''; $('m').textContent = at > 1 ? 'おしまい！ 見本は ここまでです' : at ? 'つづきから できるよ' : 'かけ算の 文章題を、文を 読んで しきに する 授業の 見本です。声が 出ます'; $('g').textContent = at > 1 ? '▶ もう1かい' : '▶ はじめる'; $('r').style.display = at && at < 2 ? '' : 'none'; }
+  function show() { $('s').style.display = ''; $('m').textContent = at > 1 ? 'できたね！ 見本は ここまでです' : at ? 'つづきから できるよ' : 'かけ算の 文章題を、文を 読んで しきに する 授業の 見本です。声が 出ます'; $('g').textContent = at > 1 ? '▶ もう1かい' : '▶ はじめる'; $('r').style.display = at && at < 2 ? '' : 'none'; }
   function keep(n) { at = n; localStorage.setItem(KEY, n); }
   function beep(l) { if (!ac) return; var t = ac.currentTime; l.forEach(function (x) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = x[0]; g.gain.setValueAtTime(.0001, t + x[1]); g.gain.linearRampToValueAtTime(.07, t + x[1] + .01); g.gain.exponentialRampToValueAtTime(.0001, t + x[1] + .16); o.connect(g); g.connect(ac.destination); o.start(t + x[1]); o.stop(t + x[1] + .18); }); }
   var SE = { tap: [[520, 0]], put: [[660, 0], [880, .06]], get: [[1047, 0], [1319, .1]], win: [[523, 0], [659, .1], [784, .2], [1047, .3]] };
