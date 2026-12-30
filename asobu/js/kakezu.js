@@ -14,7 +14,7 @@
   'use strict';
   var me = root.document && document.currentScript, BASE = me ? me.src.replace(/js\/kakezu\.js.*$/, 'img/kakezu/') : 'img/kakezu/', VER = me && (/\?.*$/.exec(me.src) || [''])[0] || '';
   // 入れ物 → [絵, 縦横の比（高さ÷幅）, 中の物を置く所 左・上・幅・高さ（1ますの %）, 数え方]
-  var BOX = { sara: [0.63, 17, 37, 66, 54], hako: [0.74, 11, 32, 78, 54], fukuro: [1.05, 17, 39, 66, 54], kumi: [0.73, 14, 24, 72, 60] };
+  var BOX = { sara: [0.63, 17, 37, 66, 54], hako: [0.74, 11, 32, 78, 54], fukuro: [1.05, 17, 39, 66, 54], kumi: [0.73, 14, 36, 72, 54] };
   var IRE = [[/ふくろ|袋/, 'fukuro', 'ふくろ', 'つ'], [/さら|皿/, 'sara', 'おさら', 'まい'], [/はこ|箱|ケース/, 'hako', 'はこ', 'つ']];
   var MONO = [['あめ玉?|\u98f4|キャンディ', 'ame'], ['いちご|\u82fa', 'ichigo'], ['みかん', 'mikan'], ['りんご', 'ringo'], ['ケーキ', 'cake'], ['クッキー|ビスケット', 'cookie'], ['どんぐり', 'donguri'], ['おにぎり', 'onigiri'], ['チョコ(?:レート)?', 'choco'], ['お?花|お?はな', 'hana'], ['えんぴつ|\u925b筆', 'enpitsu'], ['ボール|ビー玉', 'ball'], ['子ども|こども|人|ひと', 'hito']].map(function (r) { return [new RegExp('^(?:' + r[0] + ')$'), r[1]]; });   // 名前がぴったり同じ時だけ（「ボールペン」「花びん」に使わない）
   // 決まった絵が無い物は、玉（tama）とサイコロ形の箱（hako）を、色だけ替えて使う（本人 12-30）。[名前, 形_色]。絵は img/kakezu/ に 形_色.webp（10色ずつ）。水色・だいだいは 数の色と近いので、なるべく使わない
@@ -40,7 +40,7 @@
   function find(L, t) { return L.filter(function (r) { return r[0].test(t || ''); })[0]; }
   function ire(kz) { return find(IRE, kz.ireru) || [0, 'kumi', kz.ireru || '1つ分', '']; }
   function mono(kz) { return kz.mono ? e1(kz.mono) : 'hako_ki'; }   // 何の数か はっきりしない時は、黄色い箱
-  function nm(kz) { return ire(kz)[1] === 'kumi' ? 'わ' : ire(kz)[2]; }                       // 声と文に使う、入れ物の名前。決まった絵が無い時は「わ」
+  function nm(kz) { return ire(kz)[1] === 'kumi' ? (kz.waku ? kz.ireru : 'わ') : ire(kz)[2]; }                       // 声と文に使う、入れ物の名前。決まった絵が無い時は「わ」
   var YOMI = { '\u98f4': 'あめ', '\u82fa': 'いちご', '\u925b\u7b46': 'えんぴつ', '\u68a8': 'なし', '\u6817': 'くり', '\u8c46': 'まめ', '\u6843': 'もも', '\u5375': 'たまご', '\u67ff': 'かき', '\u82b1': 'はな', 'お\u82b1': 'おはな', '\u77f3': 'いし', '\u7d19': 'かみ', '\u672c': 'ほん' };   // 漢字の名前は、かなで見せる
   function mn(kz) { return YOMI[kz.mono] || kz.mono || 'ブロック'; }
   function per(kz) { return nm(kz) + (ire(kz)[1] === 'sara' ? ' 1まい' : ' 1つ'); }
@@ -54,7 +54,16 @@
   function good(k) { var i = function (n) { return n % 1 === 0 && n >= 1 && n <= 9; }; return k && i(k.hitotsu) && i(k.ikutsu) && /^(hitotsu|ikutsu|zenbu)$/.test(k.kiku) ? k : null; }
   function want(k) { return k.kiku === 'hitotsu' ? k.hitotsu : k.kiku === 'ikutsu' ? k.ikutsu : k.hitotsu * k.ikutsu; }
   function num(v) { var m = /\d+/.exec(plain(v)); return m ? +m[0] : NaN; }
-  function of(x) {
+  // 表に無い入れ物（わく・すいそう など）と、表に無い名前（キャラクターなど）でも、文ぜんぶが次の形にぴったり合う時だけ読む：
+  // 「1つの わくに ○○が 2ひきずつ、わくは 4つ。○○は ぜんぶで 何びき？」 入れ物も物も、同じ言葉が2回ずつ出てくるので、名前を切りまちがえない。絵は 丸い台と、表に無い物なら黄色い玉
+  var TANI = { 'びき': 'ひき', 'ぴき': 'ひき', '\u5339': 'ひき', '\u500b': 'こ', '\u672c': 'ほん', 'ぼん': 'ほん', 'ぽん': 'ほん', '\u679a': 'まい', 'わ': 'わ', '\u7fbd': 'わ', 'ば': 'わ', '\u53f0': 'だい' };
+  var WAKU = /^1つの([ぁ-んァ-ヶー一-龥]{1,6}?)に([ぁ-んァ-ヶー一-龥]{1,12}?)が(\d)(こ|個|ひき|びき|ぴき|匹|わ|羽|人|ほん|本|まい|枚|だい|台)ずつ(?:い(?:ます|て)|あ(?:ります|って|り)|(?:入|はい|の)って(?:います|いて|い))?[。、](?:同じ|おなじ)?\1[はが](\d)つ(?:あります|です)?[。、]\2は(?:ぜんぶで|全部で|みんなで)、?(?:何|なん)(こ|個|ひき|びき|ぴき|匹|わ|ば|羽|人|にん|ほん|ぼん|本|まい|枚|だい|台)(?:います|あります|です)?か?[。？?]*$/;
+  function waku(x) {
+    var m = WAKU.exec(plain(x.q)), T = function (u) { return u === 'にん' ? '人' : TANI[u] || u; }, z; if (!m || T(m[4]) !== T(m[6])) return null;
+    z = { waku: 1, ireru: m[1], mono: K.e ? m[2] : '', hitotsu: +m[3], ikutsu: +m[5], tani: T(m[4]), kazoe: 'つ', kiku: 'zenbu' }; return good(z) && num(x.a) === want(z) ? z : null;
+  }
+  function of(x) { return yomu(x) || (x && x.q && !x.kz ? waku(x) : null); }
+  function yomu(x) {
     if (!x || !x.q) return null; if (x.kz) return good(x.kz) && num(x.a) === want(x.kz) ? Object.assign({}, x.kz, { mono: x.kz.mono || (K.e ? pick(x.q) : '') }) : null;
     var t = plain(x.q), m = /^(\d)[×x](\d)(?:は？?|＝[□？])?$/.exec(t), k; if (m) return done({ ireru: '', mono: '', hitotsu: +m[1], ikutsu: +m[2], tani: 'こ', kazoe: 'つ', kiku: 'zenbu' });
     if (/のこり|残り|ちがい|おつり|わけ|分け|あと|もらう|もらい|たべ|食べ|あまり/.test(t)) return null;
@@ -113,12 +122,13 @@
   function kazuAru(q, kz) { var l = irekazu(q, kz).l; return l.indexOf(kz.ikutsu) >= 0 && l.every(function (n) { return n === 1 || n === kz.ikutsu; }); }
   // はじめから絵を見せてよい決まった形：①入れ物の数が書いてあって、まとまりの数と同じ ②「おさらは 何まい？」のように、入れ物の数を聞く（「〜ずつ」があり、人は出てこない）。ほかは全部、絵はボタンの中
   function miseruka(q, kz) {
-    if (kazuAru(q, kz)) return true; var k = irekazu(q, kz); return kz.kiku === 'ikutsu' && !!k.w && k.l.every(function (n) { return n === 1; }) && /ずつ/.test(k.s) && !/人|ひとり|ふたり/.test(k.s) && new RegExp(k.w + '(?:は|が)(?:何|なん|いくつ)').test(k.s);
+    if (kz.waku || kazuAru(q, kz)) return true; var k = irekazu(q, kz); return kz.kiku === 'ikutsu' && !!k.w && k.l.every(function (n) { return n === 1; }) && /ずつ/.test(k.s) && !/人|ひとり|ふたり/.test(k.s) && new RegExp(k.w + '(?:は|が)(?:何|なん|いくつ)').test(k.s);
   }
   function bun(x, kz, d) {
     var i = ire(kz), u = kz.tani, sr = i[1] === 'sara', M = kz.mono, q, z; if (d < 2 && kz.kiku !== 'zenbu' && kazuAru(plain(x.q || ''), kz) && /[つい枚]分/.test(plain(x.q || ''))) {   // 「いくつ分」「1つ分」を聞く文は、物の言い方をそばに足す
       q = String(x.q).replace(/[\s？?。]*$/, '？') + '（' + (kz.kiku === 'ikutsu' ? nm(kz) + 'は いくつ？' : per(kz) + 'に、' + mn(kz) + 'は いくつ？') + '）'; z = kz.kiku === 'hitotsu' && !M || i[1] === 'kumi' ? null : of({ q: q, a: x.a }); return z && z.hitotsu === kz.hitotsu && z.ikutsu === kz.ikutsu && z.kiku === kz.kiku ? q : '';
     }
+    if (kz.waku) return d ? '' : String(x.q);   // もとの文のままで、紙の形にできる
     if (!(d < 2) || kz.kiku !== 'zenbu' || i[1] === 'kumi' || !M || !shiru(M) || !/^[こ個]$/.test(u) || plain(x.a) !== kz.hitotsu * kz.ikutsu + u) return '';   // 替えるのは、数え方が「こ」で、物の名前が分かり、答えの札の単位も同じ時だけ
     if (!d && !(JSON.stringify(x.see || '').indexOf(M) >= 0)) M = 'いちご';   // 考え方の文に物の名前が出てくる時は、名前を替えない
     var iru = sr ? 'のっています' : '入《はい》っています', all = M + 'は ぜんぶで 何《なん》' + u + ' ありますか？', k = kz.ikutsu + (sr ? 'まい' : 'つ');
