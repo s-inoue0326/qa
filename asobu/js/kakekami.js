@@ -1,7 +1,7 @@
 // かけ算の文章題を、紙のプリントと同じ形で出す
 //   絵ははじめから全部見せる。文は短く区切り、□を上から順に3つうめる（1まいの おさらに □こずつ → おさらは □まい → ぜんぶで □こ）
 //   「1つ分」「いくつ分」とは言わない。外れても「ちがう」と言わず、絵のどこを見るかを光らせる。2回外れたら数えて見せて、次へ進む。ぜんぶの数だけは、教えずに たし算の形まで見せる
-// Kakekami.open({ kz, KY, tap, ok, say }) → Promise { done, m: [1つ目で外れた回数, 2つ目, 3つ目] }。絵は kakezu.js
+// Kakekami.open({ kz, KY, tap, ok, say, at（問題の箱）, miss(何番目, 入れた数) }) → Promise { done, m: [1つ目で外れた回数, 2つ目, 3つ目] }。絵は kakezu.js
 (function (root) {
   'use strict';
   function open(o) {
@@ -12,10 +12,11 @@
         + '</div><div class="kkw" aria-live="polite"></div><div class="kkk">' + ['1', '2', '3', '4', '5', '消す', '6', '7', '8', '9', '0', '決定'].map(function (k) { return '<button data-k="' + k + '"' + (k === '決定' ? ' class="go"' : '') + '>' + (k === '消す' ? 'けす' : k === '決定' ? 'きめる' : k) + '</button>'; }).join('') + '</div></div>';
       document.body.appendChild(d); var F = Kakezu.fig(d.querySelector('.kkg'), kz, {}), C = [].slice.call(d.querySelectorAll('.kkg .kzc')), W = d.querySelector('.kkw');
       d.querySelectorAll('.kkk button').forEach(function (b) { b.addEventListener('click', function () { press(b.dataset.k); }); }); d.querySelector('[data-kk=end]').addEventListener('click', end); go(0);
+      var iv = o.at ? setInterval(function () { if (!o.at.isConnected) end(); }, 400) : 0;   // 問題の箱が消えたら（通信対戦が切れた時など）、いっしょに閉じる
       function line(i, l, z) { var e = l.pop(); return '<p data-i="' + i + '">' + l.map(function (w) { return '<span>' + w + '</span>'; }).join('') + '<span>' + e + '<b class="kkb k' + i + '"></b>' + z + '</span></p>'; }
       function box(i) { return d.querySelector('.kkb.k' + i); }
       function ato(f, ms) { tm.push(setTimeout(function () { if (d.isConnected) f(); }, ms)); }
-      function end() { tm.forEach(clearTimeout); F.off(); d.remove(); ok(R); }
+      function end() { tm.forEach(clearTimeout); clearInterval(iv); if (!d.isConnected) return; F.off(); d.remove(); ok(R); }
       function mark(f) { C.forEach(function (c, i) { c.classList.toggle('kkon', f(i)); c.querySelectorAll('.kkn').forEach(function (e) { e.remove(); }); }); }
       function num(c, t, m) { var e = document.createElement('i'); e.className = 'kkn' + (m ? ' m' : ''); e.textContent = t; if (m) { e.style.left = parseFloat(m.style.left) + parseFloat(m.style.width) * .28 + '%'; e.style.top = parseFloat(m.style.top) + parseFloat(m.style.width) * .25 + '%'; } c.appendChild(e); }
       function go(i) { at = i; v = ''; busy = false; W.innerHTML = ''; mark(function () { return false; }); d.querySelectorAll('.kkl p').forEach(function (p, k) { p.className = k === i ? 'on' : k < i ? 'z' : ''; }); d.querySelector('.kkp').dataset.at = i; draw(); if (o.say) o.say([I + (sr ? ' 1まいに、' : ' 1つに、') + M + 'は 何こずつ？', I + 'は いくつ？', M + 'は ぜんぶで いくつ？'][i]); }
@@ -24,8 +25,8 @@
         if (busy) return; if (o.tap) o.tap(); if (k === '消す') v = v.slice(0, -1); else if (k === '決定') return v && kime(); else if (v.length < 2) v = v === '0' ? k : v + k; draw(); if (at < 2 && v) kime();   // はじめの2つは1けたなので、押したら決まる
       }
       function kime() {
-        busy = true; if (+v === N[at]) { box(at).classList.add('ok'); if (o.ok) o.ok(); return ato(function () { if (at < 2) go(at + 1); else { R.done = true; end(); } }, at < 2 ? 450 : 900); }
-        miss[at]++; if (at > 1) R.e = v; miru();
+        busy = true; if (+v === N[at]) { box(at).classList.add('ok'); if (at > 1) R.done = true; if (o.ok) o.ok(); return ato(function () { if (at < 2) go(at + 1); else end(); }, at < 2 ? 450 : 900); }
+        miss[at]++; if (o.miss) o.miss(at, v); miru();
       }
       // 外れた時：見る所を光らせて、いっしょに数える。1・2つ目は、2回目で数を入れて先へ。3つ目は 4＋4＋4 まで見せる
       function miru() {

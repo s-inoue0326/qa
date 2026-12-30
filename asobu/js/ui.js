@@ -1974,9 +1974,15 @@
       // 文を そろえた問題は、紙のプリントと同じ形で始める（kakekami.js）。KME：1＝絵が全部見えていて、□を3つ上から／2＝絵は見えていて、答えだけ入れる／0＝もとの文だけ（絵はボタンの中）
       // 3つ目の□が はじめから合えば、その答えで正解。外れてから合った時は、まちがいを1回残してから正解。1・2つ目で外れた時は、正解でも次の段へ数えない（絵を見た時と同じ）
       async function kzKami() {
-        put(x.c); T.speed(1); var v = await Kakekami.open({ kz: KZ, KY: KY, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, say: kzKoe }); if (Yomi.ok()) Yomi.stop(); log('kz', x.k + ':p:' + (v.done ? 1 : 0) + v.m.join('')); if (!cmd.isConnected) return; q1 = T.active;
-        if (v.m[0] + v.m[1]) r.ezu = 1; if (v.m[2]) { r.right = false; r.blank = 1; log1(false); rec(v.e + KZ.tani); r.sec = Math.min(180, T.active - t0); r.k = x.k; if (x.like) r.like = x.q; keepMiss(); } if (!v.done) { note = x.kz ? Quiz.kzNote(x.kz) : ''; return put(x.c); }
+        rdy = koe = true; put(x.c); T.speed(1);   // 後ろの箱では「わかった！」と読み上げを始めない
+        var v = await Kakekami.open({ kz: KZ, KY: KY, at: cmd, miss: kzHazu, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, say: kzKoe }); if (Yomi.ok()) Yomi.stop(); log('kz', x.k + ':p:' + (v.done ? 1 : 0) + v.m.join('')); if (!cmd.isConnected) return; q1 = T.active; rdy = koe = false;
+        if (!v.done) { note = x.kz ? Quiz.kzNote(x.kz) : ''; return put(x.c); }
         q1 -= 60; answer(x.a, $('button', cmd));
+      }
+      // 外れた時に、その場で残す（途中で読み込み直しても消えない）。i＝何番目の□
+      function kzHazu(i, v) {
+        if (i < 2) { r.ezu = 1; if (kzHi().m.indexOf(x.k) < 0) s.kzb.m.push(x.k); return save(); }
+        if (!r.right) return; r.right = false; r.blank = 1; log1(false); rec(v + KZ.tani); r.sec = Math.min(180, T.active - t0); r.k = x.k; if (x.like) r.like = x.q; keepMiss();
       }
       async function kzAsk() { put(x.c); if (KZ) { if (kzHi().m.indexOf(x.k) < 0) s.kzb.m.push(x.k); save(); T.speed(1); var v = await Kakezu.open({ x: x, kz: KZ, KY: KY, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, say: kzKoe }); if (Yomi.ok()) Yomi.stop(); log('kz', x.k + ':e:' + (v.done ? 1 : 0)); if (!cmd.isConnected) return; } note = Quiz.kzNote(x.kz); q1 = T.active; put(x.c); }
       // 空欄を1つうめる。まちがえた物は押せなくなり、合うまで選べる（まちがいに数えない）
