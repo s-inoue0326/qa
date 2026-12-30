@@ -68,7 +68,8 @@
     C.toEvolve = function (s, id) { var v = R.egg.evolve[C.stage(s, id) - 1], p = (s.hero.pal || {})[id] || { n: 0 }; return v ? Math.max(0, v.n - p.n) : null; };   // つぎの進化までの問題数。0＝あとは別の日に解く。null＝さいごの姿
     C.egg = function (s) { var e = s.hero.egg; return e && e.id ? { id: e.id, type: mon(e.id).type, n: e.n, left: R.egg.hatch - e.n } : null; };
     // 知らせること（たまご・生まれた・しんか）は s.news にためて、歩く画面に もどったときに見せる
-    function news(s, k, id) { (s.news = s.news || []).push({ k: k, id: id || '' }); }
+    // s.tamaD＝{ d: 日, n: その日に出た たまご, h: その日に かえった子 }。親のリモコンの「今日のたまご」が、端末の控えから読む（../enkaku/tama.js）
+    function news(s, k, id) { if (k === 'egg' || k === 'hatch') { var y = C.kyou(), Z = s.tamaD && s.tamaD.d === y ? s.tamaD : s.tamaD = { d: y, n: 0, h: 0 }; Z[k === 'egg' ? 'n' : 'h']++; } (s.news = s.news || []).push({ k: k, id: id || '' }); }
     C.friendStats = function (s, id) { return G.stats(R, 'friend', T.eff(s.hero), { role: mon(id).role, stage: C.evolves(id) ? T.evoStat(s.hero, id) : 0, st: mon(id).st }); };   // 仲間は主人公と同じLv（経験値がいつも同じだけ入るため）
     C.wilds = function (s) { return W.locals(C.chap(s), C.foeIdx(s, 0)).map(mon); };   // いまの島の ふつうの子（画面の飾りなどに使う）
     // 宿題の戦いの相手・ダンジョンの顔ぶれ。くじで選ばず、外の出会いと同じ決まり（同じ子を続けない・旅の子も来る）

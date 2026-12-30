@@ -989,7 +989,7 @@
   // 家のまわり・島に載せる表示（js/obi.js）。無い記録・まだ始めていない記録では、何も出さない
   var OBI = Obi.make({ read: function () { var o = C.owDay(s, today()); return { lv: s.hero.lv, coin: coins(s.coin), more: [naka().row(1)], who: whoNow(), goat: o.end ? null : { img: YG(C.owLook(s, today()) || 5), n: o.left, t: goatSay(o), soon: o.left <= R.owari.soon } }; } });
   function status3d(el, o) { return s && s.friend ? OBI.put(el, o) : null; }
-  function hud() { var o = $('#hpx'); if (o) o.innerHTML = Obi.bars(whoNow()) + '<div class="mo"><span class="cnt">' + coins(s.coin) + '</span>' + (bagN() ? '<button id="pt" aria-label="回復の道具">' + pots(bagN()) + '</button>' : '') + '</div>' + naka().row() + eggNow() + '<div id="lim" hidden></div>'; on('#pt', drink); on('#nk', gohan); leftPut(); }
+  function hud() { var o = $('#hpx'); if (o) o.innerHTML = Obi.bars(whoNow()) + '<div class="mo"><span class="cnt">' + coins(s.coin) + '</span>' + (bagN() ? '<button id="pt" aria-label="回復の道具">' + pots(bagN()) + '</button>' : '') + '</div>' + naka().row() + eggNow() + '<div id="lim" hidden></div>'; on('#pt', drink); on('#nk', gohan); on('#hpx [data-egh]', eggSee); leftPut(); }
   function naka() { return NK = NK || Gohan.make({ s: function () { return s; }, C: C, R: R, ART: ART, $: $, $$: $$, el: el, on: on, esc: esc, show: show, ask: ask, coins: coins, BK: BK, save: save, log: function (k, n, x) { log(k, n, x); if (k === 'eat') tk().use('eat'); }, first: function () { return !((s.tk || {}).eat || {}).n; }, T: T, play: function (k) { Sound.unlock(); Sound.play(k); }, friendArt: friendArt, hero: function () { return heroArt(); }, now: function () { return scene; }, unit: unit, back: field }); }
   // ---- まだ使っていないボタンを、使う場面で教える（js/tsukau.js。走る・ごはん。カートのドリフトは race/ の側） ----
   var TK = null; function tk() { return TK = TK || Tsukau.make({ s: function () { return s; }, day: today, save: save, el: el, box: function () { return $('.fld') || document.body; }, pal: function () { if (!s.friend) return null; var a = friendArt(s.friend); return { src: a.idle, flip: a.flip }; }, still: function () { return T.still || s.opt.still; }, free: function (on) { return !T.paused && !AU && !(inEv && inEv()) && !document.querySelector('.ov,.talk,.ask') && (on || !(window.Yomi && Yomi.busy())); }, play: function (k) { Sound.play(k); } }); }
@@ -999,7 +999,18 @@
     (function wait(n) { setTimeout(function () { if (me !== scene || !walk || !n) return; if (!walk.idle() || !tk().can('eat')) return wait(n - 1); var g = !C.gohanN(s); if (g && s.tk && s.tk.gift) return; if (!tk().show('eat', $('.abxy [data-k=y]'), g)) return wait(n - 1); if (g) { s.gohan = { g0: 1 }; Tsukau.rec(s, 'gift').n = 1; save(); } }, 800); })(40); return true;
   }
   function gohan() { keepPos(); var t = !((s.tk || {}).eat || {}).n; tk().off(); naka().open(); if (t && C.gohanN(s) && C.belly(s, s.friend) < R.food.belly.max) { var l = $$('[data-e]'), g = l.filter(function (b) { return C.likes(C.food(b.dataset.e), s.friend); })[0] || l[0]; tk().point('eat2', g); } }   // ごはんの画面。地図のYボタンと、左上の おなか・ハートから開く
-  function eggNow() { var e = C.egg(s); return e ? '<div class="egh"><img src="' + eggPic(e.type, Math.min(4, e.n)) + '" alt="たまご"><span>あと ' + e.left + '問</span></div>' : ''; }
+  // 地図の左上の たまご（本人 12-30「卵は出たらどこで確認できますか」「わかりやすいように」）：あたためている たまご＋あと何問（数字と丸）、下に まっている たまごを 1つずつ並べる。1つも無い時は うすい絵。押すと大きく見える（eggSee）
+  function eggDots(n) { for (var i = 0, o = ''; i < R.egg.hatch; i++) o += '<i class="' + (i < n ? 'on' : '') + '"></i>'; return '<span class="egd" aria-hidden="true">' + o + '</span>'; }
+  function eggWait() { var n = (s.hero.egg || {}).wait || 0, o = ''; while (n-- > 0) o += '<img src="' + eggTop() + '" alt="">'; return o; }
+  function eggNow() {
+    var e = C.egg(s), w = eggWait(), n = (s.hero.egg || {}).wait || 0; if (!e && !w && !C.T.eggLeft(s.hero, s.friends)) return '';
+    return '<button class="egh' + (e || w ? '' : ' no') + '" data-egh aria-label="' + (e ? 'たまご。あと' + e.left + '問で生まれる' : 'たまごは ない') + (n ? '。まっている たまご ' + n + 'こ' : '') + '">' + (e ? '<span class="egm"><img src="' + eggPic(e.type, Math.min(4, e.n)) + '" alt=""><span><span>あと <b>' + e.left + '</b>問</span>' + eggDots(e.n) + '</span></span>' : w ? '' : '<span class="egm"><img src="' + eggPic('hi', 0) + '" alt=""></span>') + (w ? '<span class="egw">' + w + '</span>' : '') + '</button>';
+  }
+  async function eggSee() {
+    var e = C.egg(s), w = eggWait(), n = (s.hero.egg || {}).wait || 0, t = e ? 'あと <b>' + e.left + '問</b>で 生まれるよ' : w ? '地図を歩くと、あたためられるよ' : '敵に勝つと、ときどき出るよ';
+    if (s.small && Yomi.ok()) Yomi.say((e ? 'あと ' + e.left + 'もんで うまれるよ。' : w ? 'ちずを あるくと、あたためられるよ。' : 'てきに かつと、ときどき でるよ。') + (n ? 'まっている たまごは ' + n + 'こ だよ。' : ''));
+    await ask('<div class="egb">' + (e ? '<img src="' + eggPic(e.type, Math.min(4, e.n)) + '" alt="たまご">' + eggDots(e.n) : w ? '' : '<img class="no" src="' + eggPic('hi', 0) + '" alt="">') + '<div>' + t + '</div>' + (w ? '<div class="egbw"><span>' + w + '</span><small>まっている たまご <b>' + n + 'こ</b></small></div>' : '') + '</div>', [s.small ? 'とじる' : '閉じる'], 'egs2');
+  }
   var CURE = ['pot', 'big', 'mizu'];   // 歩いている時に使える道具
   function bagN() { return CURE.reduce(function (n, id) { return n + C.toolN(s, id); }, 0); }
   async function drink() {
