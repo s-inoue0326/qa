@@ -53,7 +53,7 @@
         if (ev[0] && ev[0].t === 'ask') { held = null; route = []; o.onAsk(ev[0].foe); break; }   // 敵の問題。解いた後、使う側が W.play で続きを見せる
         if (!ev.length) { if (D.DIR[st.d][0]) me.flip = D.DIR[st.d][0] < 0; route = [];
           // 敵の方へ押している：押し続ける（250ms）か、もう向いている敵へもう1回押すと、すりぬけて進む（本人 12-30。前は攻撃＝問題になり、敵が道をふさぐと解くまで進めなかった）。攻撃は A ボタンか、敵をさわる
-          if (a.t === 'move' && !auto && foeIn(st.d)) { var tap1 = was === st.d && !held; await tween(tap1 ? 1 : 250, function () {}); if (!on) return; if (foeIn(st.d) && (tap1 || held === st.d) && !next) next = { t: 'slip', d: st.d }; if (next) continue; break; }
+          if (a.t === 'move' && !auto && foeIn(st.d)) { var tap1 = was === st.d && !held; await tween(tap1 ? 1 : 250, function () {}); if (!on) return; if (foeIn(st.d) && (tap1 || was === st.d || held === st.d) && !next) next = { t: 'slip', d: st.d }; if (next) continue; break; }
           var dr = D.atDoor(st), bx = box(st.d), key = st.x + ',' + st.y + st.d; if ((dr || bx) && a.t === 'move' && (auto || bump !== key)) { bump = key; held = null; if (bx) o.onBox(); else o.onDoor(dr); } break; }
         bump = ''; if (ev.some(function (e) { return e.t === 'find' || e.t === 'foe'; })) route = []; await show(ev); if (!on) return; o.onTurn(ev); if (st.over) { o.onOver(); break; }
       }

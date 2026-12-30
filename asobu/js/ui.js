@@ -930,10 +930,10 @@
   function hwGoal() { var J = mine(), g = J && !eaten(J) && Yomu.left() ? '' : tabiGoal(); if (g) return g; return '<span>宿題</span> ' + (J && !eaten(J) && Yomu.left() ? '紙を読んでいるよ' : FM.safe(s.pos[0], s.pos[1]) ? '町の外で モンスターを探そう' : 'モンスターを探そう'); }
   // 宿題がある間に出会った時。冒険の子は、ふだんの戦い（battle）のまま、出る問題だけが紙の問題になる
   // 進もうとして何回も止まった時の助け手（tsurai.js。数え方もそちら）。出したら true＝この敵とは戦わない
-  async function tasuke() { var X = window.Tsurai, me = scene; if (!X || !X.tome || !X.tome(s, Date.now(), today())) return false; await X.help({ KY: KY, say: function (t) { if (s.opt.sound && Yomi.ok()) Yomi.say(t); } }); return me === scene; }
+  async function tasuke() { var X = window.Tsurai, me = scene; if (!X || !X.tome || !X.tome(s, Date.now(), today())) return false; try { await X.help({ KY: KY, say: function (t) { if (s.opt.sound && Yomi.ok()) Yomi.say(t); } }); } catch (e) { console.error(e); return false; } return me === scene; }
   async function hwMeet(m) { var me = scene; await soak(); if (!s.small) await miru(); if (me !== scene || await owDone()) return; return meet(m); }
   async function meet(m) {
-    if (!AU && await tasuke()) { quiet = 0; ran(0, 0, true); return; }
+    var mt = scene; if (!AU && await tasuke()) { quiet = 0; ran(0, 0, true); return; } if (mt !== scene) return;
     if (s.opt.calm && !AU && await ask(esc(C.nameOf(s, m.id)) + 'を見つけた。<br>戦う？', ['戦う', '通りすぎる'])) { quiet = 0; ran(0, 0, true); return; }   // 敵の出方「聞いてから」：先に知らせて、選べる
     quick(); if (!s.opt.calm) await startle(); await iris(); if (await battle(m.n, [m.id], 0, true) === 'win') { quiet = 0; await save(); var mg = scene; await gate('f'); if (mg === scene) field(); } }
   function put() { var b = $('#bg'); if (!b) return; b.innerHTML = bags(); b.classList.add('on'); clearTimeout(b.t); b.t = setTimeout(function () { b.classList.remove('on'); }, 2600); }
@@ -1586,7 +1586,8 @@
     function hwq() { return !boss && advOk() && hwOn() && C.owNow(s, today()).length ? packAsk(true) : null; }
     function hwFin() { if (!hwWas || C.owNow(s, today()).length || Yomu.left() || more1()) return false; B.enemy.hp = Math.min(1, B.enemy.hp); return true; }
     // 地図の敵との戦いが長くならないように：rules.json の meet.most 問に答えたら、次の攻撃で必ず倒せる（12-30。1体に8問・約6分かかっていた）。読まずに押したまちがいは数えない
-    function owari5() { if (boss || !wild || (B.qs || 0) < R.meet.most) return false; B.enemy.hp = Math.min(1, B.enemy.hp); return true; }
+    function tari() { return !boss && !!wild && (B.qs || 0) >= (R.meet.most || 5); }   // 受ける番の問題も数える
+    function owari5() { if (!tari()) return false; B.enemy.hp = Math.min(1, B.enemy.hp); return true; }
     async function solve(use) {
       if (owari5() && use.some(function (m) { return m && m.pow; })) { Sound.play('charge'); T.speed(1); cmd.innerHTML = '<div class="wz st a"><b>とどめだ！</b><span>敵は もう ふらふらだ！</span></div>'; await T.wait(800); return me === scene ? {} : null; }
       if (hwFin() && use.some(function (m) { return m && m.pow; })) { Sound.play('charge'); T.speed(1); cmd.innerHTML = '<div class="wz st a"><b>とどめだ！</b><span>宿題の問題は、全部できた！</span></div>'; await T.wait(800); return me === scene ? {} : null; }
@@ -1627,7 +1628,7 @@
       var seed = C.nextSeed(s), n0 = B.log.length, pre = C.step(C.copy(B), Object.assign({ guard: 'b' }, act), seed); foeHp = B.enemy.hp;
       await party(pre.log[n0], pre, !!act.ren); if (me !== scene) return 'left';
       if (pre.over !== 'win' && (B.next === 'normal' || B.next === 'big') && !pre.log[n0].some(function (e) { return e[1] === 'sleep'; })) {
-        if (!C.adv(s)) await once('def', A.story.def); if (me !== scene) return 'left'; var gd = await defend(); if (!gd || me !== scene) return 'left'; Object.assign(act, gd); result(act.guard === 'dodge' ? act.just ? { t: 'よけた！', s: 'ダメージ ' + per(R.guard.dodge), c: 'a' } : { t: 'よけられなかった', s: 'ダメージを うける', c: 'd' } : guardWord(act.guard));
+        if (!C.adv(s)) await once('def', A.story.def); if (me !== scene) return 'left'; var gd = tari() ? { guard: 'b' } : await defend(); if (gd && !tari() && gd.guard !== 'dodge') B.qs = (B.qs || 0) + 1; if (!gd || me !== scene) return 'left'; Object.assign(act, gd); result(act.guard === 'dodge' ? act.just ? { t: 'よけた！', s: 'ダメージ ' + per(R.guard.dodge), c: 'a' } : { t: 'よけられなかった', s: 'ダメージを うける', c: 'd' } : guardWord(act.guard));
         if (act.guard < 'd') { if (B.hero.hp > 0) pose(U.hero, 'guard'); } if (au()) quick(); if (me !== scene) return 'left';
       }
       C.step(B, act, seed); U.hero.classList.toggle('tmd', !!B.tame); bars(B); await foeTurn(B.log[n0], act); if (me !== scene) return 'left'; if (!hwWas && Karuku.tired(s, B, today(), R.karuku)) { foeHp = B.enemy.hp; bars(B); num('enemy', 'ふらふら…', 'dn'); shake('enemy', false); keep(); await T.wait(700); if (me !== scene) return 'left'; } if (B.log[n0].some(function (e) { return e[1] === 'lamp'; })) { keep(); await grew(B.lv0); if (me !== scene) return 'left'; var lk = await ask('ランプが<b>' + B.lamp.ok + '個</b>ついた！<div class="sub">ついたランプは、そのまま。<br>あと' + (B.lamp.need - B.lamp.ok) + '個で、ボスが弱る。</div>', ['続ける', '特訓をする']); if (me !== scene) return 'left'; if (lk) { C.keepHp(s, B); keepBoss(); C.unfuse(s, B); quiet = 0; ro.disconnect(); await save(); train(); return 'left'; } lamps(); } if (FZ && (B.over || !B.fuse || B.fuse.left <= 0)) { await ungattai(); if (me !== scene) return 'left'; }
@@ -1691,7 +1692,7 @@
     // 敵へ攻撃した時・宝箱を開ける時の1問。歩いている間は出さない
     function ask1(u) { act(function () { return questions(u); }).then(function (ev) { if (me !== scene || dun !== W) return; put(); if (ev && ev.length) W.play(ev); }); }
     // kita＝敵の方から来た（子が進もうとして止まった）。続けて止まった時は、助け手（tsurai.js）が出て、敵は仲間が追いはらう。部品が無ければ今までどおり
-    async function foeAsk(n, kita) { var B = {}, how; if (kita && await tasuke()) { if (me === scene && dun === W) { put(); W.play(DG.chase(st, n)); } return; } if (me !== scene || dun !== W) return; ask1({ quit: function () { var e = DG.chase(st, n); if (e.length) { Sound.play('dodge'); toast(esc(C.nameOf(s, s.friend)) + 'が 追いはらってくれた！'); } save(); return e; }, fight: B, use: function (r) { C.thinkLog(s, B, r, today()); how = B.flee ? 'flee' : r.right ? 'good' : r.hasty ? 'miss' : 'fix'; return DG.strike(st, n, how); }, say: function () { return { good: '強い攻撃が当たる！', fix: '攻撃が当たる！', miss: '攻撃がはずれた！', flee: 'モンスターがにげた！' }[how]; } }); }
+    async function foeAsk(n, kita) { var B = {}, how; if (kita && await act(tasuke)) { if (me === scene && dun === W) { var e0 = DG.chase(st, n); qt = T.active; put(); save(); W.play(e0); } return; } if (me !== scene || dun !== W) return; ask1({ quit: function () { var e = DG.chase(st, n); if (e.length) { Sound.play('dodge'); toast(esc(C.nameOf(s, s.friend)) + 'が 追いはらってくれた！'); } save(); return e; }, fight: B, use: function (r) { C.thinkLog(s, B, r, today()); how = B.flee ? 'flee' : r.right ? 'good' : r.hasty ? 'miss' : 'fix'; return DG.strike(st, n, how); }, say: function () { return { good: '強い攻撃が当たる！', fix: '攻撃が当たる！', miss: '攻撃がはずれた！', flee: 'モンスターがにげた！' }[how]; } }); }
     function box() { if (st.open) return W.play(DG.open(st)); ask1({ say: function () { return '宝箱が開いた！'; }, use: function (r) { return DG.open(st, r.right); } }); }
     async function door(t) {
       if (t === 'D') { if (await ask('扉にはカギが ' + DG.need(st) + 'つかかっている。<br>問題を解いて開けよう。', ['解く', 'あとで'])) return; return questions(); }

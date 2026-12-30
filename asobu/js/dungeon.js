@@ -6,7 +6,7 @@
   var DIR = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   // R＝rules.json、G＝engine.js、of(id)＝{ tier, type }
   function make(R, G, of) {
-    var V = R.dungeon, D = { W: 26, H: 20, DIR: DIR };
+    var V = Object.assign({ calm: { ask: 12, slip: 6, tome: 2 } }, R.dungeon), D = { W: 26, H: 20, DIR: DIR };
     function rnd(st) { st.seed = (Math.imul(st.seed, 1664525) + 1013904223) >>> 0; return G.rng(st.seed)(); }
     function int(st, a, b) { return a + Math.floor(rnd(st) * (b - a + 1)); }
     function pick(st, l) { return l[Math.floor(rnd(st) * l.length)]; }
@@ -94,7 +94,7 @@
     D.strike = function (st, n, how) {
       var f = st.foes.filter(function (x) { return x.i === n; })[0], ev, right = how === 'good'; if (!f) return [];
       if (how === 'flee') { D.asked(st, false); st.foes = st.foes.filter(function (x) { return x !== f; }); return [{ t: 'flee', foe: n, id: f.id }]; }
-      if (!right) { D.asked(st, false); if (how === 'miss') return D.act(st, { t: 'miss' }); f.ok = f.half = 1; return D.act(st, { t: 'hit' }); }
+      if (!right) { D.asked(st, false); if (how !== 'miss') f.ok = f.half = 1; ev = D.act(st, { t: how === 'miss' ? 'miss' : 'hit' }); st.calm = V.calm.ask; return ev; }
       ev = [{ t: 'hit', d: st.d, foe: n }, { t: 'hurt', foe: n, left: 0, good: true }, { t: 'down', foe: n, id: f.id, coin: D.pay(st, f) }]; st.foes = st.foes.filter(function (x) { return x !== f; }); D.asked(st, right); return ev;
     };
     // 向いている先の宝箱を開ける。right＝問題を解いたとき（1回目で合ったか）、扉が開いた後は渡さない
@@ -127,9 +127,10 @@
     D.visit = function (st) {
       if (st.over || st.calm > 0 || D.easy(st)) return null; var ks = [st.d].concat(Object.keys(DIR).filter(function (k) { return k !== st.d; })), at = function (k) { return { x: st.x + DIR[k][0], y: st.y + DIR[k][1] }; }, i, p, f, T, c, id, hp;
       for (i = 0; i < 4; i++) { p = at(ks[i]); f = D.foeAt(st, p.x, p.y); if (f && D.asks(st, f)) { st.d = ks[i]; f.on = true; return { foe: f.i, ev: [] }; } }
+      if (st.came >= V.spawn.total) return null;                         // 後から来る敵は、後から出る敵と合わせて total 体まで
       ks = ks.filter(function (k) { var q = at(k); return D.go(st, q.x, q.y) && !D.foeAt(st, q.x, q.y); }); if (!ks.length) return null;
       ks.sort(function (a, b) { var A = at(a), B = at(b); return (A.x === st.px && A.y === st.py ? 1 : 0) - (B.x === st.px && B.y === st.py ? 1 : 0); }); st.d = ks[0]; p = at(ks[0]);   // 仲間のいるマスは後まわし
-      T = pick(st, tiers(st.f)); c = st.pool.filter(function (x) { return of(x).tier === T; }); id = pick(st, c.length ? c : st.pool); hp = V.hits[of(id).tier] || V.hits.m; f = { i: st.n++, id: id, x: p.x, y: p.y, hp: hp, max: hp, on: true, sp: 1 }; st.foes.push(f); return { foe: f.i, ev: [{ t: 'spawn', foe: f.i, id: id }] };
+      T = pick(st, tiers(st.f)); c = st.pool.filter(function (x) { return of(x).tier === T; }); id = pick(st, c.length ? c : st.pool); hp = V.hits[of(id).tier] || V.hits.m; f = { i: st.n++, id: id, x: p.x, y: p.y, hp: hp, max: hp, on: true, sp: 1 }; st.foes.push(f); st.came = (st.came || 0) + 1; return { foe: f.i, ev: [{ t: 'spawn', foe: f.i, id: id }] };
     };
     // ---- 扉の問題。どこで解いてもよい（敵・宝箱の問題も入る）。5問で開き、この階で拾った物が自分の物になる ----
     D.need = function (st) { return Math.max(0, D.keys(st) - st.q); };
