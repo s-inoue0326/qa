@@ -1873,7 +1873,7 @@
         var q = $('.qn:not(.sim)', cmd), h = $('.hd', cmd), z = $('.qz', cmd); if (!q || !h || !z || !cmd.isConnected) return; var yoko = innerWidth > innerHeight;
         if (yoko && q.parentNode !== h) h.insertBefore(q, h.firstChild); else if (!yoko && q.parentNode === h) z.after(q);
       }
-      function mijika(t) { var l = String(t).split('。').filter(Boolean), k = l.filter(function (v) { return /[＝→]/.test(v); }).pop(), p = /^(.{1,3}?(?:《[^》]*》)?の.{1,8}?)：/.exec(t); return k && l.length > 1 && t.replace(/《[^》]*》/g, '').length > 18 ? (p && k.indexOf(p[0]) < 0 ? p[0] : '') + k : t; }   // 小さい問いの後に残す一言：式（＝・→）のある文だけにする。式が無ければ、そのまま
+      function mijika(t) { var l = String(t).split('。').filter(Boolean), e = l.map(function (v) { return /[＝→]/.test(v); }).lastIndexOf(true), k = e < 0 ? '' : (e && !/\d.*[＝→]/.test(l[e]) ? l[e - 1] + '。' : '') + l[e], p = /^(.{1,3}?(?:《[^》]*》)?の.{1,8}?)：/.exec(t); return k && l.length > 1 && t.replace(/《[^》]*》/g, '').length > 18 ? (p && k.indexOf(p[0]) < 0 ? p[0] : '') + k : t; }   // 小さい問いの後に残す一言：式（＝・→）のある文だけにする。「いくつ？ → 27」のように前の文が要る物は、2つ残す。式が無ければ、そのまま
       if (window.ResizeObserver) new ResizeObserver(function () { narabe(); }).observe(cmd);
       // はじめは問題だけ。「わかった！」を押すと答えの札が出る（C.readWait）。1問に1回だけ
       function fuse() {
