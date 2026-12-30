@@ -3,7 +3,7 @@
 //   使い方（遊びの側）：始める時に  var AI = opt.aida && opt.aida('遊びのid');   毎コマの始めに  if (AI && AI.tick(dt, free)) return;
 //     free＝いま出してよい区切りか。地面に立っている・画面や部屋が開いていない・建てている最中でない、の全部がそろった時だけ true。跳んでいる時・落ちる足場の上は false
 //     true が返っている間は、問題が上に出ている（遊びは止めておく）。解いた分の経験値・宿題の残り・記録は、あそぶページの側がする。遊びの側は何も足さない
-//   ・扉や宝箱で1問：  var r = AI && await AI.now();   どの子にも同じように出る（小学生は食べた紙、小さい子は絵と声）。r＝{ ok }・{ quit }・null（出せない＝そのまま通す）
+//   ・扉や宝箱で1問：  var r = AI && await AI.now();   大きい箱が出て、押した時だけ 問題になる（AI.kado）。区切りで箱を早く呼ぶだけなら AI.yobu()。どの子にも同じように出る（小学生は食べた紙、小さい子は絵と声）。r＝{ ok }・{ quit }・null（出せない＝そのまま通す）
 //   ・別の道で自分から問題を出した時は、何もしなくてよい（答えた時こくを あそぶページが覚えているので、間は そこから数え直しになる）
 //   ・箱は、押した時だけ問題になる（本人 2026-12-30「飛んでいる最中に、問題が急に出た」「宝箱から逃げます」）。勝手に始めない・追いかけない。少し先で待ち、中身の絵が吹き出しに見える。K.oki の2倍の秒さわらなければ帰り、K.modoru 秒あけて また来る
 //   ・問題を「もどる」で抜けた時は、続くほど長くあける（K.modoru × 回数、3倍まで）。どの問題を持って来るかは あそぶページ（ui.js の kamiKaru）が決め、抜けた問題は その日は持って来ない
@@ -65,6 +65,14 @@
       } catch (x) { console.error(x); } finally {
         drop(); on = false; calm = 0; nige = r && r.quit ? Math.min(3, nige + 1) : r ? 0 : nige; next = t + (r && !r.quit ? 0 : r ? K.modoru * nige : K.none); put(); } return r;
     }
+    // 問題の入口は「子どもが 箱を押した時」だけ（本人 12-30「問題が急に出た」）：扉・置いてある宝箱など、進む所では、まず大きい箱を見せる。押したら true、「もどる」なら false。遊びの側は、この間 止めておく
+    var kd = null; function kado() {
+      if (off || typeof document === 'undefined' || !document.body || o.kado === false) return Promise.resolve(!off); if (kd) return Promise.resolve(false);
+      return new Promise(function (ok) {
+        var d = document.createElement('div'); d.className = 'hkd noruby novb' + (o.still ? ' still' : ''); d.innerHTML = '<button type="button" class="hkd-m"><svg viewBox="0 0 24 24"><path d="M11 4 3 12l8 8v-5h10V9H11z" fill="#12406b"/></svg>もどる</button><button type="button" class="hkd-b" aria-label="宝箱を開ける"><img alt=""><i><img alt=""></i></button>'; d.querySelector('.hkd-b>img').src = o.hako; d.querySelector('i img').src = o.yubi || '';
+        var t0 = now(); kd = function (v) { if (!kd) return; kd = null; d.remove(); ok(v); }; function on1(q, v) { d.querySelector(q).addEventListener('click', function (e) { e.stopPropagation(); if (e.isTrusted && now() - t0 < 350) return; o.sound('tap'); if (kd) kd(v); }); } on1('.hkd-b', true); on1('.hkd-m', false); document.body.appendChild(d); o.sound('charge'); o.say('はこを おすと、もんだいが でるよ');
+      });
+    }
     function sleep(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
     return A = {
       tick: function (dt, free, kakusu, te) {   // kakusu＝ほかの画面が上に出ている（箱も押す所も隠す）。te＝自分で箱を押した時に出してよいか（free より ゆるい：なぞの板の上・部屋の中でもよい）。無ければ free と同じ
@@ -83,20 +91,23 @@
         }
         if (Math.min(a, t - base) < K.sec - K.kuru - K.oki || t < next || calm < K.calm) return false; if (!o.can()) { next = t + K.none; return false; } yo = 0; kuru(); return false;
       },
-      // 扉・宝箱など、進む所の1問。モンスターは出ず、すぐ問題が出る。返す物は { ok }・もどったら { quit }・出せる問題が無い（や、もう出ている）時は null。null の時は、そのまま通してよい。答えたばかり（again 秒以内）も null（続けて2問にならないように）
+      // 扉など、進む所の1問。大きい箱が出て、押したら 問題が出る（押さずに「もどる」なら { quit }）。返す物は { ok }・もどったら { quit }・出せる問題が無い（や、もう出ている）時は null。null の時は、そのまま通してよい。答えたばかり（again 秒以内）も null（続けて2問にならないように）
       now: async function () {
-        if (off || on || o.ago() < K.again || !o.can()) return null; if (fa === 'saru') drop(); if (H) return go(); on = true; var r = null;   // 箱が来ている時は、その箱を開ける1問にする
+        if (off || on || o.ago() < K.again || !o.can()) return null; if (fa === 'saru') drop(); on = true; var r = null; if (!await kado()) { on = false; calm = 0; return off ? null : { quit: true }; } if (H) return go();   // 箱が来ている時は、その箱を開ける1問にする
         try { r = await o.ask(); } catch (x) { console.error(x); } finally { on = false; calm = 0; if (r && r.quit) next = Math.max(next, t + K.modoru); put(); } return r || null;
       },
+      kado: kado,   // 遊びの側が 自分で紙の問題を出す所（置いてある宝箱）でも、先に これを通す
+      yobu: function () { base = Math.min(base, t - K.sec); next = Math.min(next, t); },   // 区切りのよい所（たね3つ・駅5つ）：問題は出さず、箱の子が 早めに来る
       kotaeta: function () { base = t; },
       get ko() { return !!H; },   // 箱が来ているか
-      end: function () { off = true; drop(); put(); }, get on() { return on; }
+      end: function () { off = true; if (kd) kd(false); drop(); put(); }, get on() { return on; }
     };
   }
   // rt＝立体の子の足もとが原点（place）。hira＝立体が出せない時の絵。指のじゃまにならないよう、押す所だけがさわれる
   var CSS = '.hkb{position:fixed;left:0;top:0;z-index:60;width:0;height:0;pointer-events:none;--h:110px}.hkb.hira{left:34%;top:auto;bottom:max(6vh,18px);--h:clamp(84px,16vmin,150px)}@media(orientation:portrait){.hkb.hira{left:27%;bottom:25vh}}.hkb img{display:block;width:100%;height:100%;object-fit:contain}.hkb.out{display:none}.hk-b{position:absolute;left:calc(var(--h)*-.5);bottom:0;width:var(--h);height:var(--h);min-width:0;min-height:0;padding:0;margin:0;border:0;background:none;box-shadow:none;border-radius:20px}.rt .hk-b img{display:none}.hkb:not(.aku):not(.noko) .hk-b{pointer-events:auto}.noko .hk-y{visibility:hidden}.hira.kie{opacity:0;transform:scale(.6);transition:all .35s}.hira.ake .hk-b img{width:139%!important;max-width:none;left:-19.5%!important}.hira .hk-b img{position:absolute;left:0;bottom:0;height:auto;animation:hkg .5s cubic-bezier(.2,1.4,.4,1)}'
     + '.hk-y{display:none;position:absolute;left:calc(var(--h)*.3);bottom:calc(var(--h)*-.3);width:calc(var(--h)*.6);height:calc(var(--h)*.6);transform:rotate(-38deg);filter:drop-shadow(0 3px 2px rgba(20,14,40,.4))}.oki:not(.aku) .hk-y{display:block}.hdr .hk-y{left:calc(var(--h)*-.9);transform:rotate(38deg)}.oki .hk-y img{animation:hkp .8s ease-in-out infinite alternate}.hk-f{position:absolute;left:0;bottom:calc(var(--h)*1.12);transform:translateX(-50%);width:max-content;max-width:min(300px,70vw);padding:8px 16px;text-align:center;font:800 20px/1.35 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;color:#2b2340;background:#fff8e6;border:3px solid #4a3a2a;border-radius:16px;opacity:0}.hk-f.on{opacity:1}.hkb .hk-f img{display:inline-block;width:34px;height:34px;vertical-align:-9px;margin:0 6px 0 0}.shita .hk-f{bottom:auto;top:10px}.shita.oki .hk-f{top:calc(var(--h)*.34)}.hk-g{position:absolute;left:calc(var(--h)*.55);bottom:calc(var(--h)*.45);display:flex;align-items:center;gap:4px;animation:hkg .7s cubic-bezier(.2,1.4,.4,1)}.hk-g img{width:54px;height:54px}.hk-g b{white-space:nowrap;font:900 32px/1 system-ui,sans-serif;color:#fff;-webkit-text-stroke:6px #2b2340;paint-order:stroke}'
     + '.gl .hk-g{left:auto;right:calc(var(--h)*.55)}@keyframes hkp{100%{transform:translateY(-16%)}}@keyframes hkg{0%{transform:scale(.4)}100%{transform:none}}.hkb.still *{animation:none!important}'
+    + '.hkd{position:fixed;inset:0;z-index:64;display:grid;place-items:center;background:rgba(20,16,40,.42)}.hkd .hkd-b{position:relative;width:min(300px,46vmin);height:min(300px,46vmin);min-width:0;min-height:0;padding:0;margin:0;border:0;background:none;box-shadow:none;animation:hkg .45s cubic-bezier(.2,1.4,.4,1)}.hkd-b>img{width:100%;height:100%;object-fit:contain}.hkd-b>i{position:absolute;right:-6%;bottom:-16%;width:44%;height:44%;transform:rotate(-38deg);filter:drop-shadow(0 3px 2px rgba(20,14,40,.4))}.hkd-b>i>img{width:100%;height:100%;object-fit:contain;animation:hkp .8s ease-in-out infinite alternate}.hkd .hkd-m{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;gap:6px;min-width:0;min-height:52px;margin:0;padding:0 18px 0 12px;border:3px solid #12406b;border-radius:14px;background:#d7ecff;color:#12406b;box-shadow:none;font:800 18px/1 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif}.hkd-m svg{width:24px;height:24px}.hkd.still *{animation:none!important}'
     // 問題の箱の上に出す、かぎの付いた宝箱
     + '.hk-k{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 auto 6px}.hk-k>i{position:relative;display:block;width:112px;height:95px;flex:none}.hk-k>i>img{width:100%;height:100%;object-fit:contain}.hk-k>i>u{position:absolute;left:50%;top:68.4%;transform:translate(-50%,-50%);color:#2b2340;font:900 18px/1 system-ui,sans-serif;text-decoration:none}.hk-k b{font-size:19px;text-align:left}@media(max-height:560px){.hk-k{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:2;margin:0;width:max-content;max-width:46%}.qd .panel:has(>.hk-k){position:relative;padding-bottom:12px}.qd .panel:has(.chb)>.hk-k{display:none}.hk-k>i{width:64px;height:54px}.hk-k>i>u{font-size:11px}.hk-k b{font-size:15px}}';
   if (typeof document !== 'undefined') { var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }

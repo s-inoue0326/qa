@@ -3,8 +3,8 @@
 (function (root) {
   'use strict';
   root.ShimaWa = function (A, free) {
-    // 進む所で1問（本人 2026-12-29「問題を解く機会が減ります」）：たねを3つ取るごとに、つぎの場所へ向かう前に1問（A.toi＝土台の道具。まだ無い時・出せる問題が無い時は、そのまま進む）。前の問題から 45秒は あける。さいごの たねの後は 思い出すクイズがあるので 出さない
-    function susumu(dt) { var q = A.W.q, n = Object.keys(A.W.found).length; if (!A.toi || !free || A.mode !== 'play' || n - (q.toi || 0) < 3 || n >= q.l.length || me.sa < 45 || !A.p.on || A.X.$('.mi-ov') || !free()) { me.c = 0; return; } me.c = (me.c || 0) + dt; if (me.c < 0.5) return; me.c = 0; q.toi = n; A.save(); A.toi(function () {}); }
+    // たねを3つ取るごとに、宝箱の子を早めに呼ぶ（A.yobu。本人 12-30「問題が急に出た」：自分からは 問題を出さない）。前の問題から 45秒は あける。さいごの たねの後は 思い出すクイズがあるので 出さない
+    function susumu(dt) { var q = A.W.q, n = Object.keys(A.W.found).length; if (!A.yobu || !free || A.mode !== 'play' || n - (q.toi || 0) < 3 || n >= q.l.length || me.sa < 45 || !A.p.on || A.X.$('.mi-ov') || !free()) { me.c = 0; return; } me.c = (me.c || 0) + dt; if (me.c < 0.5) return; me.c = 0; q.toi = n; A.save(); A.yobu(); }
     var T3 = A.X.T3, SEC = 1, N = 40, geo = A.keep(new T3.RingGeometry(0.72, 1, N, 1, Math.PI / 2, -Math.PI * 2)), back = A.keep(new T3.RingGeometry(0.66, 1.06, N, 1)), M1 = A.keep(new T3.MeshBasicMaterial({ color: '#2b2340', side: T3.DoubleSide, fog: false })), M2 = A.keep(new T3.MeshBasicMaterial({ color: '#ffd84a', side: T3.DoubleSide, fog: false })), g = null, bar = null, rt = 0, over = false, me = A.wa = { t: 0, b: null, done: null, mv: false };
     geo.rotateX(-Math.PI / 2); back.rotateX(-Math.PI / 2);
     me.put = function (w) { me.still(); me.t = 0; me.b = me.done = null; g = new T3.Group(); var u = new T3.Mesh(back, M1); bar = new T3.Mesh(geo, M2); bar.position.y = 0.02; g.add(u, bar); g.visible = false; w.g.add(g); };
