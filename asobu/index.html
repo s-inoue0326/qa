@@ -284,6 +284,8 @@ table.ad{width:100%;border-collapse:collapse;font-size:15px;font-weight:400}tabl
 /* 段は つぶさない：高さが足りない時に1行目が縮んで、ボタンの上に問題文が乗っていた（iPad を横にして Safari の帯が出ている時） */
 .cmd.cmd>.hd,.cmd.cmd>.qz,.cmd.cmd>.q0{flex-shrink:0}
 @media (max-height:480px){.cmd.cmd.cmd .hd>.qn.qn.qn:not(.sim){font-size:16px;line-height:1.35}}
+/* やり直しの前に、数字が入れかわる所（kazukae.js） */
+.kks{display:flex;align-items:center;justify-content:center;gap:.25em;font-size:min(72px,16vh,calc((min(100vw,900px) - 90px)/var(--w)));font-weight:800;white-space:nowrap;line-height:1.2}.kks u{text-decoration:none}.kkn{display:inline-grid;overflow:hidden;padding:.05em .18em;border:4px solid #0000;border-radius:12px;text-align:center}.kkn>*{grid-area:1/1;font-style:normal;font-size:1em}.kkn b{opacity:0}.kkn.on{border-color:#ffe14d;background:#ffe14d22}.kkn.on i{opacity:0}.kkn.on b{opacity:1;color:#ffe14d}.qs .kkn b{font-size:1em}
 /* 紙の問題の絵のヒント（zu.js）の絵 */
 .hq .zu1,.cmd .qz .zu1{color:#0b57b0}.hq .zu2{color:#c2410c}.cmd .qz .zu1{color:#86d2ff}.cmd .qz .zu2{color:#ffb35c}.hq .zu1,.hq .zu2{font-size:1.2em}.tpe .br span{white-space:nowrap}.tpe .br span:not(.wd):not(:empty){min-width:2.1em}.nrb{width:min(100%,560px)}.nrb .tpe{width:100%}
 .g4.sik button{white-space:nowrap}.zuz{--q:min(13px,2.3vh,calc(min(70vw,640px)/var(--w)));display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:10px 12px;padding:4px}.zbn>b{align-self:center;font-size:26px}.zni{--q:min(11px,1.9vh,calc(min(70vw,640px)/var(--w)))}.zbn{display:flex;align-items:flex-end;gap:calc(var(--q)*.9)}.zit,.zbo,.ztu{display:flex;align-items:flex-end;gap:4px}.zbn em{position:relative;flex:none;box-shadow:3px 0 0 #fff;width:calc(var(--q)*10);height:calc(var(--q)*10);box-sizing:border-box;border:2px solid #2b6d92;background:repeating-linear-gradient(#0000 0 calc(var(--q) - 1px),#2b6d92aa calc(var(--q) - 1px) var(--q)),repeating-linear-gradient(90deg,#4cc3ff 0 calc(var(--q) - 1px),#2b6d92 calc(var(--q) - 1px) var(--q))}.zbn em+em{margin-left:calc(var(--q)*var(--o))}.zbo .zgp,.zbo .zka{display:flex;gap:calc(var(--q)*.3)}.zbn u{width:var(--q);height:calc(var(--q)*10);box-sizing:border-box;border:1px solid #2b6d92;background:repeating-linear-gradient(#4cc3ff 0 calc(var(--q) - 1px),#2b6d92 calc(var(--q) - 1px) var(--q))}.ztu .zgp,.ztu .zka{display:grid;grid-template-columns:repeat(2,var(--q));gap:2px;align-content:end}.zbn i{width:var(--q);height:var(--q);box-sizing:border-box;border:1px solid #2b6d92;background:#4cc3ff}.zka{background:#fff3a8;outline:3px solid #e0a800;outline-offset:2px;border-radius:2px;margin:0 3px}.zbn .x{background:repeating-linear-gradient(135deg,#fff 0 3px,#b4cfdd 3px 5px)!important;border:1px dashed #4b8fb3!important;opacity:.85}.zbn.b em{border-color:#a5560f;background:repeating-linear-gradient(#0000 0 calc(var(--q) - 1px),#a5560faa calc(var(--q) - 1px) var(--q)),repeating-linear-gradient(90deg,#ff9a3c 0 calc(var(--q) - 1px),#a5560f calc(var(--q) - 1px) var(--q))}.zbn.b u{border-color:#a5560f;background:repeating-linear-gradient(#ff9a3c 0 calc(var(--q) - 1px),#a5560f calc(var(--q) - 1px) var(--q))}.zbn.b i{border-color:#a5560f;background:#ff9a3c}
@@ -681,26 +683,26 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 <script src="js/takibi.js?v=188"></script>
 <script src="race/parts.js?r=14"></script>
 <script src="tochi/core.js?t=4"></script>
-<script src="js/mise.js?v=188"></script>
-<script src="js/scan.js?v=188"></script><script src="js/cam.js?v=188"></script>
-<script src="js/yosumi.js?v=188"></script>
-<script src="js/honsha.js?v=188"></script>
-<script src="js/honkoe.js?v=188"></script>
-<script src="js/honmon_core.js?v=188"></script>
-<script src="js/honmon.js?v=188"></script>
-<script src="js/benkyou.js?v=188"></script><script src="js/shu_machi.js?v=188"></script><script src="js/shuukan.js?v=188"></script><script src="js/shu_map.js?v=188"></script>
-<script src="js/hon.js?v=188"></script>
-<script src="js/neru.js?v=188"></script>
-<script src="js/yasu.js?v=188"></script>
-<script src="js/jiji.js?v=188"></script>
-<script src="js/kawatta.js?v=188"></script><script src="data/kawatta.js?v=188"></script>
-<script src="js/gohan.js?v=188"></script><script src="js/tsukau.js?v=188"></script>
-<script src="js/soubi.js?v=188"></script>
-<script src="mini/tobira.js?v=188"></script><script src="mini/susume.js?v=188"></script><script src="js/mon.js?v=188"></script>
-<script src="js/houkoku.js?v=188"></script>
-<script src="js/oshi_e.js?v=188"></script><script src="js/issho.js?v=188"></script>
-<script src="js/ui.js?v=188"></script>
-<script src="js/nobi.js?v=188"></script>
+<script src="js/mise.js?v=184"></script>
+<script src="js/scan.js?v=184"></script><script src="js/cam.js?v=184"></script>
+<script src="js/yosumi.js?v=184"></script>
+<script src="js/honsha.js?v=184"></script>
+<script src="js/honkoe.js?v=184"></script>
+<script src="js/honmon_core.js?v=184"></script>
+<script src="js/honmon.js?v=184"></script>
+<script src="js/benkyou.js?v=184"></script><script src="js/shu_machi.js?v=184"></script><script src="js/shuukan.js?v=184"></script><script src="js/shu_map.js?v=184"></script>
+<script src="js/hon.js?v=184"></script>
+<script src="js/neru.js?v=184"></script>
+<script src="js/yasu.js?v=184"></script>
+<script src="js/jiji.js?v=184"></script>
+<script src="js/kawatta.js?v=184"></script><script src="data/kawatta.js?v=184"></script>
+<script src="js/gohan.js?v=184"></script><script src="js/tsukau.js?v=184"></script>
+<script src="js/soubi.js?v=184"></script>
+<script src="mini/tobira.js?v=184"></script><script src="mini/susume.js?v=184"></script><script src="js/mon.js?v=184"></script>
+<script src="js/houkoku.js?v=184"></script>
+<script src="js/oshi_e.js?v=184"></script><script src="js/issho.js?v=184"></script>
+<script src="js/kazukae.js?v=184"></script><script src="js/ui.js?v=184"></script>
+<script src="js/nobi.js?v=184"></script>
 <script>/* 夕方6時10分の自動印刷（seicho/ の #auto）と、夜の終わり（延ばした日はその時刻）の前後は、控えを短い間で送る */window.HikaeGap = function () { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); var g = window.Yoru && Yoru.get ? Yoru.get() : {}, e = g.today && g.today < 1440 ? g.today : g.end || 1080; return m >= 1050 && m <= 1105 || m >= 1190 && m <= 1215 || m >= e - 30 && m <= e + 15 ? 3 : 10; };</script>
 <script src="../hikae/hikae.js?v=188" data-gap="10" async></script>
 </body>
