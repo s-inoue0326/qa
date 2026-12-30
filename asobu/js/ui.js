@@ -494,9 +494,11 @@
       await T.wait(800); if (me !== scene) return fin(false);
       // はっきり読めない字は、×にしないで本人に聞く
       var yo = function (o, t) { return esc(String(t).replace(/\|/g, /あまり/.test(o.c) ? ' あまり ' : '、')); };
-      for (i = 0; i < l.length; i++) if ((o = l[i]).st === 2) {
-        var c = [o.k, o.alt].filter(function (t, j, a) { return t && a.indexOf(t) === j; }), cr = Matomete.crop(im, o.b);
-        me = P.show(mtBox('この字、よく 読めなかったよ', '<div class="mt-c one"><p>' + KY(pk.q[o.i][0]) + '</p>' + (cr ? '<img class="mt-k" src="' + cr + '" alt="書いた 答え">' : '') + '<p>なんて 書いた？</p><div class="mt-o">' + c.map(function (t, j) { return '<button class="mt-b" data-mt="' + j + '">' + yo(o, t) + '</button>'; }).join('') + '<button class="mt-b s" data-mt="9">ほかの 答え</button></div></div>')); mtSay('この じ、よく よめなかったよ。なんて かいた？'); r = await mtPush(); if (me !== scene) return fin(false); Matomete.kiita(o, r === 9 ? null : c[r]);
+      for (i = 0; i < l.length; i++) if (Matomete.kiku(o = l[i])) {   // まちがいに見える字も、×にする前に「なんて 書いた？」（本人 12-31「書いてあれば、何かしらの考えがある」）
+        var c = [o.k, o.alt].filter(function (t, j, a) { return t && a.indexOf(t) === j; }), cr = Matomete.crop(im, o.b), pd = Matomete.pad(o.c), hd = o.st === 2 ? 'この字、よく 読めなかったよ' : 'この字、見せてね', see = '<p>' + KY(pk.q[o.i][0]) + '</p>' + (cr ? '<img class="mt-k" src="' + cr + '" alt="書いた 答え">' : '');
+        me = P.show(mtBox(hd, '<div class="mt-c one">' + see + '<p>なんて 書いた？</p><div class="mt-o">' + c.map(function (t, j) { return '<button class="mt-b" data-mt="' + j + '">' + yo(o, t) + '</button>'; }).join('') + '<button class="mt-b s" data-mt="9">' + (pd == null ? 'ほかの 答え' : 'ちがう 数字') + '</button></div></div>')); mtSay(o.st === 2 ? 'この じ、よく よめなかったよ。なんて かいた？' : 'この じ、なんて かいた？'); r = await mtPush(); if (me !== scene) return fin(false);
+        if (r === 9 && pd != null) { me = P.show(mtBox('なんて 書いた？', '<div class="mt-c kpd"><div>' + see + '</div>' + '<div>' + Matomete.padHtml(pd) + '</div></div>')); mtSay('かいた すうじを、おしてね。'); r = await new Promise(function (ok) { Matomete.padOn($('.mt-kp'), ok, function () { Sound.play('tap'); }); }); if (me !== scene) return fin(false); Matomete.ireta(o, r); continue; }
+        if (o.st === 2) Matomete.kiita(o, r === 9 ? null : c[r]); o.kk = 1;
       }
       p.mp = 1; mtRec(p, pk); log('kami', l.length, 'ok' + Matomete.ok(l) + ' mada' + l.filter(function (o) { return o.st === -1; }).length);
     }
