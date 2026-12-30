@@ -19,9 +19,9 @@
     low = Math.min.apply(null, l.map(function (id) { return o[id] || 0; })); l = l.filter(function (id) { return (o[id] || 0) === low; });          // すすめた日が少ない物から（選ばれなかった物は 後まわし）
     m.d = day; m.ok = 0; m.id = l[Math.floor((rnd || Math.random)() * l.length)]; m.k = k(m.id); o[m.id] = (o[m.id] || 0) + 1; return { id: m.id, k: m.k };
   }
-  // 町の門と 一覧の1枚目が 同じ物を出すように、選ぶのは ここだけ。レースと ゆびで なぞる遊びは すすめない。はなまるのある遊びは、記録（12-29から）より前に遊んだ物
+  // 町の門と 一覧の1枚目が 同じ物を出すように、選ぶのは ここだけ。レースは すすめない。はなまるのある遊びは、記録（12-29から）より前に遊んだ物
   function kyou(m, a, day) {
-    var h = {}, ids = [].concat.apply([], root.Tobira.WAKE.filter(function (w) { return w.k !== 'yubi'; }).map(function (w) { return w.ids; })).filter(function (id) { return id !== 'race'; }); try { h = JSON.parse(root.localStorage.getItem('mini-men')) || {}; } catch (e) {}
+    var h = {}, ids = [].concat.apply([], root.Tobira.WAKE.map(function (w) { return w.ids; })).filter(function (id) { return id !== 'race'; }); try { h = JSON.parse(root.localStorage.getItem('mini-men')) || {}; } catch (e) {}
     return pick(m, a, ids, day, function (id) { return (h[id] || []).some(Boolean); });
   }
   // 前に遊んだ物（新しい順に n こまで）。「もういい」にした物と、今日すすめている物は出さない
