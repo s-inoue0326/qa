@@ -63,7 +63,7 @@
     function fire(i) {
       var q = S.q; shot(); S.dw = 0; S.mv = false; if (i < 0 || pl[i].userData.no || S.got) return; var m = pl[i], o = world(m.position.x, m.position.y, m.position.z);
       if (i === q.a) { S.got = 1e-3; X.burst(o.x, o.y, o.z, 30, 9); X.snd('get'); [659, 784, 1047].forEach(function (f, n) { X.later(function () { X.tone(f, 0.25, 0.11, 'triangle'); }, n * 90); }); X.msg('あたり！', 'ok dg', 1); me.t1 = '<b>' + q.n(i) + '</b>'; me.t2 = q.k === 'hikari' ? 'いちばん 明《あか》るい 星《ほし》だね' : q.h; }
-      else { m.userData.no = true; m.material.opacity = 0.28; X.tone(300, 0.2, 0.1, 'triangle', 230); q.miss = 1; me.t2 = 'それは ' + q.n(i) + '。' + (q.no || 'さがすのは「' + q.h + '」'); H.read(); }
+      else { m.userData.no = true; m.material.opacity = 0.28; X.snd('put'); q.miss = 1; me.t2 = 'それは ' + q.n(i) + '。' + (q.no || 'さがすのは「' + q.h + '」'); H.read(); }
     }
     function place() {
       var k = Math.min(1, S.u), h = S.l[S.ph] === 'up' ? S.pt / 1.6 : S.l[S.ph] === 'down' ? 1 - S.pt / 1.7 : 1; h = Math.max(0, Math.min(1, h)); h = h * h * (3 - 2 * h); g.position.set(S.f[0] + (S.t[0] - S.f[0]) * k, 4 + h * 22, S.f[1] + (S.t[1] - S.f[1]) * k);

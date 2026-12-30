@@ -1,4 +1,4 @@
-// PLAYWRIGHT=… node asobu/test/ichigon.js <qaフォルダ> [写真の出力先] … まちがえた後の一言（おしい！…）が、どんなに長くても、ボタン・問題文・数字のボタンに重ならないか。本物の戦いの箱に、出うる一言を全部（数字ちがいは1つに）入れて調べる。MEMO=1 で、計算メモが開く問題（132 − 58）、MEMO=2 で、長い文章題（せまいメモ mm-f）。SIZES で大きさ
+// PLAYWRIGHT=… node asobu/test/ichigon.js <qaフォルダ> [写真の出力先] … まちがえた後の一言（▶…）が、どんなに長くても、ボタン・問題文・数字のボタンに重ならないか。本物の戦いの箱に、出うる一言を全部（数字ちがいは1つに）入れて調べる。MEMO=1 で、計算メモが開く問題（132 − 58）、MEMO=2 で、長い文章題（せまいメモ mm-f）。SIZES で大きさ
 process.env.IN = '1'; require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0, MEMO = process.env.MEMO; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };

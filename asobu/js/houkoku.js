@@ -43,7 +43,7 @@
   // 立体（WebGL）の絵は、描いた直後の同じコマの中でしか読めない。requestAnimationFrame は頼んだ順に動くので、ゲームが描いた後に、ここが動く
   function frame() { return new Promise(function (ok) { var t = setTimeout(done, 400); function done() { clearTimeout(t); ok(); } requestAnimationFrame(function () { try { done.v = snap(); } catch (e) { done.e = e; } ok(done); clearTimeout(t); }); }); }
   function snap() {
-    var t0 = performance.now(), VW = root.innerWidth, VH = root.innerHeight, a = [D.body], n = 0, blank = 0, b = D.body.cloneNode(true), c = [b], mv = new Map(), i, j, e, f, r, p, css;
+    var t0 = performance.now(), VW = size()[0], VH = size()[1], a = [D.body], n = 0, blank = 0, b = D.body.cloneNode(true), c = [b], mv = new Map(), i, j, e, f, r, p, css;
     (D.getAnimations ? D.getAnimations() : []).slice(0, 80).forEach(function (m) { var t = m.effect && m.effect.target; if (t && !m.effect.pseudoElement && !mv.has(t)) { css = getComputedStyle(t); mv.set(t, 'transform:' + css.transform + ';opacity:' + css.opacity + ';animation:none;transition:none'); } });
     for (i = 0; i < a.length; i++) for (j = 0; j < a[i].children.length; j++) { a.push(a[i].children[j]); c.push(c[i].children[j]); }
     var off = [];
@@ -129,7 +129,11 @@
   }
   // ---- 小さいボタン ---- 右の真ん中。ほかのボタンや、字を書く所に当たる時だけ、よける。どこにも置けない時は出さない
   var HIT = 'button,a,input,select,textarea,.pad,.ygi,#bg,#hpx,.obi,.kan.on,.toast,.wr canvas,.wb,.wb canvas,.wp canvas,.mmx,.mmp,.yov,.kyp,.tim,.plate,.qz,.qs,.talk,.say,.koe-w,.koe-t,.koe-x,.koe-hi';
-  function boxes() { var W0 = root.innerWidth, H0 = root.innerHeight, l = []; D.querySelectorAll(HIT).forEach(function (e) { if (e === btn || e.closest('.hko')) return; var r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.right < 0 || r.bottom < 0 || r.left > W0 || r.top > H0) return; var c = getComputedStyle(e); if (c.visibility === 'hidden' || c.display === 'none') return; l.push([r.left, r.top, r.right, r.bottom]); }); return l; }
+  // 画面の幅と高さ。innerWidth・innerHeight は使わない：iPad の Safari では、指で広げている間は見えている分だけの小さい数になり、右の端のつもりが画面の真ん中になる（本人 2026-12-30「画面の真ん中にあります」）
+  function size() { var h = D.documentElement; return [h.clientWidth || root.innerWidth, h.clientHeight || root.innerHeight]; }
+  // 端から空いた所をさがす時の、端の幅。真ん中（絵や答えの上）には出さない。スマホの幅では、端だけだと置けない事があるので、全部から
+  function hashi(c, W0, H0) { return W0 < 600 || H0 < 480 || c[0] < 110 || c[0] > W0 - 158; }
+  function boxes() { var z = size(), W0 = z[0], H0 = z[1], l = []; D.querySelectorAll(HIT).forEach(function (e) { if (e === btn || e.closest('.hko')) return; var r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.right < 0 || r.bottom < 0 || r.left > W0 || r.top > H0) return; var c = getComputedStyle(e); if (c.visibility === 'hidden' || c.display === 'none') return; l.push([r.left, r.top, r.right, r.bottom]); }); return l; }
   // その場所の下に、字が無いか（いちばん上に見えている物だけを見る）
   function clean(c) {
     for (var i = 0; i < 9; i++) { var x = c[0] + 6 + (i % 3) * 18, y = c[1] + 6 + Math.floor(i / 3) * 18, l = D.elementsFromPoint(x, y).filter(function (e) { return e !== btn && !e.closest('.hkn'); }), e = l[0]; if (!e || e.tagName === 'CANVAS') continue;
@@ -137,10 +141,10 @@
   }
   var was = '';
   function place() {
-    if (!btn) return; var W0 = root.innerWidth, H0 = root.innerHeight, hide = !!box || off(), B = hide ? [] : boxes(), C = []; [0.5, 0.42, 0.58, 0.35, 0.66, 0.28, 0.74, 0.2, 0.82, 0.12, 0.9].forEach(function (k) { C.push([W0 - 50, Math.round(H0 * k - 24)]); }); [0.5, 0.42, 0.58, 0.35, 0.66, 0.28, 0.74, 0.2, 0.82].forEach(function (k) { C.push([2, Math.round(H0 * k - 24)]); });
+    if (!btn) return; var z = size(), W0 = z[0], H0 = z[1], hide = !!box || off(), B = hide ? [] : boxes(), C = []; [0.5, 0.42, 0.58, 0.35, 0.66, 0.28, 0.74, 0.2, 0.82, 0.12, 0.9].forEach(function (k) { C.push([W0 - 50, Math.round(H0 * k - 24)]); }); [0.5, 0.42, 0.58, 0.35, 0.66, 0.28, 0.74, 0.2, 0.82].forEach(function (k) { C.push([2, Math.round(H0 * k - 24)]); });
     if (!hide && was) { var o = was.split(',').map(Number); if (o[0] < W0 && C.some(function (c) { return c[0] === o[0] && c[1] === o[1]; }) && C[0].join() !== was && Date.now() - moved < 4000) C.unshift(o); }   // 行ったり来たりしないように、動いた後の4秒は、置ける限り同じ所
-    // まず字の上もよける。だめなら、ボタンなどだけをよける。それでもだめなら、画面の全部から空いた所をさがす（右から・下から）
-    var F = spot.all(C, B, 48), p = hide ? null : F.filter(clean)[0] || F[0] || null; if (!hide && !p) { C = []; for (var gx = W0 - 50; gx > 0; gx -= 26) for (var gy = H0 - 52; gy > 0; gy -= 26) C.push([gx, gy]); F = spot.all(C, B, 48); p = F.filter(clean)[0] || F[0] || null; } btn.hidden = !p; if (p && p.join() !== was) { was = p.join(); moved = Date.now(); btn.style.left = p[0] + 'px'; btn.style.top = p[1] + 'px'; }
+    // まず字の上もよける。だめなら、ボタンなどだけをよける。それでもだめなら、端の近くから空いた所をさがす（右から・下から）。それも無い時は、空くまで出さない
+    var F = spot.all(C, B, 48), p = hide ? null : F.filter(clean)[0] || F[0] || null; if (!hide && !p) { C = []; for (var gx = W0 - 50; gx > 0; gx -= 26) for (var gy = H0 - 52; gy > 0; gy -= 26) if (hashi([gx, gy], W0, H0)) C.push([gx, gy]); F = spot.all(C, B, 48); p = F.filter(clean)[0] || F[0] || null; } btn.hidden = !p; if (p && p.join() !== was) { was = p.join(); moved = Date.now(); btn.style.left = p[0] + 'px'; btn.style.top = p[1] + 'px'; }
   }
   var moved = 0;
   X.open = open; X.close = function () { if (shut) shut(); }; X.on = function () { return !!box; }; X.flush = flush; X.snap = frame; X.place = place;

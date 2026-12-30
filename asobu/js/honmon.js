@@ -261,7 +261,7 @@
           msg(m.n + 'の ' + name + '！'); if (!X.still()) cam.classList.add(w ? 'z1' : 'z0'); X.pose(u, 'attack'); var A = [u.offsetLeft + z * (w ? 0.25 : 0.75), u.offsetTop + z * 0.62], P = [v.offsetLeft + s / 2 + (x.miss ? (w ? -1 : 1) * s * 0.5 : 0), v.offsetTop + s * 0.65, s * 0.8];
           if (c.k === 'near') { await T.anim(u, [{ transform: 'none' }, { transform: 'translateX(' + (w ? 14 : -14) + '%)', offset: 0.4 }, { transform: 'translateX(' + (w ? -45 : 45) + '%)' }], 420); if (dead()) return; if (!x.miss) root.Fx.hit(cam, { type: type(m.k), lv: 2, b: P, gy: base }); }
           else { if (c.k === 'book') root.Sound.play('charge'); if (x.miss) await T.wait(420); else await root.Fx.play(cam, { type: type(m.k), lv: c.k === 'book' ? 3 : 2, a: A, b: P, gy: base }); }
-          if (dead()) return; cam.classList.remove('z0', 'z1'); if (x.miss) { root.Sound.play('guard'); msg(w ? 'さっと よけた！' : 'おしい！ 当たらなかった'); hud(); await T.wait(700); }
+          if (dead()) return; cam.classList.remove('z0', 'z1'); if (x.miss) { root.Sound.play(w ? 'guard' : 'put'); msg(w ? 'さっと よけた！' : 'もう1かい ねらおう！'); hud(); await T.wait(700); }
           else { root.Sound.play(c.k === 'book' ? 'big' : 'hit'); X.pose(v, 'hit'); hud(); var f = el('<div class="hm-n">' + x.dmg + '</div>'); f.style.left = v.offsetLeft + s / 2 + 'px'; f.style.top = v.offsetTop + s * 0.36 + 'px'; cam.appendChild(f); msg(x.guard ? '守りで へらした！' : x.times > 1 ? '相性ばつぐん！' : x.times < 1 ? '相性がよくない…' : '命中！'); await T.anim(v, [0, -5, 5, -5, 5, 0].map(function (q) { return { transform: 'translateX(' + q + '%)' }; }), 320); await T.wait(420); f.remove(); if (dead()) return; if (d.hp) X.pose(v, 'idle'); }
           X.pose(u, 'idle');
         }
