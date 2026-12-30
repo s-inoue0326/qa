@@ -21,7 +21,7 @@ const fake = () => {
     try {
       await p.goto(base + '/asobu/'); await p.waitForSelector('#go', { state: 'attached' }); await p.evaluate(async a => { localStorage.setItem('qa_ext', JSON.stringify({ api: a, key: 'FULLKEY' })); localStorage.setItem('toru_waku', '0'); const j = f => fetch(f).then(r => r.json()), C = GameCore.make(await j('data/rules.json'), GameRules, await j('data/town.json'), QuizKyouka), v = C.newSave(5); v.hero.name = 'アオ'; v.hero.grade = 3; v.friend = 'p1'; v.friends = ['p1']; v.seen = { intro: 1 }; v.pack = { g: 3, st: {} }; GameSave.use('main'); await GameSave.put(v); }, base + '/api');
       await p.addInitScript(fake); await p.goto(base + '/asobu/toru/#w=main'); await p.waitForSelector('#s1:not([hidden])'); await p.waitForTimeout(300);
-      await p.locator('#s1 .cam').first().click(); await ready(); is(t + '開く', await S(), [1, 1]);
+      await p.locator('#bkl [data-b=pri]').click(); await ready(); is(t + '開く', await S(), [1, 1]);
       const take = async () => { await p.evaluate(() => document.getElementById('cvs').click()); await p.waitForSelector('#rv:not([hidden])'); await p.click('#rvy'); await p.waitForSelector('#rv', { state: 'hidden' }); }; await take(); await p.waitForFunction(() => Yomu.list().length === 1); const id = await p.evaluate(() => Yomu.list()[0].rid0);
       // Safari が止めた（斜線のカメラ）
       await p.evaluate(() => __S.mute(true)); await p.waitForFunction(() => document.getElementById('cvs').disabled); await p.waitForFunction(() => /つなぎ/.test(document.getElementById('cvt').textContent)); is(t + 'つなぎ直しを知らせる', await tx(), 'カメラを つなぎなおしているよ。まってね'); await ready(); is(t + '切ってから、開き直した', await S(), [2, 1]);
