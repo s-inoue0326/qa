@@ -25,8 +25,8 @@
   function halt() {
     var me = scene, was = T.paused, sub = document.querySelector('.mi,.rc'), pz = null, o, hs;
     if (sub) { o = sub.querySelector('.mi-ov,.rc-ov'); if (sub.querySelector('.mi-ps') && (!o || o.classList.contains('low')) || sub.classList.contains('rc') && !o) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' })); pz = sub.querySelector('.mi-ov,.rc-ov'); if (pz === o) pz = null; window.dispatchEvent(new KeyboardEvent('keyup', { key: 'p' })); }
-    if (!was) T.pause(true); hs = Bgm.hush(true); var dk = DJX && window.Dojo ? 'h' + ++DJK : ''; if (dk) Dojo.pause(dk, true);
-    return function () { var go; if (dk) Dojo.pause(dk, false); if (me !== scene) return; if (!was) T.pause(false); Bgm.hush(hs); if (pz && pz.isConnected && (go = pz.querySelector('.go'))) go.click(); };
+    if (!was) T.pause(true); hs = Bgm.hush(true); var dk = DJX ? 'h' + ++DJK : ''; if (dk) { DJH[dk] = 1; if (window.Dojo) Dojo.pause(dk, true); }
+    return function () { var go; if (dk) { delete DJH[dk]; if (window.Dojo) Dojo.pause(dk, false); } if (me !== scene) return; if (!was) T.pause(false); Bgm.hush(hs); if (pz && pz.isConnected && (go = pz.querySelector('.go'))) go.click(); };
   }
   async function endAsk() {
     if (document.querySelector('.endp')) return; var me = scene, back = halt(), i = await ask('<svg class="esv" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg><br>はじめの画面へ もどる？<div class="sub">' + (quit && quit.say || 'ここまでの記録は、残るよ。') + '</div>', ['まだ遊ぶ', 'もどる'], 'endp');
@@ -213,10 +213,10 @@
   // 戦いに勝った後、その日にくり下がりの引き算をまちがえていたら、1日1回だけ授業に誘う
   async function jgNudge() { if (s.small) return; var id = C.jgAsk(s, today()); if (!id) return; save(); if (await ask((C.atDue(s, today()) ? '後回しにした 問題の' : 'さっきの ' + (id === 'kake' ? 'かけ算' : 'ひき算') + 'の') + ' やり方を、<br>先生が 見せてくれるよ。<div class="sub">5分くらい。とちゅうで やめられるよ</div>', ['🧑‍🏫 じゅぎょうを 見る', 'あとで']) === 0) await jugyou(id); return 1; }
   // かけ算道場（dojo/）。先生＝町の「知恵の先生」から入る。授業と同じ扱いで、紙を食べさせる前でも練習できる（本人 2026-12-30）。小さい子には出さない。n＝この段から、mode＝'check'（おぼえているかの3問）
-  var DJX = null, DJK = 0; async function dojo(n, mode) { if (s.small || document.querySelector('.jgo')) return; Sound.unlock(); var nt = window.Yoru && Yoru.turn && Yoru.turn(); if (nt) await nt;
+  var DJX = null, DJK = 0, DJH = {}; async function dojo(n, mode) { if (s.small || document.querySelector('.jgo')) return; Sound.unlock(); var nt = window.Yoru && Yoru.turn && Yoru.turn(); if (nt) await nt;
     var j = C.djOf(s), o = el('<div class="ov jgo" style="padding:0;background:#c98d52 url(dojo/img/haikei.webp' + V + ') center 62%/cover"></div>'), mu = Bgm.want(), yo = Yomi.auto, a = plainArt(), B = { box: o, dir: 'dojo/', v: V, me: { idle: a.idle, joy: a.joy || a.idle }, sound: function (k) { Sound.play({ put: 'dig', ok: 'get' }[k] || k); } }, back = function () { DJX = null; quit = null; o.remove(); Yomi.auto = yo; Bgm.play(mu); askedAt = T.active; };
     document.body.appendChild(o); Bgm.play(null); Yomi.auto = false; Yomi.stop();
-    var gone = false, Q = { say: 'できた ところは、残るよ。', f: function () { gone = true; DJX = null; Yomi.auto = yo; if (window.Dojo) Dojo.close(); } }; quit = Q;   // 「ホーム」でやめた時
+    DJH = {}; var gone = false, Q = { say: 'できた ところは、残るよ。', f: function () { gone = true; DJX = null; Yomi.auto = yo; if (window.Dojo) Dojo.close(); } }; quit = Q;   // 「ホーム」でやめた時
     DJX = function () { var f = quit && quit.dj ? quit : Q; f.f(); back(); };   // 夜の終わりで閉じる時
     var one = async function (n, mode) {
       var lv = s.hero.lv, me = scene; quit = { dj: 1, say: 'できた ところは、残るよ。', f: function () { var r = out && out(); Q.f(); if (r) { C.djDone(s, r, mode, today()); log('dojo', n + ' ' + mode, r.solo + '/' + (r.solo + r.help)); } } };
@@ -226,13 +226,14 @@
       if (s.hero.lv > lv) await grew(lv, true); if (r.next) { nt = window.Yoru && Yoru.turn && Yoru.turn(); if (nt) await nt; if (gone) return; await one(n, r.next); }
     };
     try { if (!window.Dojo) await new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = 'dojo/dojo.js' + V; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error('dojo')); }; document.head.appendChild(x); });
-      if (gone) return; Dojo.open(); if (!j.mita) { if (await Dojo.annai(B)) j.setu = 1; j.mita = 1; save(); }
+      if (gone) return; Dojo.open(); for (var hk in DJH) Dojo.pause(hk, true);   // 読み込みの間に止められていたら、止めたまま始める
+      if (!j.mita) { if (await Dojo.annai(B)) j.setu = 1; j.mita = 1; save(); }
       if (!n && (n = C.djDue(s, today()))) mode = 'check';
       for (;;) {
         if (n === 'a') { j.setu = 1; save(); await Dojo.annai(B); } else if (n) await one(n, mode || 'all'); if (gone) return;
         nt = window.Yoru && Yoru.turn && Yoru.turn(); if (nt) await nt; if (gone) return; mode = ''; n = await Dojo.home(Object.assign({ st: j.st, half: j.at, obi: j.tm, setu: j.setu }, B)); if (!n) break;
       }
-    } catch (e) { console.error(e); back(); await ask('道場を読みこめませんでした。<br>もう一度試してください。', ['わかった']); return; }
+    } catch (e) { console.error(e); if (gone) return; back(); await ask('道場を読みこめませんでした。<br>もう一度試してください。', ['わかった']); return; }
     await T.wait(300); back();
   }
   async function djNudge() { if (s.small) return; var x = C.djAsk(s, today()); if (!x) return; save(); if (await ask(x.k === 'due' ? x.n + 'の段を、おぼえているかな？<div class="sub">3問だけだよ</div>' : 'かけ算の ' + x.n + 'の段を、<br>道場で 練習しない？<div class="sub">とちゅうで やめても、続きから できるよ</div>', ['🥋 道場へ 行く', 'あとで']) === 0) await dojo(x.n, x.k === 'due' ? 'check' : 'all'); }

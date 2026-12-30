@@ -48,14 +48,14 @@
   function css() { if (document.getElementById('djcss')) return; var c = document.createElement('style'); c.id = 'djcss'; c.textContent = CSS; document.head.appendChild(c); }
   function url(o, f) { return root.DOJO_IN && root.DOJO_IN[f] || (o.dir || '') + f + (o.v || ''); }   // DOJO_IN＝1枚の見本にまとめた時の中身
   function load(o) { return KU ? Promise.resolve() : root.DOJO_IN ? (KU = root.DOJO_IN['kuku.json'], Promise.resolve()) : fetch(url(o, 'kuku.json')).then(function (r) { return r.json(); }).then(function (j) { KU = j; }); }
-  var AU = null, want = '', HOLD = {}, GEN = 0, CUR = null;   // HOLD＝止めている理由の組（ホームの確認・親のリモコンなど、重なってよい。全部はずれたら動く）。GEN＝開いた・閉じた回数（読み込み中に閉じたら、後から始めない）。CUR＝今の画面の後始末（声・タイマー・進み）。画面を出すたびに入れかわる
+  var AU = null, want = '', HOLD = {}, HN = 0, GEN = 0, CUR = null;   // HOLD＝止めている理由の組（ホームの確認・親のリモコンなど、重なってよい。全部はずれたら動く）。HN＝止めた回数（止めた声は、動かした時から時間を数え直す）。GEN＝開いた・閉じた回数（読み込み中に閉じたら、後から始めない）。CUR＝今の画面の後始末（声・タイマー・進み）。画面を出すたびに入れかわる
   function held() { for (var k in HOLD) return true; return false; }
   function ready(o) { var g = GEN; return load(o).then(function () { return g === GEN ? 0 : new Promise(function () {}); }); }
   function cur(f) { if (CUR) CUR(); CUR = f; }
   // 声。終わるまで待てる。音が出ない端末でも、長くて5秒で進む
   function voice(o) {
     AU = AU || new Audio(); var stop = false;
-    return { say: function (no) { want = no; if (stop) return Promise.resolve(); return new Promise(function (ok) { var t, t0 = Date.now(), cut = false, wa = false, late = function () { if (held()) { wa = true; t = setTimeout(late, 300); } else if (wa) { wa = false; t = setTimeout(late, root.DJT || 5600); } else f(); }, f = function () { clearTimeout(t); AU.cut = null; AU.onended = AU.onerror = null; var d = cut || root.DJT ? 0 : 1200 - (Date.now() - t0); if (d > 0) setTimeout(ok, d); else ok(); }; if (AU.cut) AU.cut(); AU.cut = function () { cut = true; f(); }; AU.src = url(o, 'koe/' + no + '.mp3'); AU.onended = AU.onerror = f; t = setTimeout(late, root.DJT || 5600); if (root.DJT) AU.muted = true; if (held()) return; var p = AU.play(); if (p && p.catch) p.catch(function (e) { if (e.name !== 'AbortError') f(); }); }); }, end: function () { stop = true; if (AU.cut) AU.cut(); AU.cut = null; AU.pause(); }, hush: function () { if (AU.cut) AU.cut(); AU.cut = null; AU.pause(); } };
+    return { say: function (no) { want = no; if (stop) return Promise.resolve(); return new Promise(function (ok) { var t, t0 = Date.now(), cut = false, hn = held() ? -1 : HN, late = function () { if (held()) { hn = -1; t = setTimeout(late, 300); } else if (hn !== HN) { hn = HN; t = setTimeout(late, root.DJT || 5600); } else f(); }, f = function () { clearTimeout(t); AU.cut = null; AU.onended = AU.onerror = null; var d = cut || root.DJT ? 0 : 1200 - (Date.now() - t0); if (d > 0) setTimeout(ok, d); else ok(); }; if (AU.cut) AU.cut(); AU.cut = function () { cut = true; f(); }; AU.src = url(o, 'koe/' + no + '.mp3'); AU.onended = AU.onerror = f; t = setTimeout(late, root.DJT || 5600); if (root.DJT) AU.muted = true; if (held()) return; var p = AU.play(); if (p && p.catch) p.catch(function (e) { if (e.name !== 'AbortError') f(); }); }); }, end: function () { stop = true; if (AU.cut) AU.cut(); AU.cut = null; AU.pause(); }, hush: function () { if (AU.cut) AU.cut(); AU.cut = null; AU.pause(); } };
   }
   // 先生（右）と生徒（左）。me＝生徒の絵 {idle, talk, joy}（右向きの絵を渡す）。声が出ている間は口が動く
   function duo(o, W) {
@@ -229,6 +229,6 @@
     open: function () { GEN++; cur(null); HOLD = {}; },   // 道場に入る時に1回
     close: function () { GEN++; cur(null); HOLD = {}; },   // 外から終わらせる時（ホーム・夜の終わり）。声・タイマー・説明の進みを全部止める
     // k＝止める理由の名前。声は、まだ言い終わっていない時だけ続ける
-    pause: function (k, v) { var was = held(); if (v) HOLD[k] = 1; else delete HOLD[k]; if (was === held() || !AU || !AU.cut) return; if (v) AU.pause(); else { var p = AU.play(); if (p && p.catch) p.catch(function () {}); } },
+    pause: function (k, v) { var was = held(); if (v) HOLD[k] = 1; else delete HOLD[k]; if (was === held() || !AU || !AU.cut) return; if (v) { HN++; AU.pause(); } else { var p = AU.play(); if (p && p.catch) p.catch(function () {}); } },
      play: play, home: home, annai: annai, C: C };
 })(typeof window !== 'undefined' ? window : globalThis);
