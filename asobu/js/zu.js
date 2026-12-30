@@ -131,7 +131,8 @@
   function monoW(f, s1, say) {
     if (s1.t !== 'mo' || f.t !== 'frame' || !s1.l[0].c) return null; var l = s1.l, i = f.n[0] + (f.cut ? f.n[1] || 0 : 0) === l[0].n ? 0 : 1, p = l[i], q = l[1 - i]; if (!p || !q && !f.cut) return null;
     if (f.cut) return { f: Object.assign({ e: [p.e, p.e] }, f), say: say.replace('青《あお》い 所《ところ》が', 'のこった ' + p.w + 'が') };
-    return { f: Object.assign({ e: [p.e, q.e], sw: i }, f), say: p.e === q.e ? say.replace('青とオレンジを', '青《あお》と オレンジの わくの ' + q.w + 'を ').replace('オレンジを', (i ? '青《あお》' : 'オレンジ') + 'の わくの ' + q.w + 'を') : say.replace('青とオレンジを', p.w + 'と ' + q.w + 'を').replace('オレンジを', q.w + 'を ') };
+var d = p.e === q.e;   // 置きかえは1回だけ（物の名前が「オレンジ」でも 二重にならない）
+    return { f: Object.assign({ e: [p.e, q.e], sw: i }, f), say: say.replace(/(青と)?オレンジを/, function (_, z) { return z ? (d ? '青《あお》と オレンジの わくの ' : p.w + 'と ') + q.w + 'を ' : (d ? (i ? '青《あお》' : 'オレンジ') + 'の わくの ' : '') + q.w + 'を '; }) };
   }
 
   // ---- 型ごと ----
