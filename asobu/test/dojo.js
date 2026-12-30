@@ -10,7 +10,7 @@ var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIC
 (async function () {
   await new Promise(function (ok) { srv.listen(0, ok); }); var br = await pw.chromium.launch({ executablePath: process.env.CHROME || undefined }), url = 'http://127.0.0.1:' + srv.address().port + '/asobu/dojo/index.html';
   async function one(z, kind, dan) {
-    var w = +z.split('x')[0], h = +z.split('x')[1], tag = z + ' ' + kind + dan + ' ', cx = await br.newContext({ viewport: { width: w, height: h }, hasTouch: true }), p = await cx.newPage(), no = 0; p.setDefaultTimeout(15000); p.on('pageerror', function (e) { bad++; console.log('ERR', tag, e.message); }); await p.addInitScript(function () { window.DJT = 60; window.DJTIME = 2500; });
+    var w = +z.split('x')[0], h = +z.split('x')[1], tag = z + ' ' + kind + dan + ' ', cx = await br.newContext({ viewport: { width: w, height: h }, hasTouch: true }), p = await cx.newPage(), no = 0; p.setDefaultTimeout(15000); p.on('pageerror', function (e) { bad++; console.log('ERR', tag, e.message); }); await p.addInitScript(function () { window.DJT = 60; window.DJTIME = 2500; window.KOE = []; var pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.KOE.push((/koe\/(\w+)/.exec(this.src) || [])[1]); return pl.call(this); }; });
     var look = async function (name) {
       await p.waitForTimeout(380); if (OUT) await p.screenshot({ path: OUT + '/' + z + '_' + kind + dan + '_' + ('0' + no++).slice(-2) + name + '.png' });
       is(tag + name + ' 切れ', await p.evaluate(function () { var P = document.querySelector('.pn'); return [].filter.call((P || document.querySelector('.dj')).querySelectorAll('button:not(.sl),.ac p,.ac .g,.ac>div,.yb,.tk img,.bb,.fm small,.fm b,.hn,.hr button,.cd,h1,h2,.mk div>*,.sl em'), function (e) { var r = e.getBoundingClientRect(); var im = e.tagName === 'IMG' ? 12 : 0; return r.width && (r.left < -1 - im || r.top < -1 || r.right > innerWidth + 1 + im || r.bottom > innerHeight + 1 || e.scrollWidth > e.clientWidth + 3 && !/^(EM|SMALL|B)$/.test(e.tagName) && !e.matches('.bb')); }).map(function (e) { return e.className + e.textContent.slice(0, 14); }); }), []);
@@ -25,7 +25,7 @@ var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIC
     else if (kind === 'time') {
       await p.waitForSelector('.pn .ob'); await look('④はじめ'); await p.click('.pn [data-v=g]'); var se = [];
       for (i = 0; i < 11; i++) { l = k = await q(l); se.push(k); await hidden(k); is(tag + 'ろうそくがある', await p.locator('.rs').count(), 1); if (!i) await look('④もんだい'); if (i === 1) { await p.waitForSelector('.rs.no', { timeout: 9000 }); await look('④きえた'); await p.waitForSelector('.kp', { state: 'detached' }); continue; } if (i === 2) { await type(99); await p.waitForFunction(function () { return document.querySelector('.kp') && document.querySelector('.sl .p'); }); await look('④まちがい'); await p.waitForTimeout(3200); is(tag + '助けの後は ろうそくが止まる', await p.locator('.rs.no').count(), 0); } await type(dan * k); await p.waitForSelector('.kp', { state: 'detached' }); }
-      is(tag + '9つ全部', new Set(se).size, 9); await p.waitForSelector('.pn .ob'); await look('④おび'); await p.click('.pn button'); await p.waitForSelector('.sh'); await look('④たな'); is(tag + 'たなに帯', await p.locator('.sh .oi').count(), 1); }
+      is(tag + '9つ全部', new Set(se).size, 9); is(tag + '④は問題を自動で読まない', await p.evaluate(function () { return window.KOE.filter(function (x) { return /^q/.test(x); }); }), []); await p.waitForSelector('.pn .ob'); await look('④おび'); await p.click('.pn button'); await p.waitForSelector('.sh'); await look('④たな'); is(tag + 'たなに帯', await p.locator('.sh .oi').count(), 1); }
     else if (kind === 'cap') { for (i = 0; i < C.MAX; i++) { l = k = await q(l); await type(90 + k); await p.waitForSelector('.kp'); await type(dan * k); await p.waitForSelector('.kp', { state: 'detached' }); } await p.waitForSelector('.pn .cd'); await look('今日はここまで'); await p.click('.pn button'); await p.waitForSelector('.sh'); await look('まき物のたな'); }
     else {
       await p.waitForSelector('.pn'); await look('はじめ'); await p.click('.pn [data-v=g]');
@@ -40,7 +40,7 @@ var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIC
     }
     await cx.close();
   }
-  var Z = (process.env.SIZES || '810x1010,1080x740,390x760,844x340').split(','), Kd = (process.env.KIND || 'ok,ng,cap,check,time,hajime').split(','), Dn = (process.env.DAN || '1,2').split(','), job = []; Z.forEach(function (z) { Kd.forEach(function (d) { Dn.forEach(function (n) { job.push([z, d, +n]); }); }); });
+  var Z = (process.env.SIZES || '810x1010,1080x740,390x760,844x340').split(','), Kd = (process.env.KIND || 'ok,ng,cap,check,time,hajime').split(','), Dn = (process.env.DAN || '1,2,3,4,5,6,7,8,9').split(','), job = []; Z.forEach(function (z) { Kd.forEach(function (d) { Dn.forEach(function (n) { job.push([z, d, +n]); }); }); });
   await Promise.all([0, 1, 2, 3].map(async function () { for (var j; (j = job.shift());) await one.apply(null, j).catch(function (e) { bad++; console.log('NG 止まった', j.join(' '), e.message.split('\n')[0]); }); }));
   await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : 'かけ算道場 OK'); process.exit(bad ? 1 : 0);
 })();

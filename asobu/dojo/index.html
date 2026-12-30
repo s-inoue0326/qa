@@ -16,7 +16,7 @@
 (function () {
   var K = 'dojo_mihon', D = { st: {}, at: {} }; try { D = JSON.parse(localStorage.getItem(K)) || D; } catch (e) {}
   function save() { try { localStorage.setItem(K, JSON.stringify(D)); } catch (e) {} }
-  var h = location.hash, b = document.getElementById('b'), OP = [1, 2];
+  var h = location.hash, b = document.getElementById('b'), OP = [1, 2, 3, 4, 5, 6, 7, 8, 9];
   async function one(n, mode) {
     var a = /bara/.test(h) ? { dan: n, st: 2, k: 0, q: null, n: 0 } : D.at[n]; h = '';
     var r = await Dojo.play({ box: b, dir: '', v: '', dan: n, mode: mode, at: a, done: !!D.st[n], best: D.tm[n], save: function (x) { if (x) D.at[n] = x; else delete D.at[n]; save(); } }); window.__r = r;
@@ -24,8 +24,8 @@
     if (r.next) await one(n, r.next);
   }
   (async function () {
-    D.tm = D.tm || {}; var m = /(\d)/.exec(h); if (m) await one(+m[1], /check/.test(h) ? 'check' : /time/.test(h) ? 'time' : 'all'); else if (!D.mita) { await Dojo.annai({ box: b, dir: '', v: '' }); D.mita = 1; save(); }
-    for (;;) { var n = await Dojo.home({ box: b, dir: '', v: '', st: D.st, half: D.at, obi: D.tm, open: OP }); if (n === 'a') await Dojo.annai({ box: b, dir: '', v: '' }); else if (n) await one(n, 'all'); }
+    D.tm = D.tm || {}; var m = /(\d)/.exec(h); if (m) await one(+m[1], /check/.test(h) ? 'check' : /time/.test(h) ? 'time' : 'all'); else if (!D.mita) { if (await Dojo.annai({ box: b, dir: '', v: '' })) D.setu = 1; D.mita = 1; save(); }
+    for (;;) { var n = await Dojo.home({ box: b, dir: '', v: '', st: D.st, half: D.at, obi: D.tm, open: OP, setu: D.setu }); if (n === 'a') { D.setu = 1; save(); await Dojo.annai({ box: b, dir: '', v: '' }); } else if (n) await one(n, 'all'); }
   })();
 })();
 </script>

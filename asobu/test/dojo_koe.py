@@ -17,7 +17,7 @@ def out(no, q, sp=1.0):
 def text(no, t): out(no, syn.create_audio_query(t, ID), 1.12 if re.match(r'i\d', no) else 1.0)   # はじめの説明は少し速く
 nums = set()
 for n in dan:
-    text('d%d' % n, '%dの段。一つのお皿に、%d個ずつ。' % (n, n)); text('c%d' % n, '%dの段、クリア。技の巻物を、授けます。' % n)
+    text('d%d' % n, '%dの段。一つの箱に、%d個ずつ。' % (n, n)); text('c%d' % n, '%dの段、クリア。技の巻物を、授けます。' % n)
     for k in range(1, 10):
         a, b = K['yomi'][n - 1][k - 1].split(' ')
         out('k%d%d' % (n, k), syn.create_audio_query_from_kana(kata(a) + "'、" + kata(b) + "'", ID), .95)   # 九九は、前と答えを平らに読む
