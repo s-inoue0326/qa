@@ -476,7 +476,7 @@
   function mtPush(a) { return new Promise(function (ok) { on('[data-mt]', function (b) { Sound.unlock(); Sound.play('tap'); ok(a ? b.dataset.mt : +b.dataset.mt); }); }); }
   // 読む間：前にまちがえた問題を解いて待つか、先に遊ぶかを、子どもが選ぶ。読めたら、自分から丸つけへ進む
   async function mtMatsu(P) {
-    var z = kamiAny(true), hit = null, me = P.show(mtBox('ヤギが 紙を 読んでいるよ', '<div class="mt-c one"><img class="mt-y" src="' + YG('eat1') + '" alt=""><p>読めたら、丸つけを するよ</p>' + (z ? '<button class="mt-b" data-mt="1">前の 問題を 解いて 待つ</button>' : '') + '<button class="mt-b s" data-mt="2">先に 遊ぶ</button></div>')), i = 0;
+    var z = !hima() && kamiAny(true), hit = null, me = P.show(mtBox('ヤギが 紙を 読んでいるよ', '<div class="mt-c one"><img class="mt-y" src="' + YG('eat1') + '" alt=""><p>読めたら、丸つけを するよ</p>' + (z ? '<button class="mt-b" data-mt="1">前の 問題を 解いて 待つ</button>' : '') + '<button class="mt-b s" data-mt="2">先に 遊ぶ</button></div>')), i = 0;
     mtSay('かみを よんでいるよ。よめたら、まるつけを するよ。'); on('[data-mt]', function (b) { Sound.unlock(); Sound.play('tap'); hit = +b.dataset.mt; });
     while (mtMada() && !mtNext() && !hit) { await T.wait(400); if (me !== scene) return false; if (!T.still && $('.mt-y')) $('.mt-y').src = YG('eat' + (1 + ++i % 2)); }
     if (hit === 2) return 'go'; if (hit === 1) { await kamiPop(); if (me !== scene) return false; } return true;

@@ -20,15 +20,21 @@
   function kazu(v) { return v.split('/').map(Number); }
   // 1つの答えを [数, 単位, 数, 単位 …] に分ける。数で始まらない物・単位の所に記号がある物は null
   function wake(t) { var F = /(\d+(?:\.\d+)?(?:\/\d+)?)([^\d.|+\-×÷=:\/~<>*]*)/g, l = [], m, at = 0; while ((m = F.exec(t))) { if (m.index !== at) return null; at = F.lastIndex; l.push([kazu(m[1]), m[2]]); } return l.length && at === t.length ? l : null; }
-  // 式と答えを書く問題（正しい答えが「5×3=15」の形）：式の数・記号の順番と答えが全部同じなら、書き方のちがいは同じにする。5×3=15こ・5×3、15・しき 5×3 答え 15こ・5|3|15（□に1つずつ書いた時）
-  //   しない物：3×5=15（順番がちがう）・5×3 だけ（答えが無い）・15 だけ（式が無い）・5+3=15。分けて書いた数だけの時（5|3|15）は、□が3つの紙なので記号は紙に印刷されている
-  function siki(t) {
-    t = n(t).replace(/[−–‐ー]/g, '-').replace(/[xX✕✖*]/g, '×').replace(/[\/]/g, '÷'); var m = t.match(/^(\d+)([×+\-÷])(\d+)=(\d+)$/); return m ? m.slice(1) : null;
+  // 式と答えを書く問題（正しい答えが「5×3=15」「5×3=15こ」の形）：式の数・記号の順番と答えが全部同じなら、書き方のちがいは同じにする
+  //   書いた物を | で区切り、下の決まった並びのどれかと、ぴったり同じ時だけ正解（余分な数が1つでもあれば ちがう）。E＝5×3、R＝15（単位つきでもよい）、a＝5、b＝3
+  //     E=R／E R／a b R（□が3つの紙。記号は印刷）／それぞれの後に、答えの R をもう1度書いてもよい／前に「1つ分・いくつ分」の a b が付いてもよい
+  //   しない物：3×5=15（順番がちがう）・5×3 だけ（答えが無い）・15 だけ（式が無い）・5+3=15・5×3=15本（正しい答えが 15こ の時）
+  function kigo(t) { return n(t).replace(/[−–‐ー]/g, '-').replace(/[xX✕✖*]/g, '×').replace(/[\/]/g, '÷'); }
+  function siki(t) { var m = kigo(t).match(/^(\d+)([^\d|=×+\-÷]*)([×+\-÷])(\d+)([^\d|=×+\-÷]*)=(\d+)([^\d|=×+\-÷]*)$/); return m ? { a: m[1], ua: m[2], o: m[3], b: m[4], ub: m[5], r: m[6], u: m[7] } : null; }
+  function onaji(k, c, mae) {   // mae＝前に付いてよい a・b の並び（書く所がいくつもある紙）。無ければ a b の順
+    var f = siki(c), l, e, x, G = '[^\\d|=×+\\-÷]*'; if (!f) return false; l = kigo(k).replace(/しき|式|こたえ|答え|[:：]/g, '|').replace(/[、,|=]+/g, '|').replace(/^\||\|$/g, '').split('|');
+    var num = function (t, v, u) { var m = new RegExp('^(\\d+)(' + G + ')$').exec(t || ''); return !!m && m[1] === v && tan(m[2], u); }, R = function (t) { return num(t, f.r, f.u); }, A = function (t) { return num(t, f.a, f.ua); }, B = function (t) { return num(t, f.b, f.ub); };
+    var E = function (t) { var i = (t || '').search(/[×+\-÷]/); return i > 0 && t.charAt(i) === f.o && A(t.slice(0, i)) && B(t.slice(i + 1)); }, moto = function (v) { var w = E(v[0]) ? v.slice(1) : A(v[0]) && B(v[1]) ? v.slice(2) : null; return !!w && (w.length === 1 || w.length === 2) && w.every(R); };
+    return moto(l) || l.length > 3 && (mae ? num(l[0], mae[0], '') && num(l[1], mae[1], '') : A(l[0]) && B(l[1])) && moto(l.slice(2));
   }
-  function onaji(k, c) {
-    var f = siki(c), t, m; if (!f) return false; t = n(k).replace(/[−–‐]/g, '-').replace(/[xX✕✖*]/g, '×').replace(/しき|式|こたえ|答え|[:：]/g, '|').replace(/[、,|=]+/g, '|').replace(/^\||\|$/g, '').replace(/\|(\d+)\|\1(?!\d)/, '|$1');
-    m = t.match(/^(\d+)([×+\-÷|])(\d+)\|(\d+)([^\d|×+\-÷]*)$/); return !!m && m[1] === f[0] && (m[2] === f[1] || m[2] === '|') && m[3] === f[2] && m[4] === f[3] && (!m[5] || TANI.some(function (r) { return r.indexOf(m[5]) >= 0; }));
-  }
+  function tan(u, v) { return u === v || !!u && (v ? tani(u, v) : TANI.some(function (r) { return r.indexOf(u) >= 0; })) || !u; }   // 単位は、書いてなくてもよい。書いてあれば、正しい答えと同じ物（正しい答えに無ければ、表にある物）
+  // 書く所がいくつもある紙で、読んだAIの答えが「いくつ分・1つ分・式・答え」の順など、a b の順でない前置きを持つ時の、その前置き。式の順番がちがう物は使わない
+  function maeOf(m1, c) { var f = siki(c), l; if (!f) return null; l = kigo(m1).split(/[、,|=]+/).filter(Boolean); return l.length > 3 && l[0] === f.b && l[1] === f.a && onaji(l.slice(2).join('|'), c) ? [f.b, f.a] : null; }
   M.same = function (a, b, q) {
     var a0 = a, b0 = b; a = kata(a); b = kata(b); if (!a || !b) return false; if (a === b || onaji(a0, b0)) return true; var x = a.split('|'), y = b.split('|'), hi = !!(q && root.Quiz && Quiz.hizuke && Quiz.hizuke(q));
     return x.length === y.length && x.every(function (t, i) {
@@ -46,9 +52,9 @@
     P.q.forEach(function (x, i) { var q = org ? org[i] : x && x[0]; if (x && q != null && at[M.key(q)] == null) at[M.key(q)] = i; });
     Q.forEach(function (x, j) {
       var m = mk[j], i = Array.isArray(x) ? at[M.key(x[0])] : null, y, c, w; if (!Array.isArray(m) || i == null) return; y = P.q[i];   // 答えを確かめられなかった問題（まとまりに無い物）は、丸も青い丸も付けない
-      c = calc && calc(y) === true || !m[1] || amari(m[1]).split('|').length < 2 || siki(y[1]) ? y[1] : m[1], w = siki(y[1]) && m[1] && amari(m[1]).split('|').length > 1 && (n(m[1]).match(/(\d+)\D*$/) || [])[1] === siki(y[1])[3] ? String(m[1]) : '';   // w＝式と答えの問題で、書く所がいくつもある紙の答え（1つ分・いくつ分・式・答え の順など。答えの数が合う時だけ、これも正解）。正しい答え：2回目に解いて確かめた物。答える所がいくつもある問題だけ、読んだAIの答え
+      c = calc && calc(y) === true || !m[1] || amari(m[1]).split('|').length < 2 || siki(y[1]) ? y[1] : m[1], w = m[1] ? maeOf(m[1], y[1]) : null;   // 正しい答え：2回目に解いて確かめた物。答える所がいくつもある問題だけ、読んだAIの答え
       var o = { q: x[0], i: i, k: String(m[0] || ''), c: String(c), b: M.box(m[4]) }; if (m[3] && !kara(m[3])) o.alt = String(m[3]);
-      o.st = kara(o.k) ? (o.alt ? 2 : -1) : !m[2] ? 2 : M.same(o.k, o.c, o.q) || w && M.same(o.k, w, o.q) ? 1 : 0; l.push(o);   // はっきり読めない字は、1番目の読み方が正しい答えでも、本人に聞く（2）
+      o.st = kara(o.k) ? (o.alt ? 2 : -1) : !m[2] ? 2 : M.same(o.k, o.c, o.q) || w && onaji(o.k, o.c, w) ? 1 : 0; l.push(o);   // はっきり読めない字は、1番目の読み方が正しい答えでも、本人に聞く（2）
     });
     return l.length && l.some(function (o) { return o.st !== -1; }) ? l : null;
   };
