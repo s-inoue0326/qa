@@ -88,7 +88,7 @@
       var STAR = '<span class="wst"><i>✓</i>かきじゅん</span>';
       // ちがう所を1つだけ見せる。先に書く線は濃く、その線は動く矢印で くり返し、あとの線は うすく。v＝Kanji.jun の返事、it＝記録に入れる物
       function lesson(v, it) {
-        it.jl = 1; var t1 = T.active, i = v.i, me = ++run;
+        it.jl = 1; spots = re = null; var t1 = T.active, i = v.i, me = ++run;
         return new Promise(function (out) {
           var bz = q('.wz'); if (bz) bz.remove(); d.classList.remove('pk', 'cu', 'dn', 'jr'); d.classList.add('jn'); IK.innerHTML = NB.innerHTML = '';
           TP.innerHTML = x.s.map(function (l, k) { return '<path class="' + (k < i ? 'j0' : 'j2') + '" d="' + path(l) + '"/>'; }).join(''); note.innerHTML = '<b class="wtp">' + (v.t === 'dir' ? 'こっちから かこう' : i ? 'つぎは この せん' : 'さいしょは この せん') + '</b>';
@@ -120,8 +120,8 @@
         if (KJ) { L.forEach(function (v, i) { d.querySelectorAll('.bx b:not(.gv)')[i].classList.remove('on'); }); }
         var ms = done.filter(function (v) { return v.g === 'miss'; }).length, ro = done.filter(function (v) { return v.g === 'rough'; }).length, all = (KJ ? ms * 3 >= L.length * 2 : ms * 2 >= L.length) ? 'miss' : ms || ro ? 'rough' : done.every(function (v) { return v.g === 'good'; }) ? 'good' : 'ok';
         play(all === 'miss' || all === 'rough' ? 'put' : 'get'); if (o.after) banner(o.after(all), WORD[all === 'rough' && !ms ? 'ok' : all]); var sc = Math.min(180, T.active - t0); await T.wait(1200); if (!d.isConnected) return;
-        if (jl) { x = o.x = jl.x; await lesson(jl.v, jl.it); }   // 言葉は、ぜんぶ書き終わってから見せる（とちゅうで見せると、あとの字のお手本になる）
-        d.remove(); ok({ g: all, list: done, sec: sc, ex: jl ? jl.it.ex : 0 });
+        if (jl && all !== 'miss') { x = o.x = jl.x; await lesson(jl.v, jl.it); }   // 言葉は、ぜんぶ書き終わってから見せる（とちゅうで見せると、あとの字のお手本になる）
+        d.remove(); ok({ g: all, list: done, sec: sc, ex: jl && jl.it.ex || 0 });
       }
       function banner(af, w1) { var bn = document.createElement('div'); bn.className = 'wz ' + af.c; bn.innerHTML = '<small>' + w1 + '</small><b>' + af.t + '</b><span>' + af.s + '</span>'; q('.wq').appendChild(bn); T.anim(bn, [{ transform: 'scale(.6)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], 260); }
       // 書き出せない時の下書き（本人 2026-12-29）：hint.one 秒 何も書かなければ1画目、hint.all 秒で全部の線を うすく見せる。書き始めたら数えない。見せた字は「ざつ」の段で、マスターの回数に入れない（aid）

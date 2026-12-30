@@ -704,11 +704,11 @@
     }
     // 書き順の記録（本人 2026-12-30）。合否・段（b）・形の苦手（z）には入れない。p.ot＝見分けられた回数、p.oo＝うち合った、p.jz＝0〜3 書き順をくり返しちがう度合い。r.order が無い時（見分けに自信が無い）は何もしない
     // jz が2以上なら、次の日にまた出し、「字の練習」にも入れる。書き順は 字が書けた後にだけ見せるので、段・コイン・「1回目で正解」は、見せたことを気にしない
-    function junMark(p, r, t) {
-      if (!p) return; if (r.order != null) { p.ot = (p.ot || 0) + 1; p.oo = (p.oo || 0) + (r.order ? 1 : 0); p.jz = Math.max(0, Math.min(3, (p.jz || 0) + (r.order ? -1 : 1))); if (!p.jz) delete p.jz; else if (p.jz > 1 && p.b < 3 && p.due > t + 1) p.due = t + 1; }
+    function junMark(p, r, t, ren) {
+      if (!p) return; if (r.order != null) { p.ot = (p.ot || 0) + 1; p.oo = (p.oo || 0) + (r.order ? 1 : 0); p.jz = Math.max(0, Math.min(3, (p.jz || 0) + (r.order ? -1 : 1))); if (!p.jz) delete p.jz; else if (!ren && p.jz > 1 && p.b < 3 && p.due > t + 1) p.due = t + 1; }
     }
     // 「字の練習」で、書き順だけが苦手な字を お手本を見て書いた。段・経験値・次に出す日は変えない（その日に もう一度書いても 段は上がらない）
-    C.junRen = function (s, r, day) { var p = (s.hero.kan || {})[r.k], t = dayNo(day); if (p) { p.no = t; junMark(p, r, t); } };
+    C.junRen = function (s, r, day) { var p = (s.hero.kan || {})[r.k], t = dayNo(day); if (p) { p.no = t; junMark(p, r, t, true); } };
     // 1文字で安定した字か（思い出して書けて、形もくずれていない）。安定したら、次からは2〜3文字の言葉で書く。言葉の中でくずれたら z が上がり、1文字の練習に戻る
     C.jiOk = function (s, k) { var p = (s.hero.kan || {})[k]; return !!p && p.b >= 1 && !p.z; };
     C.jiZ = function (s, k) { var p = (s.hero.kan || {})[k]; return p && p.z || 0; };
