@@ -1,7 +1,7 @@
 // かけ算の意味の授業（osara.js）の点検。node asobu/test/osara.js <qa の場所>
-// 環境：SIZES・OUT・REAL=1（本当の速さ）・KIND＝ok（まちがえない）,ng（1つずつ まちがえる。2つ目は2回まちがえて絵→別の文）,e（自分から「えで かんがえる」）,push（でたらめ。終わらない）,yame（途中でやめて続きから）
+// 環境：SIZES・OUT・REAL=1（本当の速さ）・KIND＝ok（まちがえない）,ng（1つずつ まちがえる。2つ目は2回まちがえて絵→別の文）,push（でたらめ。終わらない）,yame（途中でやめて続きから）
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = path.resolve(process.argv[2] || '.'), OUT = process.env.OUT || '/tmp/os/s', KINDS = (process.env.KIND || 'ok,ng,e,push,yame').split(','), SZ = (process.env.SIZES || '810x1010,1080x740,412x770,844x390,360x640').split(','), REAL = process.env.REAL;
+const ROOT = path.resolve(process.argv[2] || '.'), OUT = process.env.OUT || '/tmp/os/s', KINDS = (process.env.KIND || 'ok,ng,push,yame').split(','), SZ = (process.env.SIZES || '810x1010,1080x740,412x770,844x390,360x640').split(','), REAL = process.env.REAL;
 fs.mkdirSync(OUT, { recursive: true }); const T = { html: 'text/html', js: 'text/javascript', json: 'application/json', mp3: 'audio/mpeg', webp: 'image/webp' };
 const sv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[f.split('.').pop()] || 'text/plain' }); r.end(d); }); }).listen(0);
 (async () => {
@@ -15,18 +15,18 @@ const sv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComp
     const key = async s => { for (const c of String(s)) await p.click('.os-np [data-n="' + c + '"]'); }, oke = async v => { await key(v); await gap(); await p.click('.os-np .k'); await gap(); }, cur = k => p.waitForSelector('.ph.cur[data-p=' + k + ']');
     const done = async t => { await p.waitForFunction(() => document.querySelectorAll('.os-f output').length === 3 && /こたえ/.test(document.querySelector('.os-f').textContent)); await shot(t + 'できた'); };
     await p.goto('http://localhost:' + sv.address().port + '/asobu/jugyou/osara.html'); await p.click('#g'); const t0 = Date.now();
-    if (kind === 'push') { for (let i = 0; i < 1500; i++) { const r = await p.evaluate(() => { const l = [...document.querySelectorAll('.os-np button,.os-e')], b = l[Math.floor(Math.random() * l.length)]; if (b) b.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })); return document.querySelector('#s').style.display !== 'none'; }); if (r) { if (await p.evaluate(() => window.__r && __r.clear)) { ng(id + ' でたらめで終わった'); break; } await p.click('#g'); } await p.waitForTimeout(6); } console.log(id, '進んだ所', await p.evaluate(() => +localStorage.nk_osara2 || 0)); return p.close(); }
+    if (kind === 'push') { for (let i = 0; i < 1500; i++) { const r = await p.evaluate(() => { const l = [...document.querySelectorAll('.os-np button')], b = l[Math.floor(Math.random() * l.length)]; if (b) b.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 })); return document.querySelector('#s').style.display !== 'none'; }); if (r) { if (await p.evaluate(() => window.__r && __r.clear)) { ng(id + ' でたらめで終わった'); break; } await p.click('#g'); } await p.waitForTimeout(6); } console.log(id, '進んだ所', await p.evaluate(() => +localStorage.nk_osara2 || 0)); return p.close(); }
     // 0：紙と同じ形。絵から数を読んで □に入れる
     await cur('h'); await shot('a□1'); if (kind === 'ng') { await oke(3); await p.waitForTimeout(REAL ? 3000 : 400); await shot('a□1_ちがう'); } await oke(4);
     await cur('n'); await shot('a□2'); if (kind === 'ng') { await oke(4); await p.waitForTimeout(REAL ? 3000 : 400); await shot('a□2_ちがう'); } await oke(3);
     await cur('z'); await shot('a□3'); if (kind === 'ng') for (let i = 0; i < 3; i++) { await oke(7); await p.waitForTimeout(REAL ? 4500 : 500); await shot('a□3_ちがう' + (i + 1)); } await oke(12);
     await p.waitForFunction(() => [...document.querySelectorAll('.os-f label')].some(e => e.style.visibility !== 'hidden')); await shot('aしきへ'); await done('a');
-    if (kind === 'yame') { await p.waitForSelector('.os-e'); await p.click('.os-x'); await shot('やめた'); await p.click('#g'); }
-    await p.waitForSelector('.os-e'); await gap(); let v = await val(); await shot('bしき'); const yes = async () => { await key('' + v[0] + v[1]); await oke(v[0] * v[1]); };
-    const tugi = async () => { await p.waitForSelector('.os-e'); await gap(); v = await val(); };
-    if (kind === 'ng') { await p.click('.os-np .k'); await shot('bしき_あき'); await gap(); await key('' + v[1] + v[0]); await oke(v[0] * v[1]); await shot('bしき_ぎゃく'); await key('99'); await oke(99); await p.waitForSelector('.os-c'); await shot('bしき_絵が出る'); await key('' + v[0] + v[1]); await oke(v[0] + v[1]); await p.waitForTimeout(REAL ? 5000 : 500); await shot('bしき_たした'); await oke(v[0] * v[1]); await done('b');
+    if (kind === 'yame') { await p.waitForSelector('.os-f button'); await p.click('.os-x'); await shot('やめた'); await p.click('#g'); }
+    await p.waitForSelector('.os-f button'); await p.waitForSelector('.os-c .kzm'); await gap(); let v = await val(); await shot('bしき'); const yes = async () => { await key('' + v[0] + v[1]); await oke(v[0] * v[1]); };
+    const tugi = async () => { await p.waitForSelector('.os-f button'); await p.waitForSelector('.os-c .kzm'); await gap(); v = await val(); };
+    if (kind === 'ng') { await p.click('.os-np .k'); await shot('bしき_あき'); await gap(); await key('' + v[1] + v[0]); await oke(v[0] * v[1]); await shot('bしき_ぎゃく'); await key('99'); await oke(99); await p.waitForSelector('.ph.f1'); await shot('bしき_2回目'); await key(v[0]); await p.waitForSelector('.os-kn.b'); await shot('bしき_番号が出る'); await key(v[1]); await oke(v[0] + v[1]); await p.waitForTimeout(REAL ? 5000 : 500); await shot('bしき_たした'); await oke(v[0] * v[1]); await done('b');
       await tugi(); await shot('cしき'); await key('' + v[1] + v[0]); await oke(v[0] * v[1]); await shot('cしき_ぎゃく'); await yes(); await done('c'); await tugi(); await shot('dしき'); await yes(); await done('d'); }
-    else { if (kind === 'e') { await p.click('.os-e'); await p.waitForSelector('.os-c'); await shot('bえ'); } await key('' + v[0] + v[1]); await shot('bしき_とちゅう'); await oke(v[0] * v[1]); await done('b'); await tugi(); await shot('cしき'); if (kind === 'e') { await p.click('.os-e'); await shot('cえ'); } await yes(); await done('c'); }
+    else { await key('' + v[0] + v[1]); await shot('bしき_とちゅう'); await oke(v[0] * v[1]); await done('b'); await tugi(); await shot('cしき'); await yes(); await done('c'); }
     await p.waitForSelector('#s', { state: 'visible' }); if (!await p.evaluate(() => __r.clear)) ng(id + ' 終わらない'); console.log(id, 'おわり', ((Date.now() - t0) / 1000).toFixed(1) + '秒', JSON.stringify(await p.evaluate(() => __r.log))); await p.close();
   } catch (e) { ng(id + ' ' + String(e.stack).slice(0, 400)); } }));
   await br.close(); sv.close(); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
