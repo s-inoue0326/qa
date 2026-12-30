@@ -2,10 +2,10 @@
 //   読む所＝中継の toMake（mk:1）。返事の mk は q と同じ並びで [書いた答え k, 正しい答え c, はっきり読めたか 1/0, 次に近い読み方 alt, 場所 b=[左,上,幅,高さ]（0〜1）か null]
 //   くらべるのは この端末（list）。撮った写真は端末の中だけで使い、上に丸を重ねて見せる。流れは ui.js の matomeru()
 //   一覧 p.mt の1つ＝{ q 問い, i まとまりの中の番号, k, c, alt, b, st, f }　st：1 合っている・0 もう1かい・-1 書いていない・2 字がはっきり読めない（本人に聞く。×にしない）　f＝直した（1 ひとりで・0.5 ヒントで）
-//   時間 s.mt＝{ left 残りの秒, g: {まとまりの番号: 渡した秒} }。1問 SEC 秒、紙1枚 CAP 秒まで。同じ紙を撮り直しても、ふえた分だけ渡す
+//   時間 s.mt＝{ left 残りの秒, g: {まとまりの番号: 渡した秒}, v }。1面（撮った1枚。表と裏は別）で MEN 秒（本人 2026-12-31「1面につき10分」）。全部できたら MEN、途中は できた問題の割合。同じ紙を撮り直しても、ふえた分だけ渡す
 (function (root) {
   'use strict';
-  var M = { SEC: 90, CAP: 1200 };
+  var M = { MEN: 600 };
   function n(t) { return String(t == null ? '' : t).normalize('NFKC').replace(/《[^》]*》/g, '').replace(/(\d),(?=\d{3})/g, '$1').replace(/\s/g, ''); }
   function amari(t) { return n(t).replace(/(?:あまり|余り|…+|\.{3,})/g, '|').replace(/^\|+|\|+$/g, function (m, at) { return at ? m : ''; }); }
   M.key = function (q) { return n(q).replace(/[−–‐ー]/g, '-').replace(/[はを]?[?。、]|=[□?]*$/g, '').replace(/は$/, ''); };
@@ -62,16 +62,21 @@
   M.ato = function (l) { return l.filter(function (o) { return o.st !== 1 && !o.f; }); };   // まだ直していない物
   // 点：100点を問題の数で割る。直すと上がる（ひとりで直すと1問分、ヒントを見て直すと半分）。へる事はない
   M.ten = function (l) { return Math.round(100 * l.reduce(function (a, o) { return a + (o.st === 1 ? 1 : o.f || 0); }, 0) / l.length); };
-  M.full = function (l) { return Math.min(M.CAP, toi(l, function () { return true; }) * M.SEC); };
-  M.sec = function (l) { return Math.min(M.CAP, M.done(l) * M.SEC); };
+  M.full = function (l) { return l.length ? M.MEN : 0; };
+  M.sec = function (l) { return wari(M.done(l), toi(l, function () { return true; })); };
+  function wari(a, b) { return !a ? 0 : a >= b ? M.MEN : Math.max(30, Math.min(M.MEN - 30, Math.round(M.MEN * a / b / 30) * 30)); }   // 30秒きざみ。全部できる前に、全部の時間にはしない
   // 答えた問い i（まとまりの中の番号）に、直した印を付ける。f＝1 ひとりで・0.5 ヒントで。その問いが紙に無ければ何もしない
   M.nao = function (l, i, f) { var n = 0; l.forEach(function (o) { if (o.i !== i || o.st === 1 || o.f) return; o.f = f; n++; }); return n; };
-  // 残りを全部直すと、あと何秒ふえるか。had＝この紙で もう渡した秒（撮り直した紙・20分に届いた紙は、その分を引く）
+  // 残りを全部直すと、あと何秒ふえるか。had＝この紙で もう渡した秒（撮り直した紙は、その分を引く）
   M.fue = function (l, had) { return Math.max(0, M.full(l) - Math.max(M.sec(l), had || 0)); };
+  // 1問90秒で渡していた時（v の無い記録）からの切りかえ。1回だけ。day＝今日（261231 の形）、of(番号)＝その紙の丸つけの一覧（もう端末に無ければ、直し終えた紙）。今日の紙だけ、足りない分を足す。返す物＝足した秒
+  M.kae = function (s, day, of) {
+    var t = s && s.mt, add = 0; if (!t || t.v) return 0; t.v = 2; Object.keys(t.g).forEach(function (id) { var l = of(id), v = l ? M.sec(l) : M.MEN; if (id.slice(0, 7) === 't' + day) add += Math.max(0, v - t.g[id]); t.g[id] = Math.max(v, t.g[id]); }); t.left += add; if (add) delete t.end; return add;
+  };
   M.had = function (s, id) { return s && s.mt && s.mt.g && s.mt.g[id] || 0; };
   // できた数だけ時間を渡す。返す物＝今回ふえた秒
   M.give = function (s, id, l) {
-    var t = s.mt = s.mt || { left: 0, g: {} }, v = M.sec(l), add = Math.max(0, v - (t.g[id] || 0)), k; t.g[id] = Math.max(v, t.g[id] || 0); t.left += add; k = Object.keys(t.g); if (k.length > 60) delete t.g[k[0]]; return add;
+    var t = s.mt = s.mt || { left: 0, g: {}, v: 2 }, v = M.sec(l), add = Math.max(0, v - (t.g[id] || 0)), k; t.g[id] = Math.max(v, t.g[id] || 0); t.left += add; k = Object.keys(t.g); if (k.length > 60) delete t.g[k[0]]; return add;
   };
   M.left = function (s) { return s && !s.small && s.mt && s.mt.left > 0 ? s.mt.left : 0; };
   M.use = function (s, sec) { if (!M.left(s)) return false; s.mt.left = Math.max(0, s.mt.left - sec); return s.mt.left === 0; };   // true＝今、終わった
@@ -91,7 +96,7 @@
       + '.mt-s .mt-b{display:block;width:100%;min-height:64px;font:inherit;font-size:26px;border:4px solid #4a3a28;border-radius:18px;background:#d96a00;color:#fff;box-shadow:0 5px 0 rgba(40,30,20,.5);padding:6px 12px;text-shadow:none}.mt-s .mt-b.s{background:#fff;color:#2b2340;font-size:19px;min-height:52px}.mt-s button:active{transform:translateY(3px)}'
       + '.mt-l{display:flex;gap:6px 14px;flex-wrap:wrap;justify-content:center;font-size:18px}.mt-l span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.mt-l i{width:26px;height:20px;border:4px solid #e2322b;border-radius:50%;box-sizing:border-box}.mt-l .no i{border:3px dashed #0b57b0}.mt-l .ka i{border:3px dashed #c98a00;background:rgba(255,216,77,.35)}'
       + '.mt-k{display:block;max-width:100%;max-height:34vh;margin:0 auto;border:3px solid #ff8a1f;border-radius:12px;background:#fff}.mt-o{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}.mt-s .mt-o .mt-b{font-size:38px;min-height:84px;background:#fff;color:#2b2340}.mt-s .mt-o .mt-b.s{font-size:20px}'
-      + '.mt-c.one{flex:0 1 auto;max-width:640px;margin:auto;width:100%;box-sizing:border-box}.mt-y{display:block;width:min(46vw,34vh,260px);margin:0 auto;object-fit:contain}'
+      + '.mt-ko{position:relative;height:min(19vh,130px);aspect-ratio:1;margin:0 auto}.mt-ko svg{position:absolute;inset:0;width:100%;height:100%!important;max-width:none!important;margin:0!important}.mt-ko>i{position:absolute;inset:0;opacity:.22}.mt-2 i{font-style:normal}.mt-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mt-s .mt-2 .mt-b{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;background:#fff;color:#2b2340;font-size:23px;line-height:1.3;padding:10px 8px}.mt-2 .mt-b i{display:flex;justify-content:center;height:min(17vh,120px);width:100%}.mt-2 .mt-b i svg{height:100%!important;width:auto;margin:0!important}.mt-c.one{flex:0 1 auto;max-width:640px;margin:auto;width:100%;box-sizing:border-box}.mt-y{display:block;width:min(46vw,34vh,260px);margin:0 auto;object-fit:contain}'
       + '.mt-f{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:16px;padding:8px 14px}.mt-f>div{background:#fff8e6;border:4px solid #4a3a28;border-radius:18px;padding:8px 14px;color:#2b2340;font-weight:800;font-size:18px;text-align:center;min-width:0}.mt-f .mt-k{max-height:16vh;max-width:36vw}.mt-f .mt-g{min-width:min(46vw,300px)}.mt-f .mt-t{font-size:38px}.mt-f .mt-t small{font-size:18px}'
       + '@media(orientation:portrait){.one .mt-r{flex-wrap:wrap;justify-content:center}.one .mt-r .mt-g{flex:1 1 100%!important}.mt-m{flex-direction:column}.mt-c{flex:none;max-width:none;max-height:52%;gap:8px;padding:10px 12px}.mt-c.one{max-height:none}.mt-r{display:flex;align-items:center;gap:14px}.mt-r .mt-g{flex:1}.mt-f{flex-direction:column;gap:8px}.mt-f>div{display:flex;align-items:center;gap:12px}.mt-f .mt-k{max-width:44vw;max-height:12vh}.mt-f>div:last-child{flex-wrap:wrap;justify-content:center;gap:4px 12px}.mt-f>div:last-child .mt-g{flex:1 1 190px}}'
       + '@media(max-width:560px){.mt-i path{stroke-width:2.5}.mt-i .nao em{font-size:14px;padding:2px 6px;border-width:2px}.one .mt-r{flex-wrap:wrap;justify-content:center;gap:2px 14px}.one .mt-r .mt-g{flex:1 1 100%}.mt-h{font-size:20px;min-height:48px;margin-left:calc(66px + env(safe-area-inset-left));padding:2px 10px}.mt-c{font-size:17px}.mt-t{font-size:46px}.mt-t small{font-size:20px}.mt-g strong{font-size:17px}.mt-clk{width:32px;height:32px}.mt-s .mt-b{font-size:22px;min-height:54px}.mt-s .mt-b.s{font-size:17px;min-height:46px}.mt-l{font-size:15px}}'
@@ -118,6 +123,8 @@
     M.legend = function (l) { var has = function (f) { return l.some(f); }; return '<div class="mt-l">' + (has(function (o) { return o.st === 1 || o.f; }) ? '<span><i></i>できた</span>' : '') + (has(function (o) { return o.st === 0 && !o.f; }) ? '<span class="no"><i></i>もう1かい</span>' : '') + (has(function (o) { return o.st === -1 && !o.f; }) ? '<span class="ka"><i></i>まだの ところ</span>' : '') + '</div>'; };
     // 撮る前の入口：紙をぜんぶ解いたか。go(1 できた＝丸つけ／0 まだ＝ゲームで解く)。台は gakkou.js の page
     var KAMI = function (on) { return '<svg viewBox="0 0 200 170" style="height:88%;max-width:96%;margin-bottom:6px" aria-hidden="true"><rect x="22" y="8" width="156" height="154" rx="6" fill="#fff" stroke="#4a3a28" stroke-width="5"/><g font-size="25" font-weight="700" fill="#333"><text x="38" y="50">2＋3＝</text><text x="38" y="98">4＋1＝</text><text x="38" y="146">6＋2＝</text></g>' + (on ? '<g fill="none" stroke="#27406b" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"><path d="M150 30h-13l-1 9c10-5 17 9 0 12"/><path d="M150 78h-13l-1 9c10-5 17 9 0 12"/><path d="M149 128c-3-7-13-4-10 3 3 5 12 6 10 13-3 6-13 4-11-3 2-6 11-7 11-13z"/></g><g fill="none" stroke="#e2322b" stroke-width="5"><ellipse cx="143" cy="41" rx="21" ry="18"/><ellipse cx="143" cy="89" rx="21" ry="18"/><ellipse cx="143" cy="137" rx="21" ry="18"/></g>' : '') + '</svg>'; };
+    M.kami = function (on) { return KAMI(on); };
+    M.toi = function () { return '<svg viewBox="0 0 200 170" aria-hidden="true"><rect x="14" y="16" width="172" height="78" rx="14" fill="#23307a" stroke="#4a3a28" stroke-width="5"/><text x="100" y="68" text-anchor="middle" font-size="36" font-weight="900" fill="#fff">3＋4＝？</text>' + [0, 1, 2].map(function (i) { return '<rect x="' + (14 + i * 60) + '" y="108" width="52" height="48" rx="10" fill="#fff" stroke="#4a3a28" stroke-width="5"/><text x="' + (40 + i * 60) + '" y="144" text-anchor="middle" font-size="32" font-weight="900" fill="#2b2340">' + (6 + i) + '</text>'; }).join('') + '</svg>'; };
     M.iri = function (o) {
       var R = Gakkou.ruby, e = Gakkou.page(Object.assign({ say: '紙《かみ》の 問題《もんだい》、ぜんぶ 解《と》けた？', voice: 'かみの もんだい、ぜんぶ とけた？ とけたら、しゃしんを とってね。まるつけを するよ。', face: 'joy', html: '<div class="gkc"><button class="gkw novb" data-k="1"><i>' + KAMI(1) + '</i><b>できた！</b><span>' + R('丸《まる》つけを して') + '<br>' + R('遊《あそ》ぶ 時間《じかん》を もらう') + '</span></button><button class="gkw novb" data-k="0"><i>' + KAMI(0) + '</i><b>まだ</b><span>' + R('ヤギに 食《た》べさせて') + '<br>' + R('ゲームで 解《と》く') + '</span></button></div>' }, o));
       e.querySelectorAll('.gkw').forEach(function (b) { b.onclick = function () { o.go(+b.dataset.k); }; }); return e;
