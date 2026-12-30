@@ -852,10 +852,11 @@
     // ずかん。D＝data/dex.json。st＝0 まだ・1 会った・2 たおした（はじめの仲間は 選ぶときに会っている）、here＝この島で会える、art＝絵がある
     C.dex = function (s, D) {
       var here = C.pool(s).map(function (m) { return m.id; });
+      var at = {}; (D.nara || D.order).forEach(function (id, i) { at[id] = i; });
       return D.order.map(function (id, i) {
         var m = mon(id), pet = !!G.find(A.starters, id), weak = Object.keys(R.beats).filter(function (t) { return R.beats[t] === m.type; })[0];
         return { no: ('00' + (i + 1)).slice(-3), id: id, m: m, pet: pet, name: C.nameOf(s, id), txt: (D.ev || {})[id + '_' + C.stage(s, id)] || D.txt[id] || [], here: pet || here.indexOf(id) >= 0, art: pet || m.art === 'done' || m.art === 'egg', egg: m.art === 'egg', st: pet || s.beaten[id] || s.friends.indexOf(id) >= 0 || s.homes[id] ? 2 : s.met[id] ? 1 : 0, win: s.beaten[id] || 0, weak: weak };
-      });
+      }).sort(function (a, b) { return (at[a.id] == null ? 1e4 : at[a.id]) - (at[b.id] == null ? 1e4 : at[b.id]); });   // 番号（no）は order のまま、見せる順だけ nara
     };
     C.kata = function (t) { return t.replace(/[ぁ-ゖ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 96); }); };
     C.dexFind = function (l, q) { q = C.kata(q || ''); return q ? l.filter(function (d) { return d.st && (d.name.indexOf(q) >= 0 || d.m.name.indexOf(q) >= 0); }) : l; };   // 会ったことのある子だけを さがせる
