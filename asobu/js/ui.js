@@ -220,7 +220,7 @@
     var one = async function (n, mode) {
       var lv = s.hero.lv, me = scene; quit = { say: 'できた ところは、残るよ。', f: function () { var r = out && out(); Q.f(); if (r) { C.djDone(s, r, mode, today()); log('dojo', n + ' ' + mode, r.solo + '/' + (r.solo + r.help)); } } };
       var out = null, r = await Dojo.play(Object.assign({ out: function (f) { out = f; }, dan: n, mode: mode, at: j.at[n], done: !!j.st[n], best: j.tm[n], times: j.st[n] || 1, save: function (x) { if (x) j.at[n] = x; else delete j.at[n]; save(); } }, B)), g; if (me !== scene) return; quit = Q; g = C.djDone(s, r, mode, today()); askedAt = T.active; log('dojo', n + ' ' + mode + (r.clear ? ' ok' : ''), r.solo + '/' + (r.solo + r.help)); await save();
-      if (g.exp) await ask('経験値 ＋' + g.exp + '　' + coins('＋' + g.coin) + '<div class="sub">1人で 答えられた 計算の 分だよ</div>', ['わかった']);
+      if (g.exp) await ask('経験値 ＋' + g.exp + '　' + coins('＋' + g.coin) + '<div class="sub">1人で 答えられた<br>計算の 分だよ</div>', ['わかった']);
       if (g.waza) await ask('戦いで「' + R.dojo.waza[n - 1] + '」が 使えるよ！' + (s.set.hero && s.set.hero.indexOf('dj' + n) < 0 ? '<div class="sub">「ステータス」の「技を選ぶ」で 入れてね</div>' : ''), ['やったー！']);
       if (s.hero.lv > lv) await grew(lv, true); if (r.next) { nt = window.Yoru && Yoru.turn && Yoru.turn(); if (nt) await nt; await one(n, r.next); }
     };
@@ -897,7 +897,7 @@
     },
     job: function () { return job(); },
     train: async function () {
-      if (!s.small && !s.oya) { var ad = C.atDue(s, today()), aj = await ask(ad ? '後回しにした 問題の やり方を、<br>教えようか？' : '何を する？', ['🧑‍🏫 じゅぎょうを 見る', ad ? '💪 別の 問題で 特訓' : '💪 特訓', C.djDue(s, today()) ? '🥋 道場（おぼえているかな）' : '🥋 かけ算道場', 'また今度']); if (aj === 3) return; if (aj === 2) { var dm = scene; await dojo(); if (dm === scene) hud(); return; } if (aj === 0) { var am = scene; await jugyou(ad ? ad.id : ''); if (am === scene) await owDone(); return; } }
+      if (!s.small && !s.oya) { var ad = C.atDue(s, today()), aj = await ask(ad ? '後回しにした 問題の やり方を、<br>教えようか？' : '何を する？', ['🧑‍🏫 じゅぎょうを 見る', ad ? '💪 別の 問題で 特訓' : '💪 特訓', C.djDue(s, today()) ? '🥋 かけ算道場（おぼえているかな）' : '🥋 かけ算道場', 'また今度']); if (aj === 3) return; if (aj === 2) { var dm = scene; await dojo(); if (dm === scene) { keepPos(); field(); } return; } if (aj === 0) { var am = scene; await jugyou(ad ? ad.id : ''); if (am === scene) await owDone(); return; } }
       if (!s.small && C.jiWeak(s, KAN).length && !C.kamiOn(s)) { var tj = await ask('どちらの特訓をする？', ['問題', '字の練習', 'また今度']); if (tj === 0) { keepPos(); return train(); } if (tj === 1) { keepPos(); ji(); } return; } if (await ask('特訓をする？<br>問題を' + R.boss.train.n + '問解く。', ['する', 'また今度'])) return; keepPos(); train(); },
     shop: async function (e) { var p = A.people[e.who], a = ART.people[e.who]; await once('shop_' + e.who, p.says[0][1], a && a.joy); keepPos(); shop(e.who); },
     warp: async function (e) {
