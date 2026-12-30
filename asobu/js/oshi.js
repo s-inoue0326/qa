@@ -77,10 +77,10 @@
       // 漢字・かな：出た回数と、書けた回数は、いっしょに動かす
       var b = a ? a.b : 0, o = Object.assign({}, z), x = v ? v.b : 0; o.b = z.b > b ? Math.min(z.b, x + z.b - b) : Math.min(z.b, x); ['n', 't', 'o', 'ct', 'co'].forEach(function (k) { if (z[k] != null || v && v[k] != null) o[k] = Math.max(0, (v && v[k] || 0) + (z[k] || 0) - (a && a[k] || 0)); }); if (o.o) o.o = Math.min(o.o, o.t || 0); if (o.co) o.co = Math.min(o.co, o.ct || 0); if (o.b < z.b) o.due = Math.min(z.due, no(e.d) + 1); return str(o);
     }
-    // 「教わりながら」の単元か。u＝{ 単元: 1 }。単元は、計算の種類（dasu.js の kata。m22 など）か、教科:段（ma:12）
+    // 「教わりながら」の単元か。途中でやめた問題（r.quit）には付けない（続きを解き終わった時に付く）。u＝{ 単元: 1 }。単元は、計算の種類（dasu.js の kata。m22 など）か、教科:段（ma:12）
     function auto(s, r, k, my) {
-      var u = s.osu, a, p, q, t; if (!u || r.small || r.probe) return false; if (r.sub !== 'pk' && r.step != null && u[(r.sub || 'ma') + ':' + r.step]) return true; if (!FU || r.list) return false;
-      a = String(k).split(':'); p = r.sub === 'pk' && !r.like ? (C.packs ? C.packs() : []).filter(function (x) { return x.id === a[0]; })[0] : null; q = p && p.q[a[1]]; t = FU.kata(typeof r.like === 'string' && r.like || q && q[0] || my && my.n || ''); return !!(t && u[t]);
+      var u = s.osu, a, p, q, t; if (!u || r.quit || r.small || r.probe) return false; if (r.sub !== 'pk' && r.step != null && u[(r.sub || 'ma') + ':' + r.step]) return true; if (!FU || r.list) return false;
+      a = String(k).split(':'); p = r.sub === 'pk' && !r.like && !(my && my.n) ? (C.packs ? C.packs() : []).filter(function (x) { return x.id === a[0]; })[0] : null; q = p && p.q[a[1]]; t = FU.kata(typeof r.like === 'string' && r.like || my && my.n || q && q[0] || ''); return !!(t && u[t]);
     }
     function close(s, r, day, k, c0) {
       var n = s.osn, hit = !!(n && n.on && n.k === k), c = cnt(s, day), my = note && note.k.indexOf(k) >= 0 ? note : null, L = (s.osh || []).filter(function (x) { return x.d === day; }), t = n && n.k === k && n.t || Date.now(), e;
@@ -88,7 +88,7 @@
       e = { k: k, t: t, d: day, n: my && my.n || '', s: Math.round(my && my.s || r.sec || 0), r: (r.right != null ? r.right : r.ok != null ? r.ok : r.g !== 'miss') ? 1 : 0, ids: (my && my.ids || []).filter(function (i) { return !L.some(function (x) { return x.ids.indexOf(i) >= 0; }); }), ch: diff(cur.u, units(s, k)), dd: {} };
       if (r.cnt) e.cnt = 1; if (r.mita) e.mi = 1; Object.keys(chain).forEach(function (u) { e.ch[u] = [chain[u].a, chain[u].z]; (e.x = e.x || {})[u] = chain[u].x; });
       if (!r.small && !r.probe && !r.same && r.sub !== 'pk' && r.sub !== 'q3' && r.step != null) { var nu = ['nao', 'l', (r.sub || 'ma') + '|' + r.step + '|' + r.k].join(SEP), nv = get(s, nu), nl = s.nao && s.nao.l || {}, full = Object.keys(e.ch).some(function (u) { return u !== nu && !u.indexOf('nao' + SEP) && e.ch[u][1] === null; }); if (!e.ch[nu]) e.ch[nu] = [nv, nv]; if (e.ch[nu][0] !== null || !full && Object.keys(nl).length < 40) e.nk = nu; }   // 印を付けた時、次の日の出し直しに入れるため（いっぱいなら入れない）
-      if (r.quit) e.q = 1; Object.keys(c).forEach(function (x) { if (c[x] > c0[x]) e.dd[x] = c[x] - c0[x]; }); s.osh = trim(L.concat(e)); if (n && n.k === k) delete s.osn; if (hit) mark(s, e, true); else { try { hit = auto(s, r, k, my); } catch (x) { console.error(x); hit = false; } if (hit) { e.au = 1; mark(s, e, true); } }
+      if (r.quit) e.q = 1; Object.keys(c).forEach(function (x) { if (c[x] > c0[x]) e.dd[x] = c[x] - c0[x]; }); s.osh = trim(L.concat(e)); if (n && n.k === k) delete s.osn; if (hit) mark(s, e, true); else { try { hit = auto(s, r, k, my); } catch (x) { console.error(x); hit = false; } if (hit) mark(s, e, true, true); }
     }
     function trim(L) { var i = L.map(function (x) { return x.mk || x.os; }).indexOf(1), n = Math.max(0, L.length - KEEP); return L.slice(Math.max(L.length - MAX, i < 0 ? n : Math.min(i, n))); }
     // 印の付いた1問の後の値：前の値 t のまま。ただし「出た」ことだけは残し、次の日にもう一度出す
@@ -99,8 +99,10 @@
       if (p[0] === 'hero' && (p[1] === 'kan' || p[1] === 'kana') && x) { v = v || { b: 0, due: n + 1, n: 0 }; v.no = n; v.day = x.day; v.k = x.k; if (v.due <= n) v.due = n + 1; return str(v); }
       if (u === e.nk) { v = v || { i: 0, w: 0 }; v.d = n + 1; return str(v); } return t;
     }
-    function mark(s, e, on) {
-      if (!e || !!e.os === !!on) return false; var g = on ? -1 : 1, D; if (on) e.os = e.mk = 1; else { delete e.os; delete e.au; } Object.keys(e.ch).forEach(function (u) { replay(s, e, u); });
+    // au＝自動の印。自動の印の後に、人が付けた時（リモコン・後から届いた分）は、人の印に変える
+    function mark(s, e, on, au) {
+      if (e && on && !au && e.os && e.au) { delete e.au; if (O.on) O.on(e, true); return true; }
+      if (!e || !!e.os === !!on) return false; var g = on ? -1 : 1, D; if (on) { e.os = e.mk = 1; if (au) e.au = 1; } else { delete e.os; delete e.au; } Object.keys(e.ch).forEach(function (u) { replay(s, e, u); });
       D = s.quiz && s.quiz.days && s.quiz.days[e.d]; if (s.quiz) { if (e.dd.all) s.quiz.ok = Math.max(0, s.quiz.ok + g * e.dd.all); if (e.dd.n) s.quiz.os = Math.max(0, (s.quiz.os || 0) - g); }
       if (D) { BACK.forEach(function (k) { if (e.dd[k] && D[k] != null) D[k] = Math.max(0, D[k] + g * e.dd[k]); }); if (e.dd.n || e.dd.sn) up(D, 'os', -g); if (e.dd.n) up(D, 'osn', -g); if (e.dd.kn) up(D, 'osk', -g); }
       if (O.on) O.on(e, !!on); return true;
@@ -110,11 +112,13 @@
     // 問題を出した時。同じ問題にもどった時だけ、印を残す
     // t＝番号（出した時こく。答えた後も、控えの t にそのまま使う）、n＝親のリモコンに出す言葉
     O.ask = function (s, k, n) { k = String(k); O.sync(s); if (!s.osn || s.osn.k !== k) s.osn = { k: k }; if (!s.osn.t) { s.osn.t = Date.now(); while ((s.osh || []).some(function (x) { return x.t === s.osn.t; })) s.osn.t++; } nm = n ? { t: s.osn.t, n: cut(n) } : nm; note = null; };
-    // 端末に届いた設定（O.us(s)＝{ id, u: { 単元: 1 }, d: { 日: 後から付けた印の数（今までの合計） } } か null）を、記録に写す。同じ設定は1回だけ。s.osd＝もう足した数。変わったら true
+    // 端末に届いた設定（O.us(s)＝{ u: { 単元: 1 }, l: [{ id, keys: [くわしい記録の鍵], on }]（届いた順。新しい5つ） } か null）を、記録に写す。s.osx＝最後に写した id。変わったら true
+    // 後から付けた印の数は、くわしい記録の os を数える（seicho.js）ので、ここでは足さない。控え（s.osh）に残っている問題だけ、押した時と同じに合わせる（後で親が押しても、2回にならないように）
     O.us = null;
     O.sync = function (s) {
-      var c = null; try { c = O.us && O.us(s); } catch (e) { console.error(e); } if (!c || s.osx === c.id) return false; s.osx = c.id; if (c.u) { if (Object.keys(c.u).length) s.osu = cp(c.u); else delete s.osu; }
-      Object.keys(c.d || {}).forEach(function (d) { var D = s.quiz && s.quiz.days && s.quiz.days[d], a = c.d[d] - (s.osd && s.osd[d] || 0); if (!D || !a) return; D.os = Math.max(0, Math.min((D.n || 0) + (D.sn || 0), (D.os || 0) + a)); if (!D.os) delete D.os; (s.osd = s.osd || {})[d] = c.d[d]; }); return true;
+      var c = null, L, i; try { c = O.us && O.us(s); } catch (e) { console.error(e); } L = c && c.l || []; if (!L.length || s.osx === L[L.length - 1].id) return false;
+      i = L.map(function (x) { return x.id; }).indexOf(s.osx); if (c.u && Object.keys(c.u).length) s.osu = cp(c.u); else delete s.osu;
+      L.slice(i + 1).forEach(function (x) { (s.osh || []).forEach(function (e) { if ((x.keys || []).some(function (k) { return e.ids.indexOf(k) >= 0; })) mark(s, e, !!x.on); }); }); s.osx = L[L.length - 1].id; return true;
     };
     // 大人の「たすけ」（筆算の矢印など）を出した問題。くわしい記録に tk: 1 が付き、「1人でできたかも」に数えない
     O.help = function (s) { if (s.osn) s.osn.tk = 1; };

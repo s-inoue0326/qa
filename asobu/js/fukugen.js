@@ -56,9 +56,10 @@
   X.ready = box('readonly', function (s) { return s.get(DONE); }).then(function (d) { X.done = X.done || d || null; }, function () {});
   // 端末に置いてある「教えた」の設定（その子の分）。oshi.js の O.us が読む
   X.osi = function (who) { try { return JSON.parse(localStorage.getItem('kids_osi_' + who)); } catch (e) { return null; } };
+  // 端末に書いてから、くわしい記録に印を付ける。途中で閉じても、同じ依頼がもう一度届いて、同じ結果になる（何度付けても同じ）
   async function osi(id, o) {
-    var was = X.osi(o.who) || {}, n = { id: id, u: o.u || was.u, d: Object.assign({}, was.d) }; if (was.id === id) return; var c = o.keys && o.keys.length ? await root.Kiroku.marks(o.keys, o.on) : {}; Object.keys(c).forEach(function (d) { n.d[d] = (n.d[d] || 0) + (o.on ? c[d] : -c[d]); });
-    localStorage.setItem('kids_osi_' + o.who, JSON.stringify(n));
+    var was = X.osi(o.who) || {}, l = (was.l || []).filter(function (x) { return x.id !== id; }).concat({ id: id, keys: o.keys || [], on: o.on ? 1 : 0 }).slice(-5);
+    localStorage.setItem('kids_osi_' + o.who, JSON.stringify({ u: o.u || was.u || {}, l: l })); if (o.keys && o.keys.length) await root.Kiroku.marks(o.keys, o.on);
   }
   X.got = async function (b, h, rest, osiNow) {
     if (going || !b || !b.z || X.done && X.done.id === b.id) return; going = true; H = h;

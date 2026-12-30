@@ -38,15 +38,15 @@
     kana: function (kid, day, w, r) { return keep(stamp(kid, day, { b: 'kn', w: w.word, pic: w.pic, l: r.list.map(function (a) { return { k: a.k, g: a.g, od: a.order ? 1 : 0, pk: a.peek ? 1 : 0, fs: a.first ? 1 : 0, ms: a.miss ? 1 : undefined, f: a.f ? a.f.t : undefined, ink: a.ink, ink2: a.ink2 }; }) })); },
     // 「教えた」の印（oshi.js）を、残した記録に付ける・外す。key＝記録の鍵（返した物の id）
     mark: function (key, on, au) { return tx('readwrite', function (s) { var q = s.get(key); q.onsuccess = function () { var v = q.result; if (!v) return; if (on) v.os = 1; else delete v.os; if (on && au) v.au = 1; else delete v.au; s.put(v, key); }; }).catch(function (x) { console.error(x); }); },
-    // まとめて付ける・外す（後から届いた分。fukugen.js）。変えた物だけを { 日: 数 } で返す。途中で止まったら、1つも変えない
-    marks: function (keys, on) { var o = {}; return tx('readwrite', function (s) { keys.forEach(function (key) { var q = s.get(key); q.onsuccess = function () { var v = q.result, d = key.split('|')[1]; if (!v || !!v.os === !!on) return; if (on) v.os = 1; else { delete v.os; delete v.au; } s.put(v, key); o[d] = (o[d] || 0) + 1; }; }); }).then(function () { return o; }); },
-    // 「教わりながら」の単元（u＝s.osu）ごとに：n＝印の付いた数、run＝今までで いちばん新しい所から続けて、ヒント・たすけ・まちがい無しで合った数（親が押した印の問題で切れる）、may＝OK 問以上・DAY 日以上 続いた（1人でできたかも）、day＝そうなった日
+    // まとめて付ける・外す（後から届いた分。fukugen.js）。人の印なので、自動の印（au）は消す。途中で止まったら、1つも変えない
+    marks: function (keys, on) { return tx('readwrite', function (s) { keys.forEach(function (key) { var q = s.get(key); q.onsuccess = function () { var v = q.result; if (!v) return; if (on) v.os = 1; else delete v.os; delete v.au; s.put(v, key); }; }); }); },
+    // 「教わりながら」の単元（u＝s.osu）ごとに：n＝印の付いた数、run＝今までで いちばん新しい所から続けて、ヒント・たすけ・まちがい無しで合った数（親が押した印の問題と、まちがえて もどった問題の続きで切れる）、may＝OK 問以上・DAY 日以上 続いた（1人でできたかも）、day＝そうなった日
     // 横で教えたかは端末からは分からないので、may でも印は自動で外さない。kata＝計算の種類（fuku.js）
     teach: function (days, u, kata) {
       var OK = 5, DAY = 2; return Object.keys(u || {}).map(function (k) {
-        var n = 0, run = [], day = ''; Object.keys(days).sort().forEach(function (d) { days[d].slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (e) {
-          if (e.ts || e.e || e.sk || !(e.b + ':' + e.st === k || e.q && kata(e.q) === k)) return; if (e.os) n++;
-          if (e.ok && !(e.w || []).length && !e.h && !e.tk && (e.au || !e.os)) run.push(d); else { run = []; day = ''; } if (!day && run.length >= OK && run.filter(function (x, i) { return run.indexOf(x) === i; }).length >= DAY) day = d;
+        var n = 0, run = [], day = '', open = {}; Object.keys(days).sort().forEach(function (d) { days[d].slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (e) {
+          if (e.ts || e.e || e.sk || !(e.b + ':' + e.st === k || e.q && kata(e.q) === k)) return; if (e.os) n++; var id = [e.b, e.st, e.k].join('|'), back = open[id]; if (e.ok) delete open[id]; else open[id] = 1;
+          if (e.ok && !back && !(e.w || []).length && !e.h && !e.tk && (e.au || !e.os)) run.push(d); else { run = []; day = ''; } if (!day && run.length >= OK && run.filter(function (x, i) { return run.indexOf(x) === i; }).length >= DAY) day = d;
         }); }); return { k: k, n: n, run: run.length, may: !!day, day: day };
       });
     },
