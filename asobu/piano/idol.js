@@ -30,25 +30,23 @@
     // 声。先に全部読んでから鳴らす（途中の せりふから鳴らすため）。マイクを開く前に、必ず hush で止める
     function get(id) { return U[id] || (U[id] = fetch('koe/' + id + '.mp3').then(function (r) { if (!r.ok) throw id; return r.blob(); }).then(function (b) { return URL.createObjectURL(b); }).catch(function (e) { delete U[id]; throw e; })); }
     function pre(l) { l.forEach(function (id) { get(id).catch(function () {}); }); }
-    // トップの曲（端末だけに届いた歌。js/uta.js の Uta。届いていない端末では何も出さない）。iPad は音量を変えられないので、WebAudio の gain で小さくする。題の画面だけで鳴らし、hush で必ず止まる
-    var B = null, GN = null, AC = null, uta = null, burl = '', woke = false, onTop = false;
-    if (g.Uta) Uta.get().then(function (u) { if (!u || !u.blob) return; uta = u; if (onTop) home(); }, function () {});
-    // 歌なしの曲。hajimari＝スタートの後・えらぶ・育つ・一覧、gemuchuu＝話を聞く間。[くり返しの始め, 終わり, 大きさ]。声が出ている間はもっと小さく。弾く画面・ライブの前に、hush で必ず止まる
+    var AC = null, woke = false;
+    // 歌なしの曲。hajimari＝題・えらぶ・育つ・一覧、gemuchuu＝話を聞く間。[くり返しの始め, 終わり, 大きさ]。声が出ている間はもっと小さく、題の画面だけ少し大きく（vol）。iPad は <audio> の音量を変えられないので WebAudio で鳴らす。弾く画面・ライブの前に、hush で必ず止まる
     var M = null, mbuf = null, mname = '', TU = { hajimari: [1.90476, 55.2381, 0.11], gemuchuu: [1.93549, 56.12902, 0.11] };
-    function lev(v) { if (M && M.g) M.g.gain.setTargetAtTime(v, AC.currentTime, 0.15); }
-    A.addEventListener('play', function () { lev(0.042); }); ['pause', 'ended'].forEach(function (e) { A.addEventListener(e, function () { if (M) lev(TU[M.n][2]); }); });
+    function vol() { return !A.paused ? 0.042 : q('.ttl') ? 0.2 : TU[M.n][2]; }
+    function lev() { if (M && M.g) M.g.gain.setTargetAtTime(vol(), AC.currentTime, 0.15); }
+    ['play', 'pause', 'ended'].forEach(function (e) { A.addEventListener(e, lev); });
     function tune(n) {
-      n = n || M && M.n || mname || 'hajimari'; if (!AC || O().mute || document.hidden || c.stop()) return; AC.resume().catch(function () {}); if (M && M.n === n) return; untune(); var me = M = { n: n }, L = TU[n];
+      n = n || M && M.n || mname || 'hajimari'; if (!AC || O().mute || document.hidden || c.stop()) return; AC.resume().catch(function () {}); if (M && M.n === n) return lev(); untune(); var me = M = { n: n }, L = TU[n];
       if (!mbuf || mname !== n) { mname = n; mbuf = fetch('../bgm/idol_' + n + '.mp3').then(function (x) { if (!x.ok) throw 0; return x.arrayBuffer(); }).then(function (b) { return new Promise(function (y, z) { AC.decodeAudioData(b, y, z); }); }).catch(function () { if (mname === n) mbuf = null; }); }   // 開いた曲は大きいので、持つのは1つだけ
-      mbuf.then(function (b) { if (M !== me) return; if (!b) { M = null; return; } var t = AC.currentTime; me.g = AC.createGain(); me.g.gain.setValueAtTime(0.0001, t); me.g.gain.linearRampToValueAtTime(A.paused ? L[2] : 0.042, t + 0.4); me.s = AC.createBufferSource(); me.s.buffer = b; me.s.loop = true; me.s.loopStart = L[0]; me.s.loopEnd = L[1]; me.s.connect(me.g); me.g.connect(AC.destination); me.s.start(); });
+      mbuf.then(function (b) { if (M !== me) return; if (!b) { M = null; return; } var t = AC.currentTime; me.g = AC.createGain(); me.g.gain.setValueAtTime(0.0001, t); me.g.gain.linearRampToValueAtTime(vol(), t + 0.4); me.s = AC.createBufferSource(); me.s.buffer = b; me.s.loop = true; me.s.loopStart = L[0]; me.s.loopEnd = L[1]; me.s.connect(me.g); me.g.connect(AC.destination); me.s.start(); });
     }
     function untune() { var m = M; M = null; if (m && m.s) { m.s.stop(); m.g.disconnect(); } }
     function wake() {
-      woke = true; A.src = MUON; A.play().catch(function () {}); try { if (!AC) AC = new (g.AudioContext || g.webkitAudioContext)(); AC.resume().catch(function () {}); if (uta && !B) { B = new Audio(); B.loop = true; B.src = burl = URL.createObjectURL(uta.blob); GN = AC.createGain(); GN.gain.value = 0.3; AC.createMediaElementSource(B).connect(GN); GN.connect(AC.destination); } } catch (e) { B = null; }
+      woke = true; A.src = MUON; A.play().catch(function () {}); try { if (!AC) AC = new (g.AudioContext || g.webkitAudioContext)(); AC.resume().catch(function () {}); } catch (e) {}
     }
-    function bgm() { if (!uta) return tune(); if (!B || O().mute || !onTop || document.hidden || c.stop()) return; AC.resume().catch(function () {}); B.play().catch(function () {}); }
-    document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (q('#bg')) { onTop = true; bgm(); } else if (q('#ma') && !q('#ma.hk') && !q('#l')) tune(); });
-    function cut() { if (B) B.pause(); onTop = false; turn++; A.onended = A.ontimeupdate = null; A.pause(); }   // 場面がかわる時：声とトップの歌だけ止める
+    document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (q('#ma') && !q('#ma.hk') && !q('#l')) tune(); });
+    function cut() { turn++; A.onended = A.ontimeupdate = null; A.pause(); }   // 場面がかわる時：声だけ止める（曲は続く）
     function hush() { cut(); untune(); if (AC) AC.suspend().catch(function () {}); }   // 全部止める
     function say(id, ok) { cut(); var my = turn; get(id).then(function (u) { if (my !== turn) return; A.src = u; if (ok) ok(); A.play().catch(function () {}); }, function () {}); }
     function clear(k) { T.forEach(clearTimeout); T = []; dn = []; cancelAnimationFrame(raf); raf = 0; if (k) cut(); else hush(); }
@@ -80,10 +78,10 @@
 
     // 題。何のゲームかを1枚で。前と同じ仲間（ユニコたち）で弾く方へ、いつでもかわれる
     function home() {
-      var o = O(), first = uta && !woke && !O().mute && !(navigator.userActivation && navigator.userActivation.hasBeenActive);   // 曲がある端末で、まだ1回もさわっていない時だけ、先に1回さわってもらう（さわるまで音が鳴らないため）
-      draw('stg', '<div class="ttl"><img class="lg" src="' + P + 'logo.webp" alt="モンタマ・ライブ！"><p class="tag"><em>きみの ピアノ</em>で、<br><b>アイドルを</b> <b>デビューさせよう！</b></p><div class="trio">' + CO.map(function (x, i) { return bl(x, ['dance_B', 'dance_D', 'dance_A'][i]); }).join('') + '</div><button class="go p" id="g">' + (first ? '👆 おして スタート' : o.intro ? '🎹 きょうの れんしゅう' : '▶ はじめる') + '</button><div class="ft"' + (first ? ' style="visibility:hidden"' : '') + '>' + (o.intro ? '<button id="rd">📖 おはなし</button>' : '') + '<button id="lv">🦄 ユニコたちと ひく</button><button id="oy">おうちの方へ</button></div>' + (uta ? '<p class="cr">♪ ' + uta.name + '　' + uta.credit + '</p>' : '') + '</div>' + ('<button class="mu" id="bg" aria-label="' + (o.mute ? '曲を ならす' : '曲を けす') + '">' + (o.mute ? '🔇' : '🔊') + '</button>'));
-      onTop = true; if (uta) untune(); dance(function () { return !first; }); if (first) { on('#g', function () { wake(); home(); }); on('#bg', function () { O().mute = 1; c.save(); wake(); home(); }); return; }
-      if (uta && !B || navigator.userActivation && navigator.userActivation.hasBeenActive && !AC) wake(); bgm(); on('#bg', function () { wake(); o.mute = o.mute ? 0 : 1; c.save(); if (o.mute) { if (B) B.pause(); untune(); } else bgm(); this.textContent = o.mute ? '🔇' : '🔊'; this.setAttribute('aria-label', o.mute ? '曲を ならす' : '曲を けす'); });
+      var o = O(), first = !woke && !O().mute && !(navigator.userActivation && navigator.userActivation.hasBeenActive);   // まだ1回もさわっていない時だけ、先に1回さわってもらう（さわるまで音が鳴らないため）
+      draw('stg', '<div class="ttl"><img class="lg" src="' + P + 'logo.webp" alt="モンタマ・ライブ！"><p class="tag"><em>きみの ピアノ</em>で、<br><b>アイドルを</b> <b>デビューさせよう！</b></p><div class="trio">' + CO.map(function (x, i) { return bl(x, ['dance_B', 'dance_D', 'dance_A'][i]); }).join('') + '</div><button class="go p" id="g">' + (first ? '👆 おして スタート' : o.intro ? '🎹 きょうの れんしゅう' : '▶ はじめる') + '</button><div class="ft"' + (first ? ' style="visibility:hidden"' : '') + '>' + (o.intro ? '<button id="rd">📖 おはなし</button>' : '') + '<button id="lv">🦄 ユニコたちと ひく</button><button id="oy">おうちの方へ</button></div>' + '</div>' + ('<button class="mu" id="bg" aria-label="' + (o.mute ? '曲を ならす' : '曲を けす') + '">' + (o.mute ? '🔇' : '🔊') + '</button>'));
+      dance(function () { return !first; }); if (first) { on('#g', function () { wake(); home(); }); on('#bg', function () { O().mute = 1; c.save(); wake(); home(); }); return; }
+      if (!woke && !O().mute) { wake(); tune('hajimari'); } on('#bg', function () { wake(); o.mute = o.mute ? 0 : 1; c.save(); if (o.mute) untune(); else tune('hajimari'); this.textContent = o.mute ? '🔇' : '🔊'; this.setAttribute('aria-label', o.mute ? '曲を ならす' : '曲を けす'); });
       on('#g', function () { wake(); O().intro ? pick() : talk(0); }); on('#rd', function () { wake(); road(); }); on('#lv', function () { clear(); O().on = 0; c.save(); c.leave(); }); on('#oy', function () { clear(); c.oya(); });
       pre(O().intro ? CO.map(function (x) { return 'p_' + x; }) : ['k1', 'k2', 'k3', 'k4', 'k5', 'k6']);
     }
