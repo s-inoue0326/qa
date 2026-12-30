@@ -111,7 +111,7 @@
       R.v += Math.max(-22 * dt, Math.min(7 * dt, max - R.v)); R.s = Math.min(R.end, R.s + R.v * dt); var i = Math.min(R.ks.length - 1, Math.round(R.s / STEP)), c = R.ks[i]; if (c !== R.pr) { R.pr = c; pass(c); } if (!R.nk && (R.from === 41 && R.to === 42 || R.from === 42 && R.to === 41)) { R.nk = 1; A.tip('本物《ほんもの》は、佐賀県《さがけん》の 中《なか》で べつの 列車《れっしゃ》に のりかえるよ', 6, true); }
       if (left < 2.6 && !R.done) { R.done = true; H.hop(k); X.tone(660, 0.12, 0.07, 'sine'); X.later(function () { X.tone(880, 0.2, 0.07, 'sine'); }, 130); }
       R.hum = (R.hum || 0) - dt; if (R.hum <= 0) { R.hum = 0.34; X.tone(96 + R.v * 5, 0.2, 0.022, 'triangle'); }
-      if (R.s >= R.end - 0.02) { R.pre = R.from; if (R.off || auto) return getoff(k); if (stopHere) { R.v = 0; X.snd('friend'); me.eki = (me.eki || 0) + 1; var r0 = R, op = function () { if (R === r0) panel(k); }; if (!(me.eki % 5) && A.yobu) A.yobu(); return op(); } var nx = NB[k].filter(function (n) { return n !== R.from; })[0]; depart(k, nx); }
+      if (R.s >= R.end - 0.02) { R.pre = R.from; if (R.off || auto) return getoff(k); if (stopHere) { R.v = 0; X.snd('friend'); me.eki = (me.eki || 0) + 1; var r0 = R, op = function () { if (R === r0) panel(k); }; if (me.eki % 5 || !A.toi) return op(); R.f = 'toi'; return A.toi(op, op); } var nx = NB[k].filter(function (n) { return n !== R.from; })[0]; depart(k, nx); }
     }
     // 通っている県：下の札に 名前と名物。小さい子には 声でも
     function pass(k) { H.lab(X.small ? '<b>' + H.nm(k) + '</b><small>' + H.tr(k) + '</small>' : 'いま <b>' + C.name(k) + '</b><small>' + (C.EKI[k] ? H.tr(k) : '新幹線《しんかんせん》は 通《とお》るけれど、駅《えき》は ないよ') + '</small>'); me.now = k; if (X.small) { X.quiet(); X.read(); } }
