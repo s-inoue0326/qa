@@ -79,7 +79,7 @@
       m = /^(\d+)[x×](\d+)$/.exec(x && x.k || ''); if (m && m[1] < 10 && m[2] < 10) return { t: 'rows', n: m[1] * m[2], w: +m[1] };
       m = /^d?(\d+)[/÷](\d+)$/.exec(x && x.k || ''); if (m && m[1] < 82 && m[2] < 10 && m[1] / m[2] <= 10) return { t: 'rows', n: +m[1], w: +m[2] };
       while ((p = re.exec(t))) l.push(p); p = l[l.length - 1];
-      if (p) { var u = +p[1], v = +p[3]; if (p[2] === '＋' && u + v < 21) return { t: 'frame', n: u >= v || u + v <= 10 && q.indexOf('□ ＝ 10') >= 0 ? [u, v] : [u, v] }; if (p[2] === '−' && u < 21 && u > v) return { t: 'frame', n: [Math.min(10, u)].concat(u > 10 ? [u - 10] : []), cut: Math.min(v, 10) }; if (p[2] === '×' && u < 10 && v < 10 && u && v) return { t: 'rows', n: u * v, w: u }; }
+      if (p) { var u = +p[1], v = +p[3]; if (p[2] === '＋' && u < 11 && v < 11) return { t: 'frame', n: [u, v] }; if (p[2] === '＋' && u + v < 100) return { t: 'rods', n: [u, v] }; if (p[2] === '−' && u < 21 && u > v && v < 11) return { t: 'frame', n: [Math.min(10, u)].concat(u > 10 ? [u - 10] : []), cut: v }; if (p[2] === '−' && u < 100 && u > v) return { t: 'rods', n: [u], b: v }; if (p[2] === '×' && u < 10 && v < 10 && u && v) return { t: 'rows', n: u * v, w: u }; }
     }
     return s[0] || null;
   }

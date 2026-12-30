@@ -6,11 +6,12 @@
   'use strict';
   var NA = ['1', '10', '100'];
   function keta(n, l) { var o = []; for (var i = 0; i < l; i++) { o.push(n % 10); n = Math.floor(n / 10); } return o; }
-  function can(a, o, b) { return (o === '+' || o === '-') && a > 0 && b > 0 && a < 1000 && b < 1000 && Math.max(a, b) > 10 && (o === '+' || a >= b && !(a < 20 && a % 10 < b && b < 10)); }
+  function can(a, o, b) { return (o === '+' || o === '-') && a > 0 && b > 0 && a < 1000 && b < 1000 && Math.max(a, b) > 10 && (o === '+' ? a + b < 1000 : a >= b && !(a < 20 && a % 10 < b && b < 10)); }
   // 13 − 5 のような「10から引く」は、10のわくの絵（hint.js の frame）の方で見せるので、ここでは作らない
   function near(a) { var f = a - Math.min(a, Math.floor(Math.random() * 4)); return [f, f + 1, f + 2, f + 3]; }   // 答えの場所が いつも同じにならないように
+  function nagasa(a, o, b) { return String(o === '+' ? a + b : a).length; }   // 部屋の数。たし算は、くり上がって けたが増える分も（99 ＋ 1 → 100の部屋も作る）
   function plan(a, o, b) {
-    if (!can(a, o, b)) return null; var L = String(Math.max(a, b)).length, A = keta(a, L), B = keta(b, L), C = keta(0, L), S = [], i, j;   // C＝たし算で、下の位から来た1つ
+    if (!can(a, o, b)) return null; var L = nagasa(a, o, b), A = keta(a, L), B = keta(b, L), C = keta(0, L), S = [], i, j;   // C＝たし算で、下の位から来た1つ
     for (i = 0; i < L; i++) {
       if (o === '-') {
         if (!B[i] && !A.slice(i).concat(B.slice(i)).some(Boolean)) break;
@@ -28,7 +29,7 @@
     return S;
   }
   // 手を1つ進めた後の、部屋の中身。r[i] = { n: 1つ目の数の分, k: 借りた10こ（まだ残っている数）, b: 2つ目の数の分, c: 下から来た1つ, x: とった数 }
-  function init(a, o, b) { var L = String(Math.max(a, b)).length, A = keta(a, L), B = keta(b, L); return A.map(function (n, i) { return { n: n, k: 0, b: o === '+' ? B[i] : 0, c: 0, x: 0, d: n, d0: n, ans: '' }; }); }
+  function init(a, o, b) { var L = nagasa(a, o, b), A = keta(a, L), B = keta(b, L); return A.map(function (n, i) { return { n: n, k: 0, b: o === '+' ? B[i] : 0, c: 0, x: 0, nai: i >= String(a).length, d: n, d0: n, ans: '' }; }); }
   function go(R, p) {
     var r = R[p.i], q; if (p.t === 'kari') { q = R[p.from]; if (q.k) q.k--; else q.n--; q.d--; R[p.to].k += 10; R[p.to].d += 10; }
     else if (p.t === 'age') { r.x = 0; var z = r.n + r.b + r.c - 10; r.n = z; r.b = r.c = 0; r.up = 1; R[p.i + 1].c = 1; }
@@ -54,12 +55,13 @@
       function end(v) { if (dead) return; dead = true; removeEventListener('resize', size); d.remove(); fin(Object.assign({ done: false, m: m }, v)); }
       function yasumi(ms) { return new Promise(function (ok) { setTimeout(ok, document.documentElement.classList.contains('still') ? Math.min(ms, 200) : ms); }); }
       function size() {
-        var a = $('.krm'), h = $('.krb').clientHeight - 8, w = a.clientWidth - parseFloat(getComputedStyle(a).paddingLeft) - R.length * 26, W = maxW.reduce(function (s, v) { return s + Math.max(v, 5); }, 0); d.style.setProperty('--u', Math.max(5, Math.min(h / (maxH + .3), w / W, 34)).toFixed(2) + 'px');
+        if (!d.isConnected) return removeEventListener('resize', size);   // 場面が替わって、外から消された時
+        var a = $('.krm'), h = Math.min.apply(null, [].map.call(d.querySelectorAll('.krb'), function (e) { return e.clientHeight; })) - 8, w = a.clientWidth - parseFloat(getComputedStyle(a).paddingLeft) - R.length * 26, W = maxW.reduce(function (s, v) { return s + Math.max(v, 5); }, 0); d.style.setProperty('--u', Math.max(5, Math.min(h / (maxH + .3), w / W, 34)).toFixed(2) + 'px');
       }
       function draw() {
         var p = S[at], hot = p ? p.i : -1;
         d.innerHTML = '<div class="krh"><button data-x>' + KY(one ? 'とばす' : '問題《もんだい》へ') + '</button>' + (o.mae ? '<button data-m>' + KY('お話《はなし》の 絵《え》') + '</button>' : '') + '<b>' + o.a + ' ' + (hiku ? '−' : '＋') + ' ' + o.b + '</b></div><div class="krm">' + R.map(function (r, i) {
-          var b = String(o.b).length > i; return '<div class="krr k' + i + (i === hot ? ' hot' : '') + (r.ans !== '' || r.hid ? ' krz' : '') + '" data-i="' + i + '" style="flex:' + Math.max(maxW[i], 5) + ' 1 0"><div class="krn"><span class="krl">' + NA[i] + '</span><span class="kd">' + (r.d !== r.d0 ? '<s>' + r.d0 + '</s>' : '') + '<b>' + r.d + '</b>' + (r.c ? '<small>＋1</small>' : '') + '</span><span class="ke">' + (i === String(o.b).length - 1 ? (hiku ? '−' : '＋') : '') + (b ? B[i] : '') + '</span></div><div class="krb">' + mono(r, i) + '</div><div class="kra">' + (r.ans !== '' ? r.ans : p && !(one && i !== hot) && S.some(function (q) { return q.i === i; }) ? '□' : '') + '</div></div>';
+          var b = String(o.b).length > i; return '<div class="krr k' + i + (i === hot ? ' hot' : '') + (r.ans !== '' || r.hid ? ' krz' : '') + '" data-i="' + i + '" style="flex:' + Math.max(maxW[i], 5) + ' 1 0"><div class="krn"><span class="krl">' + NA[i] + '</span><span class="kd">' + (r.d !== r.d0 ? '<s>' + r.d0 + '</s>' : '') + '<b>' + (r.nai && !r.d ? '&nbsp;' : r.d) + '</b>' + (r.c ? '<small>＋1</small>' : '') + '</span><span class="ke">' + (i === String(o.b).length - 1 ? (hiku ? '−' : '＋') : '') + (b ? B[i] : '&nbsp;') + '</span></div><div class="krb">' + mono(r, i) + '</div><div class="kra">' + (r.ans !== '' ? r.ans : p && !(one && i !== hot) && S.some(function (q) { return q.i === i; }) ? '□' : '') + '</div></div>';
         }).reverse().join('') + '</div><div class="krf">' + shita(p) + '</div>'; size();
         d.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { o.tap(); end({}); }; }); if ($('[data-m]')) $('[data-m]').onclick = function () { o.tap(); end({ mae: 1 }); };
         d.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { osu(p, b.dataset.v, b); }; }); if ($('[data-e]')) $('[data-e]').onclick = function () { o.tap(); end({ done: true }); };
@@ -70,7 +72,7 @@
       function FT(t) { return KY(t).replace(/\[(\d+)\]/g, '<b>$1</b>'); }
       function shita(p) {
         var q = function (t, b) { return '<div class="krq" role="status">' + FT(t) + '</div><div class="krc">' + b + '</div>'; }; if (!p) return q('できた！ 下《した》の 数《かず》を ならべると、答《こた》えだよ。', '<button data-e class="go">' + KY('答《こた》えを 入《い》れる') + '</button>');
-        if (p.t === 'ask') return hiku ? q('[' + p.u + '] から [' + p.v + ']、引《ひ》ける？', bt(1, KY('引《ひ》ける'), 'y') + bt(0, KY('引《ひ》けない'), 'n')) : q('[' + p.u + '] と [' + p.v + ']。10こ できる？', bt(1, 'できる', 'y') + bt(0, 'できない', 'n'));
+        if (p.t === 'ask') return hiku ? q('[' + p.u + '] から [' + p.v + ']、引《ひ》ける？', bt(1, KY('引《ひ》ける'), 'y') + bt(0, KY('引《ひ》けない'), 'n')) : q(p.v ? '[' + p.u + '] と [' + p.v + ']。10こ できる？' : '合《あ》わせて [' + p.u + ']。10こ ある？', bt(1, p.v ? 'できる' : 'ある', 'y') + bt(0, p.v ? 'できない' : 'ない', 'n'));
         if (p.t === 'kari') return q(p.from - p.i > 1 ? 'となりは 0。もう1つ となりから 借《か》りよう' : 'たりない！ となりから 1つ 借《か》りよう', bt('', NA[p.from] + 'を ' + KY('1つ 借《か》りる') + ' <i class="ya">➜</i>', 'go'));
         if (p.t === 'age') return q('10こ できた！ となりへ おくろう', bt('', '<i class="ya r">➜</i> ' + KY('10こを となりへ'), 'go'));
         if (p.t === 'toru') return q('引《ひ》けるね。[' + p.v + '] とろう', bt('', '<b>' + p.v + '</b> とる', 'go'));
