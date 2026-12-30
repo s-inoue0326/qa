@@ -57,7 +57,7 @@
   [['cam', 1], ['cam2', 1], ['cam3', 1], ['pic', 0], ['pdf', 0], ['pdf2', 0]].forEach(function (k) { $(k[0]).addEventListener('change', async function (e) { var l = Array.from(e.target.files); e.target.value = ''; if (!busy && l.length) await files(l, k[1]); }); });
   // 撮った紙の一覧。次のページを撮るか、食べさせる
   function tray() {
-    var l = Yomu.list(); ['s1', 'no', 'ok', 'pr', 'ps'].forEach(function (i) { show(i, false); }); show('ty', l.length); shelf(); if (!l.length) return show('s1', true); $('tyh').textContent = l.length + 'まい 撮ったよ'; $('tyl').textContent = ''; show('tyc', room() > 0); $('tyg').textContent = (ALL ? 'iPadへ届ける（' : 'これで ぜんぶ（') + l.length + 'まい）';
+    var l = Yomu.list(); ['s1', 'no', 'ok', 'pr', 'ps'].forEach(function (i) { show(i, false); }); show('ty', l.length); shelf(); if (!l.length) return show('s1', true); $('tyh').textContent = l.length + 'まい 撮ったよ'; $('tyl').textContent = ''; show('tyc', room() > 0); var hy = hyo1(); $('tyc').classList.toggle('go', hy); $('tyg').classList.toggle('go', !hy); $('tyc').querySelector('span').textContent = hy ? '中のページを撮る' : '次のページを撮る'; if (hy) $('tyh').textContent = '表紙が 撮れたよ。つぎは 中のページ'; $('tyg').textContent = hy ? '表紙だけで おわる' : (ALL ? 'iPadへ届ける（' : 'これで ぜんぶ（') + l.length + 'まい）';
     l.forEach(async function (p, i) { var f = el('figure'), m = el('img'), b = el('button', 'けす'); m.alt = i + 1 + 'まい目'; b.setAttribute('aria-label', i + 1 + 'まい目を けす'); b.onclick = function () { Yomu.drop(p); delete ORG[p.rid0]; tray(); }; f.append(m); if (ORG[p.rid0] && (!ALL || p.st === 'wait')) { var k = el('button', '切り直す'); k.setAttribute('aria-label', i + 1 + 'まい目を 切り直す'); k.onclick = function () { recut(p); }; f.append(k); } f.append(b); $('tyl').append(f); m.src = URLS[p.rid0] || (URLS[p.rid0] = await Yomu.img(p)); });
   }
   $('tyg').onclick = function () { send(); };
@@ -72,18 +72,19 @@
   }
 
   // ---- カメラ：紙が映って止まると、自動で撮れる。ページをめくると、次も撮れる（使えない端末では、いつものカメラが開く） ----
-  // ---- 本を絵で選ぶ：前に表紙を撮った本（最近使った順）・あたらしい本（はじめに表紙を撮る）・プリント。押すと、その本のカメラが開く。選ばずに「宿題を撮る」でもよい（AIが見分ける） ----
+  // ---- 本を絵で選ぶ：前に表紙を撮った本（最近使った順）・「本の表紙を撮る」（はじめての本）・「プリントを撮る」。押すと、その本のカメラが開く。ここが出る時は、大きい「紙を撮る」を出さない（表紙の入口が小さくて、だれも使わなかった：本人 2026-12-30） ----
   // NG＝「あたらしい本」を押した回の印。回が替わったら、前の回に撮った表紙は使わない（yomikomi.js の bookOf）
-  var SEL = '', NG = '', COV = {}; function key() { return SEL === 'new' ? 'new' + NG : SEL; } function shot() { return Yomu.list().filter(function (p) { return p.sel === key(); }).length; }
+  var SEL = '', NG = '', COV = {}; function key() { return SEL === 'new' ? 'new' + NG : SEL; } function hyo1() { return SEL === 'new' && Yomu.list().length === 1 && shot() === 1; }   // 表紙だけ撮れた所：次にする事（中のページを撮る）だけを出す
+  function shot() { return Yomu.list().filter(function (p) { return p.sel === key(); }).length; }
   function pic0(b) { var c = el('canvas'), x = c.getContext('2d'); c.width = 120; c.height = 144; x.fillStyle = b ? b.c : '#fff'; x.fillRect(0, 0, 120, 144); if (b) { x.fillStyle = b.c2; x.fillRect(0, 0, 20, 144); x.fillStyle = '#fff'; x.fillRect(32, 34, 74, 30); } else { x.fillStyle = '#8a94b5'; [30, 54, 78, 102].forEach(function (y) { x.fillRect(22, y, 76, 7); }); } return c.toDataURL(); }
   async function shelf() {
-    if (ALL || !KID || SK === 1) return show('bks', false); var l = await Pack.books().catch(function (e) { console.error(e); return []; }), at = await Pack.get('bkat').catch(function () {}) || {}, o = document.createDocumentFragment(), many = Yomu.list().length;
+    $('s1').classList.remove('hon'); if (ALL || !KID || SK === 1) return show('bks', false); var l = await Pack.books().catch(function (e) { console.error(e); return []; }), at = await Pack.get('bkat').catch(function () {}) || {}, o = document.createDocumentFragment(), many = Yomu.list().length;
     l = l.map(function (b, i) { return [b, i]; }).sort(function (a, b) { return (at[b[0].id] || 0) - (at[a[0].id] || 0) || a[1] - b[1]; }).map(function (x) { return x[0]; }).slice(0, 7);
     for (var i = 0; i < l.length; i++) COV[l[i].id] = await Pack.get('cov:' + l[i].id).catch(function () {}) || pic0(l[i]);
-    l.map(function (b) { return [b.id, b.t, COV[b.id]]; }).concat([['new', 'あたらしい本', ''], ['pri', 'プリント', pic0(null)]]).forEach(function (x) {
-      var b = el('button'), m = x[2] ? el('img') : el('i', '＋'), t = el('span', x[1]); if (x[2]) { m.src = x[2]; m.alt = ''; } b.dataset.b = x[0]; if (/^b/.test(x[0])) t.className = 'noruby'; b.append(m, t); b.setAttribute('aria-pressed', String(SEL === x[0])); b.classList.toggle('on', SEL === x[0]); b.onclick = function () { pick(x[0]); }; o.append(b);
+    l.map(function (b) { return [b.id, b.t, COV[b.id]]; }).concat([['new', l.length || many ? 'ほかの本の 表紙を撮る' : '本の表紙を撮る', ''], ['pri', 'プリントを撮る', '']]).forEach(function (x) {
+      var b = el('button'), m = x[2] ? el('img') : $('cam3').parentNode.querySelector('svg').cloneNode(true), t = el('span', x[1]); if (x[2]) { m.src = x[2]; m.alt = ''; } else b.className = x[0] === 'new' && !l.length && !many ? 'bkw go' : 'bkw'; b.dataset.b = x[0]; if (/^b/.test(x[0])) t.className = 'noruby'; b.append(m, t); b.setAttribute('aria-pressed', String(SEL === x[0])); b.classList.toggle('on', SEL === x[0]); b.onclick = function () { pick(x[0]); }; o.append(b);
     });
-    $('bkl').textContent = ''; $('bkl').append(o); $('bkt').textContent = many ? 'ほかの本を 撮るときは、絵を おしてね' : l.length ? 'どの本かな？ 絵を おすと 撮れるよ' : 'はじめての本は、「あたらしい本」を おしてね'; $(many ? 'ty' : 's1h').append($('bks')); show('bks', room() > 0);
+    $('bkl').textContent = ''; $('bkl').append(o); $('bkt').textContent = many ? 'べつの本を 撮るときは、ここから' : l.length ? 'どの本かな？ 絵を おしてね' : 'はじめに、本の 表紙を 撮ろう。つぎから 絵で えらべるよ'; $(many ? 'ty' : 's1h').append($('bks')); show('bks', room() > 0 && !hyo1()); $('s1').classList.toggle('hon', !many);
   }
   function pick(k) {
     if (busy) return; SEL = k; if (k === 'new') NG = Date.now().toString(36); $('bkl').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.b === k); b.setAttribute('aria-pressed', String(b.dataset.b === k)); });
