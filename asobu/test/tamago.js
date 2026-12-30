@@ -41,6 +41,6 @@ P0();cl();C.subDone(s,pk({cnt:1}),D2);ok('次の日の続きでも1',q0()===1);
 P0();cl(true);cl(false);C.subDone(s,pk({cnt:1}),D1);ok('早押し→戻る→まちがい→正解は0',q0()===0);P0();C.pend(s,pk({hasty:true}),D1);C.pend(s,pk({}),D1);C.subDone(s,pk({}),D1);ok('書きとめ中に重ねても0',q0()===0);
 P0();C.subDone(s,pk({right:true}),D1);C.subDone(s,pk({right:true}),D1);ok('「できた」の表示中に開き直しても1',q0()===1);C.subDone(s,pk({k:'t1:1',right:true}),D1);C.subDone(s,pk({right:true}),D1);ok('間に別の問題があれば数える',q0()===3);
 // 4回目：残りが同じ1問だけでも、「できた」まで終わって新しく出た分は、毎回数える
-P0();for(i=0;i<5;i++){C.subDone(s,pk({right:true}),D1);C.eggFin(s)}ok('同じ1問が続けて出ても、出た数だけ数える',q0()===5);ok('かえるまでの数を、親のリモコンへ渡す',(s.news=[],C.upgrade(s),E(s).m===R.egg.hatch));
+P0();for(i=0;i<5;i++){C.subDone(s,pk({right:true}),D1);C.eggFin(s)}ok('同じ1問が続けて出ても、出た数だけ数える',q0()===5);P0();cl();C.subDone(s,pk({same:1,cnt:1}),D1);C.eggFin(s);for(i=0;i<39;i++){C.subDone(s,pk({same:1,right:true}),D1);C.eggFin(s)}ok('宿題の後、今日まちがえた1問だけが家の外で出続けても数える（40問で2個と、残り10）',q0()===10&&s.news.filter(function(x){return x.k==='egg'||x.k==='tano'}).length===2);ok('かえるまでの数を、親のリモコンへ渡す',(s.news=[],C.upgrade(s),E(s).m===R.egg.hatch));
 for(i=0;i<40;i++){C.pend(s,pk({k:'t1:'+i}),D1);C.settle(s)}ok('残す印は20まで',Object.keys(E(s).o).length===20);
 console.log(n+'件中 NG '+ng);process.exit(ng?1:0);
