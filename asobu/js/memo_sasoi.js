@@ -118,7 +118,7 @@
   }
   // wa＝ことわるわけ。せまい紙でも、かならず見せる
   function tell(t, wa) { cap.classList.toggle('wa', !!wa); cap.innerHTML = (t || '').replace(/([一-龥]+)《([^》]+)》/g, '<ruby>$1<rt>$2</rt></ruby>'); }
-  function size() { var m = Memo.now; return m && m.w ? { w: m.w, h: m.h, tl: m.zs ? 'zs' : E.classList.contains('tl') } : null; }
+  function size() { var m = Memo.now; return m && m.w && (m.n === 2 || !m.l.length) ? { w: m.w, h: m.h, tl: m.zs ? 'zs' : E.classList.contains('tl') } : null; }
   // マスを描く。full＝数字も入れる
   function cells(p, full, ex) {
     p = norm(p); var z = size(), G = z && gridN(z.w, z.h, z.tl, p, ex ? 1 : kata(), !ex && !!B && !!B.querySelector('.kyp')), i, u, d; kt.textContent = ''; kt.setAttribute('class', 'kt' + (ex ? ' ex' : '')); if (!G) return null; var c = G.c, rows = [['a', p.a], ['b', p.b]];

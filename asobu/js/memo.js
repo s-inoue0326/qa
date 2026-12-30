@@ -40,7 +40,7 @@
   function build() {
     css(); el = document.createElement('div'); el.className = 'mm noruby novb';
     el.innerHTML = '<div class="mp"><svg preserveAspectRatio="xMinYMin meet"><g></g></svg></div><div class="mb">' + btn('u', '1つ戻す') + btn('c', '全部消す') + btn('e', '消しゴム') + btn('p', '書いて計算する') + '</div><div class="mmz">' + btn('y', 'やじるしで たすけてもらう') + btn('k', '途中の だんの 数を かえる') + btn('h', 'はじめの所へもどす') + btn('b', '大きくする') + btn('s', '小さくする') + btn('d', '下へ') + '</div>'; document.body.appendChild(el); pad = el.querySelector('.mp'); svg = pad.firstChild; ink = svg.firstChild;
-    el.addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b || !M) return; if (root.Sound) { Sound.unlock(); Sound.play('tap'); } var k = b.dataset.m; if (k === 'y') { var yn = root.Yajirushi && Yajirushi.now; return void (yn && yn.f()); } if (k === 'k') return void (root.Sasoi && Sasoi.kae()); if (k === 'b' || k === 's' || k === 'd' || k === 'h') return go(k); if (k === 'u' || k === 'c') lift(); if (k === 'p' && M.o && rub) tool(false); else if (k === 'p') { M.o = !M.o; if (M.o) delete M.v; tool(false); open(); if (root.Sasoi) Sasoi.tap(M.o); } else if (k === 'e') tool(!rub); else if (k === 'u') { if (H.length) { var o = H.pop(); M.l = o.l; M.w = o.w; M.h = o.h; M.zs = o.zs; place(); } else M.l.pop(); draw(); } else { past(); M.l = []; tw++; delete M.v; place(); draw(); } save(); });
+    el.addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (!b || !M) return; if (root.Sound) { Sound.unlock(); Sound.play('tap'); } var k = b.dataset.m; if (k === 'y') { var yn = root.Yajirushi && Yajirushi.now; return void (yn && yn.f()); } if (k === 'k') return void (root.Sasoi && Sasoi.kae()); if (k === 'b' || k === 's' || k === 'd' || k === 'h') return go(k); if (k === 'u' || k === 'c') lift(); if (k === 'p' && M.o && rub) tool(false); else if (k === 'p') { M.o = !M.o; if (M.o) delete M.v; tool(false); open(); if (root.Sasoi) Sasoi.tap(M.o); } else if (k === 'e') tool(!rub); else if (k === 'u') { if (H.length) { var o = H.pop(); M.l = o.l; M.w = o.w; M.h = o.h; M.zs = o.zs; M.n = o.n; place(); } else M.l.pop(); draw(); } else { past(); M.l = []; tw++; delete M.v; place(); draw(); } save(); });
     ['touchstart', 'touchmove', 'gesturestart'].forEach(function (k) { pad.addEventListener(k, function (e) { e.preventDefault(); }, { passive: false }); });   // 書いている間に、画面が動いたり 大きくなったりしない
     // 指の1本ごとに線を持つ（cur[指の番号]）。手のひらや ほかの指が先に触れていても、書いている指の線はいつでも引ける。
     // 前は1本だけを見ていたので、その1本の「はなした」が届かないと、ずっと書けなくなった（本人の指摘 2026-12-27）
@@ -79,7 +79,7 @@
     }, 2500);
   }
   function tool(v) { rub = v; el.classList.toggle('er', v); }
-  function past() { H.push({ l: M.l.slice(), w: M.w, h: M.h, zs: M.zs }); if (H.length > 60) H.shift(); }
+  function past() { H.push({ l: M.l.slice(), w: M.w, h: M.h, zs: M.zs, n: M.n }); if (H.length > 60) H.shift(); }
   function ring(p) { var c = document.createElementNS(NS, 'circle'); c.setAttribute('r', ER / eye().z); c.setAttribute('cx', p[0]); c.setAttribute('cy', p[1]); ink.appendChild(c); return c; }
   function move(c) { var p = c.l[c.l.length - 1]; c.p.setAttribute('cx', p[0]); c.p.setAttribute('cy', p[1]); }
   // 消しゴム：なぞった所に かかった線だけを切り取る。線の残りは、2本に分かれて残る。1回なぞった分が「1つ戻す」の1回分
@@ -97,15 +97,16 @@
   // ---- 広げる・縮める・下へ（本人 2026-12-28） ----
   // M.v＝{ x, y: 見えている左上, z: 大きさ }。無ければ、はじめの見え方。紙は下へ続き、書いた所の下に いつも1画面分の白い所が残る
   // はじめの見え方は、紙の左右の真ん中。書いた後に端末を回して 紙の形が変わっても、筆算が左へ寄らない（本人 2026-12-30「真ん中って言いましたよね」）
-  function mid() { if (!M || !M.w || !M.h) return 0; var r = svg.getBoundingClientRect(); return r.width ? Math.min(0, (M.w - r.width * Math.max(M.w / r.width, M.h / (r.height || 1))) / 2) : 0; }
-  function eye() { return M && M.v || { x: mid(), y: 0, z: 1 }; }
+  // 見えている幅が紙より広い間は、下へ送っても・小さくしても・後から回しても、いつも真ん中（Astra3 2026-12-30）
+  function mid(z) { if (!M || !M.w || !M.h) return 0; var r = svg.getBoundingClientRect(); return r.width ? (M.w - r.width * Math.max(M.w / r.width, M.h / (r.height || 1)) / z) / 2 : 0; }   // 紙の余り（左右の片側）。負なら、見えている幅の方が広い
+  function eye() { var v = M && M.v, m = mid(v ? v.z : 1); return { x: m < 0 ? m : v ? Math.max(0, Math.min(2 * m, v.x)) : 0, y: v ? v.y : 0, z: v ? v.z : 1 }; }
   function ppx() { var r = svg.getBoundingClientRect(), v = eye(); return { r: r, k: Math.max(M.w / v.z / (r.width || 1), M.h / v.z / (r.height || 1)) }; }   // k＝画面の1px が、紙のいくつ分か
   function spot(X, Y) { var o = ppx(), v = eye(); return [v.x + (X - o.r.left) * o.k, v.y + (Y - o.r.top) * o.k]; }
   function at(e) { return spot(e.clientX, e.clientY).map(function (n) { return Math.round(n * 10) / 10; }); }
   function foot() { var y = 0; M.l.forEach(function (l) { l.forEach(function (p) { if (p[1] > y) y = p[1]; }); }); return y; }
   function see(x, y, z) {
     z = Math.max(ZMIN, Math.min(ZMAX, z)); if (Math.abs(z - 1) < 0.04) z = 1; var o = ppx(), h = o.r.height * o.k * eye().z / z, w = o.r.width * o.k * eye().z / z, low = Math.max(M.h * 2, foot() + h) - h;
-    x = Math.max(0, Math.min(Math.max(0, M.w - w), x)); y = Math.max(0, Math.min(Math.max(0, low), y)); if (x < 1 && y < 1 && z === 1) delete M.v; else M.v = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, z: Math.round(z * 1000) / 1000 }; view();
+    x = M.w < w ? (M.w - w) / 2 : Math.max(0, Math.min(M.w - w, x)); y = Math.max(0, Math.min(Math.max(0, low), y)); if (x < 1 && y < 1 && z === 1) delete M.v; else M.v = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, z: Math.round(z * 1000) / 1000 }; view();
   }
   function go(k) {
     if (!M || !M.w) return; stop(); G = null; var v = eye(), o = ppx(), w = o.r.width * o.k, h = o.r.height * o.k, z = k === 'b' ? v.z * 1.4 : k === 's' ? v.z / 1.4 : k === 'h' ? 1 : v.z; z = Math.max(ZMIN, Math.min(ZMAX, z)); if (Math.abs(z - 1) < 0.1) z = 1;
@@ -128,10 +129,11 @@
   function state() { el.querySelector('[data-m=c]').disabled = !M.l.length; el.querySelector('[data-m=u]').disabled = !M.l.length && !H.length; }
   function draw() { ink.innerHTML = ''; M.l.forEach(line); Object.keys(cur).forEach(function (k) { if (cur[k].m === M) ink.appendChild(cur[k].p); }); state(); }
   // zs＝小さいスマホ：道具を小さく1列にして、紙はその下から始める（大きくしても動かしても、字と ますが 道具の下に入らない）
+  // n＝ますの置き方の版。2＝左右の真ん中。前の版で書いた字が残っている紙（n が無い）には、ますを出さない（字と ますが ずれるため）。全部消せば 出る。ますの置き方を変えたら、memo_sasoi.js の size と いっしょに上げる
   // zs にするかは、ここだけで決めて M.zs に持つ（ますを置く memo_sasoi.js の grid は、それを読むだけ）。字がある間は、書き始めた時の zs を外さない：外すと道具が紙の中へもどり、ますに重なる
   function size() {
     var e = el.getBoundingClientRect(), z = M.o && e.height < 312 && e.width < 420, wr = M.l.length && M.w; el.classList.toggle('zs', !!(z || M.o && wr && M.zs));
-    if (!wr) { var r = svg.getBoundingClientRect(); if (r.width) { M.w = Math.round(r.width); M.h = Math.round(r.height); M.zs = z ? 1 : 0; } } view();
+    if (!wr) { M.n = 2; var r = svg.getBoundingClientRect(); if (r.width) { M.w = Math.round(r.width); M.h = Math.round(r.height); M.zs = z ? 1 : 0; } } view();
   }   // 書き始めの大きさを覚えておき、画面の向きが変わっても 全体が見えるようにする
   // 紙の目もり（viewBox）は、必ず M.w・M.h とそろえる。前は「全部消す」で M.w だけが変わり、指から2〜3cm以上はなれた所に線が出た（本人の指摘 2026-12-28、点検 test/zure.js）
   function view() {
@@ -147,8 +149,8 @@
     M.l.forEach(function (l) { if (span({ l: l }) < 12) return; n++; for (var i = 1, s = 0; i < l.length; i++) s += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); var e = l[l.length - 1]; if (s * z > 30 && s > 1.25 * Math.hypot(e[0] - l[0][0], e[1] - l[0][1])) bent = true; }); return n > 1 || bent;
   }
   // 途中で「もどる」を押しても、同じ問題がまた出たら、書いた物を戻す（本人 2026-12-28）。今日の最後の1問だけ、tochu.js に残す。解けた問題は残さない
-  function back(q) { var v = root.Tochu && Tochu.get('memo'); return v && v.q === q && v.l && v.l.length ? { k: q, w: v.w, h: v.h, zs: v.zs, l: v.l, o: true } : null; }
-  function save() { clearTimeout(tm); var v = M && (M.l.length || M.o) ? M : null; if (root.Tochu && M && M.k !== gone) { if (M.l.length) Tochu.put('memo', { q: M.k, l: M.l, w: M.w, h: M.h, zs: M.zs }); else { var o = Tochu.get('memo'); if (o && o.q === M.k) Tochu.del('memo'); } } tm = setTimeout(function () { if (API.keep) API.keep(v && JSON.parse(JSON.stringify(v))); }, 250); }
+  function back(q) { var v = root.Tochu && Tochu.get('memo'); return v && v.q === q && v.l && v.l.length ? { k: q, w: v.w, h: v.h, zs: v.zs, n: v.n, l: v.l, o: true } : null; }
+  function save() { clearTimeout(tm); var v = M && (M.l.length || M.o) ? M : null; if (root.Tochu && M && M.k !== gone) { if (M.l.length) Tochu.put('memo', { q: M.k, l: M.l, w: M.w, h: M.h, zs: M.zs, n: M.n }); else { var o = Tochu.get('memo'); if (o && o.q === M.k) Tochu.del('memo'); } } tm = setTimeout(function () { if (API.keep) API.keep(v && JSON.parse(JSON.stringify(v))); }, 250); }
   function css() { if (document.getElementById('mmcss')) return; var c = document.createElement('style'); c.id = 'mmcss'; c.textContent = CSS; document.head.appendChild(c); }
   // 答えの字が 選ぶボタンからはみ出す時は、列をへらし、それでも入らなければ字を小さくする（本人の写真 2026-12-28、497×7 で4けたの答えが となりに重なった）。戦い・ゲームセンター・レースの全部で、メモを閉じている時も見る
   function kotae() {
