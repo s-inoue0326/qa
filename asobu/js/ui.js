@@ -1751,13 +1751,13 @@
     if (o.sub !== 'pk' && o.sub !== 'q3' && !o.test) { var kz = kamiAny(true); if (kz) { o.sub = 'pk'; o.step = kz.id; o.x = kz.x; o.re = false; if (!o.boss && !o.fight) o.head = kz.h || '紙の問題'; } }   // 小学生には、ゲームが用意した問題を出さない（本人 12-28）。ここ1か所で替える
     if (o.sub === 'pk' && !o.test) gkGate(o);
     // 助け手が出た日の残りは、いつもの問題を選ぶ形で（o.pic 1）。助け手を呼んだ問題は、はじめから絵で（o.pic 2）。数え方・問題の順は、ふつうの日と同じ（tsurai.js）
-    if (window.Tsurai && o.sub === 'pk' && !o.test && !o.probe && Tsurai.soft(s, today())) { o.pic = Tsurai.hard(s, o.x.k, today()) ? 2 : 1; o.rei = 1; }
+    if (window.Tsurai && o.sub === 'pk' && !o.test && !o.probe && Tsurai.soft(s, today())) { o.pic = Tsurai.hard(s, Tsurai.key(o.x), today()) ? 2 : 1; o.rei = 1; }
     if (o.sub === 'pk' && !hq && !o.test && !o.probe && !o.boss && !o.rei && Karuku.on(s, today())) { var rz = Karuku.rei(s, Pack.all(), o.x, Pack, Math.random, function (p, i) { return C.owNow(s, today()).some(function (w) { return w.p.id === p.id && w.i === i; }); }); if (rz) return Karuku.show(cmd, rz, KY, o.quit ? '<button data-z class="zbk">' + (o.tc ? BKI : 'あとで') + '</button>' : '').then(function (y) { Sound.play('tap'); if (y === false) return null; o.rei = 1; return cmd.isConnected ? quizBox1(cmd, o) : new Promise(function () {}); }); }   // 紙の問題で続けて外れた後は、先に「れい」（karuku.js）
     if (o.tc && !o.tc.wr && o.sub === 'pk' && s.pend && s.pend.k === o.x.k) { o.tc.wr = 1; o.tc.miss(); }   // ほかの入口（前の問題・遊びの途中・家）で まちがえて もどった問題も、「1回目で正解」にはしない
     return new Promise(function (ok) {
       var wr = o.tc && o.tc.wr, kp = wr && s.pend && s.pend.k === o.x.k; if (!kp) C.settle(s);   // まちがえた後に もどった問題の続き：書きとめた まちがいは そのまま持ち、解けた時に1回だけ数える（kp）。もう数えた後なら、2回目は数えない（r.cnt。core.js の packDone）
       var nf = o.fight ? C.nextForm(s, o.fight, today()) : {}, agn = o.fight && !o.boss && C.thinkMode(s) === 'norm', soft2 = agn && C.ansMode(s) !== 'pick', lock = 0; if (o.boss) ; else if (nf.help) o.head = '考えよう'; else if (nf.type) o.head = 'よく読もう';   // nf＝てきとうに押した後・続けてまちがえた後の、問題の形（core.js の nextForm）。soft2＝空欄の後の2回目も数字を入れる（合えば弱い攻撃）。lock＝次を押せない秒数
-      var rnd = Math.random, lv = o.step, x, r = { sub: o.sub, probe: o.probe, step: o.step, right: !(o.tc && o.tc.wr), eased: false, fast: false, fight: !!o.fight, hint: o.keep && o.keep.h || (window.Tsurai && o.sub === 'pk' && o.x && Tsurai.hard(s, o.x.k, today()) ? 1 : 0), cnt: wr && !kp ? 1 : 0 }, t0 = T.active, one = t0, t1 = t0, q1 = t0, KZ = null, H = null, hs, note = '', back = null, kr = null;   // note＝問題の下に出す一言、back＝「数字を変えて もう一度」の印
+      var rnd = Math.random, lv = o.step, x, r = { sub: o.sub, probe: o.probe, step: o.step, right: !(o.tc && o.tc.wr), eased: false, fast: false, fight: !!o.fight, hint: o.keep && o.keep.h || (window.Tsurai && o.sub === 'pk' && o.x && Tsurai.hard(s, Tsurai.key(o.x), today()) ? 1 : 0), cnt: wr && !kp ? 1 : 0 }, t0 = T.active, one = t0, t1 = t0, q1 = t0, KZ = null, H = null, hs, note = '', back = null, kr = null;   // note＝問題の下に出す一言、back＝「数字を変えて もう一度」の印
       // ヒントを開く。自分で押したときは①②だけ。③（いっしょに解く）は、2回まちがえてから。miss＝2回目のまちがい（③から開く）
       function newHs(how) { hs = { t: Date.now(), st: lv, k: x.k, lv: 0, how: how, m: 0, g: 0, ok: 0, x: 0 }; }
       function hint(miss) {
@@ -1850,7 +1850,7 @@
       function mada(v) { if (window.Hissan) Hissan.wipe(HV.v); try { kr = Kiroku.ans(kr, GameSave.id(), today(), { b: o.sub, st: lv, x: x, r: !!o.re, sec: Math.min(180, T.active - t1), z: 1 }, v); } catch (e) { console.error(e); } }
       // 助け手（tsurai.js）を出す。休む・絵をさわる・やさしい1問は、全部その画面の中だけで、何も書きとめない。終わったら、同じ箱の同じ問題へ もどる（書きとめ中の まちがい s.pend・r.right・宿題の残りは、そのまま）。もどった問題は、絵があれば先に絵、その後は選ぶ形で
       async function tasuke() {
-        clearTimeout(cmd.kzT); Yomi.stop(); Tsurai.came(s, x.k, Date.now(), today()); save(); if (window.Rimocon && Rimocon.report) Rimocon.report(); log('tasuke', x.k);
+        clearTimeout(cmd.kzT); Yomi.stop(); Tsurai.came(s, Tsurai.key(x), Date.now(), today()); save(); if (window.Rimocon && Rimocon.report) Rimocon.report(); log('tasuke', x.k);
         await Tsurai.help({ n: s.tsu.n - 1, q: x.q, x: Tsurai.easy(s, C.packOf(s), Pack.make, Math.random, today(), x), KY: KY, say: Rimocon.say, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, stat: function (a) { s.tsu.g[a] = (s.tsu.g[a] || 0) + 1; save(); } });
         if (!cmd.isConnected) return; o.pic = 2; o.rei = 1; r.hint = r.hint || 1; FM = KK = null; HID = false; note = ''; if (KZ && !r.ezu) await ezu(); if (cmd.isConnected) put(x.c);
       }

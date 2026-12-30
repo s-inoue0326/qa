@@ -30,6 +30,7 @@
   function tome(s, now, d) { var o = day(s, d), k = K(); o.t = (o.t || []).filter(function (t) { return now - t < k.tomeMin * 60000; }); o.t.push(now); if (o.t.length < k.tome) return false; o.t = []; return true; }
   // 助け手が出た。key＝いまの問題。宿題の数（s.ow・s.pack）・コイン・まちがいには、いっさい さわらない（何度も数が合わなくなったため、単純にした）
   function came(s, key, now, d, why) { var o = day(s, d); o.l = []; o.t = []; o.n++; o.at = now; if (why === 'tome') return; o.soft = 1; if (key) o.k = key; }
+  function key(x) { return x.k + (x.like ? '|' + x.q : ''); }   // 問題を見分ける名前。類題（like）は元の問題と k が同じなので、文も付けて分ける
   function hard(s, key, d) { return soft(s, d) && s.tsu.k === key; }   // 助け手を呼んだ問題か。もどってきた時は、はじめから絵を出す
   // 前に解けた問題が1つも無く、紙にほかの問題も無い時の、小さい足し算（元の問題と同じ式にはしない。q＝元の問題）
   function mini(id, key, make, rand, q) { var ng = nums(q).join('+'), a, b, n, x; do { a = 2 + Math.floor(rand() * 4); b = 1 + Math.floor(rand() * 3); n = a + b; } while (a + '+' + b === ng || b + '+' + a === ng); x = make({ id: id, g: 1, q: [[a + '＋' + b + 'は？', String(n), String(n + 1), String(n - 1), a + 'と ' + b + 'で ' + n]] }, 0, rand); if (x) x.k = key; return x && { id: id, x: x }; }
@@ -44,7 +45,7 @@
   function near(s, now) { return !!(s && s.tsu && s.tsu.at && now - s.tsu.at >= 0 && now - s.tsu.at < K().show * 60000); }
   // 前の記録（z の印が無い頃）の、でたらめな数字を まちがいから除く
   function clean(e) { return (e.w || []).filter(function (v) { return !(/^\s*\d+\D*$/.test(String(v)) && !(e.c || []).some(function (c) { return String(c) === String(v); }) && wild(v, e.a, e.q) > 1); }); }
-  Object.assign(X, { wild: wild, typed: typed, tome: tome, hot: hot, soft: soft, came: came, hard: hard, mini: mini, sure: sure, easy: easy, near: near, clean: clean });
+  Object.assign(X, { wild: wild, typed: typed, tome: tome, hot: hot, soft: soft, came: came, key: key, hard: hard, mini: mini, sure: sure, easy: easy, near: near, clean: clean });
   if (typeof module !== 'undefined') { module.exports = X; return; }
   root.Tsurai = X;
 
