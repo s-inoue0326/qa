@@ -394,9 +394,10 @@
       var H = l.filter(function (p) { return p.hon; }), day, st, T, N = {}; if (!H.length) return l; day = C.kyou(); st = s.pack.st; H.sort(function (a, b) { return a.hon.i - b.hon.i; }).forEach(function (p) { N[p.g + p.hon.b] = p.hon.n; });
       // 同じ問題は1つのページでしか出ない（packDue の had）ので、ほかの紙で解いた物も、終わりに数える
       function done(x) { if (!T) { T = {}; l.forEach(function (p) { var S = st[p.id]; if (S) p.q.forEach(function (y, i) { if (y && S[i]) T[y[0] + '|' + y[1]] = 1; }); }); } return T[x[0] + '|' + x[1]]; }
-      var ok = {}; H.forEach(function (p) {
-        var S = st[p.id], k = p.g + p.hon.b, end = p.q.every(function (x, i) { return !x || S && S[i] || done(x); }), now = (s.pack.h1 || {})[p.id] === day;
-        if (S) ok[p.id] = 1; if (end && !now) return; if (N[k] > 0) { N[k]--; ok[p.id] = 1; }
+      var ok = {}, nw = {}; H.forEach(function (p) { if ((s.pack.h1 || {})[p.id] === day) { nw[p.id] = ok[p.id] = 1; N[p.g + p.hon.b]--; } });   // 今日進んだページを、先に今日の数に入れる（通信がおくれて、後のページが先に届いた日も、増えない）
+      H.forEach(function (p) {
+        var S = st[p.id], k = p.g + p.hon.b, end = p.q.every(function (x, i) { return !x || S && S[i] || done(x); });
+        if (S) ok[p.id] = 1; if (end || nw[p.id]) return; if (N[k] > 0) { N[k]--; ok[p.id] = 1; }
       }); return l.filter(function (p) { return !p.hon || ok[p.id]; });
     }
     C.packOf = function (s) { var g = s.pack && s.pack.g, o = s.pack && s.pack.own || {}, on = function (p) { return s.ow && s.ow.p === p.id ? 2 : s.pack.st[p.id] ? 1 : 0; }; return s.pack && !s.small ? honDake(s, C.packs().filter(function (p) { return o[p.id] || !p.w && (p.g === g || p.g > g && s.pack.st[p.id]); })).sort(function (a, b) { return on(a) !== on(b) ? on(b) - on(a) : (o[a.id] || 0) !== (o[b.id] || 0) ? (o[b.id] || 0) - (o[a.id] || 0) : a.hon || b.hon ? (a.hon ? a.hon.i : 0) - (b.hon ? b.hon.i : 0) : a.d < b.d ? 1 : a.d > b.d ? -1 : a.id < b.id ? 1 : -1; }) : []; };
