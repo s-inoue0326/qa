@@ -189,11 +189,12 @@
   function pianoOn() { return !!(s && s.friend && !s.small && GameSave.piano && GameSave.piano()); }
   var TSAID = 0;
   // 短い授業（jugyou/）。画面の上に重ねて出し、終わったら今の画面へもどる。解く練習ではなく「分かっていなかった事が分かる」ための物なので、紙を食べさせる前でも受けられる
-  var JGN = { kuri: ['🍬', 'ふくろを あける', '23 − 8'], hako: ['📦', 'はこを あける', '135 − 62'], kake: ['🍭', 'くり上がりを たす', '163 × 4'] };
+  var JGN = { kuri: ['🍬', 'ふくろを あける', '23 − 8'], h1: ['🥚', '100から かりる', '127 − 54'], h2: ['🥚', '2回 かりる', '131 − 57'], hako: ['📦', 'はこを あける', '135 − 62'], kake: ['🍭', 'くり上がりを たす', '163 × 4'] };
   async function jugyou(id) { if (s.small) return;   // 小学生の計算の授業なので、小さい子には出さない
     if (document.querySelector('.jgo')) return; Sound.unlock(); Sound.play('tap'); var due = id ? '' : C.jgDue(s, today()); id = id || due;
-    if (!id) { var nx = C.jgNext(s), L = R.jugyou.list.slice().sort(function (a, b) { return (b === nx) - (a === nx); }), i = await ask('どの じゅぎょうに する？', L.map(function (k) { return '<span class="jgl"><i>' + JGN[k][0] + '</i><b>' + JGN[k][2] + '</b><small>' + JGN[k][1] + '</small>' + ((C.jgOf(s, k) || {}).b ? '<em>✓ できた</em>' : k === nx ? '<em class="n">⭐ おすすめ</em>' : '') + '</span>'; }).concat('やめる'), 'jgp0'); if (!L[i]) return; id = L[i]; }
+    if (!id) { var nx = C.jgNext(s), L = R.jugyou.list.filter(function (k) { return !C.hdOf(k); }).sort(function (a, b) { return (b === nx) - (a === nx); }), i = await ask('どの じゅぎょうに する？', L.map(function (k) { return '<span class="jgl"><i>' + JGN[k][0] + '</i><b>' + JGN[k][2] + '</b><small>' + JGN[k][1] + '</small>' + ((C.jgOf(s, k) || {}).b ? '<em>✓ できた</em>' : k === nx ? '<em class="n">⭐ おすすめ</em>' : '') + '</span>'; }).concat('やめる'), 'jgp0'); if (!L[i]) return; id = L[i]; }
      var nt = window.Yoru && Yoru.turn && Yoru.turn(); if (nt) await nt;
+    if (C.hdOf(id)) return hodo(id, 'all');
     var o = el('<div class="ov jgo" style="padding:0;background:#eef3f7"></div>'), r = null, mu = Bgm.want(), yo = Yomi.auto, back = function () { o.remove(); Yomi.auto = yo; Bgm.play(mu); }; document.body.appendChild(o); Bgm.play(null); Yomi.auto = false; Yomi.stop();   // 先生の声だけにする
     try { if (!window.Jugyou) await new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = 'jugyou/jugyou.js' + V; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error('jugyou')); }; document.head.appendChild(x); });
       r = await Jugyou.play({ box: o, dir: 'jugyou/', v: V, id: id, mode: due ? 'check' : 'all', fast: !!(s.pack && s.pack.g >= 3 || (C.jgOf(s, id) || {}).b), sound: function (n) { Sound.play(n); }, say: function (t) { if (Yomi.ok()) Yomi.say(t); }, onDone: function (x) {
@@ -203,6 +204,26 @@
       } }); askedAt = T.active;   // 授業の時間は「しばらく問題に答えていない」に数えない
     } catch (e) { console.error(e); back(); await ask('授業を読みこめませんでした。<br>もう一度試してください。', ['わかった']); return null; }
     await T.wait(400); back(); if (r && r.last) await atAgain(id); return r;   // 「おわる」の2度押しが、下の画面のボタンに当たらないように
+  }
+  // たまごの授業（jugyou/hodoki.js＋hiku3.js）。黒い たまごの からを、数字の力で割る形。「じゅぎょう」とは言わない。mode＝'all'（いっしょに→ひとりで）・'check'（次の日と1週間後の、ひとりで1問）
+  // 終わったら：後回しの問題があれば その問題へ、無ければ 地図へもどる（止まっていた宿題は、残りに そのまま ある）
+  async function hodo(id, mode) {
+    if (document.querySelector('.jgo')) return null; var H = C.hdOf(id), x = C.jgOf(s, id, 1), a = plainArt(), f = friendArt(s.friend), o = el('<div class="ov jgo" style="padding:0;background:#58ad5a"></div>'), mu = Bgm.want(), yo = Yomi.auto, r = null, au = new Audio(), I = function (n) { return 'img/' + n + '.webp' + V; }, kid = C.hdKid(s, id), wk, w0 = false;
+    var B = function () { return { box: o, dir: 'jugyou/', v: V, at: mode === 'check' ? Math.min(2, x.at || 1) : 0, sub: mode === 'check' ? 0 : x.sub || 0, les: Hiku3.lesson({ kata: H.kata }), mon: { idle: f.idle, joy: f.joy || f.idle, attack: f.attack || f.joy || f.idle }, ki: I('ki/ki5'), baby: [I('kid/' + (kid || H.kids[0]) + '_1_idle'), I('kid/' + (kid || H.kids[0]) + '_2_joy')], bg: I('bg/mori'), kd: 'mi', au: au, still: T.still, fx: function (n) { return I('bannin/' + n); }, sound: function (n) { Sound.play({ put: 'dig', kami: 'big', no: 'dodge' }[n] || n); }, onAt: function (at, sub) { if (mode !== 'check' && !at && sub) { x.sub = sub; save(); } } }; };
+    var back = function () { quit = null; au.pause(); o.remove(); Yomi.auto = yo; Bgm.play(mu); askedAt = T.active; };
+    Sound.unlock(); document.body.appendChild(o); Bgm.play(null); Yomi.auto = false; Yomi.stop(); quit = { say: 'できた ところは、残るよ。', f: back };
+    try {
+      await script('jugyou/shugyou.js' + V); await script('jugyou/hodoki.js' + V); await script('jugyou/hiku3.js' + V); Shugyou.unlock(au); await Shugyou.load(B()); if (!o.isConnected) return null; r = await Hodoki.play(B());
+    } catch (e) { console.error(e); back(); await ask('読みこめませんでした。<br>もう一度試してください。', ['わかった']); return null; }
+    if (!o.isConnected) return null; if (!r) { back(); return null; } var lv0 = s.hero.lv, z = C.hdDone(s, id, r, today(), mode), nk = ''; log('hodo', id + ' ' + mode, (r.clear ? 'できた ' : r.skip ? 'やめた ' : 'とちゅう ') + r.solo + '/' + r.n); if (z.step === 2) nk = C.hdBorn(s, id); await save();
+    if (z.step && z.step < 3 && kid) try { await Hodoki.tree(Object.assign(B(), { stage: z.step === 1 ? 1 : 3, mc3: true })); } catch (e) { console.error(e); }
+    if (!o.isConnected) return r; back(); if (nk) await joined(nk, '木の実から 生まれた子だよ。'); if (z.coin) await prize({ coin: z.coin }); if (s.hero.lv > lv0) await grew(lv0); if (r.clear && mode !== 'check') await atAgain(id); return r;
+  }
+  // たまごの さそい。地図に着いた時、1日1回だけ。問題の画面も、問題の話も出さない。断ったら、次の日に もう一度だけ
+  async function hdNudge(me) {
+    var h = !AU && s.seen.walk && !Yoru.late() && C.hdAsk(s, today()); if (!h) return; C.hdShow(s, today()); save(); var f = friendArt(s.friend), im = function (u, z, st) { return '<img src="' + u + '" alt="" style="height:' + z + 'px;width:auto;' + (st || '') + '">'; }, ck = h.mode === 'check';
+    var i = await ask('<div style="display:flex;align-items:flex-end;justify-content:center;gap:10px">' + im(f.joy || f.idle, 120, f.flip ? 'transform:scaleX(-1)' : '') + im('img/bannin/' + (ck ? 'mino_2' : 'kara_3') + '.webp' + V, 104, ck ? 'filter:saturate(.35) brightness(1.2)' : '') + '</div>' + (ck ? '木の実の 色が うすく なってきたよ。<br>いっしょに 見に いこう！' : '黒い たまごが 落ちているよ。<br>いっしょに 見に いこう！'), [ck ? '🌳 いっしょに 行く' : '🥚 いっしょに 行く', 'あとで']);
+    if (me !== scene) return 1; if (i !== 0) { C.hdNo(s, h.id, today()); save(); return; } await hodo(h.id, h.mode); return me !== scene ? 1 : 0;
   }
   // 後回しにした問題に、授業の後で もう一度。1人で解けたら、ふつうの宿題と同じに数える（経験値・コイン・ヤギ）
   async function atAgain(id) {
@@ -1093,7 +1114,7 @@
       function autoOn() { $('.fld').classList.add('aut'); walk.run(true); autoPut(); autoGo(me); }
     });
     return Promise.all([ready, save()]).then(async function () {
-      if (me !== scene) return; if (!await tellAll(me)) return 'end'; await news(); if (me !== scene) return 'end'; await newSoubi(); if (me !== scene) return 'end'; if (await owDone()) return 'end'; if (!await limit(me)) return 'end'; if (s.fell) { delete s.fell; save(); await talk(A.story.fell.map(function (p) { return p.map(function (l) { return l.replace('{lv}', s.hero.lv); }); })); if (me !== scene) return 'end'; } if (s.clear > last && s.told !== s.hero.won) { var w = s.hero.won, end = C.door(s).end, no = R.boss.order.length, pg = w < 2 ? (s.ended || !w ? [] : A.tale.list[0].e ? A.tale.first.filter(function (x) { return x.by; }) : A.tale.first) : w > no ? [] : A.tale.list[w - 2].end; s.told = w; s.ended = true; save(); await scenes(pg, R.boss.order[w - 1]); if (me !== scene) return 'end'; if (w >= no) { if (w === no) await talk(A.story.fin); if (me === scene) await talk(end ? A.story.goku : A.story.mata.map(function (p) { return p.map(function (l) { return l.replace('{lv}', C.door(s).cap); }); }), end ? null : monArt(C.bossId(s)).wild); } else { var nl = w && A.tale.list[w - 1]; if (nl && nl.e) { await ehon(nl.e, '', nl.land); if (me !== scene) return 'end'; } if (w) await talk(nl.open, ART.people[guest()].idle); if (me !== scene) return 'end'; if (w < 2) await talk(A.story.next, monArt(C.bossId(s)).wild); } return 'end'; }
+      if (me !== scene) return; if (!await tellAll(me)) return 'end'; await news(); if (me !== scene) return 'end'; await newSoubi(); if (me !== scene) return 'end'; if (await owDone()) return 'end'; if (!await limit(me)) return 'end'; if (await hdNudge(me)) return 'end'; if (s.fell) { delete s.fell; save(); await talk(A.story.fell.map(function (p) { return p.map(function (l) { return l.replace('{lv}', s.hero.lv); }); })); if (me !== scene) return 'end'; } if (s.clear > last && s.told !== s.hero.won) { var w = s.hero.won, end = C.door(s).end, no = R.boss.order.length, pg = w < 2 ? (s.ended || !w ? [] : A.tale.list[0].e ? A.tale.first.filter(function (x) { return x.by; }) : A.tale.first) : w > no ? [] : A.tale.list[w - 2].end; s.told = w; s.ended = true; save(); await scenes(pg, R.boss.order[w - 1]); if (me !== scene) return 'end'; if (w >= no) { if (w === no) await talk(A.story.fin); if (me === scene) await talk(end ? A.story.goku : A.story.mata.map(function (p) { return p.map(function (l) { return l.replace('{lv}', C.door(s).cap); }); }), end ? null : monArt(C.bossId(s)).wild); } else { var nl = w && A.tale.list[w - 1]; if (nl && nl.e) { await ehon(nl.e, '', nl.land); if (me !== scene) return 'end'; } if (w) await talk(nl.open, ART.people[guest()].idle); if (me !== scene) return 'end'; if (w < 2) await talk(A.story.next, monArt(C.bossId(s)).wild); } return 'end'; }
       if (s.clear >= last && C.door(s).open && s.gate !== s.hero.won) { Sound.play('win'); var bn = R.boss.order.indexOf(C.bossId(s)), gp = bn ? A.tale.list[bn - 1] : A.tale.one, bi = monArt(C.bossId(s)).wild; await talk(A.story.gate, bi); if (me !== scene) return 'end'; if (!s.hero.won) { if (gp.start) await ehon(gp.start, '', gp.land); if (me !== scene) return 'end'; await lore(gp.den, 'den', gp.e); } if (me !== scene) return 'end'; await talk(gp.gate, bi, C.nameOf(s, C.bossId(s))); if (me !== scene) return 'end'; if (bn && gp.e) { await lore([1], 'den', loreOf(bn, 'e')); if (me !== scene) return 'end'; } if (!await aikotoba(gp.key, bn)) return 'end'; s.gate = s.hero.won; save(); return; }
       var tf = window.Tsuna && Tsuna.fresh(); if (tf) { Sound.play('win'); await ask(tf.h, ['やった！']); if (me !== scene) return 'end'; }
       if (!s.seen.walk) return once('walk', A.story.walk); if (!s.seen.adv && (s.clear || (s.run[0] && s.run[0].i))) return once('adv', A.story.adv); if (canShop() && s.warp.w2) return once('craft', A.story.craft);
@@ -1625,7 +1646,7 @@
     quit = { get say() { return B.over || B.flee ? 'ここまでの記録は、残るよ。' : 'この戦いの途中から、<br>また続けられるよ。'; }, f: function () { ro.disconnect(); if (G1 || L1) return; if (B.over === 'win') { C.keepHp(s, B); take(); } else if (B.over || B.flee) drop(); quiet = 0; } };
     function keepBoss() { if (B.lamp) s.keepB = { id: id, ok: B.lamp.ok, hp: B.enemy.hp / B.enemy.s.hp, ren: B.ren }; }
     function hard() { if (!AU && (misses >= R.takibi.miss || B.saved >= 2)) Takibi.mark(); }   // うまくいかない戦いの後（にげた時も）は、地図でたき火
-    function leave() { hard(); if (!B.over) { C.keepHp(s, B); keepBoss(); } C.unfuse(s, B); quiet = 0; ro.disconnect(); var t = ran(n, idx, wild); field(); ranSay(t); return 'left'; }
+    function leave() { hard(); var lq = s.live && s.live.q; if (lq && lq.x) C.jgMiss(s, lq.x.q, today(), lq.x.a, 1); if (!B.over) { C.keepHp(s, B); keepBoss(); } C.unfuse(s, B); quiet = 0; ro.disconnect(); var t = ran(n, idx, wild); field(); ranSay(t); return 'left'; }
     // HPが0になった時：仲間が前へ出てかばい、2人とも回復して、同じ戦いが続く（数は rules.json の kabau）
     async function kabau(up) {
       var f = center(FU), h = center(HU), dx = h[0] - f[0] + h[2] * 0.35; cmd.innerHTML = '<div class="wz st a"><b>' + esc(C.nameOf(s, s.friend)) + 'がかばった！</b><span>HPが回復！ 続けて戦おう！</span></div>'; Sound.play('guard');
