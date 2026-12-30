@@ -376,7 +376,7 @@
       if (B) { if (B.lamp) T.bossAnswer(B, r.right); B.ask = (B.ask || 0) + 1; } return e;
     };
     // まちがえたら すぐに書きとめ（s.pend）、合う前に やめた・よみこみなおした ときも、次に開いたときに まちがいとして のこす
-    C.pend = function (s, r, day) { s.pend = { sub: r.sub, probe: r.probe, step: r.step, k: r.k, sec: r.sec, fast: r.fast, eased: r.eased, hint: r.hint, hlog: r.hlog, hasty: r.hasty, fight: r.fight, right: false, quit: true, day: day }; };
+    C.pend = function (s, r, day) { var p0 = s.pend, h0 = r.sub === 'pk' && p0 && p0.k === r.k && (p0.lk || '') === (r.lk || '') && p0.hasty; s.pend = { lk: r.lk, sub: r.sub, probe: r.probe, step: r.step, k: r.k, sec: r.sec, fast: r.fast, eased: r.eased, hint: r.hint, hlog: r.hlog, hasty: r.hasty || h0, fight: r.fight, right: false, quit: true, day: day }; };
     C.settle = function (s) { var r = s.pend; if (r && r.hlog && C.hintLog) C.hintLog(s, r.hlog); if (r && r.fight) C.thinkLog(s, {}, Object.assign({}, r, { quit: false }), r.day); if (r) (r.sub ? C.subDone(s, r, r.day) : C.quizDone(s, null, 0, r, true, r.day)); if (r && r.probe) C.sg.done(s, r.sub || 'ma', r.step, false, r.day, r.fast || r.hasty); };
     // ---- 教科の問題（国語・理科・社会・英語）。子ども1人ずつ、教科ごとに「始める段」を持つ ----
     // s.sub[教科] = { at: 段の番号（0〜、C.subIds の並び）, on: 出すか, last: 今の段の最近10問, miss: まちがえた問題 }
@@ -449,13 +449,19 @@
     };
     // r.mita＝漢字を、お手本を見て書いた：まちがいにはしないが、「1回目で正解」（z.r・コイン・ボスの扉・正解の数）には数えない。z.v＝見て終えた日。今日の宿題からは外れ、次の日にもう一度出る
     // z.c＝そのまちがいを「今日の分」（s.ow）に入れた日。印は問題ごとに1つ。同じまちがいの続きを、レースの1人用・1台の対戦・冒険の どこで何度解き直しても、2回は入れない（新しく まちがえて もどった時に消える）
+    // たまごの1問（紙）：1問が終わった時に1回。e.o＝まちがえて閉じたまま、まだ終わっていない問題（1、早押しの まちがいなら2）。鍵は「問題番号＋問題文」（数字を変えた問題は別の問題）。
+    // 残っていれば、どの入口で・次の日に解き終えても数える。終わった問題の つづき（cnt）・答えを見てすぐの やり直し（same）・たった今数えた問題（e.ok。「できた」の表示中に閉じて開き直した時）は数えない
+    function eggPk(s, r, day) {
+      var e = s.hero.egg = s.hero.egg || { all: 0, wait: 0, rev: 0, day: '', id: '', n: 0 }, O = e.o = e.o || {}, k = r.k + '|' + (r.like || r.lk || ''), p = s.pend, h, l;
+      h = O[k] === 2 || r.hasty || p && p.k === r.k && (p.lk || '') === (r.like || r.lk || '') && p.hasty; if (r.quit) { delete O[k]; O[k] = h ? 2 : 1; l = Object.keys(O); if (l.length > 20) delete O[l[0]]; delete e.ok; return; }
+      if (O[k] || !r.cnt && !r.same && e.ok !== day + '|' + k) C.eggAsk(s, { right: r.right && !h, hasty: h, early: r.early, probe: r.probe }, day); delete O[k]; e.ok = day + '|' + k;
+    }
     C.packDone = function (s, r, day) {
       var ox = (C.packs ? C.packs() : []).filter(function (p) { return p.id === String(r.k).split(':')[0]; })[0]; ox = ox && ox.q[String(r.k).split(':')[1]]; KR.omoi(s, r, ox && [r.like || ox[0], ox[1]], day, R.karumi, s.pack && s.pack.g);   // 時間のかかった問題の次は、軽い1問（karuku.js）
       var mi = r.quit ? 0 : C.mitaOf(s, r.k, day); if (mi) { C.mitaSet(s, r.k, day, 2); if (r.right) { r.mita = 1; r.mite = mi === 1; } }   // mite＝見てから、初めて解いた（遊ぶ前のメダルを付けない。やり直しで見ずに書けたら付く）
       var now = C.owNow(s, day).some(function (q) { return 'pk|' + r.k === C.owKey(q); }), P = s.pack = s.pack || { g: 0, st: {} }, a = r.k.split(':'), S = P.st[a[0]] = P.st[a[0]] || {}, gm = GK.mark(s, a[0], a[1], day, C.packOf(s)), z = S[a[1]] = S[a[1]] || { r: 0, d: '', n: 0, w: 0 }, again = z.d === day, old = !!z.d && !again, d = C.quizDay(s, day), e = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed) * (again ? R.learn.easy : 1));
       if (!z.d && C.packs && C.packs().some(function (p) { return p.id === a[0] && p.hon; })) { var H1 = P.h1 = P.h1 || {}, hk = Object.keys(H1); H1[a[0]] = day; if (hk.length > 80) delete H1[hk[0]]; }   // 1冊の紙：はじめての問題を解いた、いちばん新しい日（honDake が、今日進んだページを数える）
-      // たまごの1問（紙）：1問が終わった時に1回。z.q＝1（まちがえて閉じたまま、まだ終わっていない）なら、どの入口で解き終えても数える。z.hz＝その時の まちがいが早押しだった。終わった問題の つづき（cnt）・答えを見てすぐの やり直し（same）は数えない
-      var eo = z.q === 1 && z.d === day, eh = eo ? z.hz : s.pend && s.pend.k === r.k && s.pend.hasty; if (r.quit) { if (r.hasty) z.hz = 1; else delete z.hz; } else { if (eo || !r.cnt && !r.same) C.eggAsk(s, { right: r.right && !eh, hasty: r.hasty || eh, early: r.early, probe: r.probe }, day); delete z.hz; }
+      eggPk(s, r, day);
       if (r.cnt) { delete s.pend; z.q = 0; z.d = day; if (z.c !== day && (now || s.ow.k !== 'pk')) C.owAdd(s, 'pk|' + r.k, false, day); z.c = day; T.gain(s.hero, e); return e; }   // まちがいは もう数えてある（途中で もどった問題の続き。ui.js）
       sodate(s, C.packSub(r.k), r, day, !!z.m && z.m !== day && !z.r, old); C.solved(s, r, day); delete s.pend; z.n++; if (r.right) { if (!r.mita && z.m !== day && (!z.r || !again)) { z.r++; s.coin += R.pack.coin; r.coin = R.pack.coin; } } else { z.w++; z.r = 0; z.m = day; if (r.quit) delete z.c; else z.c = day; } z.q = r.quit ? 1 : 0; z.d = day; if (r.mita) z.v = day; if (!r.quit && (now || s.ow.k !== 'pk')) C.owAdd(s, 'pk|' + r.k, r.right, day); paperStep(s, r, day, !now, old);
       if (C.kamiOn(s) && !r.hasty && !r.early) { var px = !r.like && (C.packs ? C.packs() : []).filter(function (x) { return x.id === a[0]; })[0]; FU.math(s, r.like || px && px.q[a[1]] && px.q[a[1]][0], r.right && !r.hint && !r.ezu && !r.quit, day); }   // 種類ごとの「できた」（fuku.js）
