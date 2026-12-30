@@ -68,6 +68,8 @@
       if (d.kyoku) { var ks = JSON.stringify(d.kyoku), fit = Array.isArray(d.kyoku.list) && ks.length < 40000; if (fit) localStorage.setItem('kids_kyoku', ks); X.done = { id: String(b.id), ok: fit ? 1 : 0, ng: fit ? '' : 'katachi' }; await box('readwrite', function (s) { return s.put(X.done, DONE); }); going = false; return; }
       // 「教えた」の印の設定。くわしい記録に印を付け、単元を端末に置くだけ。記録は戻さず、開き直さない。遊んでいる子の記録には osiNow（ui.js）が すぐ写す。ほかの子の分は、その子が次に問題を解く時に写る
       if (d.osi) { var fine = osiOk(d.osi); if (fine) await osi(String(b.id), d.osi); X.done = { id: String(b.id), ok: fine ? 1 : 0, ng: fine ? '' : 'katachi' }; await box('readwrite', function (s) { return s.put(X.done, DONE); }); going = false; if (fine && osiNow) osiNow(); return; }
+      // この端末だけの歌（uta.js）。曲と同じで、記録には触らず、開き直さない
+      if (d.uta) { var un = root.Uta ? await root.Uta.put(d.uta) : 'nai'; X.done = { id: String(b.id), ok: un ? 0 : 1, ng: un }; await box('readwrite', function (s) { return s.put(X.done, DONE); }); going = false; return; }
       var p = { id: b.id, who: b.who, from: b.from, to: b.to, ls: b.ls, v: k && k[0] === b.who ? k[1] : null }; if (!good(p)) { await no(String(b.id), 'katachi'); going = false; return; } var w0 = await box('readonly', function (s) { return s.get(WAIT); }); if (w0 && w0.id === p.id) p.n = w0.n || 0;   // 同じ依頼なら、試した回数を引きつぐ（3回まで）
       await box('readwrite', function (s) { return s.put(p, WAIT); }); }
     catch (e) { console.error(e); going = false; return; }
