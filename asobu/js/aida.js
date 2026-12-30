@@ -38,7 +38,7 @@
       var top = y - s * 1.12 - b.offsetHeight, m = parseFloat(b.style.marginLeft) || 0, l = x + m - w, r = x + m + w; H.classList.toggle('shita', top < 6 || fuda.some(function (q) { return q.width && l < q.right && r > q.left && top < q.bottom + 4 && top + b.offsetHeight > q.top; }));
     }
     // 押す所が スティックやボタンに 重なっている間は、さわれなくする（とぼうとして 問題が始まらないように）
-    var kasT = 0; function kasanari() { if (kasT++ % 12) return; var r = H.querySelector('.hk-b').getBoundingClientRect(), l = document.querySelectorAll('.ar-s,.ar-j,.ar-a'), i, q, v = false; for (i = 0; i < l.length; i++) { q = l[i].getBoundingClientRect(); if (q.width && r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top) v = true; } H.classList.toggle('noko', v); }
+    var kasT = 0; function kasanari() { if (kasT++ % 12) return; var r = H.querySelector('.hk-b').getBoundingClientRect(), l = document.querySelectorAll('.ar-s,.ar-j,.ar-a'), i, q, v = false, bs = basho(); if (bs && bs.te) v = true;   /* 家で 置いたり こわしたりしている間は、箱の上をさわっても ブロックの方が動く */ for (i = 0; i < l.length; i++) { q = l[i].getBoundingClientRect(); if (q.width && r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top) v = true; } H.classList.toggle('noko', v); }
     // 立体の子の 画面の場所に、押す所と吹き出しを重ねる
     function place() {
       if (!ko || !H) return; var q = ko.at(), W = innerWidth, h = innerHeight, s = Math.max(84, Math.min(190, (q.y0 - q.y) * h * 1.15)), x = Math.max(s / 2 + 6, Math.min(W - s / 2 - 6, q.x * W)), y = Math.max(90, Math.min(h - 40, q.y0 * h)); H.style.setProperty('--h', Math.round(s) + 'px');

@@ -13,8 +13,8 @@
   // ---- 1人分の今日 ---- x＝{ v: 記録, days: { 日: 1問ごとの記録 }, at: 控えが届いた時こく（'12/28 19:58' の形、この端末なら ''） }、r＝Seicho.make の返り、KB＝kabe.js
   // 解いた数は、答えた問題と書いた字。「べつの もんだい」で飛ばした物・答えていない物・始める所を調べる問題は数えない
   function one(x, r, day, KB) {
-    var l = x.days[day] || [], n = 0, self = {}, kinds = {}, m = +day.slice(5, 7) + '/' + +day.slice(8), M = KB.make(x.days, day), books = {}, bl = [];
-    l.forEach(function (e) { if (e.ts || e.sk || e.b !== 'kj' && e.b !== 'kn' && e.b !== 'sm' && !e.ok && !(e.w || []).length) return; n++; var k = e.b === 'kj' || e.b === 'kn' ? '書いた字' : e.b === 'sm' ? SM[e.st] || 'かず' : e.b === 'pk' ? '紙の問題' : SJ[e.b] || '問題'; if (k) kinds[k] = (kinds[k] || 0) + 1; if (e.b === 'sm' && e.ok) self[k] = (self[k] || 0) + 1; });
+    var l = x.days[day] || [], n = 0, os = 0, self = {}, kinds = {}, m = +day.slice(5, 7) + '/' + +day.slice(8), M = KB.make(x.days, day), books = {}, bl = [];
+    l.forEach(function (e) { if (e.ts || e.sk || e.b !== 'kj' && e.b !== 'kn' && e.b !== 'sm' && !e.ok && !(e.w || []).length) return; n++; var k = e.b === 'kj' || e.b === 'kn' ? '書いた字' : e.b === 'sm' ? SM[e.st] || 'かず' : e.b === 'pk' ? '紙の問題' : SJ[e.b] || '問題'; if (k) kinds[k] = (kinds[k] || 0) + 1; if (e.os) { os++; return; } if (e.b === 'sm' && e.ok) self[k] = (self[k] || 0) + 1; });
     if (M.now.length) delete kinds['紙の問題'];   // 紙は、半分より多く解いた日に1枚と数える（前の紙の復習を1問しただけの日は「紙の問題 1」と出す）
     M.now.forEach(function (f) { var k = f.book ? plain(f.bk.t).replace(/[ 　]+/g, '') : 'プリント', b = books[k]; if (!b) bl.push(b = books[k] = { t: k, pg: [], n: 0 }); b.n++; if (f.pg && b.pg.indexOf(f.pg) < 0) b.pg.push(f.pg); });
     var ne = (x.v.neL || []).filter(function (e) { return e && e.d === day; })[0] || {};   // 早寝の答え（neru.js）。今朝の答えで、寝たのはゆうべ
@@ -24,7 +24,7 @@
     M.bloom.forEach(function (e) { add(e.q); }); r.back.forEach(function (b) { if (b.day !== day || b.b === 'pk') return; add(b.b === 'kj' || b.b === 'kn' ? '「' + b.t + '」の字' : KB.label({ q: b.t, a: '', pt: b.t }).q); });
     if (nn) good.push('前にまちがえた問題 ' + nn + '問');   // 題名の無い紙の問題は、短い呼び名が「もんだい」になる（kabe.js の label）。それでは伝わらないので、数でまとめる
     var one1 = Object.keys(self).sort(function (a, b) { return self[b] - self[a]; })[0]; if (!good.length && one1) add(one1 + ' ' + self[one1] + '問');   // 小さい子の問題は「前はできなかった」を数えていないので、手助けなしでできた物を出す
-    return { name: x.v.hero.name, n: n, books: bl, paper: M.now.length, kinds: Object.keys(kinds).map(function (k) { return [k, kinds[k]]; }).sort(function (a, b) { return b[1] - a[1]; }), good: good,
+    return { name: x.v.hero.name, n: n, os: os, books: bl, paper: M.now.length, kinds: Object.keys(kinds).map(function (k) { return [k, kinds[k]]; }).sort(function (a, b) { return b[1] - a[1]; }), good: good,
       late: !n && !!x.at && x.at.split(' ')[0] !== m ? x.at : '', ne: ne.k || '', chk: ne.c && !ne.v ? 1 : 0, weak: (r.weak || [])[0] || null, dip: r.dips[0] || null };
   }
   // 気にかけてほしいこと。多くて1つ。今夜できること（寝る時こく）が先。勉強の方は土曜だけで、週ごとに子を回す
@@ -39,7 +39,7 @@
   function check(K) { return K.filter(function (k) { return k.chk && NE[k.ne]; }).map(function (k) { return k.name + 'さんは「ゆうべ布団に入ったのは' + NE[k.ne] + '」と答えました。合っていますか？'; }).join('\n'); }
   // メールの字だけの部分（画像が出ない時も、これで分かる）
   function ok(K) { return !K.some(function (k) { return k.n; }) ? '今日の記録はありません。遊んでいなければ、このままで大丈夫です。' : K.some(function (k) { return k.late; }) ? '届いた分では、気になることはありません。' : '今日は、何もしなくて大丈夫です。'; }
-  function text(K, c, day) { return K.map(function (k) { return k.name + 'さん：' + (k.n ? k.n + '問' + (k.paper ? '、紙' + k.paper + '枚' : '') + (k.good.length ? '。ほめるなら（今日、一人でできた）' + k.good.slice(0, 3).join('、') : '') : '今日の記録はありません' + (k.late ? '（' + k.late + ' まで届いています）' : '')); }).concat([c ? '気にかけてほしいこと：' + c.t + c.d : ok(K)]).join('\n'); }
+  function text(K, c, day) { return K.map(function (k) { return k.name + 'さん：' + (k.n ? k.n + '問' + (k.os ? '（うち、おうちの人と一緒に ' + k.os + '問）' : '') + (k.paper ? '、紙' + k.paper + '枚' : '') + (k.good.length ? '。ほめるなら（今日、一人でできた）' + k.good.slice(0, 3).join('、') : '') : '今日の記録はありません' + (k.late ? '（' + k.late + ' まで届いています）' : '')); }).concat([c ? '気にかけてほしいこと：' + c.t + c.d : ok(K)]).join('\n'); }
 
   // ---- 絵 ----
   var g;
