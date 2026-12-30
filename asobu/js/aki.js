@@ -7,11 +7,12 @@
   function foot(at) { var l = []; for (var i = -1; i < 2; i++) for (var j = -1; j < 1; j++) l.push([at[0] + i, at[1] + j]); return l; }
   function front(at) { return [[at[0], at[1] + 1], [at[0] - 1, at[1] + 1], [at[0] + 1, at[1] + 1]]; }
   // M＝field.js の表、homes＝もう建てた家の at。1回作れば、家が変わるまで使える
-  function make(M, homes) {
-    var F = M.F, hard = {}, keep = {}, spot = [], memo = {}, base = null, W = 31, k = function (x, y) { return x + ',' + y; };
-    F.ev.forEach(function (e) { if (e.kind !== 'aki') [e.at, e.after, e.out].concat(e.block || [], e.over || []).forEach(function (p) { if (p) spot.push(p); }); }); spot.push(F.start);
+  function make(M, homes, more) {
+    var F = M.F, hard = {}, keep = {}, spot = [], memo = {}, base = null, W = (M.F.w0 || M.w) - 1, k = function (x, y) { return x + ',' + y; };
+    (more || []).forEach(function (p) { spot.push(p); });   // more＝今は無いが、後で物が出る所（探し物の箱）
+    F.ev.forEach(function (e) { if (e.kind !== 'aki' && e.kind !== 'found') [e.at, e.after, e.out].concat(e.block || [], e.over || []).forEach(function (p) { if (p) spot.push(p); }); }); spot.push(F.start);
     // 通れない所は2通り：もう終わった出来事がよけた後（道は全部開く）と、まだ何も終わっていない時（岩や門がふさいでいる）。どちらでも、行ける所をへらさない
-    var S = [true, false].map(function (d) { return M.solids({ done: function () { return d; } }); }); Object.assign(hard, S[0], S[1]); F.ev.forEach(function (e) { if (e.kind === 'aki') foot(e.at).forEach(function (p) { [hard].concat(S).forEach(function (o) { delete o[k(p[0], p[1])]; }); }); });
+    var S = [true, false].map(function (d) { return M.solids({ done: function () { return d; } }); }); Object.assign(hard, S[0], S[1]); F.ev.forEach(function (e) { if (e.kind === 'found') [hard].concat(S).forEach(function (o) { delete o[k(e.at[0], e.at[1])]; }); if (e.kind === 'aki') foot(e.at).forEach(function (p) { [hard].concat(S).forEach(function (o) { delete o[k(p[0], p[1])]; }); }); });
     (homes || []).forEach(function (a) { foot(a).forEach(function (p) { hard[k(p[0], p[1])] = S[0][k(p[0], p[1])] = S[1][k(p[0], p[1])] = 1; }); front(a).forEach(function (p) { keep[k(p[0], p[1])] = 1; }); });   // keep＝建てた家の前。ふさがない
     function flood(sol, add) { var q = [[M.F.start[0], M.F.start[1]]], seen = {}, c, i, x, y; seen[k(q[0][0], q[0][1])] = 1; while ((c = q.pop())) for (i = 0; i < 4; i++) { x = c[0] + DIR[i][0]; y = c[1] + DIR[i][1]; if (seen[k(x, y)] || (add && add[k(x, y)]) || !M.free(x, y, sol)) continue; seen[k(x, y)] = 1; q.push([x, y]); } return seen; }
     function test(at) {
@@ -28,10 +29,12 @@
     return A;
   }
   // 建てた家 H（{ 番号: { at, … } }）を地図 M に立てる。前の場所に置けなくなった家は、近くへ動かす。返り＝動かしたか
-  function put(M, H) {
+  function put(M, H, more) {
     var F = M.F, mv = false, done = []; for (var i = F.ev.length; i--;) if (F.ev[i].kind === 'aki') F.ev.splice(i, 1);
-    Object.keys(H || {}).forEach(function (id) { var h = H[id], A = make(M, done), at = h.at && A.ok(h.at) ? h.at : A.near(h.at || F.start); if (!at) return; if (!h.at || at[0] !== h.at[0] || at[1] !== h.at[1]) { h.at = at.slice(); mv = true; } done.push(at); });
+    Object.keys(H || {}).forEach(function (id) { var h = H[id], A = make(M, done, more), y = h.at ? A.why(h.at) : 'tile', at = !y || y === 'ev' ? h.at : A.near(h.at || F.start); if (!at) return; if (!h.at || at[0] !== h.at[0] || at[1] !== h.at[1]) { h.at = at.slice(); mv = true; } done.push(at); });
     Object.keys(H || {}).forEach(function (id) { if (H[id].at) F.ev.push({ id: id, kind: 'aki', at: H[id].at, over: front(H[id].at) }); }); return mv;
   }
-  var X = { put: put, MAX: MAX, foot: foot, front: front, make: make }; if (typeof module !== 'undefined' && module.exports) module.exports = X; else root.Aki = X;
+  // 建てた家の絵の置き場所（この端末だけ）。u＝入れる絵、null＝消す、渡さない＝読む
+  function pic(k, u) { try { k = 'kids_ie_' + k; if (u === undefined) return localStorage.getItem(k); if (u) localStorage.setItem(k, u); else localStorage.removeItem(k); } catch (e) { console.error(e); } return null; }
+  var X = { pic: pic, put: put, MAX: MAX, foot: foot, front: front, make: make }; if (typeof module !== 'undefined' && module.exports) module.exports = X; else root.Aki = X;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -174,10 +174,13 @@
     // まとめて置く（見本の家など）。[[x,y,z,id,向き]…]。1回の「もどす」で全部もどる。物がある所はとばす
     X.stamp = function (l, clear) {
       var seen = {}, op = []; function set(c, v) { var i = at(c[0], c[1], c[2]); if (seen[i]) seen[i][2] = v; else if (a[i] !== v) op.push(seen[i] = [i, a[i], v]); }
-      if (clear) for (var i = 0; i < a.length; i++) { var v = i < W * D ? 8 : i < 2 * W * D ? 4 : 0; if (a[i] !== v) op.push(seen[i] = [i, a[i], v]); }
+      var gr = clear && rule.jimen && new Uint16Array(a.length); if (gr) rule.fill(root.TochiCore, gr);   /* 外の家は、その場所の地面（川や道）にもどす */
+      if (clear) for (var i = 0; i < a.length; i++) { var v = gr ? gr[i] : i < W * D ? 8 : i < 2 * W * D ? 4 : 0; if (a[i] !== v) op.push(seen[i] = [i, a[i], v]); }
       l.forEach(function (c) { var b = BY[c[3]], r = c[4] || 0, o; if (!b || !ok(c[0], c[1], c[2])) return; var i = at(c[0], c[1], c[2]); if (!clear && a[i] && c[1] >= BASE) return; o = other(c[0], c[1], c[2], b, r); set(c, b.id * 4 + (b.s ? r : 0)); if (o) set(o, FILL * 4); }); return act(op);
     };
     X.clear = function () { return X.stamp([], true); };
+    // 外の家：しき地の外の地面を、今の場所の地面に合わせる（地図が変わった時・ほかの所にしまった家を出した時）
+    X.jimen = function () { if (!rule.jimen || X.broken) return X; var g = new Uint16Array(a.length), q = X.size; rule.fill(root.TochiCore, g); for (var i = 0; i < 2 * W * D; i++) { var x = i % W, z = Math.floor(i / W) % D; if (x < q[0] || x >= q[2] || z < q[1] || z >= q[3]) a[i] = g[i]; } return X; };
     X.pack = function () { return pack(a); };
     // 立体の座標（1マス＝1、地面の上＝0）で、かべや床になるか。歩く時に使う。土地の外は、下が地面・まわりは見えないかべ
     X.solidAt = function (x, y, z) { x += W / 2; y += BASE; z += D / 2; if (x < 0 || x >= W || z < 0 || z >= D) return y < H + 6; if (y < 0) return true; if (y >= H) return false; var i = code(x, y, z) >> 2; if (i === FILL) { var p = X.root(x, y, z), q = X.info(p[0], p[1], p[2]); return !!q && !q.pass; } return !!BY[i] && !BY[i].pass; };
