@@ -2155,7 +2155,7 @@
       // 3つ目の□が はじめから合えば、その答えで正解。外れてから合った時は、まちがいを1回残してから正解。1・2つ目で外れた時は、正解でも次の段へ数えない（絵を見た時と同じ）
       async function kzKami() {
         rdy = koe = true; put(x.c); T.speed(1);   // 後ろの箱では「わかった！」と読み上げを始めない
-        var v = await Kakekami.open({ kz: KZ, KY: KY, at: cmd, miss: kzHazu, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, say: kzKoe }); if (Yomi.ok()) Yomi.stop(); log('kz', x.k + ':p:' + (v.done ? 1 : 0) + v.m.join('')); if (!cmd.isConnected) return; q1 = T.active; rdy = koe = false;
+        var v = await Kakekami.open({ kz: KZ, KY: KY, at: cmd, koe: !!s.opt.sound, miss: kzHazu, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, say: kzKoe }); if (Yomi.ok()) Yomi.stop(); log('kz', x.k + ':p:' + (v.done ? 1 : 0) + v.m.join('')); if (!cmd.isConnected) return; q1 = T.active; rdy = koe = false;
         if (!v.done) { note = x.kz ? Quiz.kzNote(x.kz) : ''; return put(x.c); }
         q1 -= 60; answer(x.a, $('button', cmd));
       }
