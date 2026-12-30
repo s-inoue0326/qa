@@ -495,8 +495,8 @@
       // はっきり読めない字は、×にしないで本人に聞く
       var yo = function (o, t) { return esc(String(t).replace(/\|/g, /あまり/.test(o.c) ? ' あまり ' : '、')); };
       for (i = 0; i < l.length; i++) if ((o = l[i]).st === 2) {
-        var c = [o.k, o.alt].filter(function (t, j, a) { return t && a.indexOf(t) === j; }), cr = Matomete.crop(im, o.b);
-        me = P.show(mtBox('この字、よく 読めなかったよ', '<div class="mt-c one"><p>' + KY(pk.q[o.i][0]) + '</p>' + (cr ? '<img class="mt-k" src="' + cr + '" alt="書いた 答え">' : '') + '<p>なんて 書いた？</p><div class="mt-o">' + c.map(function (t, j) { return '<button class="mt-b" data-mt="' + j + '">' + yo(o, t) + '</button>'; }).join('') + '<button class="mt-b s" data-mt="9">ほかの 答え</button></div></div>')); mtSay('この じ、よく よめなかったよ。なんて かいた？'); r = await mtPush(); if (me !== scene) return fin(false); Matomete.kiita(o, r === 9 ? null : c[r]);
+        var c = [o.k, o.alt].filter(function (t, j, a) { return t && a.indexOf(t) === j; }), cr = Matomete.hiro(im, o, l);
+        me = P.show(mtBox('この字、よく 読めなかったよ', '<div class="mt-c one kiku"><p>' + KY(pk.q[o.i][0]) + '</p>' + cr + '<p>' + (cr ? 'しかくの 中、' : '') + 'なんて 書いた？</p><div class="mt-o' + (c.some(function (t) { return t.length > 4 && t.length < 11; }) ? ' lg' : '') + '">' + c.map(function (t, j) { return '<button class="mt-b" data-mt="' + j + '">' + yo(o, t) + '</button>'; }).join('') + '<button class="mt-b s" data-mt="9">ほかの 答え</button></div></div>')); mtSay('この じ、よく よめなかったよ。' + (cr ? 'しかくの なか、' : '') + 'なんて かいた？'); r = await mtPush(); if (me !== scene) return fin(false); Matomete.kiita(o, r === 9 ? null : c[r]);
       }
       p.mp = 1; mtRec(p, pk); log('kami', l.length, 'ok' + Matomete.ok(l) + ' mada' + l.filter(function (o) { return o.st === -1; }).length + l.filter(function (o) { return o.st === 0; }).slice(0, 5).map(function (o) { return ' ' + String(o.k || '').slice(0, 14) + '>' + String(o.c).slice(0, 14); }).join(''));   // まちがいに見えた答えは「読んだ字>正しい答え」も残す（読みまちがいを後で調べるため。端末の記録だけ）
     }
@@ -520,15 +520,15 @@
   }
   // なおす：ふだんの問題の箱（絵で ヒント・矢印・メモつき）。もどる（あとで）を押したら true のまま前の画面へ
   async function mtFix(p, pk, im, P, full) {
-    var l = p.mt, a, o, x, r, cr, me2, me = P.show('<div class="top"><div class="me" style="font-size:22px">なおそう！</div><img class="mt-tk" alt="書いた 答え" hidden></div><div class="dojo mtf" style="background-image:url(' + scenery() + ')"></div><div class="cmd"></div>'), cmd = $('.cmd'), bar = function (plus) { $('.mtf').innerHTML = '<div class="mt-f">' + (cr ? '<div>書いた 答え<img class="mt-k" src="' + cr + '" alt=""></div>' : '') + '<div>' + Matomete.tenHtml(l) + Matomete.gauge(mtLeft(), Math.max(full, mtLeft())) + (plus ? '<span class="mt-plus">時間が ふえたよ！</span>' : '') + '</div></div>'; }; Bgm.play('study');
+    var l = p.mt, a, o, x, r, cr, hr = '', me2, me = P.show('<div class="top"><div class="me" style="font-size:22px">なおそう！</div><img class="mt-tk" alt="書いた 答え" hidden></div><div class="dojo mtf" style="background-image:url(' + scenery() + ')"></div><div class="cmd"></div>'), cmd = $('.cmd'), bar = function (plus) { $('.mtf').innerHTML = '<div class="mt-f">' + (hr ? '<div>書いた 答え' + hr + '</div>' : '') + '<div>' + Matomete.tenHtml(l) + Matomete.gauge(mtLeft(), Math.max(full, mtLeft())) + (plus ? '<span class="mt-plus">時間が ふえたよ！</span>' : '') + '</div></div>'; }; Bgm.play('study');
     // 「先生に きく」で後回しにした時の、次の問題：この紙の、ほかの残りだけ（ほかの紙の問題にしない）。無ければ null＝後回しのボタンは出ない。go＝本当に替える時（書いた答えの写真も替える）
     function tugi(q, go) {
-      var c = +String(q.k).split(':')[1], n = Matomete.ato(l).filter(function (y) { return y.i !== c && !y.at; })[0]; if (!n) return null; if (go) { l.forEach(function (y) { if (y.i === c) y.at = 1; }); Yomu.keep(); cr = n.st === 0 ? Matomete.crop(im, n.b) : ''; bar(); $('.mt-tk').hidden = !cr; if (cr) $('.mt-tk').src = cr; }
+      var c = +String(q.k).split(':')[1], n = Matomete.ato(l).filter(function (y) { return y.i !== c && !y.at; })[0]; if (!n) return null; if (go) { l.forEach(function (y) { if (y.i === c) y.at = 1; }); Yomu.keep(); cr = n.st === 0 ? Matomete.crop(im, n.b) : ''; hr = n.st === 0 ? Matomete.hiro(im, n, l) : ''; bar(); $('.mt-tk').hidden = !cr; if (cr) $('.mt-tk').src = cr; }
       return { id: p.id, x: Pack.make(pk, n.i, Math.random), h: n.st === 0 ? 'もう1かい 考えよう' : '紙の 問題' };
     }
     while ((a = Matomete.ato(l)).length) {
       o = a.filter(function (y) { return !y.at; })[0] || a[0];   // at＝「先生に きく」で後回しにした問題は、最後に
-       x = Pack.make(pk, o.i, Math.random); cr = o.st === 0 ? Matomete.crop(im, o.b) : ''; bar(); $('.mt-tk').hidden = !cr; if (cr) $('.mt-tk').src = cr; me2 = o.st === 0 ? 'なおそう！' : '続きを 解こう！'; $('.top .me').textContent = me2 + ' あと ' + a.length + ' もん';
+       x = Pack.make(pk, o.i, Math.random); cr = o.st === 0 ? Matomete.crop(im, o.b) : ''; hr = o.st === 0 ? Matomete.hiro(im, o, l) : ''; bar(); $('.mt-tk').hidden = !cr; if (cr) $('.mt-tk').src = cr; me2 = o.st === 0 ? 'なおそう！' : '続きを 解こう！'; $('.top .me').textContent = me2 + ' あと ' + a.length + ' もん';
       r = await quizBox(cmd, { sub: 'pk', step: p.id, x: x, quit: true, head: o.st === 0 ? 'もう1かい 考えよう' : '紙の 問題', tugi: tugi, done: function (r) {
         var own = r.right && !r.hint && !r.ezu && !r.kzd, kk = String(r.k || x.k).split(':'), ki = kk[0] === p.id ? +kk[1] : -1, w = l.some(function (y) { return y.i === ki && y.st === 0 && !y.f; }), e, add;   // ki＝本当に答えた問題（「先生に きく」で、箱の中の問題が替わる事がある）
         if (ki !== o.i) l.forEach(function (y) { if (y.i === o.i) y.at = 1; }); if (w) C.pend(s, Object.assign({}, r, { sub: 'pk', right: false }), today());
