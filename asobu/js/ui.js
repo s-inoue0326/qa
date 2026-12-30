@@ -282,7 +282,7 @@
   // まだ解いていない紙が残っている時だけは「宿題を始める」から遊べる（解き終わったら、また紙が要る）。読めない時・電波の無い時も開けない。開けられるのは大人（おうちの方へ）だけ。小さい子・大人の記録は止めない。止める所は title の「あそぶ」・resume・field の3つ
   function needPaper() {
     if (!s || !s.friend || s.small || s.oya || !s.opt || s.opt.nokami) return false; var x = NM.filter(function (y) { return y.id === GameSave.id(); })[0]; if (!(s.pack && s.pack.g || x && /^g\d$/.test(x.k))) return false;
-    var J = mine(); if (s.km && s.km.d === today() || J && (Yomu.left() || Yomu.of('ok').some(function (p) { return !p.own; }))) return false; if (hima() && s.mt.d === today()) return false; return !paperLeft();   // 前の日の紙の残りを今日直して もらった時間は、今日の紙が無くても遊べる。前の日の残り時間だけでは、始められない
+    var J = mine(); if (s.km && s.km.d === today() || J && (Yomu.left() || Yomu.of('ok').some(function (p) { return !p.own; }))) return false; if (hima()) return false; return !paperLeft();   // 前の日の紙の残りを今日直して もらった時間は、今日の紙が無くても遊べる。前の日の残り時間だけでは、始められない
   }
   function fed(why) { if (!s || s.km && s.km.d === today()) return; s.km = { d: today(), why: why || '' }; save(); }
   document.addEventListener('visibilitychange', function () { if (document.hidden || !s || document.querySelector('.ov,.talk')) return; if ($('#fd') && !(inEv && inEv()) && needPaper() || $('.ttl:not(.nmt) #tr') && !!$('.kmn') !== needPaper()) title(); });   // 前の日から開いたままの時
@@ -455,15 +455,16 @@
   }
   // ---- 紙でまとめて解いてから遊ぶ ---- 部品は matomete.js（本人 2026-12-30「見本の形で作る」）。撮る前に「できた！」を選んだ紙（p.mk）だけ。食べた後：待つ → 丸つけ → 読めない字を聞く → なおす → できた数だけ遊べる
   // 遊べる時間（s.mt.left）がある間は、どの遊びでも問題を出さない（hima）。終わったら、今の戦いの後で「なおす」か おしまい。みんなでバトル・特訓・授業は、もともと問題をする所なので、問題のまま（時間も減らさない）
-  function hima() { return !!window.Matomete && Matomete.left(s) > 0; }
+  function mtLeft() { return window.Matomete && s && s.mt && s.mt.d === today() ? Matomete.left(s) : 0; }   // 前の日に余った時間は、今日 紙の問題を1つ解くまで使えない（宿題なしで始められないように）。解くと、その分に足される
+  function hima() { return mtLeft() > 0; }
   function himaGo() { return hima() && !mtNext(); }   // はじめの画面の大きいボタンが「あそぶ（あと 7ふん）」になる時
   function mtP(f) { return window.Matomete && s && !s.small ? (mine() ? Yomu.list() : []).concat(HOLD ? [] : Yomu.nokoL(GameSave.id())).filter(function (p) { return p.mk && f(p); }) : []; }   // nokoL＝前に撮って、直しかけの紙
   function mtNext() { return mtP(function (p) { return !p.md && p.st === 'ok' && p.in; })[0]; }
   function mtMada() { return mtP(function (p) { return !p.md && (p.st === 'wait' || p.st === 'ok' && !p.in); }).length > 0; }
   function mtNaosu() { return mtP(function (p) { return p.md === 2 && p.mt && Matomete.ato(p.mt).length; })[0]; }
-  function mtGive(id, l) { var a = Matomete.give(s, id, l); if (a) s.mt.d = today(); return a; }   // d＝時間をもらった日。その日は、今日の紙が無くても遊べる（needPaper）
+  function mtGive(id, l) { var a = Matomete.give(s, id, l); if (a) s.mt.d = today(); return a; }   // d＝時間をもらった日（mtLeft）
   function mtSay(t) { if (s.opt.sound && Yomi.ok()) Yomi.say(t); }
-  function mtFun() { return 'あと ' + Matomete.ato1(Matomete.left(s)); }
+  function mtFun() { return 'あと ' + Matomete.ato1(mtLeft()); }
   async function matomeru(naosu) {
     var lv = s.live, p, r, P = { show: function (h) { var m = show(h); if (lv) s.live = lv; return m; } }; Matomete.css();
     while ((p = naosu && mtNaosu() || mtNext() || !hima() && mtNaosu()) || mtMada()) {
@@ -502,12 +503,12 @@
     mtRec(p, pk); mtGive(id, l); Yomu.keep(); await save(); if (me !== scene) return fin(false);
     while (Matomete.ato(l).length) {
       if (!naosu) {
-        var at = Matomete.ato(l).length, can = hima(), fu = Matomete.fue(l, Matomete.had(s, id)) > 0, ov = !can && Matomete.done(l) > 0; photo(at < l.length ? 'ここまで できた！' : '紙が 読めたよ', '<div class="mt-c"><div class="mt-r">' + Matomete.tenHtml(l) + (can || !Matomete.done(l) ? Matomete.gauge(can ? Matomete.left(s) : 0, can ? Math.max(full, Matomete.left(s)) : full) : '') + '</div>' + Matomete.legend(l) + '<p>あと ' + at + '問 できると、' + (fu ? 'もっと 遊べるよ' : '100てんに 近づくよ') + '</p><button class="mt-b" data-mt="1">' + (l.some(function (o) { return o.st === 0 && !o.f; }) ? 'なおす' : '続きを 解く') + '</button>' + (can || ov ? '<button class="mt-b s" data-mt="' + (can ? 2 : 3) + '">' + (can ? '先に 遊ぶ' : '今日は おしまい') + '</button>' : '') + '</div>'); l.forEach(function (o) { mark(o, true); });
+        var at = Matomete.ato(l).length, can = hima(), fu = Matomete.fue(l, Matomete.had(s, id)) > 0, ov = !can && Matomete.done(l) > 0; photo(at < l.length ? 'ここまで できた！' : '紙が 読めたよ', '<div class="mt-c"><div class="mt-r">' + Matomete.tenHtml(l) + (can || !Matomete.done(l) ? Matomete.gauge(can ? mtLeft() : 0, can ? Math.max(full, mtLeft()) : full) : '') + '</div>' + Matomete.legend(l) + '<p>あと ' + at + '問 できると、' + (fu ? 'もっと 遊べるよ' : '100てんに 近づくよ') + '</p><button class="mt-b" data-mt="1">' + (l.some(function (o) { return o.st === 0 && !o.f; }) ? 'なおす' : '続きを 解く') + '</button>' + (can || ov ? '<button class="mt-b s" data-mt="' + (can ? 2 : 3) + '">' + (can ? '先に 遊ぶ' : '今日は おしまい') + '</button>' : '') + '</div>'); l.forEach(function (o) { mark(o, true); });
         mtSay('あと ' + at + 'もん できると、' + (fu ? 'もっと あそべるよ。' : 'ひゃくてんに ちかづくよ。')); r = await mtPush(); if (me !== scene) return fin(false); if (r > 1) { p.md = 2; Yomu.keep(); fin(); return r === 2 ? 'go' : 'end'; }
       }
       naosu = false; if (await mtFix(p, pk, im, P, full) === false) return fin(false); me = scene;
     }
-    p.md = 1; Yomu.keep(); await save(); var nk = Matomete.left(s);   // 20分を使い切った紙を直し終えた時は 0。「遊べる」と言わず、おしまいへ
+    p.md = 1; Yomu.keep(); await save(); var nk = mtLeft();   // 20分を使い切った紙を直し終えた時は 0。「遊べる」と言わず、おしまいへ
     me = P.show(mtBox('ぜんぶ できた！', '<div class="mt-c one"><img class="mt-y" src="' + YG('fly1') + '" alt=""><div class="mt-r">' + Matomete.tenHtml(l) + (nk ? Matomete.gauge(nk, nk) : '') + '</div>' + (nk ? '<p>この時間、問題なしで 遊べるよ</p>' : '') + '<button class="mt-b" data-mt="1">' + (nk ? '遊ぶ！' : 'おわり') + '</button></div>')); Sound.play('win'); mtSay('ぜんぶ できたね。' + (nk ? Matomete.fun(nk) + ' あそべるよ。' : '')); await mtPush(); fin(); return me === scene;
   }
   // 紙で合っていた問題を「解いた」にする（同じ問題が紙に2つある時は、両方合っていたら）。まちがいは、直した時に1回だけ数える
@@ -519,7 +520,7 @@
   }
   // なおす：ふだんの問題の箱（絵で ヒント・矢印・メモつき）。もどる（あとで）を押したら true のまま前の画面へ
   async function mtFix(p, pk, im, P, full) {
-    var l = p.mt, a, o, x, r, cr, me2, me = P.show('<div class="top"><div class="me" style="font-size:22px">なおそう！</div><img class="mt-tk" alt="書いた 答え" hidden></div><div class="dojo mtf" style="background-image:url(' + scenery() + ')"></div><div class="cmd"></div>'), cmd = $('.cmd'), bar = function (plus) { $('.mtf').innerHTML = '<div class="mt-f">' + (cr ? '<div>書いた 答え<img class="mt-k" src="' + cr + '" alt=""></div>' : '') + '<div>' + Matomete.tenHtml(l) + Matomete.gauge(Matomete.left(s), Math.max(full, Matomete.left(s))) + (plus ? '<span class="mt-plus">時間が ふえたよ！</span>' : '') + '</div></div>'; }; Bgm.play('study');
+    var l = p.mt, a, o, x, r, cr, me2, me = P.show('<div class="top"><div class="me" style="font-size:22px">なおそう！</div><img class="mt-tk" alt="書いた 答え" hidden></div><div class="dojo mtf" style="background-image:url(' + scenery() + ')"></div><div class="cmd"></div>'), cmd = $('.cmd'), bar = function (plus) { $('.mtf').innerHTML = '<div class="mt-f">' + (cr ? '<div>書いた 答え<img class="mt-k" src="' + cr + '" alt=""></div>' : '') + '<div>' + Matomete.tenHtml(l) + Matomete.gauge(mtLeft(), Math.max(full, mtLeft())) + (plus ? '<span class="mt-plus">時間が ふえたよ！</span>' : '') + '</div></div>'; }; Bgm.play('study');
     // 「先生に きく」で後回しにした時の、次の問題：この紙の、ほかの残りだけ（ほかの紙の問題にしない）。無ければ null＝後回しのボタンは出ない。go＝本当に替える時（書いた答えの写真も替える）
     function tugi(q, go) {
       var c = +String(q.k).split(':')[1], n = Matomete.ato(l).filter(function (y) { return y.i !== c && !y.at; })[0]; if (!n) return null; if (go) { l.forEach(function (y) { if (y.i === c) y.at = 1; }); Yomu.keep(); cr = n.st === 0 ? Matomete.crop(im, n.b) : ''; bar(); $('.mt-tk').hidden = !cr; if (cr) $('.mt-tk').src = cr; }
@@ -603,7 +604,7 @@
   }
   // 数と形を今の記録に合わせる。残り3問から、数と声で知らせる
   function goatPut(first) {
-    if (!s || !$('.ygi')) return; var o = C.owDay(s, today()), k = C.owLook(s, today()) || 5, J = mine(); if (hima()) return $$('.ygi').forEach(function (g) { var t = mtFun(); if (g.dataset.yn === t) return; g.dataset.yn = t; g.dataset.yk = ''; $('img', g).src = YG(k); $('b', g).innerHTML = (g.classList.contains('gd') ? '<small>遊べる時間</small>' : '') + t; g.classList.toggle('soon', Matomete.left(s) <= 60); }); if (J && !eaten(J) && (!s.small || Yomu.left()) && !(o.k === 'pk' && o.left)) return $$('.ygi').forEach(function (g) { $('img', g).src = YG(1); $('b', g).textContent = 'もぐもぐ…'; g.dataset.yn = ''; }); $$('.ygi').forEach(function (g) {
+    if (!s || !$('.ygi')) return; var o = C.owDay(s, today()), k = C.owLook(s, today()) || 5, J = mine(); if (hima()) return $$('.ygi').forEach(function (g) { var t = mtFun(); if (g.dataset.yn === t) return; g.dataset.yn = t; g.dataset.yk = ''; $('img', g).src = YG(k); $('b', g).innerHTML = (g.classList.contains('gd') ? '<small>遊べる時間</small>' : '') + t; g.classList.toggle('soon', mtLeft() <= 60); }); if (J && !eaten(J) && (!s.small || Yomu.left()) && !(o.k === 'pk' && o.left)) return $$('.ygi').forEach(function (g) { $('img', g).src = YG(1); $('b', g).textContent = 'もぐもぐ…'; g.dataset.yn = ''; }); $$('.ygi').forEach(function (g) {
       var was = g.dataset.yk, n = g.dataset.yn, im = $('img', g), b = $('b', g); if (n === String(o.left) && was === String(k)) return; g.dataset.yk = k; g.dataset.yn = o.left; im.src = YG(k); b.innerHTML = (g.classList.contains('gd') ? '<small>今日の宿題</small>' : '') + goatSay(o); g.classList.toggle('soon', o.left <= R.owari.soon);
       if (first === true) return; T.anim(im, [{ transform: 'none' }, { transform: 'scale(1.18,.86)', offset: .3 }, { transform: 'scale(.86,1.16)', offset: .65 }, { transform: 'none' }], 460); if (+n > o.left && o.left && o.left <= R.owari.soon) { Sound.play('put'); T.anim(b, [{ transform: 'scale(1)' }, { transform: 'scale(1.5)' }, { transform: 'scale(1)' }], 700); if (Yomi.ok()) Yomi.say(o.left === 1 ? 'さいごの 1もん' : 'あと ' + o.left + 'もん'); }
     });
@@ -1095,7 +1096,7 @@
   function whoNow() { return [['hero', heroArt().idle], [s.friend, friendArt(s.friend).idle]].map(function (x) { var r = C.hpOf(s, x[0]) / C.maxHp(s, x[0]); return { img: x[1], he: x[0] === 'hero', hp: r, mp: C.mpOf(s, x[0]) / Math.max(1, C.maxMp(s, x[0])), low: r < R.tired }; }); }
   function goatSay(o) { return hima() ? mtFun() : o.left === 1 ? '最後の1問' : o.left ? 'あと' + o.left + '問' : '全部できた！'; }
   // 家のまわり・島に載せる表示（js/obi.js）。無い記録・まだ始めていない記録では、何も出さない
-  var OBI = Obi.make({ read: function () { var o = C.owDay(s, today()); return { lv: s.hero.lv, coin: coins(s.coin), more: [naka().row(1)], who: whoNow(), goat: o.end ? null : { img: YG(C.owLook(s, today()) || 5), n: hima() ? Matomete.ato1(Matomete.left(s)) : o.left, t: goatSay(o), soon: hima() ? Matomete.left(s) <= 60 : o.left <= R.owari.soon } }; } });
+  var OBI = Obi.make({ read: function () { var o = C.owDay(s, today()); return { lv: s.hero.lv, coin: coins(s.coin), more: [naka().row(1)], who: whoNow(), goat: o.end ? null : { img: YG(C.owLook(s, today()) || 5), n: hima() ? Matomete.ato1(mtLeft()) : o.left, t: goatSay(o), soon: hima() ? mtLeft() <= 60 : o.left <= R.owari.soon } }; } });
   function status3d(el, o) { return s && s.friend ? OBI.put(el, o) : null; }
   function hud() { var o = $('#hpx'); if (o) o.innerHTML = Obi.bars(whoNow()) + '<div class="mo"><span class="cnt">' + coins(s.coin) + '</span>' + (bagN() ? '<button id="pt" aria-label="回復の道具">' + pots(bagN()) + '</button>' : '') + '</div>' + naka().row() + eggNow() + '<div id="lim" hidden></div>'; on('#pt', drink); on('#nk', gohan); on('#hpx [data-egh]', eggSee); leftPut(); }
   function naka() { return NK = NK || Gohan.make({ s: function () { return s; }, C: C, R: R, ART: ART, $: $, $$: $$, el: el, on: on, esc: esc, show: show, ask: ask, coins: coins, BK: BK, save: save, log: function (k, n, x) { log(k, n, x); if (k === 'eat') tk().use('eat'); }, first: function () { return !((s.tk || {}).eat || {}).n; }, T: T, play: function (k) { Sound.unlock(); Sound.play(k); }, friendArt: friendArt, hero: function () { return heroArt(); }, now: function () { return scene; }, unit: unit, back: field }); }

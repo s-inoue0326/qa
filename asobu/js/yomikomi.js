@@ -64,9 +64,14 @@
 
   // 先に紙で解いてから撮った紙（matomete.js）：丸つけの一覧 p.mt を作る。書いた答えが1つも無ければ作らない＝今までの流れ。org＝まとまりに入れた時の問い
   function mk(p) { return !!p.mk && !p.sk && !!root.Matomete && !(p.raw && !Array.isArray(p.raw.mk)); }   // 書いた答えを返さない古い中継で読んだ紙は、今までの紙と同じに扱う
-  // 直しかけの紙を撮り直した時：前に できた問題（丸・直した印）は、できたまま引きつぐ（同じ問題を2回は直させない）
+  // 直しかけの紙を撮り直した時：前に できた問い（その問いの欄が全部、丸か直した印）は、できたまま引きつぐ。今回 写っていない分も、一覧に残す（点と時間がへらないように）
   function hikitsugu(p, l) {
-    var a = N.concat(J ? J.p : []).filter(function (x) { return x !== p && x.id === p.id && Array.isArray(x.mt); }); a.forEach(function (x) { x.mt.forEach(function (y) { if (y.st !== 1 && !y.f) return; l.forEach(function (o) { if (o.i !== y.i || o.st === 1 || o.f) return; o.st = 0; o.f = y.f || 1; delete o.alt; if (y.rc) o.rc = 1; }); }); });
+    N.concat(J ? J.p : []).filter(function (x) { return x !== p && x.id === p.id && Array.isArray(x.mt); }).forEach(function (x) {
+      var g = {}; x.mt.forEach(function (y) { (g[y.i] = g[y.i] || []).push(y); }); Object.keys(g).forEach(function (i) {
+        var y = g[i], m = l.filter(function (o) { return o.i === +i; }), f = 1, maru = true; if (!y.every(function (o) { return o.st === 1 || o.f; })) return; y.forEach(function (o) { if (o.st !== 1) { maru = false; f = Math.min(f, o.f); } });
+        if (!m.length) return y.forEach(function (o) { l.push(Object.assign({}, o, { b: null })); }); m.forEach(function (o) { if (o.st === 1 || o.f) return; if (maru && o.st === 2) o.st = 1; else { o.st = 0; o.f = f; } delete o.alt; if (y[0].rc) o.rc = 1; });
+      });
+    });
   }
   function maru(p, P, org) { var l = mk(p) && P ? Matomete.list(p.raw, P, org, Pack.calc) : null; if (l) hikitsugu(p, l); if (l) p.mt = l; else delete p.mt; }
   // 1枚を、できるところまで進める。どこで止まっても、残した様子（raw など）から続けられる
