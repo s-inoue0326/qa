@@ -40,12 +40,12 @@
     else if ((a = /(\d+)(?:＋\1)+(?!\d)/.exec(t))) { h = +a[1]; n = a[0].split('＋').length; }
     else if ((a = new RegExp('(\\d+)' + U + '(?:と\\1\\2)+').exec(t))) { h = +a[1]; u = a[2]; n = a[0].split('と').length; }
     else if ((a = new RegExp('(?:どの|1(?:' + C + '|まい|つ))[^。]*?に[はも]?[^。0-9]*?(\\d+)' + U).exec(t))) { h = +a[1]; u = a[2]; }
-    var b = new RegExp('(?:' + C + ')[がを]?(\\d+)(?:まい|枚|つ|こ|はこ|組)').exec(t) || new RegExp('(\\d+)(?:まい|枚|つ|こ)の(?:' + C + ')').exec(t), l = t.match(new RegExp('(\\d+)(?:' + C + ')', 'g')) || [], c = new RegExp(C).exec(t);
+    var b = new RegExp('(?:' + C + ')[がをは]?([2-9])(?!\\d)(?:まい|枚|つ|こ|はこ|組)').exec(t) || new RegExp('(\\d+)(?:まい|枚|つ|こ)の(?:' + C + ')').exec(t), l = t.match(new RegExp('(\\d+)(?:' + C + ')', 'g')) || [], c = new RegExp(C).exec(t);
     if (b) { if (n && n !== +b[1]) return null; n = +b[1]; } else l.forEach(function (s) { if (parseInt(s, 10) !== 1) n = n || parseInt(s, 10); });
     if (!h || !n || !c) return null;
     // うその絵を出さない：順番の言葉（1まい目・2まい目）、ほかの数、入れ物が2種類（1はこに 2れつ）がある文は、読めない事にする
-    if (/(?:まい|枚|つ|こ|個|はこ|箱|番|さら|ふくろ)[目め]/.test(t) || (t.match(/\d+/g) || []).some(function (s) { return +s !== 1 && +s !== h && +s !== n; }) || h !== 1 && new RegExp('(?:^|[^\\d])1' + U + '(?![にの])').test(t)) return null;
-    if ([/さら|\u76bf/, /ふくろ|\u888b/, /はこ|箱|ケース/, /れつ|列/, /組/, /かご/, /たば/].filter(function (e) { return e.test(t); }).length > 1) return null;
+    if (/(?:まい|枚|つ|こ|個|はこ|箱|番|さら|ふくろ)[目め]/.test(t) || (t.match(/\d+/g) || []).some(function (s) { return +s !== 1 && +s !== h && +s !== n; }) || h !== 1 && new RegExp('(?:^|[^\\d])1' + U + '(?![にの]|あた)').test(t)) return null;
+    if ([/さら|\u76bf/, /ふくろ|\u888b/, /はこ|箱/, /ケース/, /れつ|列/, /組/, /かご/, /たば/].filter(function (e) { return e.test(t); }).length > 1) return null;
     var q = t.split(/[。]/).filter(function (s) { return /何|なん|いくつ/.test(s); }).pop() || '', kk = /ぜんぶ|全部|みんな|あわせて/.test(q) ? 'zenbu' : /1つ分|1まい分/.test(q) ? 'hitotsu' : /いくつ分/.test(q) ? 'ikutsu' : /ずつ/.test(q) ? 'hitotsu' : new RegExp('(?:何|なん)(?:' + C + '|つ分)|(?:' + C + ')[はが](?:何|なん|いくつ)').test(q) ? 'ikutsu' : '', o = find(MONO, t.replace(/人/g, ''));
     return done({ ireru: c[0], mono: o ? o[0].exec(t)[0] : u === '人' ? '人' : '', hitotsu: h, ikutsu: n, tani: u, kazoe: '', kiku: kk });
     function done(z) { return good(z) && num(x.a) === want(z) ? z : null; }   // 答えと合わない時は、読みちがいなので出さない
