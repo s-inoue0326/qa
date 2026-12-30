@@ -61,7 +61,7 @@
     var who = 'kids_osi_' + o.who, was = X.osi(o.who) || {}, l = was.l || [], i = l.map(function (x) { return x.id; }).indexOf(id), ks = o.keys || [], f = was.f || [], v; if (f.indexOf(id) >= 0) return;   // f＝終わった依頼。送り直しでは何も変えない（後から人が直した印を戻さないため）
     if (i < 0) localStorage.setItem(who, JSON.stringify({ u: o.u || was.u || {}, f: f, l: l.concat({ id: id, keys: ks, on: o.on ? 1 : 0 }).slice(-5) }));
     else ks = ks.filter(function (k) { return !l.slice(i + 1).some(function (x) { return x.keys.indexOf(k) >= 0; }); });   // 途中で止まった依頼の続き：設定も順番も変えない。後の依頼が決めた印にも触らない
-    if (ks.length) await root.Kiroku.marks(ks, o.on); v = X.osi(o.who); v.f = f.concat(id).slice(-100); localStorage.setItem(who, JSON.stringify(v));
+    if (ks.length) await root.Kiroku.marks(ks, o.on); v = X.osi(o.who); v.f = (v.f || []).concat(id).slice(-100); localStorage.setItem(who, JSON.stringify(v));
   }
   X.got = async function (b, h, rest, osiNow) {
     if (going || !b || !b.z || X.done && X.done.id === b.id) return; going = true; H = h;
