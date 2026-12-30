@@ -10,9 +10,11 @@
       .then(function (a) { return { n: n, s: a[0].s, px: a[0].px, img: a[1] }; }).catch(function (e) { delete SH[n]; throw e; }));
   }
   function again(n, v) { return sheet(n, v).catch(function () { return new Promise(function (ok) { setTimeout(ok, 900); }).then(function () { return sheet(n, v); }); }); }   // 電波が切れたときは、少し待ってもう1回
-  function use(n, v) { return Promise.all([again('mono', v), again(n, v).catch(function (e) { if (now) return now; throw e; })]).then(function (a) { mono = a[0]; if (now && now.n !== n) delete SH[now.n]; now = a[1]; return now.n; }); }   // どうしても読めない景色は、前の景色のまま歩ける
+  function use(n, v, ex) { var E = ex || []; return Promise.all(E.map(function (k) { return again(k, v); })).then(function (l) { more.forEach(function (a) { if (E.indexOf(a.n) < 0) delete SH[a.n]; }); more = l; return use1(n, v); }); }   // ex＝その土地だけの大きい目印（ピラミッドなど）の部品
+  var more = [];
+  function use1(n, v) { return Promise.all([again('mono', v), again(n, v).catch(function (e) { if (now) return now; throw e; })]).then(function (a) { mono = a[0]; if (now && now.n !== n) delete SH[now.n]; now = a[1]; return now.n; }); }   // どうしても読めない景色は、前の景色のまま歩ける
   // 部品 k を、足もとが (x,y) に来るように描く。B＝1マスの大きさ
-  function put(g, A, k, x, y, B, z) { if (A === now && mono && !(A && A.s[k])) A = mono; var q = A && A.s[k]; if (!q) return; var s = B / A.px * (q[6] || 1) * (z || 1); g.drawImage(A.img, q[0], q[1], q[2], q[3], x - q[4] * s, y - q[5] * s, q[2] * s, q[3] * s); }
+  function put(g, A, k, x, y, B, z) { if (A === now && !(A && A.s[k])) A = more.filter(function (a) { return a.s[k]; })[0] || mono; var q = A && A.s[k]; if (!q) return; var s = B / A.px * (q[6] || 1) * (z || 1); g.drawImage(A.img, q[0], q[1], q[2], q[3], x - q[4] * s, y - q[5] * s, q[2] * s, q[3] * s); }
   function tile(g, A, k, X, Y, W, H) { var q = A && A.s[k]; if (!q) return; g.drawImage(A.img, q[0] + q[4], q[1] + q[5], q[2] - 2 * q[4], q[3] - 2 * q[5], X, Y, W, H); }
 
   var FLAT = { g: '#8ccb68', p: '#ecd29c', s: '#d3ccbf', w: '#4fb0e6', b: '#c98f55' }, SOLID = 'T#', KIND = { ':': 'p', '=': 's', '~': 'w', '-': 'b' };
@@ -30,7 +32,7 @@
       if (big[key]) d = 0; else if (c === ',') o.over.push('y' + Math.floor(r() * 3)); else if (c === '*') o.over.push('f' + Math.floor(r() * 3)); else if (c === '.') { d = r(); if (d < 0.1) o.over.push('q1'); else if (d < 0.15) o.over.push('q0'); else if (d < 0.19) o.over.push('f' + Math.floor(r() * 3)); }
       if (c === 'o') o.tall = ['o', 0, 0.86, 1]; if (c === 'h') o.tall = ['u' + (y & 1), 0, 0.92, 0.95];   // h＝低い植えこみ（家族の街との境）
       if (c === 'T' || c === '#') while (up < 5 && !open(x, y - up)) up++;                                      // up＝上へ何マス目で歩ける所に出るか
-      if (c === 'T') { if (up === 1) o.tall = ['u' + (r() < 0.25 ? 1 : 0), r() * 0.12 - 0.06, 0.9, 1 + r() * 0.12]; else { var z = rnd(Math.floor(x / 3) * 31 + Math.floor(y / 3) * 57)(), t = r() < 0.55 ? Math.floor(z * 4) : Math.floor(r() * 4); if (t === 2 && r() < 0.6) t = 0; o.tall = ['t' + t, r() * 0.24 - 0.12, 0.82 + r() * 0.1, up === 2 ? 0.92 : 0.96 + r() * 0.26]; } }
+      if (c === 'T') { if (up === 1 && !F.tall) o.tall = ['u' + (r() < 0.25 ? 1 : 0), r() * 0.12 - 0.06, 0.9, 1 + r() * 0.12]; else { var z = rnd(Math.floor(x / 3) * 31 + Math.floor(y / 3) * 57)(), t = r() < 0.55 ? Math.floor(z * 4) : Math.floor(r() * 4); if (t === 2 && r() < 0.6) t = 0; o.tall = ['t' + t, r() * 0.24 - 0.12, 0.82 + r() * 0.1, up === 2 ? 0.92 : 0.96 + r() * 0.26]; } }
       if (c === '#') { d = 9; for (j = -3; j <= 3; j++) for (i = -3; i <= 3; i++) if (open(x + i, y + j) || at(x + i, y + j) === 'T') d = Math.min(d, Math.max(Math.abs(i), Math.abs(j))); var l = Math.min(up - 1, d === 9 ? 3 : d, 3); if (l > 1 && r() < 0.3) l--; o.tall = ['r' + l + '_' + Math.floor(r() * 3), 0, 1, 1]; }
       if (o.tall) { o.tall[4] = false; for (j = -1; j <= 0; j++) for (i = 0; i <= 1; i++) if (SOLID.indexOf(at(x + i, y + j)) < 0) o.tall[4] = true; }   // 影は、すぐ右か上が開いている物だけ。森の中ほどの木の影が、離れた所に ぽつんと出ないように
       return (memo[key] = o);
@@ -57,11 +59,11 @@
   }
   // 小さな物（看板・宝箱・ワープ石・木の門・店など）。1枚の canvas にして返す。u＝1マスの点の数
   function prop(k, blocks) {
-    var c = document.createElement('canvas'), g = c.getContext('2d'), q = mono && mono.s[k];
+    var c = document.createElement('canvas'), g = c.getContext('2d'), M = more.filter(function (a) { return a.s[k]; })[0] || mono, q = M && M.s[k];
     if (k === 'mats' && blocks) { c.width = 64; c.height = 56; g.fillStyle = 'rgba(20,40,20,.28)'; g.beginPath(); g.ellipse(32, 48, 26, 7, 0, 0, 7); g.fill(); blocks.forEach(function (b) { g.drawImage(b, 14, 12, 36, 36); }); c.u = 96; return c; }
     if (!q) { c.width = c.height = 16; c.u = 16; return c; }
-    var w = Math.ceil(Math.max(q[4], q[2] - q[4])) * 2, dn = Math.max(0, Math.ceil(q[3] - q[5])), z = mono.s[k + '~']; if (z) w = Math.max(w, Math.ceil(Math.max(z[4], z[2] - z[4])) * 4);
-    c.width = w; c.height = Math.ceil(q[5]) + dn + 8; c.u = mono.px; c.dn = dn + 8; g.imageSmoothingQuality = 'high'; put(g, mono, k + '~', w / 2, Math.ceil(q[5]), mono.px); put(g, mono, k, w / 2, Math.ceil(q[5]), mono.px); return c;
+    var w = Math.ceil(Math.max(q[4], q[2] - q[4])) * 2, dn = Math.max(0, Math.ceil(q[3] - q[5])), z = M.s[k + '~']; if (z) w = Math.max(w, Math.ceil(Math.max(z[4], z[2] - z[4])) * 4);
+    c.width = w; c.height = Math.ceil(q[5]) + dn + 8; c.u = M.px; c.dn = dn + 8; g.imageSmoothingQuality = 'high'; put(g, M, k + '~', w / 2, Math.ceil(q[5]), M.px); put(g, M, k, w / 2, Math.ceil(q[5]), M.px); return c;
   }
   // ---- ダンジョンの1階ぶん。map の文字：# かべ、. へや、+ 通路、D しまった扉、O 開いた扉 ----
   // 正面の少し上から見た立体。ゆかは1マス 16×CH（奥行きをちぢめる）、かべの高さは UP（奥と横）か、人の手前に来る低いかべ（l で始まる部品）

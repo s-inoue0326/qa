@@ -1,0 +1,35 @@
+// 一つながりの世界（見本 ?sekai=1）の点検：国ざかいを歩いて行き来する・閉じた門・前の記録・町へ帰る。 node asobu/test/sekai.js <qaフォルダ> <出力先>　PART=a|b で半分ずつ、VIDEO=1 で動画
+var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/sekai', PART = process.env.PART || 'ab'; fs.mkdirSync(OUT, { recursive: true });
+var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg', '.css': 'text/css' }, ng = 0;
+var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
+function ok(n, v, x) { if (!v) ng++; console.log((v ? 'OK  ' : 'NG  ') + n + (v ? '' : ' ' + JSON.stringify(x))); }
+var p, err = [];
+(async function () {
+  await new Promise(function (o) { srv.listen(0, o); }); var W = +process.env.VW || 1080, H = +process.env.VH || 810, br = await pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome' }), opt = Object.assign({ viewport: { width: W, height: H }, hasTouch: true }, process.env.VIDEO ? { recordVideo: { dir: OUT, size: { width: W, height: H } } } : {}), cx, url = 'http://127.0.0.1:' + srv.address().port + '/asobu/';
+  async function open() {   // 1つの場面ごとに、まっさらな端末から
+    if (cx) await cx.close(); cx = await br.newContext(opt); p = await cx.newPage(); p.setDefaultTimeout(20000);
+  p.on('pageerror', function (e) { err.push(e.message); }); p.on('response', function (r) { if (r.status() >= 400) err.push(r.url()); }); await require('./play.js')(p);
+    // 急な戦いで止まらないように、点検の間は出会わない
+    await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () { if (!window.GameCore) return; var m = GameCore.make; GameCore.make = function () { var C = m.apply(this, arguments); C.meet = function () { return null; }; return C; }; }); });
+  }
+  var R = JSON.parse(fs.readFileSync(ROOT + '/asobu/data/rules.json')), A = JSON.parse(fs.readFileSync(ROOT + '/asobu/data/town.json')), C = require(ROOT + '/asobu/js/core.js').make(R, require(ROOT + '/asobu/js/engine.js'), A, require(ROOT + '/asobu/js/kyouka.js'));
+  var HM = R.monsters.filter(function (m) { return !C.isKid(m.id) && !C.isBoss(m.id); })[0].id;
+  function save(o) { var s = C.newSave(77), i; s.hero.name = 'アオ'; s.friend = 'p1'; s.friends = ['p1']; s.clear = 8; s.hero.lv = 12; s.hero.won = 1; C.setMath(s, 3, 1); C.setKanji(s, 3, 0); C.initSub(s, 3); Object.keys(A.story).forEach(function (k) { s.seen[k] = 1; }); for (i = 0; i < 9; i++) s.seen['n' + i] = 1; s.seen.intro = 1; Object.assign(s, o); s.hero = Object.assign(s.hero, o.hero || {}); if (o.won != null) s.hero.won = o.won; s.told = s.gate = s.hero.won; return s; }
+  async function start(s, q) { await open(); await p.goto(url + (q == null ? '?sekai=1' : q)); await p.waitForSelector('#go'); await p.evaluate(function (s) { return GameSave.put(s); }, s); await p.reload(); await p.click('#go'); await ready(); }
+  function ready() { return p.waitForFunction(function () { return window.Walk && Walk.now && document.querySelector('#fd') === Walk.now.canvas; }); }
+  async function st() { return p.evaluate(async function () { var a = await GameSave.all(), v = a.filter(function (x) { return x.id === GameSave.id(); })[0].v; return { land: v.land || '', pos: v.pos, w: Walk.now && Walk.now.pos(), rest: v.rest, warp: v.warp, open: v.open, homes: v.homes }; }); }
+  async function hold(k, f, ms) { await p.keyboard.down(k); try { await p.waitForFunction(f, null, { timeout: ms || 9000, polling: 30 }); } catch (e) {} await p.keyboard.up(k); }
+  if (PART.indexOf('a') >= 0) {
+    await start(save({ pos: [28, 7], open: { box1: 1 }, homes: Object.fromEntries([[HM, Array(36).fill('fi')]]), warp: { w1: 1, w2: 1, w4: 1 }, rest: 'w2' })); await p.waitForTimeout(700); var a = await st(); ok('前の記録（land なし）は 草原で始まる', a.land === '' && a.w[0] === 28 && a.w[1] === 7, a);
+    await hold('ArrowRight', function () { return Walk.now && Walk.now.pos()[1] === 16; }); await ready(); await p.waitForTimeout(process.env.VIDEO ? 1200 : 900); a = await st(); ok('東の国ざかいを歩くと さばく', a.land === 'sabaku' && a.w[1] === 16 && a.w[0] < 5, a); ok('宝箱・家・ワープ石の記録はそのまま', a.open.box1 === 1 && a.homes[HM].length === 36 && a.warp.w2 === 1, a); ok('休む所が さばくの入口になる', a.rest === 's1', a); await p.screenshot({ path: OUT + '/a1.png' });
+    ok('写しの絵は残らない', await p.evaluate(function () { return document.querySelectorAll('.fld>canvas').length; }) === 1);
+    if (process.env.VIDEO) { await p.evaluate(function () { Walk.now.run(true); Walk.now.go(40, 21); }); await p.waitForFunction(function () { var q = Walk.now.pos(); return Walk.now.idle() && q[0] > 38; }, null, { timeout: 25000 }); await p.waitForTimeout(700); await p.evaluate(function () { Walk.now.go(52, 14); }); await p.waitForFunction(function () { var q = Walk.now.pos(); return Walk.now.idle() && q[1] < 16; }, null, { timeout: 25000 }); await p.waitForTimeout(1200); await p.click('#ov'); await p.waitForTimeout(2200); await p.screenshot({ path: OUT + '/a2.png' }); await p.click('[data-x]'); }
+    await start(save({ pos: [4, 16], land: 'sabaku', rest: 's1' })); await p.waitForTimeout(500); await hold('ArrowLeft', function () { return Walk.now && Walk.now.pos()[1] === 7; }); await ready(); await p.waitForTimeout(900); a = await st(); ok('西へもどると 草原の城の東', a.land === 'kusa' && a.w[1] === 7 && a.w[0] > 24 && a.rest === 'w4', a); await p.screenshot({ path: OUT + '/a3.png' });
+  }
+  if (PART.indexOf('b') >= 0) {
+    await start(save({ pos: [28, 7], won: 0, clear: 6 })); await p.waitForTimeout(500); await hold('ArrowRight', function () { return document.querySelector('.talk'); }); a = await st(); ok('ボスに勝つ前は 門が閉じている', a.land === '' && a.w[0] === 29 && await p.locator('.talk').count() > 0, a); await p.screenshot({ path: OUT + '/b1.png' });
+    await start(save({ pos: [38, 24], land: 'sabaku', warp: { w1: 1, w2: 1, s2: 1 }, rest: 's2' })); await p.waitForTimeout(500); await p.click('#ov'); await p.waitForTimeout(400); await p.screenshot({ path: OUT + '/b2.png' }); await p.click('[data-t]'); await p.waitForTimeout(800); await p.locator('.flyq button').first().click(); await p.waitForTimeout(1500); await ready(); a = await st(); ok('地図の「町へ行く」で 草原の町', a.land === 'kusa' && a.w[0] === 12 && a.w[1] === 37, a); await p.screenshot({ path: OUT + '/b3.png' });
+    await start(save({ pos: [20, 36], won: 1 }), ''); await p.waitForTimeout(500); ok('?sekai が無ければ 今までの地図', await p.evaluate(function () { return !Sekai.on && FieldArt.now.n === 'sabaku'; }));
+  }
+  ok('エラーなし', !err.length, err); await cx.close(); await br.close(); console.log(ng ? 'NG ' + ng : 'ALL OK'); process.exit(ng ? 1 : 0);
+})().catch(async function (e) { console.log('NG', e.stack, err); await p.screenshot({ path: OUT + '/ng.png' }).catch(function () {}); process.exit(1); });
