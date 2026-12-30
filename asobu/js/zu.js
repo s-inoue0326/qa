@@ -71,13 +71,16 @@
   function warikata(t, b) {
     var R = function (s) { return new RegExp(s.replace(/B/g, '(?:^|\\D)' + b)).test(t); };
     var itsu = R('B' + TANI + '(?:ずつ|(?:の長さ|のながさ)(?:に|で)|のまとまり|入り|いり)') || R('(?:^|\\D)1(?:人|つ|はこ|箱|ふくろ|袋|さら|皿|まい|枚|本|日|組|くみ|れつ|列|だい|台)[^\\d。、？?]{0,6}(?:に|は|で)つ?き?' + b + '(?!\\d)') || R('B(?:人|にん|こ|個|まい|枚|本|ひき|さつ)の(?:グループ|チーム|はん|くみ|組)');
-    var one = /(?:^|\D)1(?:人|つ|こ|個|はこ|箱|ふくろ|袋|さら|皿|まい|枚|本|日|組|くみ|れつ|列|だい|台|グループ|チーム|はん)[^\d。、？?]{0,10}(?:何|なん|いくつ|どれだけ|どれくらい)/.test(t) || /(?:何|なん|いくつ)[^\d。、？?]{0,3}ずつ/.test(t), tou = one && R('B' + WAKE + '(?:の[^\\d。、？?]{1,8})?(?:で|に|へ)');
-    return itsu === tou ? '' : itsu ? 'itsu' : 'tou';
+    // 1つ分を聞いている文（1人分は何こ・ひとり何まい・何こずつ）。いくつ分の言い方と重なったら、どちらとも決めない
+    var one = /(?:(?:^|\D)1(?:人|つ|こ|個|はこ|箱|ふくろ|袋|さら|皿|まい|枚|本|日|組|くみ|れつ|列|だい|台|グループ|チーム|はん|けん|ぴき|わ|さつ|cm|m|L)|ひとり|一人|ひとつ|一つ|それぞれ)[^\d。、？?]{0,14}(?:何|なん|いくつ|どれだけ|どれくらい)/.test(t) || /(?:何|なん|いくつ)[^\d。、？?]{0,4}ずつ/.test(t);
+    if (one) return !itsu && R('B' + WAKE + '(?:の[^\\d。、？?]{1,8})?(?:で|に|へ)') ? 'tou' : ''; return itsu ? 'itsu' : '';
   }
-  // 学校の宿題から作った問題：絵のヒントの中に、紙に出た式（と、その答え）が出てしまうなら true（ui.js が絵を出さない）。F＝紙に出た数の組、kumi＝pack.js の組の書き方
+  // 学校の宿題から作った問題：子どもに見せる文（l）の中に、紙に出た式（と、その答え）が出てしまうなら true。F＝紙に出た数の組、kumi＝pack.js の組の書き方。□ は、うめた形でも見る（a＝□ に入る物）
+  function deru(l, F, kumi) {
+    return l.some(function (v) { var q = v && v.q !== undefined ? v.q : v, a = v && v.a, t, m, re = /(\d+)\s*([＋−×÷])\s*(?=(\d+))/g; if (!q) return false; t = String(q); if (a !== undefined) t = t.replace(/□/g, a) + '。' + a + '。' + (v.n || '') + '。' + (v.m || ''); t = t.replace(/《[^》]*》/g, ''); while ((m = re.exec(t))) if (F.indexOf(kumi(+m[1], m[2], +m[3])) >= 0) return true; return false; });
+  }
   function moreru(h, F, kumi) {
-    var t = [h.look, h.say].concat(h.steps.map(function (s) { return s.q + '＝' + s.a + '。' + s.n; }), (h.show && h.show.l || []).filter(function (v) { return typeof v === 'string'; })).join('。').replace(/《[^》]*》/g, ''), m, re = /(\d+)\s*([＋−×÷])\s*(?=(\d+))/g; if (h.show && h.show.t === 'shikaku') h.show.a.forEach(function (a) { h.show.b.forEach(function (b) { t += '。' + a + '×' + b; }); });
-    while ((m = re.exec(t))) if (F.indexOf(kumi(+m[1], m[2], +m[3])) >= 0) return true; return false;
+    var s = h.show, l = [h.look, h.say].concat(h.steps, (s && s.l || []).filter(function (v) { return typeof v === 'string'; })); if (s && s.t === 'shikaku') s.a.forEach(function (a) { s.b.forEach(function (b) { l.push(a + ' × ' + b); }); }); return deru(l, F, kumi);
   }
 
   // ---- 型ごと ----
@@ -123,7 +126,7 @@
   // 計算が2回以上の問題。問題に付いた zu（撮った時に AI が作った材料）を、文の数と答えで確かめてから使う
   function kasane(x, t) {
     var L = String(x.zu).split(';'), N = nums(t), v = [], S, bad = L.length > 3; if (!/^[\d@+\-*\/;]+$/.test(x.zu)) return null;
-    S = L.map(function (s) { var m = /^(@?\d+)([-+*\/])(@?\d+)$/.exec(s), g = function (w) { if (w[0] === '@') return v[w.slice(1) - 1]; if (N.indexOf(+w) < 0) bad = true; return +w; }; if (!m) { bad = true; return {}; } var a = g(m[1]), b = g(m[3]), r = a === undefined || b === undefined ? NaN : calc(m[2], a, b); if (!(r > 0) || r > 9999) bad = true; v.push(r); var s0 = { o: m[2], a: a, b: b, z: r, A: m[1], B: m[3] }; if (m[2] === '*') { var zu = function (w) { return w[0] !== '@' && new RegExp('(?:^|\\D)' + w + '(?:円|えん|[^\\d。、]{1,3}ずつ)').test(t); }, za = zu(m[1]), zb = zu(m[3]); if (m[1][0] !== '@' && m[3][0] !== '@' && a !== b && za === zb) bad = true; if (zb && !za || m[3][0] === '@' && m[1][0] !== '@' && !za) s0 = { o: '*', a: b, b: a, z: r, A: m[3], B: m[1] }; } if (m[2] === '/' && !(s0.w = m[3][0] === '@' ? '' : warikata(t, b))) bad = true; return s0; });
+    S = L.map(function (s) { var m = /^(@?\d+)([-+*\/])(@?\d+)$/.exec(s), g = function (w) { if (w[0] === '@') return v[w.slice(1) - 1]; if (N.indexOf(+w) < 0) bad = true; return +w; }; if (!m) { bad = true; return {}; } var a = g(m[1]), b = g(m[3]), r = a === undefined || b === undefined ? NaN : calc(m[2], a, b); if (!(r > 0) || r > 9999) bad = true; v.push(r); var s0 = { o: m[2], a: a, b: b, z: r, A: m[1], B: m[3] }; if (m[2] === '*') { var zu = function (w) { return w[0] !== '@' && new RegExp('(?:^|\\D)' + w + '(?:円|えん|[^\\d。、]{1,3}ずつ)').test(t); }, za = zu(m[1]), zb = zu(m[3]); if (m[1][0] !== '@' && m[3][0] !== '@' && a !== b && za === zb) bad = true; if (zb && !za) bad = true; } if (m[2] === '/' && !(s0.w = m[3][0] === '@' ? '' : warikata(t, b))) bad = true; return s0; });
     var z = kotae(x); if (bad || z === null || v[v.length - 1] !== z) return null; if (S.length === 1) return bun(x, t, S[0].o, S[0].a, S[0].b);
     for (var i = 1; i <= S.length - 1; i++) if (x.zu.indexOf('@' + i) < 0) return null;   // 途中の答えを使わない材料は、つながっていない
     var nm = function (w, n) { return w[0] === '@' ? '①②③'[w.slice(1) - 1] + 'の 答《こた》え' : String(n); }, fig = function (s, i) {
@@ -142,6 +145,6 @@
   function hoshii(x) { return !!x && /\d/.test(plain(x.q)) && /\d/.test(plain(x.a)) && !/漢字|かん字|読み|よみは/.test(plain(x.q)); }
   // 文の中の数に、帯と同じ色を付ける。KY（ふりがな）の前に印を入れ、後で色に替える
   function color(q, h, KY) { var n = [], s; if (!h.iro || !h.iro.length) return KY(q); s = String(q).replace(/[\d０-９,]+/g, function (d) { var v = nums(plain(d))[0], i = h.iro.indexOf(v); if (i >= 0 && n.indexOf(i) >= 0) i = h.iro.indexOf(v, i + 1); if (i < 0) return d; n.push(i); return (i ? '\uE002' : '\uE001') + d + '\uE003'; }); return KY(s).replace(/\uE001/g, '<b class="zu1">').replace(/\uE002/g, '<b class="zu2">').replace(/\uE003/g, '</b>'); }
-  var Z = { of: of, hoshii: hoshii, color: color, plain: plain, KATA: KATA, warikata: warikata, moreru: moreru };
+  var Z = { of: of, hoshii: hoshii, color: color, plain: plain, KATA: KATA, warikata: warikata, moreru: moreru, deru: deru };
   if (typeof module !== 'undefined') module.exports = Z; else root.Zu = Z;
 })(typeof window === 'undefined' ? globalThis : window);
