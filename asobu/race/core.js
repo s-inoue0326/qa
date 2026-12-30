@@ -102,7 +102,7 @@
     // 後ろに構えた物が身がわりになる
     function save(k, s, o) { if (!k.trail || Math.abs(gap(k.s - R.hold, s)) > 1.7 || Math.abs(k.o - o) > 1.7) return false; var it = k.item; drop(k); say('block', { k: k.k }); say('break', { s: k.s - R.hold, o: k.o, item: it }); return true; }
     // ---- 加速の門：走る前に正解した数だけ光る。光っている門は、どこを くぐっても加速する。1つの門は1回だけ（もどって くぐり直しても加速しない） ----
-    g.lits = []; function lit(k, G) { var n = Math.floor((k.s - G.s) / T.len) + 1; return n >= 0 && n < g.laps && !!g.lits[k.k][n * g.gates.length + G.k]; }   // k が次に くぐるときに 光っているか
+    g.lits = []; function lit(k, G) { var n = Math.floor((k.s - G.s) / T.len) + 1; return n >= 0 && n < g.laps && !!(g.lits[k.k] || [])[n * g.gates.length + G.k]; }   // k が次に くぐるときに 光っているか
     function gates(k, s0) {
       g.gates.forEach(function (G) {
         if (!passed(k, s0, G.s)) return; if (!k.me) { if (rnd() < L.right) boost(k, 1.1); return; }
