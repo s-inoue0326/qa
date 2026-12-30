@@ -106,6 +106,29 @@
     }
     return true;
   }
+  // 書き順のちがう所を1つだけ見つける（本人 2026-12-30）。合格・不合格には使わない
+  // → { ok: true } 合っている／{ ok: false, i: お手本の何画目（0〜）, t: 'order' 順番 | 'dir' 線の向き }／null 自信が無い（つなげて書いた・画数がちがう・形が大きくずれている・どちらとも言える）。null の時は、画面でも記録でも何も言わない
+  // k＝字。人や教科書で順番が分かれる字（ALT）は、順番は見ず 向きだけ見る。糸へんは4画目と5画目が分かれる（KanjiVG と animCJK の642字を比べて、ちがったのは糸へんの14字だけ）
+  // turn＝逆から書いた時のずれ（これより小さい点や短い線は、向きを見ない）、dirS＝そのうちどれだけ逆に近ければ「逆向き」と言うか、sure＝その順番ではないと言い切るための差
+  var JUN = { top: 32, mean: 22, sure: 13, turn: 11, dirS: 0.6 }, /*ADULT*/ALT = '上点店耳取最職聞必発登感馬駅験無', ITO = '紙組絵線細終級緑練給結縄続約'/*END*/;
+  function jun(tpl, ink, k) {
+    ink = clean(tpl, ink); var n = tpl.length, i, j; if (!n || ink.length !== n) return null;
+    var A = ready(tpl), B = ready(ink), C = A.map(function (a) { return B.map(function (b) { return pair(a, b); }); }), m = match(C), sum1 = function (m) { return m.reduce(function (v, j, i) { return v + C[i][j]; }, 0); }, all = sum1(m), l = m.map(function (j, i) { return C[i][j]; });
+    if (top(l) > JUN.top || all / n > JUN.mean) return null;
+    var w = m.slice(), bad = -1, rev = -1; if (ITO.indexOf(k) >= 0 && w[3] === 4 && w[4] === 3) { w[3] = 3; w[4] = 4; }   // w＝お手本の i 画目を、何番目に書いたか
+    for (i = 0; i < n; i++) if (w[i] !== i) { bad = i; break; }
+    if (bad >= 0) {
+      if (ALT.indexOf(k) >= 0) return null;
+      if (w.every(function (j, i) { return j === i || size(A[i]) < 22; })) return null;   // 点どうし（゛ など）の前後は言わない
+      var D = C.map(function (r, i) { return i === bad ? r.map(function (v, j) { return j === bad ? v : 1e5; }) : r; }); if (sum1(match(D)) - all < JUN.sure) return null;   // 「その線を、その順番で書いた」と見ても ほとんど変わらないなら、言わない
+      if (l[bad] > 22) return null;
+    }
+    for (i = 0; i < n; i++) {
+      var a = A[i], b = B[m[i]], L = 0, f = 0, r = 0; for (j = 0; j < N; j++) { L += dist(a[j], a[N - 1 - j]) / N; f += dist(a[j], b[j]) / N; r += dist(a[j], b[N - 1 - j]) / N; }
+      if (L < JUN.turn) continue; if (f > r + L * JUN.dirS) { rev = i; break; } if (f > r + 1) return null;
+    }
+    return bad >= 0 && (rev < 0 || bad <= rev) ? { ok: false, i: bad, t: 'order' } : rev >= 0 ? { ok: false, i: rev, t: 'dir' } : { ok: true };
+  }
   // どこが くずれたか（いちばん直すと良くなる1つだけ）。判定（judge）の点は変えない。画面に出す言葉は write.js の TIP
   // → null か { t, i: お手本の何画目か（0〜。全体のことなら -1）, d: 動かす向き 'u'|'d'|'l'|'r' }。t：small 小さい／less 線が足りない／more 線が多い／short 短い／long 長い／pos 場所／tilt 向き／form 曲がり方／order 書き順（ord を渡したときだけ）
   function look(tpl, ink, ord) {
@@ -132,6 +155,6 @@
   function load(J) { var r = {}; Object.keys(J.list).forEach(function (k) { var x = J.list[k], m = /^(.*)\[(.+)\](.*)$/.exec(x[1]); r[k] = { k: k, g: x[0], pre: m[1], yomi: m[2], post: m[3], s: x[2].map(unpack) }; }); return r; }
   // 2〜3文字の言葉（data/words.json）。漢字は J、送り仮名は KN（kana() の ch）にある物だけ。g＝いちばん上の学年、x＝字ごとの線（ひらがなは kn: 1、all はくらべる相手）、h＝漢字だけの並び
   function words(W, J, KN) { KN = KN || {}; var ka = Object.keys(KN).map(function (c) { return KN[c].s; }), one = function (c) { return J[c] || { k: c, s: KN[c].s, kn: 1, all: ka }; }; return W.list.filter(function (w) { return w[0].split('').every(function (c) { return J[c] || KN[c]; }); }).map(function (w) { var m = /^(.*)\[(.+)\](.*)$/.exec(w[1]), h = w[0].split('').filter(function (c) { return J[c]; }); return { w: w[0], h: h, x: w[0].split('').map(one), g: Math.max.apply(null, h.map(function (c) { return J[c].g; })), pre: m[1], yomi: m[2], post: m[3] }; }); }
-  var api = { load: load, words: words, kana: kana, order: order, judge: judge, look: look, pack: pack, unpack: unpack, LIM: LIM, even: even, _: { gap: gap, ready: ready } };
+  var api = { load: load, words: words, kana: kana, order: order, jun: jun, judge: judge, look: look, pack: pack, unpack: unpack, LIM: LIM, even: even, _: { gap: gap, ready: ready } };
   if (typeof module !== 'undefined') module.exports = api; else root.Kanji = api;
 })(typeof window !== 'undefined' ? window : this);
