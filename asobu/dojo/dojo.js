@@ -230,5 +230,6 @@
     close: function () { GEN++; cur(null); HOLD = {}; },   // 外から終わらせる時（ホーム・夜の終わり）。声・タイマー・説明の進みを全部止める
     // k＝止める理由の名前。声は、まだ言い終わっていない時だけ続ける
     pause: function (k, v) { var was = held(); if (v) HOLD[k] = 1; else delete HOLD[k]; if (was === held() || !AU || !AU.cut) return; if (v) { HN++; AU.pause(); } else { var p = AU.play(); var c = AU.cut; if (p && p.catch) p.catch(function (e) { if (e.name !== 'AbortError' && AU.cut === c) c(); }); } },
-     play: play, home: home, annai: annai, C: C };
+     play: play, home: home, annai: annai, C: C,
+    kit: { ready: ready, voice: voice, lips: lips, duo: duo, frame: frame, url: url, cur: cur, held: held, XY: XY } };   // 5さい用（hako5.js）が使う、同じ部品
 })(typeof window !== 'undefined' ? window : globalThis);
