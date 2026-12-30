@@ -4,9 +4,9 @@
   var SPARK = ['', '#2ea8ff', '#ff8a1f', '#ff3f9f'], K = 1.9;                                                                  // 車とキャラの大きさ
   var PAINT = { boy: '#2f86e8', girl: '#ff7fb8', unicorn: '#a573ea', phoenix: '#ff8f2a', ghost: '#5c4fa0', grass: '#43b649', ice: '#35c5dc', metal: '#8f97a8', water: '#2563c9' };
   function paint(id) { return PAINT[id.split('_')[0]] || '#43b649'; }
-  function make(canvas, base, ver) {
+  function make(canvas, base, ver, aa) {   // aa＝false で、線のふちの なめらかさを切る（遅い端末）
     var T3 = root.GM_THREE.THREE, loader = new root.GM_THREE.GLTFLoader(), V = { ok: false, still: false, groups: [], signs: [] }, cache = {};
-    var ren = new T3.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); ren.setClearColor(0, 0);
+    var ren = new T3.WebGLRenderer({ canvas: canvas, antialias: aa !== false, alpha: true, powerPreference: 'high-performance' }); ren.setClearColor(0, 0);
     var scene = new T3.Scene(), cam = new T3.PerspectiveCamera(60, 1, 0.3, 620), hemi = new T3.HemisphereLight('#ffffff', '#c9c0b0', 2.7), sun = new T3.DirectionalLight('#fff2dd', 2.4); sun.position.set(-0.5, 1, 0.6); scene.add(hemi, sun);
     var world = new T3.Group(), cars = new T3.Group(), fx = new T3.Group(); scene.add(world, cars, fx);
     var mat = new T3.MeshLambertMaterial({ vertexColors: true }), M4 = new T3.Matrix4(), Q = new T3.Quaternion(), E = new T3.Euler(), P3 = new T3.Vector3(), S3 = new T3.Vector3(), HIDE = new T3.Matrix4().makeScale(0, 0, 0);
@@ -23,7 +23,7 @@
     }
     var glow = new T3.MeshBasicMaterial({ vertexColors: true, fog: false }); glow.keep = true;   // 夜空の星と花火：光の当たり方や かすみに よらず、いつも明るい
     // 物をたくさん置く。遠い所を描かないように、40mごとの組に分ける
-    function many(n, p, list) { var box = {}; list.forEach(function (q) { var k = Math.floor(q[0] / 40) + ',' + Math.floor(q[2] / 40); (box[k] = box[k] || []).push(q); }); Object.keys(box).forEach(function (k) { var l = box[k], im = new T3.InstancedMesh(p.g, /^(hoshi|hanabi\d?)$/.test(n) ? glow : mat, l.length); l.forEach(function (q, i) { im.setMatrixAt(i, mat4(q[0], q[1], q[2], q[3], q[4]).clone().multiply(p.m)); }); im.computeBoundingSphere(); im.userData.n = n; world.add(im); V.groups.push(im); }); }
+    function many(n, p, list) { var box = {}; list.forEach(function (q) { var k = Math.floor(q[0] / 40) + ',' + Math.floor(q[2] / 40); (box[k] = box[k] || []).push(q); }); Object.keys(box).forEach(function (k) { var l = box[k], im = new T3.InstancedMesh(p.g, /^(hoshi|hanabi\d?)$/.test(n) ? glow : mat, l.length); l.forEach(function (q, i) { im.setMatrixAt(i, mat4(q[0], q[1], q[2], q[3], q[4]).clone().multiply(p.m)); }); im.computeBoundingSphere(); im.userData.n = n; im.userData.k = k; world.add(im); V.groups.push(im); }); }
     // 影：丸いぼかしを1枚だけ作って使い回す
     var shTex = (function () { var c = document.createElement('canvas'); c.width = c.height = 64; var x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 4, 32, 32, 31); g.addColorStop(0, 'rgba(20,16,50,.55)'); g.addColorStop(0.6, 'rgba(20,16,50,.32)'); g.addColorStop(1, 'rgba(20,16,50,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); var t = new T3.CanvasTexture(c); t.keep = true; return t; })();
     var shMat = new T3.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); shMat.keep = true; var shGeo = new T3.PlaneGeometry(1, 1); shGeo.rotateX(-Math.PI / 2);
@@ -41,7 +41,7 @@
         // 空に浮かぶ物。fly があるコース（翼竜・くじら など）は、コースのまん中のまわりを ゆっくり回る
         var fl = it[J.fly || 'balloon'] || [], fx = 0, fz = 0; fl.forEach(function (q) { fx += q[0] / fl.length; fz += q[2] / fl.length; });
         V.balloons = fl.map(function (q) { var b = mesh(P[J.fly || 'balloon']); b.position.set(q[0], q[1], q[2]); b.scale.setScalar(q[4] || 1); world.add(b); if (J.fly) b.fly = { x: fx, z: fz, r: Math.max(35, Math.hypot(q[0] - fx, q[2] - fz)), a: Math.atan2(q[0] - fx, q[2] - fz), y: q[1] }; return b; });
-        V.sails = (it.mill || []).map(function (q) { var b = mesh(P.sail), h = new T3.Group(); b.position.set(0, 7.9, 2.35); h.add(b); h.position.set(q[0], q[1], q[2]); h.rotation.y = q[3]; h.scale.setScalar(q[4]); world.add(h); return b; });
+        V.sails = (it.mill || []).map(function (q) { var b = mesh(P.sail), h = new T3.Group(); b.position.set(0, 7.9, 2.35); h.add(b); h.position.set(q[0], q[1], q[2]); h.rotation.y = q[3]; h.scale.setScalar(q[4]); world.add(h); b.body = V.groups.filter(function (m) { return m.userData.n === 'mill' && m.userData.k === Math.floor(q[0] / 40) + ',' + Math.floor(q[2] / 40); })[0]; return b; });
         // 加速の門・加速の床・ジャンプ台
         var T = root.RaceCore.track(J), put = function (p, s, o, up, back) { var q = T.pos(s, o), m = mesh(p), n = T.y(s + 2, o), b = T.y(s - 2, o); m.rotation.order = 'YXZ'; m.position.set(q.x, q.y + (up || 0), q.z); m.rotation.set((back ? 1 : -1) * Math.atan2(n - b, 4), q.h + (back ? Math.PI : 0), 0); world.add(m); return m; };
         J.pads.forEach(function (p) { put(I.pad, p[0] * T.step, p[1]); }); J.ramps.forEach(function (p) { put(p[4] ? P[p[4]] : I.ramp, p[0] * T.step, p[1]).scale.x = p[4] ? (p[3] + 1.5) / 6.2 : 1; });
@@ -152,6 +152,7 @@
     // 見えない物と、遠くの細かい物を描かない
     function seen(g, mode, e, me, w, h) {
       var ch = e.ch, L = LV[lv], big = far(), fine = panes ? L.fine * 0.6 : L.fine, lod = panes ? Math.min(L.lod, panes.length > 2 ? 5 : 9) : L.lod, cx = cam.position.x, cz = cam.position.z; V.groups.forEach(function (m) { var s = m.boundingSphere, d = Math.hypot(s.center.x - cx, s.center.z - cz) - s.radius; m.visible = d < (FINE.test(m.userData.n) ? fine : BIG.test(m.userData.n) ? big : Math.min(big, L.mid)); });
+      V.sails.forEach(function (b) { b.parent.visible = !b.body || b.body.visible; });   // 風車の羽根は、本体といっしょに消す
       V.lands.forEach(function (o) { o.m.visible = !o.s || Math.hypot(o.s.center.x - cx, o.s.center.z - cz) - o.s.radius < big; });   // 地面も、かすみの向こうは描かない（12-30まで、段を下げても 地面だけは全部描いていた）
       // くぐり終わった門は、カメラの前で 画面を ふさぐので 消す
       if (ch != null) V.signs.forEach(function (m) { m.visible = (m.position.x - cx) * Math.sin(ch) + (m.position.z - cz) * Math.cos(ch) > 5; });
@@ -174,22 +175,21 @@
     // ---- 大きさと軽さ：遅い端末では、段を1つずつ下げて絵を軽くする（上げ直しはしない。行ったり来たりすると かえって がたつくため） ----
     // ratio＝細かさ、far＝見える遠さ、fine＝草やさくなど小さい物の見える遠さ、lod＝相手を軽い形に替える遠さ、dots＝つぶの量
     // mid＝木・観客席など大きい物の見える遠さ、near＝相手のタイヤと影が見える遠さ
-    var LV = [{ ratio: 1.75, far: 380, mid: 380, fine: 220, lod: 26, near: 200, dots: 1 }, { ratio: 1.4, far: 300, mid: 240, fine: 130, lod: 16, near: 90, dots: 0.8 }, { ratio: 1.1, far: 220, mid: 150, fine: 80, lod: 10, near: 50, dots: 0.5 }, { ratio: 0.9, far: 165, mid: 100, fine: 45, lod: 5, near: 25, dots: 0.3 }, { ratio: 0.75, far: 130, mid: 65, fine: 24, lod: 3, near: 14, dots: 0.2 }, { ratio: 0.6, far: 105, mid: 45, fine: 14, lod: 0, near: 9, dots: 0.1 }], BIG = /arch|tunnel|cloud|mesa|ryugu|tower/, FINE = /bush|fence|rock|wall|flower|lamp|sakura2|dry|stone|ball2/, lv = 0, slow = 0, cnt = 0, tri = 0, calls = 0;
+    var LV = [{ ratio: 1.75, far: 380, mid: 380, fine: 220, lod: 26, near: 200, dots: 1 }, { ratio: 1.4, far: 300, mid: 240, fine: 130, lod: 16, near: 90, dots: 0.8 }, { ratio: 1.1, far: 220, mid: 150, fine: 80, lod: 10, near: 50, dots: 0.5 }, { ratio: 0.9, far: 165, mid: 100, fine: 45, lod: 5, near: 25, dots: 0.3 }, { ratio: 0.75, far: 130, mid: 65, fine: 24, lod: 3, near: 14, dots: 0.2 }, { ratio: 0.6, far: 105, mid: 45, fine: 14, lod: 0, near: 9, dots: 0.1 }], BIG = /mill|arch|tunnel|cloud|mesa|ryugu|tower/, FINE = /bush|fence|rock|wall|flower|lamp|sakura2|dry|stone|ball2/, lv = 0, slow = 0, cnt = 0, tri = 0, calls = 0;
     function far() { return LV[lv].far * (!panes ? 1 : panes.length > 2 ? 0.55 : 0.75); }                                          // 小さい画面では、遠くは ほとんど見えないので 近くまでにする
-    function quality() { var L = LV[lv]; if (scene.fog) { var D = far(); scene.fog.near = D * (V.J && V.J.night ? 0.2 : 0.24); scene.fog.far = D * (V.J && V.J.night ? 0.88 : 1); } ren.setPixelRatio(Math.min(L.ratio, root.devicePixelRatio || 1)); if (V.w) ren.setSize(V.w, V.h, false); if (V.shades) V.shades.visible = lv < 3; }
+    function quality() { var L = LV[lv]; if (scene.fog) { var D = far(); scene.fog.near = D * (V.J && V.J.night ? 0.2 : 0.24); scene.fog.far = D * (V.J && V.J.night ? 0.88 : 1); } ren.setPixelRatio(Math.min(aa === false ? Math.max(0.95, L.ratio) : L.ratio, root.devicePixelRatio || 1)); if (V.w) ren.setSize(V.w, V.h, false); if (V.shades) V.shades.visible = lv < 2; }
     V.size = function (w, h) { V.w = w; V.h = h; V.side = false; cam.clearViewOffset(); quality(); cam.aspect = w / h; cam.updateProjectionMatrix(); if (!panes) { ren.setScissorTest(false); ren.setViewport(0, 0, w, h); } eyes.forEach(function (e) { e.fov = 0; }); };
-    // 段：0〜4 は LV の順（毎秒60コマを目指す）。5〜7 は V.half＝毎秒30コマに そろえる段（5＝LV 3、6＝LV 5、7＝LV 1）。
-    // 40コマや50コマで ばらつくより、30コマで そろっているほうが なめらかに見える。コマを休ませるのは race.js の frame
-    var ST = [[0], [1], [2], [3], [4], [3, 1], [5, 1], [1, 1]], stage = 0, late = 0, flat = 0; V.half = false;
-    V.level = function (n) { stage = Math.max(0, Math.min(ST.length - 1, n)); lv = ST[stage][0]; V.half = !!ST[stage][1]; slow = cnt = late = flat = 0; quality(); };
+    // 段：0〜4 は LV の順（毎秒60コマを目指す）。5・6 は V.half＝毎秒30コマに そろえる段（5＝LV 3、6＝LV 5）。
+    // 40コマや50コマで ばらつくより、30コマで そろっているほうが なめらかに見える。描くのを1つおきに休ませるのは race.js の frame（計算・操作・通信は毎コマ続ける。2台の対戦で、着いた時こくがずれないように）
+    var ST = [[0], [1], [2], [3], [4], [3, 1], [5, 1]], stage = 0, late = 0; V.half = false;
+    V.level = function (n) { stage = Math.max(0, Math.min(ST.length - 1, n)); lv = ST[stage][0]; V.half = !!ST[stage][1]; slow = cnt = late = heavy = 0; quality(); };
     // 1コマの長さ（ミリ秒）を見て、45コマのうち4割が遅ければ 段を下げる。平均で見ると、1秒40〜50コマの がたつきを見のがすため。段を変えたら true
-    // いちばん軽い段でも そろって33ミリ秒なら、端末が30コマに止めている（低電力モードなど）。軽くしても変わらないので、絵をもどして 30コマの段（7）にする
     // 平均も見る（2回目の直し）：iPad の記録は「9割のコマは速い・1割だけ とても長い・ならすと29コマ」だった。描く頼みを先にためておき、たまると まとめて待たされる形と見ている。遅いコマの数だけでは、これを見のがす
     var heavy = 0;
     V.pace = function (ms) {
-      slow += Math.min(ms, 250); if (ms > (V.half ? 42 : 24)) late++; if (ms > 30 && ms < 37) flat++; if (++cnt < 45) return false; var a = slow / cnt, l = late, f = flat, w = V.half ? 14 : 0; slow = cnt = late = flat = 0;
+      slow += Math.min(ms, 250); if (ms > (V.half ? 42 : 24)) late++; if (++cnt < 45) return false; var a = slow / cnt, l = late, w = V.half ? 14 : 0; slow = cnt = late = 0;
       heavy = a > 30 + w ? 2 : a > 24 + w ? heavy + 1 : 0; if (l < 18 && heavy < 2 || stage === 6) return false; heavy = 0;   // 1回の引っかかりでは下げない（2つ続くか、はっきり遅い時だけ）
-      V.level(stage === 5 || stage === 7 ? 6 : stage === 4 ? (f > 40 ? 7 : 5) : Math.min(4, stage + (a > 40 ? 2 : 1))); return true;
+      V.level(stage > 3 ? stage + 1 : Math.min(4, stage + (a > 40 ? 2 : 1))); return true;
     };
     V.info = function () { return { tri: tri, calls: calls, level: stage }; };
     V.close = function () { free(world); free(cars); Object.keys(cache).forEach(function (n) { cache[n].then(function (o) { Object.keys(o).forEach(function (k) { o[k].g.dispose(); (o[k].parts || []).forEach(function (g) { g.dispose(); }); }); }, function () {}); }); ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); };

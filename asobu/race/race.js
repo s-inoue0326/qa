@@ -501,14 +501,16 @@
     }
     var resume = function () {};
     function frame(ms) {
-      if (dead) return; raf = requestAnimationFrame(frame); if (view.half && /race|count|goal/.test(mode) && last && ms - last < 26) return;   // 30コマに そろえる段：1つおきに休む
-      var j0 = performance.now(); if (rest()) { if (pt) pt.idle(); } else if (pt && pt.on) pt.pads(); else pad(); var dt = last ? Math.min(vs && vs.on ? 0.5 : 0.1, even((ms - last) / 1000)) : 0; if (last) koma(ms - last); last = ms; spend(dt); tick(dt); if (mode === 'race') { U.js += performance.now() - j0; }
+      if (dead) return; raf = requestAnimationFrame(frame); skip = view.half && /race|count|goal|end/.test(mode) && ms - drew < 20.5; if (!skip) { if (drew) koma(ms - drew); drew = ms; }   // skip＝30コマに そろえる段で、描くのを休むコマ（計算は続ける）。20.5：毎秒45回しか呼ばれない機械では休まない
+      var j0 = performance.now(); if (rest()) { if (pt) pt.idle(); } else if (pt && pt.on) pt.pads(); else pad(); var dt = last ? Math.min(vs && vs.on ? 0.5 : 0.1, even((ms - last) / 1000)) : 0; last = ms; spend(dt); tick(dt); if (mode === 'race') { U.js += performance.now() - j0; }
     }
     // 1コマの長さを、画面の書きかえ（60分の1秒）の何回分かにそろえる。iPad は時こくを1000分の1秒に丸めて返すので、そのまま足すと 0歩のコマと2歩のコマがまざり、1秒60コマ出ていても ちょっとずつ進んで見える。ずれは rem にためて、大きくなったら足す
+    var skip = false, drew = 0, held = 0;
+    function paint(dt, m) { held += dt; if (skip) return; dt = held; held = 0; view.draw(g, dt, m); }   // 休んだコマの分も足して描く
     var rem = 0, NEAR = 1e-6;
     function even(d) { rem += d; var n = Math.round(rem * 60), s = n / 60; if (n < 1 || n > 6 || Math.abs(rem - s) > 0.004) s = rem; rem -= s; return s; }
     // 走っている間のコマ数。遅い端末では 絵の段を下げ（view.pace）、下げた段は store の _lv に残して 次は はじめからその段で始める（毎回 重い所から始めない）。次の日は1段だけ もどして試す
-    function koma(ms) { if (document.hidden || ms > 1000) return; if (mode === 'ask' && calm > 60) { U.rn++; U.rm += ms; } if (mode !== 'race' && mode !== 'count') return; if (mode === 'race') { var v0 = view.info().level, s0 = U.st[v0] = U.st[v0] || [0, 0]; s0[0]++; s0[1] += ms; U.fr++; U.ms += ms; if (ms > (view.half ? 42 : 24)) U.slow++; U.h[ms < 20 ? 0 : ms < 29 ? 1 : ms < 38 ? 2 : ms < 55 ? 3 : ms < 100 ? 4 : 5]++; if (ms > U.top) U.top = ms; } if (view.pace(ms)) try { store.set('_lv', { d: day(), v: view.info().level }); } catch (e) {} }
+    function koma(ms) { if (document.hidden || ms > 1000) return; if (mode === 'ask' && calm > 60) { U.rn++; U.rm += ms; } if (mode !== 'race' && mode !== 'count') return; if (mode === 'race') { var v0 = view.info().level, s0 = U.st[v0] = U.st[v0] || [0, 0]; s0[0]++; s0[1] += ms; U.fr++; U.ms += ms; if (ms > (view.half ? 42 : 24)) U.slow++; U.h[ms < 20 ? 0 : ms < 29 ? 1 : ms < 38 ? 2 : ms < 55 ? 3 : ms < 100 ? 4 : 5]++; if (ms > U.top) U.top = ms; } if (view.pace(ms) && !(pt && pt.on)) try { store.set('_lv', { d: day(), v: view.info().level }); } catch (e) {} }
     function lvGet() { var o = null; try { o = store.get('_lv'); } catch (e) {} return !o || !(+o.v > 0) ? 0 : o.d === day() ? +o.v : Math.min(4, +o.v - 1); }
     // 問題を解いている間は、後ろの絵が動き終わったら描くのを休む（12-30。5〜10分 考えている間も描き続け、端末が熱くなって、その後のレースが遅くなる見立て）。選ぶ画面と結果は、1コマおきに描く
     var calm = 0, calmG = null, odd = 0;
@@ -523,7 +525,8 @@
     var U = U0(), since = 0, SAI = 60;
     function spend(dt) { if (document.hidden) return; var on = mode === 'race' || mode === 'count' || pt && pt.on && pt.drill(); U[on ? 'run' : mode === 'ask' || mode === 'link' ? 'ask' : 'etc'] += dt; if (on && mode !== 'ask') since += dt; }
     // 遅い時に、どこが遅いかを後で分けるための数。計＝こちらの計算（1コマの平均ミリ秒）、休＝問題の間、何も描いていない時の1コマ（33なら 端末が30コマに止めている）、分＝1コマが 20・29・38・55・100ミリ秒までと、それより長いコマの割合、長＝いちばん長いコマ、別＝段ごとの1コマの平均
-    function more(u) { var n = u.fr, M = Math.round; if (n < 30) return ''; return '計' + (u.js / n).toFixed(1) + (u.rn > 20 ? ' 休' + M(u.rm / u.rn) : '') + ' 分' + u.h.map(function (x) { return M(x * 100 / n); }).join('-') + ' 長' + M(u.top) + ' 別' + Object.keys(u.st).map(function (k) { return k + ':' + M(u.st[k][1] / u.st[k][0]); }).join(','); }
+    var aa = true;   // 線のふちを なめらかにする計算（antialias）。前に いちばん軽い段まで下がった端末では、はじめから切る（作った後は変えられない）
+    function more(u) { var n = u.fr, M = Math.round; if (n < 30) return ''; return '計' + (u.js / n).toFixed(1) + (u.rn > 20 ? ' 休' + M(u.rm / u.rn) : '') + ' 分' + u.h.map(function (x) { return M(x * 100 / n); }).join('-') + ' 長' + M(u.top) + (aa ? '' : ' ふち切') + ' 別' + Object.keys(u.st).map(function (k) { return k + ':' + M(u.st[k][1] / u.st[k][0]); }).join(','); }
     function kiroku(why) { var u = U; if (u.run + u.ask + u.etc < 3 && !u.ans) return; U = U0(); if (opt.onRun) try { opt.onRun({ why: why, course: S.course, form: cup ? 'cup' : vs && vs.on ? pre || 'vs' : pt && pt.on ? 'party' : 'solo', run: Math.round(u.run), ask: Math.round(u.ask), etc: Math.round(u.etc), ans: u.ans, fps: u.ms > 2000 ? Math.round(u.fr * 1000 / u.ms) : 0, slow: u.fr ? Math.round(u.slow * 100 / u.fr) : 0, lv: view && view.ok ? view.info().level : 0, more: more(u) }); } catch (e) {} }
     // 走り終わらずに やめた・走り直した時も、答えた分のごほうびは わたす（カップ戦は cupEnd）。問題の途中で もどった分は store に残っているので、わたさない
     function settle() { var l = log, K = pt && pt.on ? null : kept('_to'); if (cup || K) return; log = []; if (paid || !l.some(function (x) { return x.ok && !x.again && !x.w; })) return; var r = tally({ rank: 0, time: 0, finished: false, stars: 0, order: [], who: [] }, l); if (opt.onResult) try { opt.onResult(r); } catch (e) {} }
@@ -531,11 +534,11 @@
     var ura = false; function uraOff(v) { if (v === ura) return; ura = v; var a = document.getElementById('app'); if (a) a.style.visibility = v ? 'hidden' : ''; }
     function tick(dt) {
       uraOff(mode === 'race' || mode === 'count');
-      if (!g || !view.ok || mode === 'pause') return; if (mode === 'count') { ready2(); tap = {}; counting(dt); if (view) view.draw(g, dt, pt && pt.on ? pt.modes() : 'race'); return; }
-      if (pt && pt.on) { if (mode === 'ask') pt.slide(dt); if (mode === 'race' || mode === 'end' || pt.drill()) { acc += dt; while (acc >= 1 / 60 - NEAR) { acc -= 1 / 60; g.step(1 / 60, pt.inputs(mode !== 'end' && !$('.rc-ov'))); if (mode === 'ask') g.events.length = 0; else events(); } if (mode === 'race') { hum(g.karts[0]); draw(dt); } else if (mode === 'ask') pt.draw(dt); } if (!pt.quiet()) view.draw(g, dt, pt.modes()); return; }
+      if (!g || !view.ok || mode === 'pause') return; if (mode === 'count') { ready2(); tap = {}; counting(dt); if (view) paint(dt, pt && pt.on ? pt.modes() : 'race'); return; }
+      if (pt && pt.on) { if (mode === 'ask') pt.slide(dt); if (mode === 'race' || mode === 'end' || pt.drill()) { acc += dt; while (acc >= 1 / 60 - NEAR) { acc -= 1 / 60; g.step(1 / 60, pt.inputs(mode !== 'end' && !$('.rc-ov'))); if (mode === 'ask') g.events.length = 0; else events(); } if (mode === 'race') { hum(g.karts[0]); draw(dt); } else if (mode === 'ask') pt.draw(dt); } if (!pt.quiet()) paint(dt, pt.modes()); return; }
       if (mode === 'ask' && g.state === 'wait' && !back) { if (g.slide(0, want1, dt)) calm = 0; up(); }
       if (mode === 'race' || mode === 'goal') { acc += dt; var inp = mode === 'race' && acc >= 1 / 60 - NEAR && !$('.rc-ov') ? input() : {}; view.back = mode === 'race' && down('X'); while (acc >= 1 / 60 - NEAR) { acc -= 1 / 60; g.step(1 / 60, inp); ghostStep(); events(); } if (duel()) vs.tick(g, performance.now()); if (mode === 'race') { hum(g.me); draw(); } }
-      if (yasumu(dt)) return; dt = Math.max(dt, odd); odd = 0; view.draw(g, dt, mode === 'menu' ? 'menu' : mode === 'goal' ? 'goal' : 'race');
+      if (yasumu(dt)) return; dt = Math.max(dt, odd); odd = 0; paint(dt, mode === 'menu' ? 'menu' : mode === 'goal' ? 'goal' : 'race');
     }
     function size() { calm = 0; view.size(el.clientWidth, el.clientHeight); if (pt) pt.size(); } function hidden() { if (document.hidden) kiroku('hide'); if (!document.hidden || mode === 'pause') return; if (vs && vs.on) release(); else pause(); }
     function close() {
@@ -545,7 +548,7 @@
     var api = { S: S, el: el, get g() { return g; }, get view() { return view; }, get mode() { return mode; }, get vs() { return vs; }, get pt() { return pt; }, tick: tick, close: close, snap: snap, tell: kiroku, stop: function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(function () {}); frame = function () {}; } }; Race.now = api;   // 点検で使う
     songs(); var ret = new Promise(function (ok) { finish = ok; });
     parts().then(function () {
-      if (dead) return; view = root.RaceView.make($('canvas'), BASE, VER); $('canvas').addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (mode === 'race' || mode === 'count') pause(); }); view.still = !!opt.still || (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches); size(); view.level(lvGet());
+      if (dead) return; view = root.RaceView.make($('canvas'), BASE, VER, aa = lvGet() < 4); $('canvas').addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (mode === 'race' || mode === 'count') pause(); }); view.still = !!opt.still || (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches); size(); view.level(lvGet());
       window.addEventListener('keydown', onKey, true); window.addEventListener('keyup', onKey, true); window.addEventListener('resize', size); window.addEventListener('blur', release); document.addEventListener('visibilitychange', hidden); $('.rc-load').remove(); if (from) resumeFrom(from); else menu(); from = null; raf = requestAnimationFrame(frame);
     }).catch(function (e) { if (root.console) console.error(e); if (dead) return; el.innerHTML = F('<div class="rc-ov mid"><div class="rc-pn"><h2>レースを開《ひら》けなかった</h2><div class="rc-c"><button class="go">もどる</button></div></div></div>'); el.querySelector('button').onclick = close; });
     return ret;
