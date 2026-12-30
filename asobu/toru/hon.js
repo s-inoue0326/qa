@@ -60,7 +60,7 @@
   // 今の様子の文
   function kotoba(h) {
     if (h.stop) return 'やめました。'; if (h.end) return '全部おわりました（' + h.ok + 'ページ届けました）。'; var t = h.ok + 'ページ届けました。のこり' + h.todo.length + 'ページ。';
-    return t + (h.why ? h.why : h.st === 'run' ? 'いま、続きを読んでいます。' : h.st === 'day' ? '続きは明日、リモコンを開いた時に読みます。' : h.st === 'wait' ? 'お子さんが進んだころに、続きを読みます。' : h.st === 'net' ? '電波がもどったら、続きを読みます。' : h.st === 'busy' ? 'ほかの紙を読んだ後に、続きを読みます。' : '');
+    return t + (h.why ? h.why : h.st === 'run' ? 'いま、続きを読んでいます。' : h.st === 'day' ? '続きは、明日リモコンを開いた時に、自動で読みます。' : h.st === 'wait' ? '今はここまでで足りています。続きは、明日からリモコンを開いた時に、自動で読みます。' : h.st === 'net' ? '電波がもどったら、続きを読みます。' : h.st === 'busy' ? 'ほかの紙を読んだ後に、続きを読みます。' : '');
   }
   root.Hon = { open: open, page: page, sheet: sheet, list: list, add: add, tuzuki: tuzuki, drop: drop, run: run, kotoba: kotoba, AHEAD: AHEAD };
 })(window);
