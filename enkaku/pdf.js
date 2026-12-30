@@ -5,13 +5,17 @@
 (function (root) {
   'use strict';
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  var box = null, O = null, was = '';
+  var box = null, O = null, was = '', HON = [], IF = null, sure = '';
+  // 続いている本（1冊を少しずつ。../asobu/toru/hon.js）があれば、リモコンを開いている間に、見えない所で続きを読む。様子は、名前のボタンの下に出す
+  function hon() { try { if (IF || localStorage.getItem('toru_hon') !== '1') return; } catch (e) { return; } IF = document.createElement('iframe'); IF.src = '../asobu/toru/hon.html'; IF.title = '続きを読む'; IF.tabIndex = -1; IF.setAttribute('aria-hidden', 'true'); IF.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;border:0;opacity:0;pointer-events:none'; document.body.append(IF); }
+  root.addEventListener('message', function (e) { if (IF && e.source === IF.contentWindow && e.origin === location.origin && e.data && Array.isArray(e.data.hon)) { HON = e.data.hon; draw(); } });
+  function rows() { return HON.map(function (h) { return '<div class="hon"><p><b>' + esc(h.nm || h.g + '年生') + 'の本</b>' + esc(h.t) + (h.skip ? '<br>入れなかった：' + esc(h.skip) : '') + '</p>' + (h.end ? '' : '<button data-h="' + esc(h.id) + '">' + (sure === h.id ? 'もう一度押すと、やめます' : '残りを入れるのをやめる') + '</button>') + '</div>'; }).join(''); }
   function draw() {
-    if (!box) return; var l = O.kids(), h = l.length ? '<div class="rg"><b>宿題のPDFを入れる</b><div class="r2">' + l.map(function (k) { return '<button data-p="' + esc(k.key) + '">' + (root.RimoE ? root.RimoE.I.pdf : '') + '<span>' + esc(k.label) + '<small>' + (k.y ? k.y + '歳' : k.g + '年生') + '</small></span></button>'; }).join('') + '</div></div>' : ''; if (h !== was) box.innerHTML = was = h;
+    if (!box) return; var l = O.kids(), h = l.length ? '<div class="rg"><b>宿題・問題集を入れる（写真・PDF）</b><div class="r2">' + l.map(function (k) { return '<button data-p="' + esc(k.key) + '">' + (root.RimoE ? root.RimoE.I.pdf : '') + '<span>' + esc(k.label) + '<small>' + (k.y ? k.y + '歳' : k.g + '年生') + '</small></span></button>'; }).join('') + '</div>' + rows() + '</div>' : ''; if (h !== was) box.innerHTML = was = h;
   }
   root.PdfOya = { draw: draw, start: function (el, o) {      // o＝{ kids(): [{ key, label, g: 学年, y: 5歳の子の年 }], say(字) }
-    box = el; O = o; draw(); el.addEventListener('click', function (e) {
-      var b = e.target.closest('button'), k = b && O.kids().filter(function (x) { return x.key === b.dataset.p; })[0]; if (!k) return;
+    box = el; O = o; draw(); setTimeout(hon, 3000); el.addEventListener('click', function (e) {
+      var b = e.target.closest('button'), i = b && b.dataset.h; if (i) { if (sure === i) { sure = ''; IF.contentWindow.postMessage({ honDrop: i }, location.origin); } else { sure = i; setTimeout(function () { if (sure === i) { sure = ''; draw(); } }, 6000); } return draw(); } var k = b && O.kids().filter(function (x) { return x.key === b.dataset.p; })[0]; if (!k) return;
       try { sessionStorage.setItem('toru_oya', JSON.stringify({ g: k.y ? 1 : k.g, y: k.y ? 1 : 0, n: k.label, at: Date.now() })); } catch (x) { console.error(x); return O.say('この画面では開けませんでした。ブラウザの「シークレット」や「プライベート」を使っていたら、ふつうの画面で開いてください。'); } location.href = '../asobu/toru/#oya';
     });
   } };
