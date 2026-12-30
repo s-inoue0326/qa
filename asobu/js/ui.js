@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=187', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=188', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
   // 夜の終わり（yoru.js）。古い index.html のままで読まれていない時は、何もしない代わりを使う
   var Yoru = window.Yoru || { on: function () { return false; }, late: function () { return false; }, turn: function () { return null; }, start: function () {}, adult: function () {} };
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
@@ -342,7 +342,7 @@
       C.osusume(s, 'g' + kg, !!kid.c, Chiisai); s.friend = A.starters[0].id; s.friends = [s.friend]; s.seen.fast = 1; log('start', 0); apply(); gradeSet(); await dressUp(); await save(); if (me === scene) homework();
     });
   }
-  // 前の版（?v=187 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
+  // 前の版（?v=188 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
   function late() { var here = '.title:not(.nmt) .gos', g = $(here); if (g && !$('#lt')) Pack.get('draft').then(function (d) { if (!d || !d.q || !d.q.length || g !== $(here) || $('#lt')) return; var b = el('<button id="lt">作った問題が 残っています<small>押すと、食べて始まる（' + d.q.length + '問）</small></button>'); b.addEventListener('click', async function () { b.disabled = true; var D = today(), id = 't' + D.slice(2).replace(/-/g, '') + ('00000' + Math.floor(Math.random() * 16777216).toString(16)).slice(-6); await Pack.add({ id: id, d: D, g: d.g, t: QuizKyouka.plain(d.t || '').slice(0, 24) || '宿題', q: d.q }); await Pack.put('draft', null); EAT = id; feed(); }); g.insertBefore(b, g.firstChild); }).catch(function () {}); }
   // 宿題を撮るページへ。だれの宿題か（記録の番号）を渡す。学校の学年は、紙の判定に使うので、まだなら先に聞く
   async function toToru() {
@@ -1901,7 +1901,7 @@
       // 紙の漢字の問題で、文の中に答えの字が見えている（写せる）時は、出した時に「見た」と残す。書かずに もどっても、選ぶ形でも、その日は段が上がらない
       function mieru() { var q = o.sub === 'pk' && !s.small && Quiz.kaku(x); if (q && q.t === 'ji') q.ks.forEach(function (k) { if ((q.pre + q.post).indexOf(k) >= 0) sawJi(k); }); }
       function how() { key = o.sub === 'pk' ? x.k : o.sub ? o.sub + lv : lv; var on1 = o.test ? C.ansMode(s) === 'self' : nf.type || C.askIn(s, key, o.sub === 'pk'); FM = on1 || pk1 && C.ansMode(s) !== 'pick' ? form1() : null; KK = FM ? null : kaku1(); wrt = trc = false; mieru(); HID = on1 && !FM && !KK && !!o.sub && !x.only; first1 = true; }
-      function log1(right) { if (!first1) return; first1 = false; if (!o.test && !FM && !KK && !HID) C.readLog(s, rk(), QuizKyouka.plain(x.q).length, right && !r.hint, T.active - q1, today()); if (!o.test) C.askLog(s, key, !!(FM || KK), right && !r.hint && !r.ezu && !r.eased); }
+      function log1(right) { if (!first1) return; first1 = false; kzKazu(right); if (!o.test && !FM && !KK && !HID) C.readLog(s, rk(), QuizKyouka.plain(x.q).length, right && !r.hint, T.active - q1, today()); if (!o.test) C.askLog(s, key, !!(FM || KK), right && !r.hint && !r.ezu && !r.eased); }
       function rec(miss, e) { kr = note1(kr, { b: o.sub, st: lv, x: x, h: r.hint || (r.ezu ? 1 : 0), r: !!back || !!o.re, sec: Math.min(180, T.active - t1), wk: Math.min(180, wk), ts: o.test, e: e }, miss); }   // A4のふりかえり用に、1問ずつ残す（kiroku.js）
       // 早さを見る：問題が出てから答えるまでが C.fastSec より短いか（ヒントを見ていた間も数えるので、読んだ子は早いことにならない）。空欄つきの問題は、空欄で一度読んでいるので短くする
       function fast() { if (KK && KK.t === 'ji') return false; return !o.test && T.active - q1 < C.fastSec(s, QuizKyouka.plain(x.q).length, !!(FM || KK)) * (r.help ? 0.6 : 1); }
@@ -1975,10 +1975,18 @@
           if (hs) hs.g = 1; note = ''; keepMiss();
           cmd.innerHTML = '<div class="hd"><span class="grow">' + (o.lost || '考え方を見てみよう') + '</span>' + (o.quit ? zb() : '') + '</div>' + q0(x) + '<div class="qs' + (KZ ? ' col' : '') + '">' + (KZ ? Kakezu.html(KZ, { max: 74 }) : '') + see(x.see) + '<div>' + (x.see.t === 'mul' ? x.see.n[0] + 'が' + x.see.n[1] + 'つ分<br>' : '') + '答えは <b>' + KY(x.a) + '</b></div></div><div class="row c rt"><button class="go" data-n>もう一度</button></div>'; if (o.quit) zOn(); on('[data-n]', function () { if (!cmd.classList.contains('hold')) put(Quiz.shuffle(x.c, rnd)); }, cmd); hold();
       }
-      // かけ算の「1つ分」「いくつ分」を、全部の数を聞く前に順に聞く（x.kz。quiz.js の kzSteps）。まちがいには数えない。絵は kakezu.js（まだ無ければ、絵なし）
+      // 写すだけの問題を、全部の数を聞く形に替えた物（x.kz）：数の札で「1つ分は？」と聞かず、はじめに絵を指で作る（kakezu.js）。「もどる」で いつでも問題へ
       function kzE(k) { return KZ && k ? '<div class="kzu">' + Kakezu.html(Object.assign({}, KZ, { kiku: k }), { max: 74 }) + '</div>' : ''; }
-      async function kzAsk() { var l = Quiz.kzSteps(x.kz), i; for (i = 0; i < l.length; i++) { note = i ? KZN(l[0]) : ''; await fill(l[i]); if (!cmd.isConnected) return; } note = Quiz.kzNote(x.kz); q1 = T.active; put(x.c); }
-      function KZN(a) { return a.n + '。'; }
+      // かけ算の文を そろえる（kakezu.js の bun。s.kzb.n＝ヒント無しで合った数で、もとの文へもどしていく）。まとまり（Pack）の文は変えない。学校へ出す宿題は そのまま
+      function kzN() { return s.kzb && s.kzb.n || 0; }
+      function kzHi() { if (!s.kzb || s.kzb.d !== today() || !s.kzb.m) s.kzb = { n: kzN(), d: today(), k: s.kzb && s.kzb.d === today() && s.kzb.k || [], m: [], o: s.kzb && s.kzb.d === today() && s.kzb.o || 0 }; return s.kzb; }   // 今日の分。k＝数えた問題、m＝自分から開いた絵を見た問題（もどって続きから答えても残る）
+      // n を動かすのは ここだけ：1つの問題は1日に1回（もどって続きから答えても、数え直さない）。ヒント・絵を見て合った時は動かさない。o＝前の問題は合った（次は、絵を自分から開かない）
+      function kzKazu(right) {
+        if (!KZ || KZ.kiku !== 'zenbu' || o.sub !== 'pk') return; var b = kzHi(); b.o = right ? 1 : 0; if (b.k.indexOf(x.k) >= 0) return save();
+        b.k.push(x.k); if (!right || !(r.ezu || r.hint || b.m.indexOf(x.k) >= 0 || r.help)) b.n = Kakezu.susumu(b.n, right); save();
+      }
+      function soroe() { var b = KZ && o.sub === 'pk' && !C.gk.of(s, x.k.split(':')[0]) && Kakezu.bun(x, KZ, Kakezu.dan(kzN())); if (b) { x = Object.assign({}, x, { q: b }); KZ = Kakezu.of(x); } }
+      async function kzAsk() { put(x.c); if (KZ) { if (kzHi().m.indexOf(x.k) < 0) s.kzb.m.push(x.k); save(); T.speed(1); var v = await Kakezu.open({ x: x, kz: KZ, KY: KY, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, say: kzKoe }); if (Yomi.ok()) Yomi.stop(); log('kz', x.k + ':e:' + (v.done ? 1 : 0)); if (!cmd.isConnected) return; } note = Quiz.kzNote(x.kz); q1 = T.active; put(x.c); }
       // 空欄を1つうめる。まちがえた物は押せなくなり、合うまで選べる（まちがいに数えない）
       function fill(an) {
         return new Promise(function (go) {
@@ -2045,8 +2053,8 @@
       function zunashi() { if (!Zu.hoshii(x) || !x.k) return; var l = s.zun = (s.zun || []).filter(function (k) { return k !== x.k; }); l.push(x.k); if (l.length > 60) l.shift(); }
       // 紙の問題の 絵のヒントを決める。ボスは「テスト」なので はじめは出さず、1回まちがえた後（ランプは もう付かない）に、ここで決めて ふつうの問題と同じ助けを出す
       function enoH() { KZ = !H && !o.test && !o.probe && window.Kakezu ? Kakezu.of(x) : null; if (o.sub === 'pk' && !H && !KZ && !o.test && !o.probe) { H = Zu.of(x); if (!H) zunashi(); else { var pz = Pack.all().filter(function (p) { return p.fam && x.k.indexOf(p.id + ':') === 0; })[0]; H.fam = pz ? Pack.fams(pz) : null; if (pz && Zu.moreru(H, H.fam, Pack.kumi)) H = null; } if (!H) H = yomu1(); } }
-      function start() { if (o.test) OS.done(s); else OS.ask(s, x.k, x.q && QuizKyouka.plain(x.q)); if (s.live && !o.test && !o.probe) { s.live.q = JSON.parse(JSON.stringify({ sub: o.sub, step: lv, x: x })); save(); } kr = null; t1 = T.active; H = o.sub || o.test || o.boss ? null : Hint.make(lv, x); KZ = null; if (!o.boss && !o.noe) enoH(); clearTimeout(cmd.kzT); if (cmd.kzf) cmd.kzf = null; if (s.kzs && s.kzs.d === today() && s.kzs.k.indexOf(x.k) >= 0) r.ezu = 1; hs = H && o.keep && o.keep.hs || H && H.zu && kp && s.pend && s.pend.hlog && s.pend.hlog.k === x.k && Object.assign({}, s.pend.hlog) || null; how(); q1 = T.active;
-        if (x.kz && x.kz.kiku === 'zenbu' && r.right && !o.test) return kzAsk(); if (!nf.help || !H || H.zu) return put(x.c); var an = Naoshi.blank(x, H);   // 続けてまちがえた子には、答える前に途中を1つうめる
+      function start() { if (o.test) OS.done(s); else OS.ask(s, x.k, x.q && QuizKyouka.plain(x.q)); if (s.live && !o.test && !o.probe) { s.live.q = JSON.parse(JSON.stringify({ sub: o.sub, step: lv, x: x })); save(); } kr = null; t1 = T.active; H = o.sub || o.test || o.boss ? null : Hint.make(lv, x); KZ = null; if (!o.boss && !o.noe) enoH(); soroe(); clearTimeout(cmd.kzT); if (cmd.kzf) cmd.kzf = null; if (s.kzs && s.kzs.d === today() && s.kzs.k.indexOf(x.k) >= 0) r.ezu = 1; hs = H && o.keep && o.keep.hs || H && H.zu && kp && s.pend && s.pend.hlog && s.pend.hlog.k === x.k && Object.assign({}, s.pend.hlog) || null; how(); q1 = T.active;
+        if (x.kz && x.kz.kiku === 'zenbu' && r.right && !o.test && !(KZ && s.kzb && s.kzb.d === today() && s.kzb.o)) return kzAsk(); if (!nf.help || !H || H.zu) return put(x.c); var an = Naoshi.blank(x, H);   // 続けてまちがえた子には、答える前に途中を1つうめる
         r.help = 1; r.hint = Math.max(1, r.hint); note = H.look; if (!an) return put(x.c); toi1(an, '').then(function () { if (!cmd.isConnected) return; note = an.n; q1 = T.active; put(x.c); }); }
       function make() {
         back = o.sub || o.test || o.boss ? null : Hint.due(s); x = back && Quiz.similar(back.st, back.k, rnd); note = ''; if (x && nf.type && !Quiz.form(x)) x = null;
