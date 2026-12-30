@@ -51,8 +51,9 @@
       function face(d) { if (r.nf) return; sh.style.transform = d === 'w' ? 'scaleX(-1)' : d === 'e' ? 'none' : sh.style.transform; } face(r.go[0]);
       function put() { sh.style.left = CX[p[0]] - 9.5 + '%'; sh.style.top = CY[p[1]] - 19 + '%'; } put(); X.tell(r.t); await X.next('わかった！'); if (!X.live()) return; var bs = [].slice.call(pd.querySelectorAll('button'));
       for (var i = 0, bad = 0; i < r.go.length;) {
-        var d = r.go[i], c = 1; while (r.n && r.go[i + c] === d) c++;   // r.n＝同じ方角を「2つ」とまとめて言う。r.say＝方角を別の言い方で聞く
-        if (!bad && !(r.n && i && r.go[i - 1] === d)) { var cc = c > 1 ? ' ' + c + 'つ' : ''; X.tell(X.small ? DIR[d][4] + 'へ' + cc + ' 進もう！ ' + DIR[d][4] + 'は、' + DIR[d][2] + 'だよ。' : r.say ? r.say[d] + 'へ 進もう！' : DIR[d][2] + 'へ' + cc + ' 進もう！'); } var b = await X.tap(bs); if (!b) return;
+        var d = r.go[i], c = 1; while (r.n && r.go[i + c] === d) c++;   // r.n＝同じ方角を「2つ」とまとめて言い、1歩ごとに「あと 1つ」と言い直す。r.say＝方角を別の言い方で聞く
+        if (!bad) { var cc = r.n && i && r.go[i - 1] === d ? ' あと ' + c + 'つ' : c > 1 ? ' ' + c + 'つ' : '';   // 1歩ごとに、ヒントを消して のこりの数を言い直す
+          X.tell(X.small ? DIR[d][4] + 'へ' + cc + ' 進もう！ ' + DIR[d][4] + 'は、' + DIR[d][2] + 'だよ。' : r.say ? r.say[d] + 'へ 進もう！' : DIR[d][2] + 'へ' + cc + ' 進もう！'); } var b = await X.tap(bs); if (!b) return;
         if (b.dataset.d === d) { bs.forEach(function (x) { x.classList.remove('hi'); }); SG[d].classList.remove('hi'); p[0] += DIR[d][0]; p[1] += DIR[d][1]; face(d); put(); X.snd('put'); X.pop(b); sign(d, true); i++; bad = 0; X.back(i / r.go.length); await X.wait(480); if (!X.live()) return; }
         else { bad++; X.miss(b); sign(d, true); X.hint(X.small ? DIR[d][4] + 'の 矢印を おしてね。' : bad > 1 ? DIR[d][2] + 'は、' + DIR[d][4] + 'だよ。' : r.say ? r.say[d] + 'は、' + DIR[d][2] + 'だよ。' : SG[d].textContent === DIR[d][2] ? '光っている 「' + DIR[d][2] + '」の 字は どこかな？' : DIR[d][2] + 'は どちらかな？ 光っている 所だよ。'); Object.keys(SG).forEach(function (k) { SG[k].classList.toggle('hi', k === d); }); if (bad > 1) bs.filter(function (x) { return x.dataset.d === d; })[0].classList.add('hi'); }
       }
