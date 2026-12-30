@@ -26,6 +26,8 @@
   function guess(src, w, h, hint) {
     var f = Scan.best(src, w, h), q = f ? f.q : hint; if (!q) { f = Scan.live(Scan.gray(src, w, h, 320)); q = f && f.q; } if (!q) return null; q = Scan.wide(q, f ? 1.02 : 1.01); return good(q, w / h) ? q : null;
   }
+  // 何十ページも続けて入れる時：1枚ずつ聞かずに切る四隅を返す。chk＝1 は、紙のはしが見つからない・四角の外に字がたくさん残る（人に合わせてもらう）
+  function auto(src, w, h, hint) { var q = guess(src, w, h, hint), c, k, o, n = 0; if (!q) return { q: null, chk: 1 }; c = shrink(src, w, h, 1500); k = Scan.ink(c, c.width, c.height); c.width = 0; o = Scan.rest(k, q).length; k.n.forEach(function (v) { if (v >= 12) n++; }); return o > 12 ? { q: o > n / 2 ? null : q, chk: 1 } : { q: q, chk: 0 }; }
   // 古い iPad は、メモリが足りないと、画面に出している canvas の中身を真っ黒にしてしまう（本人の写真 2026-12-30 8:04。角の丸も消えた）。だから、見せる絵は JPEG の <img>（消えても、端末が作り直せる）にし、計算に使う now.c が消えていたら、そこから描き直す
   function jpg(c) { return c.toDataURL('image/jpeg', 0.88); }
   function black(c) { var s = black.c = black.c || document.createElement('canvas'), x, a, i, m = 0; s.width = s.height = 16; x = s.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0, 16, 16); a = x.getImageData(0, 0, 16, 16).data; for (i = 0; i < a.length; i += 4) m = Math.max(m, a[i], a[i + 1], a[i + 2]); return m < 6; }
@@ -85,5 +87,5 @@
       draw(); if (!no) after(); if (o.say) o.say($('rvt').textContent);
     });
   }
-  root.Yosumi = { ask: ask, cut: cut, guess: guess, state: state, full: full, good: good, close: function (v) { end(v === undefined ? null : v); }, open: function () { return !!now; } };
+  root.Yosumi = { ask: ask, cut: cut, guess: guess, auto: auto, state: state, full: full, good: good, close: function (v) { end(v === undefined ? null : v); }, open: function () { return !!now; } };
 })(this);
