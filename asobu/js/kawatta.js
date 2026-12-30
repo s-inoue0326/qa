@@ -43,8 +43,19 @@
         function read() { var p = o.querySelector('.kw-t p'); E.say([{ t: (i || again ? '' : 'かわったよ。') + t, el: p }]); }
         o.querySelector('[data-nx]').addEventListener('click', function () { if (end || Date.now() - t0 < 400) return; end = true; tm.forEach(clearTimeout); E.hush(); E.play('tap'); if (!last) { o.remove(); return ok(); } setTimeout(function () { o.remove(); ok(); }, 350); });   // 終わりだけ少し待って消す（2度押しが、始まった地図に当たらないように）   // 出てすぐの押しは数えない（「あそぶ」の2度押しで飛ばないように）
         if (o.querySelector('[data-re]')) o.querySelector('[data-re]').addEventListener('click', read);
-        document.body.appendChild(o); if (E.auto()) read();
+        document.body.appendChild(o); fit(o); if (E.auto()) read();
       });
+    }
+    // 絵を、画面からはみ出さない、いちばん大きい幅にする（絵で伝えるので、絵が主役。文の行数で空きが変わるので、測って決める）
+    function fit(o) {
+      var k = o.querySelector('.kw'), p = o.querySelector('.kw-p');
+      function go() {
+        if (!o.isConnected) return root.removeEventListener('resize', go);
+        var f = p.querySelectorAll('figure'), col = getComputedStyle(p).flexDirection === 'column', two = f.length > 1, w = p.clientWidth; if (!f.length) return; if (two && !col) w = (w - 56) / 2;
+        k.style.setProperty('--kw', '80px'); var row = two && col ? 2 : 1, h = root.innerHeight * 0.94 - (k.offsetHeight - 50 * row), v = Math.floor(Math.max(120, Math.min(w, h * 1.6 / row))), i, over;
+        for (i = 0; i < 4; i++) { k.style.setProperty('--kw', v + 'px'); over = k.scrollHeight - k.clientHeight; if (over <= 0 || v <= 120) break; v = Math.max(120, Math.floor(v - (over + 1) * 1.6 / row)); }
+      }
+      root.addEventListener('resize', go); go(); if (root.ResizeObserver) { var ro = new ResizeObserver(go); [].forEach.call(o.querySelectorAll('.kw-t,figcaption'), function (e) { ro.observe(e); }); }   // ふりがなは後から付くので、文の高さが変わったら測り直す
     }
     // 紙を食べさせて来た時は、まだ画面を1回もさわっていないので、iPadでは声が出せない。先に1回押してもらう
     function knock() {
