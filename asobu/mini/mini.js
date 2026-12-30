@@ -118,7 +118,8 @@
     // ---- 入力：キーボードと本物のコントローラー。選ぶ画面では わくを動かし、遊んでいる間は G.btn(k, 押したか) へ ----
     var KEY = { ArrowLeft: 'l', ArrowRight: 'r', ArrowDown: 'd', ArrowUp: 'u', Enter: 'A', ' ': 'A', z: 'A', x: 'B', Escape: 'P', p: 'P' }, gp = {}, amap = {}, key = {}; X.held = function (k) { return !!(key[k] || gp[k]); };
     function press(k, on, no, side) {
-      if (on && SND) SND.unlock(); if (on && k === 'P') return pause(); var o = $('.mi-ov'); if (!o) { if (G && G.btn) G.btn(k, on, no, side); return; } if (!on) return;
+      if (on && SND) SND.unlock(); var hk = document.querySelector('.hkd'); if (hk) { if (on && (k === 'A' || k === 'B' || k === 'P')) hk.querySelector(k === 'A' ? '.hkd-b' : '.hkd-m').click(); return; }   // 問題の前の 大きい箱：決定＝開ける、ほか＝もどる
+      if (on && k === 'P') return pause(); var o = $('.mi-ov'); if (!o) { if (G && G.btn) G.btn(k, on, no, side); return; } if (!on) return;
       var l = [].slice.call(o.querySelectorAll('button:not([disabled])')).filter(function (x) { return x.getClientRects().length; }), c = o.querySelector('.mi-cur'); if (!c || c.disabled || !c.getClientRects().length) { if (c) c.classList.remove('mi-cur'); c = o.querySelector('.go') || l[0]; if (c) c.classList.add('mi-cur'); if (k !== 'A' || o.querySelector('[data-i]:not([disabled])')) return; }
       if (k === 'A') return Date.now() - o.made < 300 ? null : c && c.click(); if (k === 'B') { var b = o.querySelector('[data-back]'); return b && b.click(); }
       var R = c.getBoundingClientRect(), best = null, bd = 1e9; l.forEach(function (b) { if (b === c) return; var q = b.getBoundingClientRect(), dx = q.left + q.width / 2 - R.left - R.width / 2, dy = q.top + q.height / 2 - R.top - R.height / 2, a = k === 'l' ? -dx : k === 'r' ? dx : k === 'd' ? dy : -dy, s = k === 'l' || k === 'r' ? Math.abs(dy) : Math.abs(dx); if (a < 6) return; if (a + s * 2.5 < bd) { bd = a + s * 2.5; best = b; } });
