@@ -1951,11 +1951,12 @@
   }
   // 5・6さい の1問（数える・かたち・ことば。chiisai.js）。どの画面でも、算数や漢字の代わりに出る。返す物は quizBox と同じ形
   // 指で線を引く1問（てんつなぎ・かずつなぎ・めいろ）。広い所がいるので、戦いの上に画面いっぱいで出す。「べつの もんだい」で、いつもの4択へ（まちがいには数えない）
-  function kamiS() { var k = s.small.kami; return k && k.d === today() && k.n < 6 ? k : null; }   // 今日撮った紙と同じ種類の問題。6問できるまでは、2問に1回出す
+  function kamiS() { var k = s.small.kami; if (k && k.d === today() && k.n < 6) return k; var S = s.small, D = S.kd = S.kd || {}, l = S.age >= 5 ? Pack.chi() : [], p = l.filter(function (x) { return (D[x.id] || 0) < 3; })[0]; return p ? { id: p.id, k: p.k, lv: Yubi.KINDS.indexOf(p.k) < 0 ? null : Math.min(Yubi.LV[p.k] - 1, Math.max(p.lv, Yubi.level(S, p.k) - 1)) } : null; }   // 今日撮った紙と同じ種類の問題。6問できるまでは、2問に1回出す。その後は、親のリモコンから届いた紙（Pack.chi、1ページ3問、新しい日からページの順）。段は、その子の今の段より2つ以上は下げない
+  function kamiN(P) { if (!P) return; if (!P.id) { P.n++; return; } var D = s.small.kd, l = Pack.chi(); D[P.id] = (D[P.id] || 0) + 1; Object.keys(D).forEach(function (i) { if (!l.some(function (x) { return x.id === i; })) delete D[i]; }); }
   async function yubiBox(cmd, o, kind, P) {                  // P＝撮った紙（その紙の種類を出す番の時だけ）
     var S = s.small, lv = P && P.lv != null ? P.lv : Yubi.level(S, kind), t0 = T.active, w = el('<div class="ov yov noruby novb' + (T.still ? ' still' : '') + '" style="background-image:url(' + scenery('kusa') + ')"><div class="yov1"></div><button data-z>べつの もんだい</button></div>'); document.body.appendChild(w); Bgm.hush(true); T.speed(1); OS.ask(s, kind, SMN[kind]);
     var p = Yubi.one({ box: $('.yov1', w), kind: kind, lv: lv, speak: Yomi.ok(), sound: function (n) { Sound.unlock(); Sound.play(n); }, me: friendArt(s.friend).idle, still: T.still, demo: !(S.fl && S.fl[kind]), each: function (x, ok) { seen = x; note2(kind, x, ok, { lv: lv, sc: Math.round(T.active - t0) }); } }), seen = null, skip = false; on('[data-z]', function () { skip = true; p.stop(); }, w);
-    var hit = await p; Yomi.stop(); Bgm.hush(false); w.remove(); if (hit === null) { if (skip && !seen) note3(kind, lv, Math.round(T.active - t0)); return null; } if (P) P.n++;
+    var hit = await p; Yomi.stop(); Bgm.hush(false); w.remove(); if (hit === null) { if (skip && !seen) note3(kind, lv, Math.round(T.active - t0)); return null; } kamiN(P);
     var r = { small: kind, lv: lv, k: kind, right: hit, eased: false, fast: false, hint: 0, sec: Math.min(180, T.active - t0) }; return smallEnd(cmd, o, r);
   }
   async function smallEnd(cmd, o, r) {
@@ -1964,13 +1965,13 @@
   async function smallBox(cmd, o) {
     // 種類は、毎日の計画（keikaku.js）の割合で混ぜる。撮った紙がある日は、2問に1回、紙と同じ種類。戦いの外のせまい所は、4択の3つだけ
     var S = s.small, wide = !o.quit && !!$('.arena'), P = wide && kamiS() && (S.y = (S.y || 0) + 1) % 2 === 0 ? kamiS() : null, kind = P ? P.k : Keikaku.next(S, wide ? null : Keikaku.PICK);
-    if (Yubi.KINDS.indexOf(kind) >= 0) { var me = scene, z = await yubiBox(cmd, o, kind, P); if (z || me !== scene) return z; kind = Keikaku.next(S, Keikaku.PICK); }   // 「べつの もんだい」を押したら、4択へ
+    if (Yubi.KINDS.indexOf(kind) >= 0) { var me = scene, z = await yubiBox(cmd, o, kind, P); if (z || me !== scene) return z; if (P && P.id) kamiN(P); P = null; kind = Keikaku.next(S, Keikaku.PICK); }   // 「べつの もんだい」を押したら、4択へ
     if (kind === 'kotoba' && !Yomi.sure()) kind = 'onaji';   // ことばの問題は、声が出ないと答えられない
     var lv = Math.max(0, Math.min(Chiisai.max(S, kind), S.lv[kind] || 0)), x = Chiisai.make(kind, lv, Math.random, S.was), r = { small: kind, lv: lv, k: x.key, right: true, eased: false, fast: false, hint: 0 }, t0 = T.active, talk = Yomi.ok(), stop, quit = new Promise(function (ok) { stop = function () { Yomi.stop(); ok(-1); }; });
     S.was = x.key; OS.ask(s, x.key, SMN[kind]); Bgm.hush(true); T.speed(1); var say = function (t) { if (talk) Yomi.say(t); };
     cmd.innerHTML = '<div class="chb noruby novb k' + kind + '"><div class="chx">' + (o.quit ? '<button data-z class="zbk">' + BKI + '</button>' : '') + (talk ? '<button data-s aria-label="もう一度読む">🔊</button>' : '') + '</div><div class="chc">' + Chiisai.face(x) + '</div></div>'; var box = $('.chb', cmd);
     on('[data-z]', stop, cmd); on('[data-s]', function () { say(x.yo || x.say); }, cmd); say(x.yo || x.say);
-    var hit = await Chiisai.solve(box, x, { say: say, sound: function (n) { Sound.play(n); }, quit: quit, wait: function (ms) { return Promise.race([quit, T.wait(ms)]); } }); Bgm.hush(false); if (hit === null) return null; note2(kind, x, hit, { lv: lv, sc: Math.round(T.active - t0) });
+    var hit = await Chiisai.solve(box, x, { say: say, sound: function (n) { Sound.play(n); }, quit: quit, wait: function (ms) { return Promise.race([quit, T.wait(ms)]); } }); Bgm.hush(false); if (hit === null) return null; if (P && P.id) kamiN(P); note2(kind, x, hit, { lv: lv, sc: Math.round(T.active - t0) });
     r.right = hit; r.sec = Math.min(180, T.active - t0); return smallEnd(cmd, o, r);
   }
   var OS = null;   // 「教えた」の印（oshi.js・oshi_e.js）。問題を出した時に OS.ask、くわしい記録を残した時に OS.note
