@@ -13,7 +13,7 @@
   'use strict';
   // o＝{ id, K: rules.json の aida, ago(): 最後の答えからの秒, can(): 出せる問題があるか, ask(): 問題を出す Promise（{ ok }・もどったら { quit }・出せなければ null）, img(): 持って来る子の絵, still, say(文), sound(音), stat(id, 遊んだ秒, 答えた数, いちばん長い間) }
   function make(o) {
-    var K = o.K, t = 0, sum = 0, n = 0, gap = 0, was = Math.min(o.ago(), 0.01), next = K.grace, calm = 0, on = false, off = false, A, H = null, fa = '', ft = 0, want = false, yo = 0, last = 0, iv = 0, moto = 0, ko = null, glb = null, yomi = false, deta = 0, B0 = null, osT = 0, base = -1e9, nx = 3, nige = 0;
+    var K = o.K, t = 0, sum = 0, n = 0, gap = 0, was = Math.min(o.ago(), 0.01), next = K.grace, calm = 0, on = false, off = false, A, H = null, fa = '', ft = 0, want = false, yo = 0, last = 0, iv = 0, moto = 0, ko = null, glb = null, yomi = false, deta = 0, B0 = null, osT = 0, base = -1e9, nx = 3, nige = 0, yob = false;
     function put() { if (sum >= 1 || n) { o.stat(o.id, sum, n, gap); sum = n = gap = 0; } }
     // 宝箱の子（js/hakoko.js）が、助けてほしくて走って来る（本人 2026-12-29「数十秒ごとの問題が唐突」「宝箱に目と手足が生えてるやつが、ちょこちょこ走ってきて、助けて開けて」）
     //   遊びの側は AI.basho = function () { return { T3, scene, cam, p, draw } } を入れておく（draw＝問題の後に 自分で描く必要がある時だけ）。無い時・立体が読めない時・走って来る地面が無い時は、画面の下に絵で出る（hira）
@@ -70,7 +70,7 @@
       if (off || typeof document === 'undefined' || !document.body || o.kado === false) return Promise.resolve(!off); if (kd) return Promise.resolve(false);
       return new Promise(function (ok) {
         var d = document.createElement('div'); d.className = 'hkd noruby novb' + (o.still ? ' still' : ''); d.innerHTML = '<button type="button" class="hkd-m"><svg viewBox="0 0 24 24"><path d="M11 4 3 12l8 8v-5h10V9H11z" fill="#12406b"/></svg>もどる</button><button type="button" class="hkd-b" aria-label="宝箱を開ける"><img alt=""><i><img alt=""></i></button>'; d.querySelector('.hkd-b>img').src = o.hako; d.querySelector('i img').src = o.yubi || '';
-        var t0 = now(); kd = function (v) { if (!kd) return; kd = null; d.remove(); ok(v); }; function on1(q, v) { d.querySelector(q).addEventListener('click', function (e) { e.stopPropagation(); if (e.isTrusted && now() - t0 < 350) return; o.sound('tap'); if (kd) kd(v); }); } on1('.hkd-b', true); on1('.hkd-m', false); document.body.appendChild(d); o.sound('charge'); o.say('はこを おすと、もんだいが でるよ');
+        var t0 = now(); kd = function (v) { if (!kd) return; kd = null; d.remove(); if (root.removeEventListener) root.removeEventListener('keydown', ky, true); ok(v); }; function ky(e) { if (root.Mini && root.Mini.now) return; var y = e.key === 'Enter' || e.key === ' '; if (!y && e.key !== 'Escape') return; e.preventDefault(); e.stopPropagation(); if (!e.repeat && now() - t0 > 350 && kd) kd(y); } if (root.addEventListener) root.addEventListener('keydown', ky, true); function on1(q, v) { d.querySelector(q).addEventListener('click', function (e) { e.stopPropagation(); if (e.isTrusted && now() - t0 < 350) return; o.sound('tap'); if (kd) kd(v); }); } on1('.hkd-b', true); on1('.hkd-m', false); document.body.appendChild(d); o.sound('charge'); o.say('はこを おすと、もんだいが でるよ');
       });
     }
     function sleep(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
@@ -89,7 +89,7 @@
           if (!want && (ft > K.oki * 2 || ko && ko.tooi)) { if (o.nige) o.nige(); saru(K.modoru); return false; }
           if (!want || calm < 0.05) return false; go(); return true;
         }
-        if (Math.min(a, t - base) < K.sec - K.kuru - K.oki || t < next || calm < K.calm) return false; if (!o.can()) { next = t + K.none; return false; } yo = 0; kuru(); return false;
+        if (Math.min(a, t - base) < (yob ? 45 : K.sec - K.kuru - K.oki) || t < next || calm < K.calm) return false; if (!o.can()) { next = t + K.none; return false; } yo = 0; yob = false; kuru(); return false;
       },
       // 扉など、進む所の1問。大きい箱が出て、押したら 問題が出る（押さずに「もどる」なら { quit }）。返す物は { ok }・もどったら { quit }・出せる問題が無い（や、もう出ている）時は null。null の時は、そのまま通してよい。答えたばかり（again 秒以内）も null（続けて2問にならないように）
       now: async function () {
@@ -97,7 +97,7 @@
         try { r = await o.ask(); } catch (x) { console.error(x); } finally { on = false; calm = 0; if (r && r.quit) next = Math.max(next, t + K.modoru); put(); } return r || null;
       },
       kado: kado,   // 遊びの側が 自分で紙の問題を出す所（置いてある宝箱）でも、先に これを通す
-      yobu: function () { base = Math.min(base, t - K.sec); next = Math.min(next, t); },   // 区切りのよい所（たね3つ・駅5つ）：問題は出さず、箱の子が 早めに来る
+      yobu: function () { yob = true; next = Math.min(next, t); },   // 区切りのよい所（たね3つ・駅5つ）：問題は出さず、箱の子が 早めに来る
       kotaeta: function () { base = t; },
       get ko() { return !!H; },   // 箱が来ているか
       end: function () { off = true; if (kd) kd(false); drop(); put(); }, get on() { return on; }
