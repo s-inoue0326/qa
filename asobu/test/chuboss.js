@@ -5,7 +5,7 @@ function pic(p, T) { if (!fs.existsSync(D + '/img/' + p + '.webp')) ng(T, '絵�
 var CH = [A.tale.one].concat(A.tale.list), n = 0;
 CH.forEach(function (c, w) {
   var m = c.mid, T = (w + 1) + '章'; if (!m) return; n++;
-  if (R.boss.order.indexOf(m.id) >= 0) ng(T, '大ボスは使えない'); pic('kid/' + m.id + '_3_foe', T);
+  if (R.boss.order.indexOf(m.id) >= 0) ng(T, '大ボスは使えない'); var ar = m.art || m.id; if (C.isBoss(m.id)) ng(T, 'もとの子は、ボスでない子にする', m.id); if (/^k|isonade/.test(ar)) pic('kid/' + ar + '_3_foe', T); else if (!fs.existsSync(path.join(D, '../game/enemy', ar + '_wild_idle.webp'))) ng(T, '絵が無い', m.id);
   if (F.ev.some(function (e) { return e.at[0] === m.at[0] && e.at[1] === m.at[1]; }) || /[T#~]/.test(F.rows[m.at[1]][m.at[0]])) ng(T, '立つ所', m.at.join());
   if (w ? m.after < 0 || m.after > 3 : m.after < 1 || m.after > C.last) ng(T, 'after', m.after);
   if (Chu.kinds.indexOf(m.play.k) < 0 || m.play.l.length !== 2 || m.ok.length !== 2) ng(T, '遊び', m.play.k); pic(m.play.bg, T);
@@ -14,6 +14,9 @@ CH.forEach(function (c, w) {
     if (r.bg) pic(r.bg, T);
     if (m.play.k === 'jun') { var a = r.l.concat(r.x).map(function (x) { pic(x[0], T); return x[1]; }); if (a.length !== 6 || new Set(a).size !== 6) ng(T, '石は6つ', a.join()); }
     if (m.play.k === 'muki') { var o = Chu.road(r); if (!o) ng(T, '船が岩に当たる', r.go.join('')); else if (Math.abs(o[o.length - 1][0] - o[0][0]) !== 4) ng(T, '端まで行かない'); }
+    if (m.play.k === 'hoshi') { if (r.li.some(function (l) { return !r.st[l[0]] || !r.st[l[1]]; })) ng(T, '線'); r.st.forEach(function (a, i) { r.st.slice(i + 1).forEach(function (b) { if (Math.abs(a[0] - b[0]) < 13 && Math.abs(a[1] - b[1]) < 20) ng(T, '星が近い', a, b); }); }); }
+    if (m.play.k === 'kazu') [r, Object.assign({}, r, r.s || {})].forEach(function (z) { pic(z.it, T); if (z.o.length !== 4 || new Set(z.o).size !== 4 || !(z.on <= z.all)) ng(T, '数の4つ', z.q); });
+    if (m.play.k === 'tokei') [r, Object.assign({}, r, r.s || {})].forEach(function (z) { if (z.to[1] % 30 || z.at[1] !== 0 && !z.to[1] || z.at.join() === z.to.join() || z.q.indexOf(z.to[0] + '時' + (z.to[1] ? '半' : 'に')) < 0) ng(T, '時刻', z.q); });
     if (m.play.k === 'ate') { pic(r.pic, T); r.l.forEach(function (q) { if (q.o.length !== 4 || new Set(q.o.map(function (x) { return x[1]; })).size !== 4) ng(T, '4つから選ぶ', q.q); q.o.forEach(function (x) { pic(x[0], T); }); if (q.h.indexOf(q.o[0][1]) >= 0) ng(T, 'ヒントに答え', q.h); }); }
   });
   // 勝ちやすさ：その章のはじめのころの強さで、ほんとうの戦い方で。p＝問題に正解する割合、z＝わざの遊びを1回もまちがえない割合
