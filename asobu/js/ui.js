@@ -1835,7 +1835,7 @@
       // 助け手（tsurai.js）を出す。「ちがうよ」は重ねない。書きとめ中の まちがいも消し、この問題は今日はもう出さない。すすむ＝やさしい問題に替えて続ける。絵で1つできたら、この問題は「できた」と同じに進む
       async function tasuke() {
         clearTimeout(cmd.kzT); Yomi.stop(); delete s.pend; if (s.live) delete s.live.q; Tsurai.came(s, x.k, Date.now(), today()); save(); if (window.Rimocon && Rimocon.report) Rimocon.report(); log('tasuke', x.k);
-        var n = s.tsu.n - 1, k = await Tsurai.help({ n: n, say: Rimocon.say, tap: function () { Sound.play('tap'); }, stat: function (a) { s.tsu.g[a] = (s.tsu.g[a] || 0) + 1; save(); } }); if (!cmd.isConnected) return;
+        var n = s.tsu.n - 1, k = await Tsurai.help({ n: n, q: x.q, say: Rimocon.say, tap: function () { Sound.play('tap'); }, stat: function (a) { s.tsu.g[a] = (s.tsu.g[a] || 0) + 1; save(); } }); if (!cmd.isConnected) return;
         if (k !== 'e') return ok(quizBox1(cmd, o)); r.ez = 1; r.right = true; r.fast = r.hasty = false; r.hint = 0; r.cnt = 0; delete r.hlog; r.sec = Math.min(180, T.active - t0); r.k = x.k; var up = o.done(r, o); goatPut(); cmd.innerHTML = '<div class="hd"><span class="grow">' + up.say + '</span></div><div class="qz">できた！</div>'; await T.wait(up.ms); ok(r);
       }
       // 空欄を1つうめる。まちがえた物は押せなくなり、合うまで選べる（まちがいに数えない）
