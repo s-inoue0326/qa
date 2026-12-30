@@ -234,7 +234,7 @@
     (async function () {
       if (cast && !NT && !res.at && res.sub <= B0) up(1);   // たまごは まだ無い（絵を待つ間に 影だけ見えないように）
       try { await ld; } catch (e) { console.error(e); return over(); }
-      if (dead) return; if (o.les && o.les.hello && !res.at && res.sub <= B0) { if (!NT) up(1); say(o.les.hello); await heard(true); if (W.out) return; } if (res.at) W.querySelector('.wl').style.display = 'none'; if (o.must) W.classList.add('mu'); if (!res.at && res.sub <= B0) { if (!NT) await deai(); if (W.out) return; say(E ? 'mjh' : 'h0'); } else { say(res.at ? 'kb2' : E ? 'mjh' : 'h0'); await run(800, function (k) { tr(A.me, -(cast ? 460 : 300) * (1 - k), -hop * Math.abs(Math.sin(k * 12))); }); }
+      if (dead) return; if (o.les && o.les.hello && !res.at && res.sub <= B0) { if (!NT) up(1); say(o.les.hello); await heard(true); if (W.out) return; } if (res.at) W.querySelector('.wl').style.display = 'none'; if (o.must) W.classList.add('mu'); if (!res.at && res.sub <= B0) { if (!NT) await deai(); if (W.out) return; say(E ? 'mjh' : 'h0'); if (o.les && o.les.toi) $('.eq').textContent = o.les.toi; } else { say(res.at ? 'kb2' : E ? 'mjh' : 'h0'); await run(800, function (k) { tr(A.me, -(cast ? 460 : 300) * (1 - k), -hop * Math.abs(Math.sin(k * 12))); }); }
       if (E && !res.at && !o.les.quick) { await heard(); if (W.out) return; await ask([['1', '▶ はじめる', 'go']]); } else if (!res.at) quick = await ask(o.les && o.les.quick || [['1', '👣 1つずつ', 'go'], ['2', '🔢 ひっさんだけで']]) === '2'; else await heard(); if (W.out) return; var bad = 0;
       for (;;) {
         if (!E && !quick && !res.at && res.sub < 2) { say(res.sub ? 'i2h' : 'i1h'); await heard(true); if (W.out) return; }
