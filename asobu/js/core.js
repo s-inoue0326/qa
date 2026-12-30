@@ -875,8 +875,16 @@
     // 家を1けん建てるには、材料のほかに、問題の正解が homeAsk 問いる（ためた石だけで次々に建たないように）。はじめの1けんは いらない。あと何問かを返す
     C.homeLeft = function (s) { return Object.keys(s.homes).length ? Math.max(0, R.homeAsk - (s.ieok || 0)) : 0; };
     C.homeSize = function (s, id) { var n = C.homeNeed(id), g = s.small ? 0 : Math.max(1, Math.min(4, +C.gradeNow(s) || 1)); return n > R.plan.maxHome ? n : Math.min(R.plan.maxHome, n + R.plan.more[g]); };   // 家に積むブロックの数。学年が上がると多い（使う材料は homeNeed のまま）
-    C.homeList = function (s) { return R.monsters.filter(function (m) { return s.beaten[m.id] && !s.homes[m.id] && !C.isKid(m.id) && !m.solo; }); };   // たまごの子は 仲間として いっしょにいるので、家は作らない（家の場所の数も足りない）
-    C.canBuild = function (s, id) { return !s.homes[id] && !mon(id).solo && G.canBuild(R, s.bag, mon(id), s.beaten); };
+    // 町の住人（建築系）。戦う相手としては出ないので、家がほしい子が ほかに居ない時に、いまの章までの住人が1体ずつ 家をほしがる。作りかけ→ブロックが足りている子→住んでいる章の順
+    C.isSumu = function (id) { return Object.keys(R.wild.build).some(function (c) { return R.wild.build[c].indexOf(id) >= 0; }); };
+    C.sumu = function (s) {
+      var hf = Object.keys(s.half || {}).filter(function (id) { return !s.homes[id] && !s.beaten[id] && C.isSumu(id); })[0]; if (hf) return hf;   // 作りかけの家は、ほかに家がほしい子（たおしたボスなど）が増えても 消えない
+      if (R.monsters.some(function (m) { return s.beaten[m.id] && !s.homes[m.id] && !C.isKid(m.id) && !m.solo; })) return null; var l = [], c = C.chap(s), i, b = R.wild.build;
+      for (i = 0; i <= c; i++) l = l.concat((b[i + 1] || []).filter(function (id) { return W.ready(id) && !s.homes[id]; }));
+      return l.filter(function (id) { return (s.bag[mon(id).type] || 0) >= C.homeNeed(id); })[0] || l[0] || null;
+    };
+    C.homeList = function (s) { var u = C.sumu(s); return R.monsters.filter(function (m) { return (s.beaten[m.id] || m.id === u) && !s.homes[m.id] && !C.isKid(m.id) && !m.solo; }); };   // たまごの子は 仲間として いっしょにいるので、家は作らない（家の場所の数も足りない）
+    C.canBuild = function (s, id) { return !s.homes[id] && !mon(id).solo && (!!s.beaten[id] || C.sumu(s) === id) && (s.bag[mon(id).type] || 0) >= C.homeNeed(id); };
     C.build = function (s, id, cells) {
       if (!C.canBuild(s, id) || cells.length < C.homeNeed(id)) return false;
       s.bag[mon(id).type] -= C.homeNeed(id); if (Object.keys(s.homes).length) s.ieok = Math.max(0, (s.ieok || 0) - R.homeAsk); s.homes[id] = cells; if (s.friends.indexOf(id) < 0) s.friends.push(id); return true;
@@ -899,10 +907,11 @@
     // ずかん。D＝data/dex.json。st＝0 まだ・1 会った・2 たおした（はじめの仲間は 選ぶときに会っている）、here＝この島で会える、art＝絵がある
     C.dex = function (s, D) {
       var here = C.pool(s).map(function (m) { return m.id; });
+      var at = {}; (D.nara || D.order).forEach(function (id, i) { at[id] = i; });
       return D.order.map(function (id, i) {
         var m = mon(id), pet = !!G.find(A.starters, id), weak = Object.keys(R.beats).filter(function (t) { return R.beats[t] === m.type; })[0];
-        return { no: ('00' + (i + 1)).slice(-3), id: id, m: m, pet: pet, name: C.nameOf(s, id), txt: (D.ev || {})[id + '_' + C.stage(s, id)] || D.txt[id] || [], here: pet || here.indexOf(id) >= 0, art: pet || m.art === 'done' || m.art === 'egg', egg: m.art === 'egg', st: pet || s.beaten[id] || (m.art === 'egg' && s.friends.indexOf(id) >= 0) ? 2 : s.met[id] ? 1 : 0, win: s.beaten[id] || 0, weak: weak };
-      });
+        return { no: ('00' + (i + 1)).slice(-3), id: id, m: m, pet: pet, name: C.nameOf(s, id), txt: (D.ev || {})[id + '_' + C.stage(s, id)] || D.txt[id] || [], here: pet || here.indexOf(id) >= 0, art: pet || m.art === 'done' || m.art === 'egg', egg: m.art === 'egg', st: pet || s.beaten[id] || s.friends.indexOf(id) >= 0 || s.homes[id] ? 2 : s.met[id] ? 1 : 0, win: s.beaten[id] || 0, weak: weak };
+      }).sort(function (a, b) { return (at[a.id] == null ? 1e4 : at[a.id]) - (at[b.id] == null ? 1e4 : at[b.id]); });   // 番号（no）は order のまま、見せる順だけ nara
     };
     C.kata = function (t) { return t.replace(/[ぁ-ゖ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 96); }); };
     C.dexFind = function (l, q) { q = C.kata(q || ''); return q ? l.filter(function (d) { return d.st && (d.name.indexOf(q) >= 0 || d.m.name.indexOf(q) >= 0); }) : l; };   // 会ったことのある子だけを さがせる
