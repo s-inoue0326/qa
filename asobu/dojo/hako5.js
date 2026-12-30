@@ -90,7 +90,7 @@
       function hop(b) { M.forEach(function (m, i) { if (b >= 0 && Math.floor(i / n) !== b) return; m.classList.remove('dj-hop'); void m.offsetWidth; m.classList.add('dj-hop'); }); }
       function unmark() { M.forEach(function (m) { m.classList.remove('dj-f', 'dj-hop', 'dj-lit5'); }); }
       function slot(line, demo) { return new Promise(function (ok) { go = document.createElement('button'); go.className = 'dj-gh5'; go.setAttribute('aria-label', 'はこを おく'); tr.appendChild(go); var f = null; if (demo) { f = B[B.length - 1].cloneNode(true); f.className = 'dj-fl5 dj-p5'; f.setAttribute('aria-hidden', 'true'); [].forEach.call(f.querySelectorAll('.dj-m5'), function (m) { m.className = 'dj-c5'; }); tr.appendChild(f); } lay(); say(line); turn('y', '<u>👆</u><i class="dj-y5"></i>'); hand(go); nudge(function () { return go; }); go.onpointerdown = function () { if (T.held()) return; clearTimeout(idle); go.remove(); go = null; if (f) f.remove(); add(true); wait(400).then(ok); }; }); }
-      async function guess(k) {
+      async function guess(k, end) {
         clear(k); for (var i = 0; i < k; i++) add(); cl.innerHTML = ''; turn('s', '<u>👀</u>' + im(o, 'hako')); say('5mi'); await wait(500); for (i = 0; i < k; i++) { hop(i); await wait(550); } await wait(900); await shutlid();
         var l = cards(n, k), z = n * k, first = true;
         for (;;) {
@@ -98,7 +98,7 @@
           turn('y', '<u>👆</u><i class="dj-k5"><a></a></i>'); var t0 = Date.now(); say('5nan');
           var v = await new Promise(function (ok) { cl.onclick = function (e) { var b = e.target.closest('[data-c]'); if (!b || dead || T.held() || Date.now() - t0 < (root.DJT ? 0 : 400)) return; cl.onclick = null; var i5 = b.querySelector('i'); b.style.setProperty('--m', Math.min(i5.clientWidth, i5.clientHeight, 200) + 'px'); b.classList.add(+b.dataset.c === z ? 'dj-ok5' : 'dj-ng5'); ok(+b.dataset.c); }; });
           V.hush(); hand(); $('.dj-c3').classList.add('dj-dn5'); lid(false);
-          if (v === z) { if (first) { res.solo++; if (o.pay) o.pay(k); } snd('ok'); D.joy(true); turn('s', '<b>' + z + '</b>'); hop(); await Promise.all([say('5soda'), wait(1200)]); hop(); await Promise.all([say('5z' + z), wait(1200)]); await wait(300); D.joy(false); unmark(); return; }
+          if (v === z) { if (first) { res.solo++; if (o.pay) o.pay(k); } if (end) res.clear = true; snd('ok'); D.joy(true); turn('s', '<b>' + z + '</b>'); hop(); await Promise.all([say('5soda'), wait(1200)]); hop(); await Promise.all([say('5z' + z), wait(1200)]); await wait(300); D.joy(false); unmark(); return; }
           if (first) { first = false; res.help++; } l = l.filter(function (x) { return x !== v; }); await wait(1000); await count(0, '5issho'); unmark(); if (l.length < 2) l = l.concat(z > 1 ? z - 1 : z + 1).filter(function (x, i, a) { return a.indexOf(x) === i; }); cl.innerHTML = ''; await shutlid();
         }
       }
@@ -106,7 +106,7 @@
         step(0); clear(1); add(true); await count(0, '5kazu', true);
         step(1); clear(K[n]); add(); M.forEach(function (m, i) { m.classList.add('dj-f'); m.dataset.c = i + 1; }); num(n);
         for (var k = 2; k <= K[n]; k++) { await slot(k === 2 ? '5onaji' : '5mou', k === 2); await count(n * (k - 1), k === 2 && '5tsuzu'); }
-        step(2); var q = K[n] > 2 ? [2, K[n]] : [1, 2]; for (var i = 0; i < 2; i++) await guess(q[i]);
+        step(2); var q = K[n] > 2 ? [2, K[n]] : [1, 2]; for (var i = 0; i < 2; i++) await guess(q[i], i === 1);   // 最後に当てた瞬間に「できた」。まき物の前にホームへ戻っても、技がのこる
         step(3); res.clear = true; snd('win'); D.joy(true); clear(1); cl.innerHTML = '';
         var p = document.createElement('div'); p.className = 'dj-pn'; p.innerHTML = '<div class="dj-mk">' + im(o, 'hiraku') + '<div><b>' + n + '</b><div class="dj-r5">' + rep(im(o, 'mon' + n), n) + '</div></div></div><button class="dj-ar" aria-label="おわり">' + GO + '</button>'; W.appendChild(p); W.classList.add('dj-pz'); V.say('5maki'); var t1 = Date.now();
         p.lastChild.onclick = function () { if (Date.now() - t1 > (root.DJT ? 0 : 400)) fin(); };

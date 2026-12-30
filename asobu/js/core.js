@@ -625,7 +625,7 @@
     // 戦いの後の案内。1日1回。まちがえた九九の段か、おぼえているかを確かめる日の段
     C.djAsk = function (s, day) { var j = s.dj, n; if (!j || s.small || j.ask === day) return null; if (j.ms && j.ms.d === day && !(j.l || []).some(function (x) { return x[0] === day && x[1] === j.ms.n; })) n = { n: j.ms.n, k: 'miss' }; else if (n = C.djDue(s, day)) n = { n: n, k: 'due' }; if (n) j.ask = day; return n || null; };
     // 1人で答えられた計算の分を、答えた瞬間に付ける（③と確かめだけ。④では呼ばない）。同じ計算は1日1回。返すのは、今回ふえた分
-    C.djPay = function (s, n, won, day) { var j = C.djOf(s), o = { exp: 0, coin: 0 }; if (!j.g || j.g.d !== day) j.g = { d: day, k: {} }; (won || []).forEach(function (k) { var x = n + '×' + k; if (j.g.k[x]) return; j.g.k[x] = 1; o.exp += R.learn.exp; o.coin += R.dojo.coin; }); if (o.exp) { T.gain(s.hero, o.exp); s.coin += o.coin; } return o; };
+    C.djPay = function (s, n, won, day) { var j = C.djOf(s), o = { exp: 0, coin: 0 }; if (!j.g || j.g.d !== day) j.g = { d: day, k: {} }; (won || []).forEach(function (k) { var x = n + '×' + k; if (j.g.k[x] || j.h5 && j.h5.g && j.h5.g.d === day && j.h5.g.k[x]) return; j.g.k[x] = 1; o.exp += R.learn.exp; o.coin += R.dojo.coin; }); if (o.exp) { T.gain(s.hero, o.exp); s.coin += o.coin; } return o; };
     // 終わった時（やめた時も）。r＝Dojo.play の答え、mode＝'all'・'check'・'time'。経験値とコインは djPay が付けた後なので、ここでは付けない
     C.djDone = function (s, r, mode, day) {
       var j = C.djOf(s), n = r.dan, D = R.dojo, o = { waza: 0 }, d = function (k) { var t = new Date(day + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); };
@@ -637,8 +637,8 @@
     };
     // ---- 小さい子の道場「はこを かぞえる」（dojo/hako5.js） ---- s.dj.h5＝{ st: {1はこの数: 1}, g: { d: 日, k: {} } その日にごほうびが付いた問題, l: 記録 }。技は小学生の道場と同じ物（1〜5）、強さも同じ
     C.h5Of = function (s) { var j = C.djOf(s), h = j.h5 = j.h5 || {}; h.st = h.st || {}; return h; };
-    // 1人で1回目に当てた時。経験値は普通の1問、コインは道場と同じ。同じ問題は1日1回
-    C.h5Pay = function (s, n, k, day) { var h = C.h5Of(s), x = n + '×' + k, o = { exp: 0, coin: 0 }; if (!h.g || h.g.d !== day) h.g = { d: day, k: {} }; if (h.g.k[x]) return o; h.g.k[x] = 1; o.exp = R.learn.exp; o.coin = R.dojo.coin; T.gain(s.hero, o.exp); s.coin += o.coin; return o; };
+    // 1人で1回目に当てた時。経験値は普通の1問、コインは道場と同じ。同じ問題は1日1回（その日に小学生の道場でもらった分も）
+    C.h5Pay = function (s, n, k, day) { var h = C.h5Of(s), x = n + '×' + k, o = { exp: 0, coin: 0 }; if (!h.g || h.g.d !== day) h.g = { d: day, k: {} }; if (h.g.k[x] || s.dj.g && s.dj.g.d === day && s.dj.g.k[x]) return o; h.g.k[x] = 1; o.exp = R.learn.exp; o.coin = R.dojo.coin; T.gain(s.hero, o.exp); s.coin += o.coin; return o; };
     C.h5Done = function (s, r, day) { var h = C.h5Of(s), w = 0; if (r.clear && !h.st[r.n]) { h.st[r.n] = 1; s.dj.w = w = r.n; } if (r.solo + r.help || r.clear) { (h.l = h.l || []).unshift([day, r.n, r.solo, r.help, r.clear ? 1 : 0]); h.l = h.l.slice(0, 40); } return { waza: w }; };
     // ---- 漢字（相手の攻撃を 書いて受ける）。J＝kanji.js の load、grade＝s.grade.kanji（1〜。0 のときは 算数の学年と同じ） ----
     C.kGrade = function (s) { return (s.grade && s.grade.kanji) || s.hero.grade || 1; };
