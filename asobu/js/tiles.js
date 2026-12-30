@@ -18,7 +18,7 @@
   var FLAT = { g: '#8ccb68', p: '#ecd29c', s: '#d3ccbf', w: '#4fb0e6', b: '#c98f55' }, SOLID = 'T#', KIND = { ':': 'p', '=': 's', '~': 'w', '-': 'b' };
   function build(F) {
     var w = F.rows[0].length, h = F.rows.length, big = {}, memo = {};
-    F.objects.concat((F.plots || []).map(function (p) { return { x: p[0], y: p[1], w: 2, h: 2 }; })).forEach(function (o) { for (var i = 0; i < o.w; i++) for (var j = 0; j < o.h; j++) big[(o.x + i) + ',' + (o.y + j)] = 1; });
+    F.objects.concat((F.plots || []).map(function (p) { return { x: p[0], y: p[1], w: 2, h: 2 }; })).concat(F.ev.filter(function (e) { return e.kind === 'aki'; }).map(function (e) { return { x: e.at[0] - 1, y: e.at[1] - 1, w: 3, h: 2 }; })).forEach(function (o) { for (var i = 0; i < o.w; i++) for (var j = 0; j < o.h; j++) big[(o.x + i) + ',' + (o.y + j)] = 1; });
     function at(x, y) { return F.rows[Math.max(0, Math.min(h - 1, y))][Math.max(0, Math.min(w - 1, x))]; }   // 地図の外は、はしのマスが続く
     function kind(x, y) { return KIND[at(x, y)] || 'g'; }
     function open(x, y) { return y < h && y >= 0 && x >= 0 && x < w && SOLID.indexOf(at(x, y)) < 0; }
@@ -43,6 +43,7 @@
       var x, y, c, q; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.setTransform(1, 0, 0, 1, ox || 0, oy || 0);
       for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { c = cell(x, y); if (!now) { g.fillStyle = FLAT[c.k]; g.fillRect((x - x0) * B, (y - y0) * B, B, B); } else tile(g, now, c.t, (x - x0) * B, (y - y0) * B, B, B); }
       if (F.town) root.ShuMap.floor(F.town, g, B, x0, y0, x1, y1);   // 家族の街の道
+      F.ev.forEach(function (e) { if (e.kind === 'aki') put(g, now, 'plot', (e.at[0] + 0.5 - x0) * B, (e.at[1] + 1 - y0) * B, B, 1.5); });   // あき地（3マス分）
       (F.plots || []).forEach(function (p) { if (p[0] + 2 >= x0 && p[0] <= x1 && p[1] + 2 >= y0 && p[1] <= y1) put(g, now, 'plot', (p[0] + 1 - x0) * B, (p[1] + 2 - y0) * B, B); });
       for (y = y0; y <= y1 + 1; y++) for (x = x0 - 1; x <= x1 + 1; x++) { c = cell(x, y); c.over.forEach(function (k) { put(g, now, k, (x + 0.5 - x0) * B, (y + 0.62 - y0) * B, B); }); }
       g.globalAlpha = 0.6; for (y = y0; y <= y1 + UP; y++) for (x = x0 - UP; x <= x1 + 1; x++) if ((q = cell(x, y).tall) && q[4]) put(g, now, q[0] + '~', (x + 0.5 + q[1] - x0) * B, (y + q[2] - y0) * B, B, q[3]);   // 影は右上へ のびる
