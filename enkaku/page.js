@@ -82,7 +82,7 @@
   $('l').addEventListener('change', function (ev) { var c = ev.target.dataset.c, s = ev.target.closest('section'); if (!c) return; var e = ed[s.dataset.key] = ed[s.dataset.key] || {}; e[c] = c === 'coin' ? +ev.target.value : ev.target.value; ev.target.blur(); draw(); });
   $('l').addEventListener('toggle', function (ev) { var s = ev.target.closest('section'); if ('oy' in ev.target.dataset) { OY = ev.target.open; return; } if (ev.target.tagName !== 'DETAILS' || !s) return; if ('no' in ev.target.dataset) { NO[s.dataset.key] = ev.target.open; return; } (ed[s.dataset.key] = ed[s.dataset.key] || {})._more = ev.target.open; }, true);
   $('l').addEventListener('submit', function (ev) { ev.preventDefault(); var k = ev.target.closest('section').dataset.key, z = find(k), a = k.split('|'); Na.set(a[0], a[1], ev.target.querySelector('input').value, !!z.d && z.d.now === a[1] && !Na.kind(a[0], z.k)); edit = ''; draw(); });
-  window.Kuwashii = { load: load, due: due };                 // 「くわしい設定」を開いた時（rimo_page.js）
+  window.Kuwashii = { load: load, due: due, why: why };                 // 「くわしい設定」を開いた時（rimo_page.js）
   (async function () {
     if (!H.full()) { $('l').innerHTML = '<div class="box"><b>この端末は、勉強アプリにつながっていません。</b><br>勉強アプリを使っている端末（ふだんのスマホ）で、このページを開いてください。</div>'; return; }
     try { var g = await Promise.all(['rules', 'town'].map(function (f) { return fetch('../asobu/data/' + f + '.json?v=169').then(function (r) { return r.json(); }); })); g[0].monsters.concat(g[1].starters).forEach(function (m) { MON[m.id] = m.name; }); ['g1', 'g2', 'g3', 'g4', 'y5', 'y3'].forEach(function (x) { SET[x] = g[0].osusume[x]; }); } catch (e) { msg = why(e); }
