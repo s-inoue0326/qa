@@ -36,9 +36,11 @@ P0();cl();C.subDone(s,pk({same:1,cnt:1}),D1);ok('家の外（same）で続きを
 P0();cl(true);C.subDone(s,pk({cnt:1}),D1);ok('早押しで閉じた続きは数えない',q0()===0);P0();C.pend(s,pk({hasty:true}),D1);C.subDone(s,pk({}),D1);ok('書きとめ中の早押しも引きつぐ',q0()===0);
 P0();C.subDone(s,pk({right:true}),D1);ok('紙の正解で1',q0()===1);C.subDone(s,pk({right:true,quit:true}),D1);ok('やめた時は0',q0()===1);cl();C.subDone(s,pk({right:true}),D2);ok('次の日に解いても1',q0()===2);
 // Astra3 3回目の指摘：数字を変えた問題は別に数える・次の日の続き・早押しの引きつぎ・表示中の二重
-P0();C.pend(s,pk({lk:'9−4'}),D1);C.settle(s);C.subDone(s,pk({right:true}),D1);ok('洞窟で元の問題',q0()===1);C.subDone(s,pk({cnt:1,like:'9−4'}),D1);ok('家の続きも1問',q0()===2);
+P0();C.pend(s,pk({like:'9−4'}),D1);C.settle(s);C.subDone(s,pk({right:true}),D1);ok('洞窟で元の問題',q0()===1);C.subDone(s,pk({cnt:1,like:'9−4'}),D1);ok('家の続きも1問',q0()===2);
 P0();cl();C.subDone(s,pk({cnt:1}),D2);ok('次の日の続きでも1',q0()===1);
 P0();cl(true);cl(false);C.subDone(s,pk({cnt:1}),D1);ok('早押し→戻る→まちがい→正解は0',q0()===0);P0();C.pend(s,pk({hasty:true}),D1);C.pend(s,pk({}),D1);C.subDone(s,pk({}),D1);ok('書きとめ中に重ねても0',q0()===0);
 P0();C.subDone(s,pk({right:true}),D1);C.subDone(s,pk({right:true}),D1);ok('「できた」の表示中に開き直しても1',q0()===1);C.subDone(s,pk({k:'t1:1',right:true}),D1);C.subDone(s,pk({right:true}),D1);ok('間に別の問題があれば数える',q0()===3);
+// 4回目：残りが同じ1問だけでも、「できた」まで終わって新しく出た分は、毎回数える
+P0();for(i=0;i<5;i++){C.subDone(s,pk({right:true}),D1);C.eggFin(s)}ok('同じ1問が続けて出ても、出た数だけ数える',q0()===5);ok('かえるまでの数を、親のリモコンへ渡す',(s.news=[],C.upgrade(s),E(s).m===R.egg.hatch));
 for(i=0;i<40;i++){C.pend(s,pk({k:'t1:'+i}),D1);C.settle(s)}ok('残す印は20まで',Object.keys(E(s).o).length===20);
 console.log(n+'件中 NG '+ng);process.exit(ng?1:0);

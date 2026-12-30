@@ -4,6 +4,7 @@
 //   y: 前に 答えの札を伏せていた時（〜12-29）の、伏せていた秒（s の中に入っている。読まずに押したかは s − y で見る）。今は付かない
 //   wk: 「わかった！」を押すまでの秒（s の中に入っている。引かない。無い＝はじめから札が出ていた）
 //   os: 1＝「教えた」の印（oshi.js。漢字・ひらがな・小さい子の問題にも付く）。正解率・苦手・伸びには入れず、sum の os に分けて返す
+//   au: 1＝その印は、「教わりながら」の単元なので自動で付いた（親が押した印には付かない）。tk: 1＝筆算の矢印などの「たすけ」を出した
 //   s: はじめて答えるまでの秒, tt: 合うまでの秒の合計, e: 1＝むずかしくて「やさしくする」を押した（答えていない）, ts: 1＝「始める所を調べる」の問題。e だけの物と ts は、ふりかえりにも弱点の分析の正解率にも入れない
 //   pt・m: 宿題の紙（b＝'pk'）の題名と、その問題のねらい。bk・pg: どの本の何ページか（分かる紙だけ。形は pack.js）。sim: 1＝紙に無い類題（壁に貼る紙 kabe.js に入れない）
 // 漢字 { t, b: 'kj', k, pre, yomi, post, g, pk: お手本を見た, fs: はじめて, ms: 1回目は外れて、なぞって直した, f: くずれた所, ink・ink2: 1回目・なぞりの線（Kanji.unpack で戻る） }／ひらがな { t, b: 'kn', w: 単語, pic, l: [{ k, g, od: 書き順, pk, fs }] }
@@ -21,7 +22,8 @@
   }
   function tx(mode, f) { return open().then(function (db) { return new Promise(function (ok, ng) { var t = db.transaction(ST, mode), r = f(t.objectStore(ST)); t.oncomplete = function () { ok(r && r.result); }; t.onerror = t.onabort = function () { ng(t.error); }; }); }); }
   function span(a) { return IDBKeyRange.bound(a + '|', a + '|\uffff'); }
-  function put(e) { var key = e.id, v = JSON.parse(JSON.stringify(e)); delete v.id; return tx('readwrite', function (s) { return s.put(v, key); }).catch(function (x) { console.error(x); }); }
+  // 同じ問題をもう一度書く時（2回目の答えなど）は、付いている印（os・au）を引きつぐ。印を変えるのは mark・marks だけ
+  function put(e) { var key = e.id, v = JSON.parse(JSON.stringify(e)); delete v.id; return tx('readwrite', function (s) { var q = s.get(key); q.onsuccess = function () { var o = q.result; if (o && o.os) v.os = 1; if (o && o.au) v.au = 1; s.put(v, key); }; }).catch(function (x) { console.error(x); }); }
   function stamp(kid, day, e) { e.t = last = Math.max(Date.now(), last + 1); Object.defineProperty(e, 'id', { value: kid + '|' + day + '|' + e.t, enumerable: true, configurable: true }); return e; }
 
   function keep(e) { put(e); return e; }
@@ -30,13 +32,25 @@
     // 問題に1回答えるたびに呼ぶ。e＝前の返事（同じ問題の2回目から）。miss＝まちがえて選んだ答え（合ったら null）
     ans: function (e, kid, day, o, miss) {
       if (!e) { var x = o.x; e = stamp(kid, day, { b: o.b || 'ma', st: o.st, k: x.k, q: x.q, a: x.a, c: x.c, see: x.see, w: [], ok: 0 }); if (o.pt) e.pt = o.pt; if (o.m) e.m = o.m; if (o.bk) e.bk = o.bk; if (o.pg) e.pg = o.pg; if (o.r) e.r = 1; if (x.like) e.sim = 1; if (o.ts) e.ts = 1; if (x.only) { e.on = 1; e.fg = x.fig; } if (o.sec) e.s = Math.round(o.sec * 10) / 10; if (o.wk) e.wk = Math.round(o.wk * 10) / 10; }
-      if (o.h) e.h = o.h; if (o.e) e.e = 1; else if (miss != null) e.w.push(miss); else { e.ok = 1; if (o.sec) e.tt = Math.round(o.sec * 10) / 10; } put(e); return e;
+      if (o.tk) e.tk = 1; if (o.h) e.h = o.h; if (o.e) e.e = 1; else if (miss != null) e.w.push(miss); else { e.ok = 1; if (o.sec) e.tt = Math.round(o.sec * 10) / 10; } put(e); return e;
     },
     kanji: function (kid, day, x, r, first) { return keep(stamp(kid, day, { b: 'kj', k: x.k, pre: x.pre, yomi: x.yomi, post: x.post, g: r.g, pk: r.peek ? 1 : 0, fs: first ? 1 : 0, ms: r.miss ? 1 : undefined, f: r.f ? r.f.t : undefined, ink: r.ink, ink2: r.ink2 })); },
     small: function (kid, day, kind, x, ok, m) { try { var v = JSON.parse(JSON.stringify(x)); delete v.D; delete v.walk; return keep(stamp(kid, day, Object.assign({ b: 'sm', st: kind, x: v, ok: ok ? 1 : 0 }, m))); } catch (e) { console.error(e); } },
     kana: function (kid, day, w, r) { return keep(stamp(kid, day, { b: 'kn', w: w.word, pic: w.pic, l: r.list.map(function (a) { return { k: a.k, g: a.g, od: a.order ? 1 : 0, pk: a.peek ? 1 : 0, fs: a.first ? 1 : 0, ms: a.miss ? 1 : undefined, f: a.f ? a.f.t : undefined, ink: a.ink, ink2: a.ink2 }; }) })); },
     // 「教えた」の印（oshi.js）を、残した記録に付ける・外す。key＝記録の鍵（返した物の id）
-    mark: function (key, on) { return tx('readwrite', function (s) { var q = s.get(key); q.onsuccess = function () { var v = q.result; if (!v) return; if (on) v.os = 1; else delete v.os; s.put(v, key); }; }).catch(function (x) { console.error(x); }); },
+    mark: function (key, on, au) { return tx('readwrite', function (s) { var q = s.get(key); q.onsuccess = function () { var v = q.result; if (!v) return; if (on) v.os = 1; else delete v.os; if (on && au) v.au = 1; else delete v.au; s.put(v, key); }; }).catch(function (x) { console.error(x); }); },
+    // まとめて付ける・外す（後から届いた分。fukugen.js）。人の印なので、自動の印（au）は消す。途中で止まったら、1つも変えない
+    marks: function (keys, on) { return tx('readwrite', function (s) { keys.forEach(function (key) { var q = s.get(key); q.onsuccess = function () { var v = q.result; if (!v) return; if (on) v.os = 1; else delete v.os; delete v.au; s.put(v, key); }; }); }); },
+    // 「教わりながら」の単元（u＝s.osu）ごとに：n＝印の付いた数、run＝今までで いちばん新しい所から続けて、ヒント・たすけ・まちがい無しで合った数（親が押した印の問題と、まちがえて もどった問題の続きで切れる）、may＝OK 問以上・DAY 日以上 続いた（1人でできたかも）、day＝そうなった日
+    // 横で教えたかは端末からは分からないので、may でも印は自動で外さない。kata＝計算の種類（fuku.js）
+    teach: function (days, u, kata) {
+      var OK = 5, DAY = 2; return Object.keys(u || {}).map(function (k) {
+        var n = 0, run = [], day = '', open = {}; Object.keys(days).sort().forEach(function (d) { days[d].slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (e) {
+          if (e.ts || e.e || e.sk || e.bu || !(e.b + ':' + e.st === k || e.q && kata(e.q) === k)) return; if (e.os) n++; var id = [e.b, e.st, e.k, e.q].join('|'), back = open[id]; if (e.ok) delete open[id]; else open[id] = 1;
+          if (e.ok && !back && !(e.w || []).length && !e.h && !e.tk && (e.au || !e.os)) run.push(d); else { run = []; day = ''; } if (!day && run.length >= OK && run.filter(function (x, i) { return run.indexOf(x) === i; }).length >= DAY) day = d;
+        }); }); return { k: k, n: n, run: run.length, may: !!day, day: day };
+      });
+    },
     day: function (kid, day) { return tx('readonly', function (s) { return s.getAll(span(kid + '|' + day)); }).then(function (l) { return l.sort(function (a, b) { return a.t - b.t; }); }); },
     days: function (kid) { return tx('readonly', function (s) { return s.getAllKeys(span(kid)); }).then(function (l) { var o = {}; l.forEach(function (k) { o[k.split('|')[1]] = 1; }); return Object.keys(o).sort().reverse(); }); },
     // その日からあとの全部を、日ごとに分けて返す { 日: [...] }（弱点の分析用）

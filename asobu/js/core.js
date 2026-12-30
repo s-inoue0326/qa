@@ -69,7 +69,7 @@
     C.egg = function (s) { var e = s.hero.egg; return e && e.id ? { id: e.id, type: mon(e.id).type, n: e.n, left: R.egg.hatch - e.n } : null; };
     // 知らせること（たまご・生まれた・しんか）は s.news にためて、歩く画面に もどったときに見せる
     // s.tamaD＝{ d: 日, n: その日に出た たまご, h: その日に かえった子 }。親のリモコンの「今日のたまご」が、端末の控えから読む（../enkaku/tama.js）
-    function news(s, k, id) { if (k === 'egg' || k === 'tano' || k === 'hatch') { var y = C.kyou(), Z = s.tamaD && s.tamaD.d === y ? s.tamaD : s.tamaD = { d: y, n: 0, h: 0 }; Z[k === 'egg' ? 'n' : k === 'tano' ? 't' : 'h'] = (Z[k === 'egg' ? 'n' : k === 'tano' ? 't' : 'h'] || 0) + 1; } (s.news = s.news || []).push({ k: k, id: id || '' }); }
+    function news(s, k, id) { if (k === 'egg' || k === 'tano' || k === 'hatch') { var y = C.kyou(), Z = s.tamaD && s.tamaD.d === y ? s.tamaD : s.tamaD = { d: y, n: 0, h: 0 }; Z[k === 'egg' ? 'n' : k === 'tano' ? 't' : 'h'] = (Z[k === 'egg' ? 'n' : k === 'tano' ? 't' : 'h'] || 0) + 1; } if (s.hero.egg) s.hero.egg.m = R.egg.hatch; (s.news = s.news || []).push({ k: k, id: id || '' }); }
     C.friendStats = function (s, id) { return G.stats(R, 'friend', T.eff(s.hero), { role: mon(id).role, stage: C.evolves(id) ? T.evoStat(s.hero, id) : 0, st: mon(id).st }); };   // 仲間は主人公と同じLv（経験値がいつも同じだけ入るため）
     C.wilds = function (s) { return W.locals(C.chap(s), C.foeIdx(s, 0)).map(mon); };   // いまの島の ふつうの子（画面の飾りなどに使う）
     // 宿題の戦いの相手・ダンジョンの顔ぶれ。くじで選ばず、外の出会いと同じ決まり（同じ子を続けない・旅の子も来る）
@@ -376,7 +376,7 @@
       if (B) { if (B.lamp) T.bossAnswer(B, r.right); B.ask = (B.ask || 0) + 1; } return e;
     };
     // まちがえたら すぐに書きとめ（s.pend）、合う前に やめた・よみこみなおした ときも、次に開いたときに まちがいとして のこす
-    C.pend = function (s, r, day) { var p0 = s.pend, h0 = r.sub === 'pk' && p0 && p0.k === r.k && (p0.lk || '') === (r.lk || '') && p0.hasty; s.pend = { lk: r.lk, sub: r.sub, probe: r.probe, step: r.step, k: r.k, sec: r.sec, fast: r.fast, eased: r.eased, hint: r.hint, hlog: r.hlog, hasty: r.hasty || h0, fight: r.fight, right: false, quit: true, day: day }; };
+    C.pend = function (s, r, day) { var p0 = s.pend, h0 = r.sub === 'pk' && p0 && p0.k === r.k && (p0.like || '') === (r.like || '') && p0.hasty; s.pend = { sub: r.sub, like: r.like, probe: r.probe, step: r.step, k: r.k, sec: r.sec, fast: r.fast, eased: r.eased, hint: r.hint, hlog: r.hlog, hasty: r.hasty || h0, fight: r.fight, right: false, quit: true, day: day }; };
     C.settle = function (s) { var r = s.pend; if (r && r.hlog && C.hintLog) C.hintLog(s, r.hlog); if (r && r.fight) C.thinkLog(s, {}, Object.assign({}, r, { quit: false }), r.day); if (r) (r.sub ? C.subDone(s, r, r.day) : C.quizDone(s, null, 0, r, true, r.day)); if (r && r.probe) C.sg.done(s, r.sub || 'ma', r.step, false, r.day, r.fast || r.hasty); };
     // ---- 教科の問題（国語・理科・社会・英語）。子ども1人ずつ、教科ごとに「始める段」を持つ ----
     // s.sub[教科] = { at: 段の番号（0〜、C.subIds の並び）, on: 出すか, last: 今の段の最近10問, miss: まちがえた問題 }
@@ -452,10 +452,11 @@
     // たまごの1問（紙）：1問が終わった時に1回。e.o＝まちがえて閉じたまま、まだ終わっていない問題（1、早押しの まちがいなら2）。鍵は「問題番号＋問題文」（数字を変えた問題は別の問題）。
     // 残っていれば、どの入口で・次の日に解き終えても数える。終わった問題の つづき（cnt）・答えを見てすぐの やり直し（same）・たった今数えた問題（e.ok。「できた」の表示中に閉じて開き直した時）は数えない
     function eggPk(s, r, day) {
-      var e = s.hero.egg = s.hero.egg || { all: 0, wait: 0, rev: 0, day: '', id: '', n: 0 }, O = e.o = e.o || {}, k = r.k + '|' + (r.like || r.lk || ''), p = s.pend, h, l;
-      h = O[k] === 2 || r.hasty || p && p.k === r.k && (p.lk || '') === (r.like || r.lk || '') && p.hasty; if (r.quit) { delete O[k]; O[k] = h ? 2 : 1; l = Object.keys(O); if (l.length > 20) delete O[l[0]]; delete e.ok; return; }
+      var e = s.hero.egg = s.hero.egg || { all: 0, wait: 0, rev: 0, day: '', id: '', n: 0 }, O = e.o = e.o || {}, k = r.k + '|' + (r.like || ''), p = s.pend, h, l;
+      h = O[k] === 2 || r.hasty || p && p.k === r.k && (p.like || '') === (r.like || '') && p.hasty; if (r.quit) { delete O[k]; O[k] = h ? 2 : 1; l = Object.keys(O); if (l.length > 20) delete O[l[0]]; delete e.ok; return; }
       if (O[k] || !r.cnt && !r.same && e.ok !== day + '|' + k) C.eggAsk(s, { right: r.right && !h, hasty: h, early: r.early, probe: r.probe }, day); delete O[k]; e.ok = day + '|' + k;
     }
+    C.eggFin = function (s) { if (s.hero.egg) delete s.hero.egg.ok; };   // 「できた」の表示まで終わった・新しく1問を出した。次に同じ問題が出ても、新しい1問として数える（数字を変えられない問題が1問だけ残った時のため）
     C.packDone = function (s, r, day) {
       var ox = (C.packs ? C.packs() : []).filter(function (p) { return p.id === String(r.k).split(':')[0]; })[0]; ox = ox && ox.q[String(r.k).split(':')[1]]; KR.omoi(s, r, ox && [r.like || ox[0], ox[1]], day, R.karumi, s.pack && s.pack.g);   // 時間のかかった問題の次は、軽い1問（karuku.js）
       var mi = r.quit ? 0 : C.mitaOf(s, r.k, day); if (mi) { C.mitaSet(s, r.k, day, 2); if (r.right) { r.mita = 1; r.mite = mi === 1; } }   // mite＝見てから、初めて解いた（遊ぶ前のメダルを付けない。やり直しで見ずに書けたら付く）
@@ -956,7 +957,7 @@
     // ?v=30 で属性が変わった子。家を作る前だった子どもが また集め直さなくてよいように、その子の家の分だけは 新しい属性のブロックを入れる（1回だけ）
     var MOVED = ['e02', 'e19', 'e21', 'e30', 'x2'];
     C.upgrade = function (s) {
-      if (s.cq) { var ec = s.hero && (s.hero.egg = s.hero.egg || { all: 0, wait: 0, rev: 0, day: '', id: '', n: 0 }); if (ec) ec.q = Math.max(ec.q || 0, Math.min(15, (ec.q || (ec.dw || 0) * 3) + (s.cq.n || 0))); delete s.cq; if (ec) delete ec.dw; }   // 前の版で ためた たまごの問題数を引きつぐ
+      if (s.cq) { var ec = s.hero && (s.hero.egg = s.hero.egg || { all: 0, wait: 0, rev: 0, day: '', id: '', n: 0 }); if (ec) ec.q = Math.max(ec.q || 0, Math.min(15, (ec.q || (ec.dw || 0) * 3) + (s.cq.n || 0))); delete s.cq; if (ec) delete ec.dw; } if (s.hero && s.hero.egg) s.hero.egg.m = R.egg.hatch;   // 前の版で ためた たまごの問題数を引きつぐ
       // ?v=33 から、男の子の服も女の子と同じ7つ（hero.wear）。前の「ナイト」は鎧、ほかは赤いジャケットにする
       if ((s.ver || 0) < 33) { if ((s.hero.kind || 'boy') === 'boy') s.hero.wear = (s.hero.form == null ? s.hero.lv >= 20 : s.hero.form === 2) ? 'yoroi' : 'fudan'; delete s.hero.form; }
       // ?v=136 から、漢字とひらがなの段は「別の日に3回でマスター」（fuku.js）。前の段（間 1・3・7・14・30日）を写す：3以下は そのまま（3は2へ）、2週間あけても書けた4・5は3。前の版は、段0（漢字は段1も）で「はじめの何画」を見せることがあったので、その分は数えない（空欄に自力で書けた分だけ。Astra3 2026-12-29）
