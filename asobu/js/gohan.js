@@ -62,9 +62,9 @@
     };
     // 食べる場面。返すのは C.eat の結果
     M.eat = async function (id) {
-      var s = E.s(), f = C.food(id), a = E.friendArt(s.friend), was = C.hearts(s, s.friend), r = C.eat(s, id); if (!r) return null; delete (s.naka[s.friend] || {}).hq; E.log('eat', id); await E.save(); E.play(r.full ? 'win' : 'heal');
+      var s = E.s(), f = C.food(id), a = E.friendArt(s.friend), was = C.hearts(s, s.friend), one = E.first && E.first(), r = C.eat(s, id); if (!r) return null; delete (s.naka[s.friend] || {}).hq; E.log('eat', id); await E.save(); E.play(r.full ? 'win' : 'heal');
       var w = E.ask('<div class="eas"><img class="ea1' + (a.flip ? ' fl' : '') + '" src="' + a.joy + '" alt="">' + (f.emo ? '<i class="gem noruby" style="margin-left:-26px">' + f.emo + '</i>' : '<img class="ea2" src="' + E.ART.tool.replace('{art}', f.art) + '" alt="">') + '</div><b>' + (r.like ? f.name + 'が<span class="nw" style="white-space:nowrap">大好き！</span>' : 'おいしい！') + '</b><div class="ghq" style="border:0;background:none;padding:4px;justify-content:center"><div class="gh">' + F.lv.map(function (_, i) { return '<i class="' + (i < r.hearts ? 'on' : '') + (i >= was && i < r.hearts ? ' nw' : '') + '">♥</i>'; }).join('') + '</div></div>' + (r.hp || r.mp ? '<div class="rcv noruby" style="margin-bottom:6px">' + (r.hp ? '<i>2人のHP 回復！</i>' : '') + (r.mp ? '<i class="m">2人のMP 回復！</i>' : '') + '</div>' : '') + (r.full ? '<div class="ghw ok" style="margin-top:4px"><span class="gt"><b>連携わざ</b>を覚えた！<br>戦いで「連携！」を押そう</span></div>' : ''), ['やったね']);
-      E.$$('.ov .gh .nw').forEach(function (x) { T.anim(x, [{ transform: 'scale(.2)' }, { transform: 'scale(1.700)', offset: .5 }, { transform: 'none' }], 700); }); say((r.like ? 'だいすき！' : 'おいしい！') + (r.full ? 'れんけいわざを おぼえた！' : r.up ? 'ハートが ' + r.hearts + 'つに なった。' : '')); await w; return r;
+      E.$$('.ov .gh .nw').forEach(function (x) { T.anim(x, [{ transform: 'scale(.2)' }, { transform: 'scale(1.700)', offset: .5 }, { transform: 'none' }], 700); }); say((r.like ? 'だいすき！' : 'おいしい！') + (r.full ? 'れんけいわざを おぼえた！' : r.up ? 'ハートが ' + r.hearts + 'つに なった。' : '') + (one && !r.full ? 'ハートが いっぱいに なると、ふたりの すごい わざが つかえるよ。' : '')); await w; return r;
     };
     // 連携わざの動き：2人の間にハート→下と上から同時に走り、敵の所で交わる→属性の光。姿は変えない
     // o＝{ ar, U, pose, center, type, gy, d ダメージ [主人公, 仲間], hit(合計), live() }

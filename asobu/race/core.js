@@ -159,7 +159,9 @@
         else { k.charge += dt * (0.8 + 0.4 * st * k.drift); var lv = 0; R.drift.forEach(function (c, i) { if (k.charge > c && (i < 2 || !as)) lv = i + 1; }); if (lv > k.lv) { k.lv = lv; say('charge', { lv: lv, k: k.k }); } }   // 3つ目は、ハンドルが「じぶんで」のときだけ
       }
       var yaw = k.drift ? k.drift * 0.95 + st * 0.75 : st, w = -yaw * R.turn * clamp(k.v / 14, -0.5, 1) * (k.air ? 0.4 : 1), al = wrap(q.h - k.h);
-      if (as === 2) { w += q.cur * k.v * (k.drift ? 0.55 : 0.92); if (!k.drift) w += clamp(al, -0.8, 0.8) * (3.2 * (1 - 0.55 * Math.abs(st))); if (Math.abs(st) < 0.15 && Math.abs(k.o) > W - 1.6 && !k.drift) w += (k.o > 0 ? 1 : -1) * 0.5; if (k.drift && Math.abs(k.o) > W - 2 && k.o * k.drift > 0) w += k.drift * 0.9; }
+      // おまかせで ドリフト中は、道にそって走り続け、曲がる方へ少しだけ よる（前は内がわの かべに必ず当たって、火花が出る前に切れていた。2026-12-30）
+      if (as === 2 && k.drift) w = q.cur * k.v * 0.92 + clamp(al, -0.8, 0.8) * 3.2 - k.drift * 0.5 * clamp((W - 2.4 - k.o * k.drift) / 3, -0.6, 1);
+      else if (as === 2) { w += q.cur * k.v * (k.drift ? 0.55 : 0.92); if (!k.drift) w += clamp(al, -0.8, 0.8) * (3.2 * (1 - 0.55 * Math.abs(st))); if (Math.abs(st) < 0.15 && Math.abs(k.o) > W - 1.6 && !k.drift) w += (k.o > 0 ? 1 : -1) * 0.5; if (k.drift && Math.abs(k.o) > W - 2 && k.o * k.drift > 0) w += k.drift * 0.9; }
       else {
         if (Math.abs(al) > 1.5) w += al * 2;                                      // ぎゃくむきには しない
         if (as && k.v > 3) {                                                // おたすけ：このままだと道から出るときだけ、道のほうへ もどす

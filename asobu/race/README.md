@@ -191,3 +191,9 @@ Race.open({
 - 走り終わらずにやめた時・問題から走り直した時も、答えた分のコインはわたす（`settle`。1回だけ）
 - `opt.onRun(u)`：区切りごとに {why, course, form, run, ask, etc, ans}。why＝goal・again（最初から）・quit・menu・hide（画面を閉じた）・home・close。あそぶページは s.log に `raceRun`（n＝走った秒、x＝「コース 形 理由 問題の秒 ほかの秒 答えた数」）で残す。`raceEnd` は、ゴールまで走った時だけ
 - 点検：`PART=9 node asobu/race/test/kami.js .`
+
+## ドリフトを教える（drift.js）
+- 1人のレースで、曲がり道の手前に「曲がりながら R を押したまま」→「そのまま」→「はなして」を出す。2回加速できたら終わり。
+- 記録は store の `_dr`（n＝加速まで、t＝すべった回数、r＝レースの数、by＝教えた後にできた）。
+- ハンドル「おまかせ」のドリフトは、曲がり道に沿って自動で曲がる（前は必ず壁に当たり、火花が出る前に切れていた）。
+- 点検：`node asobu/race/test/drift.js <qaフォルダ> <写真の出力先> [820x1180] [small]`

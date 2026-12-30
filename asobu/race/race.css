@@ -306,3 +306,10 @@
 @media (max-height:480px) and (max-width:800px){.rc-sm .rc-cs>div>button b{font-size:10.5px}}
 @media (max-width:600px),(max-height:480px){.rc-sm .rc-cs>div>button[data-c=matsuri] b{letter-spacing:-.17em}}.rc .rc-c .go .rc-ic{width:.95em;height:.95em}
 @media (max-height:480px){.rc .an.an-v h2{font-size:18px;margin:0;line-height:1.2}}
+/* ドリフトを教える（drift.js）。dl1＝曲がりながら押す、dl2＝そのまま、dl3＝はなす、dl9＝できた。dll・dlr＝曲がる向き */
+.rc-dl{position:absolute;left:50%;top:27%;transform:translateX(-50%);white-space:nowrap;text-align:center;font-size:44px;font-weight:800;line-height:1.35;color:#fff;pointer-events:none;-webkit-text-stroke:9px #2b2340;paint-order:stroke fill}.rc-dl b{color:#ffd84a}.rc-dl small{display:block;font-size:.85em}.dl3 .rc-dl{color:#ffd84a;font-size:60px}.dl9 .rc-dl{color:#8ff0a6}
+.rc .dl1 .rc-bR,.rc .dl2 .rc-bR,.rc .dl3 .rc-bR{z-index:3;overflow:visible;box-shadow:0 0 0 5px #fff,0 0 0 12px #ff5b86}.rc .dl1 .rc-bR,.rc .dl3 .rc-bR{animation:rcdl .45s ease-in-out infinite alternate}@keyframes rcdl{to{box-shadow:0 0 0 5px #fff,0 0 0 22px rgba(255,91,134,.5)}}
+.dl1 .rc-bR .rc-fh,.dl2 .rc-bR .rc-fh,.dl3 .rc-bR .rc-fh{display:block;position:absolute;width:62px;left:52%;top:40%;filter:drop-shadow(0 4px 3px rgba(20,12,40,.45));transform:none}.dl1 .rc-bR .rc-fh{animation:rcdh .9s ease-in-out infinite}.dl3 .rc-bR .rc-fh{animation:rcdu .6s ease-out infinite}@keyframes rcdh{0%{transform:translate(16px,26px)}40%,100%{transform:none}}@keyframes rcdu{0%{transform:none}70%,100%{transform:translate(22px,40px)}}
+.dl1.dll .rc-ring>svg:nth-of-type(1),.dl1.dlr .rc-ring>svg:nth-of-type(2){fill:#ff5b86;color:#ff5b86;animation:rcda .45s ease-in-out infinite alternate}@keyframes rcda{to{transform:scale(1.5)}}
+.rc-gp .dl1 .rc-rr,.rc-gp .dl3 .rc-rr{box-shadow:0 0 0 5px #fff,0 0 0 12px #ff5b86}
+@media (max-width:600px){.rc-dl{font-size:32px;-webkit-text-stroke-width:7px}.dl3 .rc-dl{font-size:46px}}@media (max-height:480px){.rc-dl{font-size:28px;top:20%;-webkit-text-stroke-width:7px}.rc-dl small{display:inline}.dl3 .rc-dl{font-size:40px}}
