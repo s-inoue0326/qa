@@ -393,9 +393,9 @@
     // 問題の文から、どの紙の何番かを引く表。紙の並びが替わった時だけ作り直す（何百ページたまっても、毎回は全部を見ない）
     var IX = null, IP = null; function idx() { var P = C.packs(); if (IP === P) return IX; IX = Object.create(null); IP = P; P.forEach(function (p) { p.q.forEach(function (x, i) { if (x) { var k = x[0] + '|' + x[1]; (IX[k] = IX[k] || []).push([p.id, i]); } }); }); return IX; }
     function honDake(s, l) {
-      var H = l.filter(function (p) { return p.hon; }), day, st, T, N = {}; if (!H.length) return l; day = C.kyou(); st = s.pack.st; H.sort(function (a, b) { return a.hon.i - b.hon.i; }).forEach(function (p) { N[p.g + p.hon.b] = p.hon.n; });
+      var H = l.filter(function (p) { return p.hon; }), day, st, T, V, N = {}; if (!H.length) return l; day = C.kyou(); st = s.pack.st; H.sort(function (a, b) { return a.hon.i - b.hon.i; }).forEach(function (p) { N[p.g + p.hon.b] = p.hon.n; });
       // 同じ問題は1つのページでしか出ない（packDue の had）ので、ほかの紙で解いた物も、終わりに数える
-      function done(x) { return (T = T || idx())[x[0] + '|' + x[1]].some(function (a) { return st[a[0]] && st[a[0]][a[1]]; }); }
+      function done(x) { if (!T) { T = idx(); V = {}; l.forEach(function (p) { V[p.id] = 1; }); } return T[x[0] + '|' + x[1]].some(function (a) { return V[a[0]] && st[a[0]] && st[a[0]][a[1]]; }); }
       var ok = {}, nw = {}; H.forEach(function (p) { if ((s.pack.h1 || {})[p.id] === day) { nw[p.id] = ok[p.id] = 1; N[p.g + p.hon.b]--; } });   // 今日進んだページを、先に今日の数に入れる（通信がおくれて、後のページが先に届いた日も、増えない）
       H.forEach(function (p) {
         var S = st[p.id], k = p.g + p.hon.b; if (S) ok[p.id] = 1; if (nw[p.id] || !(N[k] > 0)) return; var end = p.q.every(function (x, i) { return !x || S && S[i] || done(x); });
