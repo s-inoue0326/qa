@@ -960,8 +960,9 @@
     person: async function (e) { if (window.Tsuna && Tsuna.on && e.who === 'tabi') { await talk(Tsuna.says('machi'), ART.people.tabi.joy, A.people.tabi.name); return Tsuna.picture({ still: s.opt.still, say: s.small }); } var p = A.people[e.who], a = ART.people[e.who], l = p.says.filter(function (x) { return x[0] <= s.clear; }).pop()[1]; await talk(l, s.clear >= 4 && a.joy || a.idle, p.name); if (p.then) return EV[p.then](e); },   // then＝店や もんだいなど、話のあとに始めること
     guest: async function () {                    // 町のお客さん。2章からは頼みごとを話す。無い時は、いつもの話
       var t = C.tale(s), w = guest(), a = ART.people[w], nm = A.people[w].name; if (!t || t.phase === 'over' || t.phase === 'wait') return EV.person({ who: w });
-      if (t.phase === 'hear') { await talk(t.ask.say, a.idle, nm); await lore(t.ask.den, 'den', t.ask.e); C.taleHear(s); Sound.play('get'); await save(); return field(); }
-      if (t.phase === 'do') { await talk(t.ask.say.slice(-1).concat([[t.ask.goal + '。'].concat(t.ask.n > 1 ? ['あと' + (t.ask.n - t.n) + '回だ。'] : [])]), a.idle, nm); return lore(t.ask.den, 'den', t.ask.e); }
+      var ba = t.ask.kind === 'cave' ? [['場所は、地図に', '名前を出しておいたよ。']] : [];   // どこか分からなかった
+      if (t.phase === 'hear') { await talk(t.ask.say.concat(ba), a.idle, nm); await lore(t.ask.den, 'den', t.ask.e); C.taleHear(s); Sound.play('get'); await save(); return field(); }
+      if (t.phase === 'do') { await talk(t.ask.say.slice(-1).concat([[t.ask.goal + '。'].concat(t.ask.n > 1 ? ['あと' + (t.ask.n - t.n) + '回だ。'] : [])], ba), a.idle, nm); return lore(t.ask.den, 'den', t.ask.e); }
       await talk(t.ask.done, a.joy, nm); await lore(t.ask.hon, 'hon', t.ask.eh || t.ask.e); var c = C.taleReport(s); Sound.play('win'); await save(); hud(); prize({ coin: c }); await ask('お礼をもらった！<br>' + coins('＋' + c), ['やったー！']); field();
     },
     chu: async function (e) {                     // 中ボス：どんな相手か（絵のお話）→ 戦う？ → 戦い
@@ -1241,13 +1242,19 @@
     var tw = FM.F.ev.filter(function (e) { return e.id === 'w2'; })[0], hm = FM.F.ev.filter(function (e) { return e.kind === 'tochi'; })[0], far = tw && Math.abs(tw.at[0] - s.pos[0]) + Math.abs(tw.at[1] - s.pos[1]) > 3;   // 町へは、石をまだ見つけていなくても、いつでも帰れる（12-27 本人「街に戻りがない」）。先へ進む道は、道をふさぐ敵と建てる所で決まるので、話の順番は変わらない
     var o = el('<div class="ov mid"><div class="panel mp"><div class="mapv"><div class="mapi"><canvas></canvas></div></div><div class="mpb">' + (far ? '<button class="go" data-t><img src="img/machi.webp" alt="">町へ行く</button>' : '') + (hm ? '<button class="go" data-h><img src="img/tochi.webp" alt="">家に帰る</button>' : '') + '<button data-x>もどる</button></div></div></div>'), g = FM.goal(fieldState()), m = homesOn().map(function (x) { return { img: homePic(x.id), x: x.p[0] + 0.5, y: x.p[1] + 1, size: 2.4 }; });
     var W = [], fly = async function (e) { if (!await sureFly(e, tw) || !o.isConnected) return; o.remove(); var me = scene; Sound.play('charge'); if (!T.still) await iris(); if (me !== scene) return; leap(e); Sound.play('dodge'); await save(); if (me === scene) field(); };
-    FM.F.ev.forEach(function (e) { if (e.kind === 'warp') W.push(e); if (g === e || e.kind === 'chu') { var a = LOOK[e.kind](e, 0) || { img: propOf('spot'), pixel: true }; m.push({ img: a.img, x: e.at[0], y: e.at[1], size: a.pixel ? 2 : 3.6, goal: g === e }); } });
+    FM.F.ev.forEach(function (e) { if (e.kind === 'warp') W.push(e); if (g === e && e.kind !== 'cave' || e.kind === 'chu') { var a = LOOK[e.kind](e, 0) || { img: propOf('spot'), pixel: true }; m.push({ img: a.img, x: e.at[0], y: e.at[1], size: a.pixel ? 2 : 3.6, goal: g === e }); } });
     Walk.overview($('canvas', o), FM, FA0, m); $('[data-x]', o).addEventListener('click', function () { Sound.play('tap'); o.remove(); }); if (far) $('[data-t]', o).addEventListener('click', function () { fly(tw); }); if (hm) $('[data-h]', o).addEventListener('click', function () { o.remove(); Sound.play('tap'); EV.tochi(hm, { iri: 1, mi: 1 }); });
     // 見つけたワープ石は、押すとすぐ飛べる。まだの石は影にして、歩いて見つけてもらう
     W.forEach(function (e) {
       var ok = s.warp[e.id] || e === tw, b = el('<button class="mpw' + (ok ? '' : ' no') + '" style="left:' + (e.at[0] + 0.5) / mapW() * 100 + '%;top:' + (e.at[1] + 0.5) / FM.h * 100 + '%"><span>' + (ok ? e.name : '？') + '</span></button>'), c = propOf(ok ? 'warp' : 'warpoff'), d = document.createElement('canvas');
       d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); b.insertBefore(d, b.firstChild); $('.mapi', o).appendChild(b);
       b.addEventListener('click', function () { if (ok) return fly(e); Sound.play('tap'); toast('まだ行けない。歩いて見つけよう！'); });
+    });
+    // ダンジョンの入口。中ボスがいる間は「次」の印がそちらへ付くので、いつも名札を出し、頼まれている間は頼んだ人の顔も付ける
+    FM.F.ev.forEach(function (e) {
+      if (e.kind !== 'cave' || s.clear < e.from) return; var t = C.tale(s), on = t && t.phase === 'do' && t.ask.kind === 'cave', b = el('<button class="mpw mpc" style="left:' + (e.at[0] + 0.5) / mapW() * 100 + '%;top:' + (e.at[1] + 0.5) / FM.h * 100 + '%"><span>' + (on ? '<img src="' + ART.people[guest()].idle + '" alt="">' : '') + 'ダンジョン</span></button>'), c = propOf('cave'), d = document.createElement('canvas');
+      d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); b.insertBefore(d, b.firstChild); $('.mapi', o).appendChild(b);
+      b.addEventListener('click', function () { Sound.play('tap'); toast('ダンジョンは、ここだよ。歩いて行こう！', 3500); if (Yomi.auto) Yomi.say('ダンジョンは、ここだよ。あるいて いこう！'); });
     });
     if (FM.F.town && s.clear > 3) { var mi = SMAP.icon(), q = el('<button class="mpw mpk" style="left:100%;top:' + 35.6 / FM.h * 100 + '%">' + (mi ? '<img src="' + mi + '" alt="">' : '') + '<span>家族の街</span></button>'); $('.mapi', o).appendChild(q); q.addEventListener('click', function () { Sound.play('tap'); toast('町の右の道を、ずっと行くと着くよ', 3500); if (Yomi.auto) Yomi.say('かぞくの まちは、まちの みぎの みちを、ずっと いくと つくよ。'); }); }   // 家族の街の入口（街そのものは、地図の右の外）
     document.body.appendChild(o); var v = $('.mapv', o); v.scrollTop = v.scrollHeight * s.pos[1] / FM.h - v.clientHeight / 2; koko(o, g);
