@@ -48,12 +48,12 @@
 
   function lesson() {
     var is = mix(IS), hi = mix(HI), E, box, q, s, help, miss = 0;
-    function draw() { if (E.cast) E.cast.big(false); box.innerHTML = '<svg viewBox="0 0 588 372"><g transform="translate(8,2) scale(.985)">' + hissan(q, s) + '</g></svg>'; box.style.visibility = 'visible'; s.nw = {}; s.nd = -1; }
+    function draw() { if (E.out()) return; if (E.cast) E.cast.big(false); box.innerHTML = '<svg viewBox="0 0 588 372"><g transform="translate(8,2) scale(.985)">' + hissan(q, s) + '</g></svg>'; box.style.visibility = 'visible'; s.nw = {}; s.nd = -1; }
     function start(x) { q = calc(x[0], x[1]); s = { w: [{}, {}, {}, {}, {}], m: {}, fuda: [] }; help = false; draw(); }
     function pt(x, y) { return function () { var g = box.querySelector('svg>g'), m = g && g.getScreenCTM(); return m && [[x * m.a + m.e, y * m.d + m.f]]; }; }
     function eq(t) { var e = document.querySelector('.hd .eq'); if (e) e.innerHTML = t; }
     // 数が ますへ とぶ。l＝[数, 終わりx, y, 色, 大きさ]。始まりは矢印の先の数字
-    async function tobu(l, x, y) { var g = box.querySelector('svg>g'), e = l.map(function (z) { var t = E.mk('text', { 'text-anchor': 'middle', fill: z[3], stroke: '#fffdf6', 'stroke-width': 6, 'paint-order': 'stroke' }, g); t.textContent = z[0]; return t; }); await E.run(700, function (k) { k = k * k * (3 - 2 * k); l.forEach(function (z, i) { e[i].setAttribute('x', x + (z[1] - x) * k); e[i].setAttribute('y', y + (z[2] - y) * k + z[4] * .36); e[i].setAttribute('font-size', 40 + (z[4] - 40) * k); }); }); e.forEach(function (t) { t.remove(); }); }
+    async function tobu(l, x, y) { var g = box.querySelector('svg>g'); if (!g) return; var e = l.map(function (z) { var t = E.mk('text', { 'text-anchor': 'middle', fill: z[3], stroke: '#fffdf6', 'stroke-width': 6, 'paint-order': 'stroke' }, g); t.textContent = z[0]; return t; }); await E.run(700, function (k) { k = k * k * (3 - 2 * k); l.forEach(function (z, i) { e[i].setAttribute('x', x + (z[1] - x) * k); e[i].setAttribute('y', y + (z[2] - y) * k + z[4] * .36); e[i].setAttribute('font-size', 40 + (z[4] - 40) * k); }); }); e.forEach(function (t) { t.remove(); }); }
     // k だん目の答えを書く。数は、矢印の先の数字から ますへ とぶ
     async function kaku(k) {
       var r = q.R[k], n = {}; E.S('put'); await tobu(dg(r.p).map(function (d, m) { return [d, X(r.c0 + m), YR[k], IRO[r.j], 34]; }), X(r.i) + (r.i ? -4 : 78), (YA + YB) / 2); if (E.out()) return;
@@ -105,12 +105,12 @@
       });
     }
     function same(k) { var g = k > 3 ? q.W : q.R[k].w; for (var c = 0; c < 4; c++) if (s.w[k][c] !== g[c] && !(s.w[k][c] === 0 && g[c] === undefined)) return false; return true; }
-    function tsugi(k) { s.sel = 'r' + k + 'c' + (k > 3 ? 0 : q.R[k].c0); s.ar = []; s.use = null; s.col = null; E.say(['', 'Kd3', 'Kd6', 'Kd7', 'Kd4'][k], q.a + ' × ' + q.b); if (k === 2) E.hit(1); }
+    function tsugi(k) { s.sel = 'r' + k + 'c' + (k > 3 ? 0 : q.R[k].c0); s.ar = []; s.use = null; s.col = null; E.say(['Kd1', 'Kd3', 'Kd6', 'Kd7', 'Kd4'][k], q.a + ' × ' + q.b); if (k === 2) E.hit(1); }
     async function hitori() {
       var ng = [0, 0, 0, 0, 0], k = 0; start(hi[0]); hi.push(hi.shift()); s.sel = 'r0c0'; E.sign('✏️'); E.say(E.at ? 'Kd2' : 'Kd1', q.a + ' × ' + q.b);
       for (;;) {
         var r = await nyuryoku(); if (E.out()) return; for (k = 0; k < 5 && same(k);) k++; for (var f = 0; f < k && f < 4; f++) if (s.fuda.indexOf(f) < 0) { s.fuda.push(f); s.nd = f; }   // 書けた だんから、札に式が出る
-        if (r === 'k' && k > 4) { s.sel = ''; s.col = null; s.all = false; s.row = null; draw(); E.S('get'); E.hit(2); return !help; }
+        if (k > 4) { s.sel = ''; s.col = null; s.all = false; s.row = null; draw(); E.S('get'); E.hit(2); return !help; }
         if (r === 'k' && !Object.keys(s.w[k]).length) { E.S('get'); tsugi(k); continue; }
         var w = s.w[k]; E.miss(r === 'm' ? 'm' : [3, 2, 1, 0].map(function (c) { return w[c] == null ? '' : w[c]; }).join('')); if (r !== 'm') E.S('no');
         if (r === 'm' || ++ng[k] > 1) { help = true; await muji(k); if (E.out()) return; if (k > 3) { s.sel = ''; s.row = null; draw(); E.S('get'); E.hit(2); await E.wait(600); return false; } if (s.fuda.indexOf(k) < 0) s.fuda.push(k); s.w[k + 1] = {}; tsugi(k + 1); continue; }

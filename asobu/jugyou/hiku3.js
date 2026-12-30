@@ -61,7 +61,7 @@
       var busy = false, t0 = 0; function lit() { s.tap = 1; draw(); var b = k.querySelector('.go'); if (b) b.classList.toggle('lit', s.v.o != null && s.v.t != null); } lit();
       return new Promise(function (ok) {
         function done(x) { k.onclick = box.onclick = null; E.te(); E.none(); s.tap = 0; s.sel = ''; ok(x); }
-        box.onclick = async function (e) { var c = e.target.dataset && e.target.dataset.c; if (!c || busy || (c === 'kt' || c === 'kh') && Date.now() - t0 < 900) return; s.hot = ''; E.te(); if (c === 'kt') { if (s.k1) { s.k1 = 0; delete s.v.b; if (s.sel === 'b') s.sel = 'o'; E.S('tap'); return lit(); } busy = true; await kari1(); busy = false; if (E.out()) return; t0 = Date.now(); s.sel = 'b'; lit(); E.te(pt('t', 90), 2500); return E.hint('hqj'); } if (c === 'kh') { if (s.k2) { s.k2 = 0; E.S('tap'); return lit(); } busy = true; await kari2(); busy = false; if (E.out()) return; t0 = Date.now(); if (s.v.o != null || s.sel === 't') { s.sel = 't'; E.te(pt('t', 266), 2500); } return lit(); } E.S('tap'); s.sel = c; lit(); };
+        box.onclick = async function (e) { var c = e.target.dataset && e.target.dataset.c; if (!c || busy || (c === 'kt' || c === 'kh') && Date.now() - t0 < 900 || K1 && c === 'kt') return;   /* 1回だけ かりる形では、十の位からは かりない */ s.hot = ''; E.te(); if (c === 'kt') { if (s.k1) { s.k1 = 0; delete s.v.b; if (s.sel === 'b') s.sel = 'o'; E.S('tap'); return lit(); } busy = true; await kari1(); busy = false; if (E.out()) return; t0 = Date.now(); s.sel = 'b'; lit(); E.te(pt('t', 90), 2500); return E.hint('hqj'); } if (c === 'kh') { if (s.k2) { s.k2 = 0; E.S('tap'); return lit(); } busy = true; await kari2(); busy = false; if (E.out()) return; t0 = Date.now(); if (s.v.o != null || s.sel === 't') { s.sel = 't'; E.te(pt('t', 266), 2500); } return lit(); } E.S('tap'); s.sel = c; lit(); };
         k.onclick = function (e) { var b = e.target.closest('button'), n = b && b.dataset.n; if (!n || f() || busy || k.classList.contains('wt')) return; E.S('tap'); E.te(); if (n === 'm') return done('m'); if (n === 'k') { if (s.v.o != null && s.v.t != null) done('k'); return; } s.hot = ''; if (n === 'b') { if (s.v[s.sel] == null) s.sel = s.sel === 't' ? 'o' : s.sel; delete s.v[s.sel]; return lit(); } s.v[s.sel] = +n; s.sel = s.sel === 'b' ? (s.v.o == null ? 'o' : 't') : s.sel === 'o' && s.v.t == null ? 't' : s.sel === 't' && s.v.o == null ? 'o' : s.sel; lit(); };
       });
     }
@@ -74,7 +74,8 @@
           help = true; draw(); E.hint('hqf'); await E.wait(900); if (E.out()) return; var d = await heya(k === 'o' ? 0 : 1); if (E.out()) return; if (d) { if (!K1) { s.k1 = 1; s.v.b = q.t - 1; } if (k === 'o') s.v.o = q.zo; else { s.k2 = 1; s.v.t = q.zt; } s.hot = ''; } s.sel = s.v.o !== q.zo ? 'o' : 't'; if (s.v.t !== q.zt && k === 'o') delete s.v.t; E.hint('hqk'); continue;
         }
         var v = s.v[k], u = k === 'o' ? q.bo - q.o : q.bt - q.t, u2 = k === 't' && !K1 ? u + 1 : u, s2, he = !K1 && k === 't' && (v === q.zt + 1 || s.v.b != null && s.v.b !== q.t - 1); s2 = v === q.zt && k === 't'; delete s.v[k]; s.sel = k; if (he) { delete s.v.b; if (s.k1) s.sel = 'b'; } draw(); E.hint(s2 ? 'hql' : v === Math.abs(u) || v === Math.abs(u2) ? 'hr' : he ? 'hql' : k === 'o' ? 'hqm' : 'hqt'); await E.wt(900); if (E.out()) return;
-        E.te(pt(k === 'o' ? (s.k1 || K1 ? 'o' : 't') : he || !K1 && !s.k1 || s.k2 ? 't' : 'h', 146), 300);
+        // 指は「次に さわる所」だけ：まだ かりていない となりの数字か、空いた ます。かりた印のある数字は ささない（さわると印が消えるため）
+        E.te(!K1 && !s.k1 ? pt('t', 146) : k === 'o' ? pt('o', 266) : he ? pt('t', 90) : s.k2 ? pt('t', 266) : pt('h', 146), 300);
       }
     }
     return {
