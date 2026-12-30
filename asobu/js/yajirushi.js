@@ -1,0 +1,106 @@
+// 2けた×2けたの筆算を、矢印で1手ずつ助ける箱（本人 2026-12-30「矢印などで助けるボタンを」「小3は計算の順番さえ分かれば できる。ヒントが分かりにくい」）
+// Yajirushi.open({ a, b, lost: まちがえた直後の一言 }) → { done: 最後まで解いた, m: まちがえた回数 }
+//   主役は筆算の上の矢印。1つの画面に、矢印1本・式1つ・光るます。言葉は1行だけ。答えの数は、入れるまで見せない（3回まちがえた時だけ教える）
+//   段は学校の形（下の数字1つで1段）。43×26 なら 6→3、6→4（くり上がりの1をたす）、2→3、2→4、最後に たてに たす
+//   お子さんのまちがいで多いのは、ななめ（6→4、2→3）を抜く形。だから「6は、4にも かけるよ」と言う。四角の図は「こんがらがる」との事で使わない
+// 手順 steps(a, b) は画面に触らない（点検 test/yajirushi.js）。声・音・ふりがなは start で ui.js からもらう
+// now＝いまの問題で助けを使ってよい時の関数（使った事を記録する）。null の間（ボス・テスト）は、メモのボタンも出さない
+(function (root) {
+  'use strict';
+  function dg(n) { return String(n).split('').reverse().map(Number); }   // 右の位から
+  function can(a, b) { return a > 10 && a < 100 && b > 10 && b < 100 && a % 10 > 0 && b % 10 > 0; }
+  // t＝k：かける、u：くり上がりをたす、s：たてにたす。r＝段（下の数字の番号）、c＝書く位（右から）、w＝書く数字（右から。[] なら まだ書かない）、up＝となりへ くり上げる数
+  function steps(a, b) {
+    var A = dg(a), B = dg(b), L = [], R = [], up, c;
+    B.forEach(function (q, j) { up = 0; A.forEach(function (p, i) {
+      var end = i === A.length - 1, v = q * p, o = { t: 'k', r: j, i: i, q: q, p: p, c: i + j, v: v, end: end, w: [], up: 0 }; L.push(o);
+      if (up) { o = { t: 'u', r: j, i: i, q: q, p: p, c: i + j, z: v, u: up, v: v + up, end: end, w: [], up: 0 }; L.push(o); }
+      o.w = end ? dg(o.v) : [o.v % 10]; up = o.up = end ? 0 : Math.floor(o.v / 10);
+    }); R.push([].concat(new Array(j + 1).join('0').split('').map(Number), dg(q * a))); });
+    var n = Math.max.apply(null, R.map(function (r) { return r.length; })); up = 0;
+    for (c = 0; c < n; c++) { var l = R.map(function (r) { return r[c]; }).filter(function (d) { return d !== undefined; }); if (up) l.push(up); if (l.length < 2) l.push(0); var t = l.reduce(function (m, d) { return m + d; }, 0), e = c === n - 1; L.push({ t: 's', c: c, l: l, u: up, v: t, end: e, w: e ? dg(t) : [t % 10], up: e ? 0 : Math.floor(t / 10) }); up = Math.floor(t / 10); }
+    return L;
+  }
+  // 式・そえる1行・入れた後の1行・まちがえた時の助け
+  function bun(s) {
+    return { q: s.t === 'k' ? s.q + ' × ' + s.p : s.t === 'u' ? s.z + ' ＋ ' + s.u : s.l.join(' ＋ '),
+      sub: s.t === 'u' ? 'くり上《あ》がりの ' + s.u + 'を たそう。' : s.t === 's' ? s.c ? 'つぎの れつを、たてに たそう。' : '2つの だんを、たてに たそう。' : s.i ? s.q + 'は、' + s.p + 'にも かけるよ。' : s.r ? 'つぎは ' + s.q + '。1つ 左《ひだり》から 書《か》くよ。' : 'やじるしの 2つを かけよう。',
+      did: !s.w.length ? '' : s.up ? s.w[0] + 'を 書《か》いて、' + s.up + 'は 左《ひだり》へ くり上《あ》げるよ。' : s.v + 'を 書《か》いたよ。' };
+  }
+  function tasuke(s, m) {
+    if (m > 2) return { t: '答《こた》えは ' + s.v + '。' + s.v + 'を 入《い》れてね。' }; var o = [], i, t;
+    if (s.t === 'k') { if (s.p < 2 || s.q < 2) return { t: '1に かけると、もう1つの 数《かず》と 同《おな》じ。' }; for (i = 1; i < s.p; i++) o.push(s.q * i); return { t: s.q + 'を ' + s.p + '回《かい》 たすと？', l: o.join(' → ') + ' → ？' }; }
+    if (s.t === 'u') { for (i = 0; i < s.u; i++) o.push(s.z + i); return { t: s.z + 'から ' + s.u + 'つ すすむと？', l: o.join(' → ') + ' → ？' }; }
+    if (s.l.length < 3) return { t: 'ひかっている れつだけを たそう。' }; t = s.l[0] + s.l[1]; return { t: '1つずつ たそう。', l: s.l[0] + ' ＋ ' + s.l[1] + ' ＝ ' + t + '　' + t + ' ＋ ' + s.l[2] + ' は？' };
+  }
+  // 問題から：数だけの 2けた×2けた（「43 × 26 は？」）だけ。文章題では出さない（何算かを教えてしまうため）
+  function of(x) { var m = /^\s*(\d+)\s*×\s*(\d+)\s*(?:は|＝|=)?\s*[？?□]?\s*$/.exec(String(x && x.q || '').replace(/《[^》]*》/g, '')); return m && can(+m[1], +m[2]) && parseInt(x.a, 10) === m[1] * m[2] ? { a: +m[1], b: +m[2] } : null; }
+  var X = { of: of, steps: steps, can: can, bun: bun, tasuke: tasuke };
+  if (typeof module !== 'undefined') { module.exports = X; return; }
+
+  var E = null, KEEP = {}, IRO = ['#1c6fd1', '#1e8a3c'], USU = ['#dbeafe', '#dcf5dd'], C = 60, GAP = 62, LX = 84, css = 0;
+  var CSS = '.yjr .panel{max-width:1000px;width:100%;max-height:100%;height:min(100%,900px);display:flex;flex-direction:column;gap:8px;overflow:hidden;padding:10px 14px}.yjr-h{display:flex;align-items:center;gap:8px;font-size:18px}.yjr-h .grow{flex:1}.yjr .panel>.yjr-h{padding-left:64px;min-height:46px}.yjr-h button{white-space:nowrap;flex:none}.yjr-h .yjr-v{padding:2px 10px;font-size:22px}.yjr-h>b{white-space:nowrap}.yjr-h i{width:16px;height:16px;border-radius:50%;border:2px solid #b9a77f;box-sizing:border-box;flex:none}.yjr-h i.ok{background:#ffd84d;border-color:#b98500}.yjr-h i.on{background:var(--go);border-color:#7a3600;transform:scale(1.3)}.yjr-h i.s1{margin-left:12px}.yjr-h button{min-height:44px;font-size:17px;padding:4px 12px}'
+    + '.yjr-w{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:14px;align-items:center}.yjr-g{height:100%;min-height:0;display:grid;place-items:center;background:#fff;border:3px solid #d8c79c;border-radius:12px;padding:6px;box-sizing:border-box}.yjr-g svg{width:100%;height:100%;display:block}.yjr-r{display:flex;flex-direction:column;gap:10px;min-height:0;justify-content:center}'
+    + '.yjr-lost{font-size:17px;font-weight:800;color:var(--gob);text-align:center}.yjr-q{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:900;font-size:clamp(30px,5vw,46px);line-height:1.15;white-space:nowrap}.yjr-q.long{font-size:clamp(24px,4vw,36px)}.yjr-q b{color:var(--k)}.yjr-a{min-width:1.7em;height:1.3em;border:4px solid var(--k);border-radius:10px;background:#fffbe0;display:inline-grid;place-items:center;padding:0 .15em;box-sizing:border-box}.yjr-q small{font-size:.6em}.yjr-s{font-size:clamp(18px,2.4vw,22px);line-height:1.6;text-align:center;font-weight:700;text-wrap:balance}.yjr-t{background:#fff0c2;border:3px solid #e0a100;border-radius:12px;padding:4px 10px;text-align:center;font-size:clamp(17px,2.3vw,21px);font-weight:800;line-height:1.5}.yjr-t p{margin:0;letter-spacing:.02em}'
+    + '.yjr-k{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.yjr-k button{min-height:54px;padding:0;font-size:28px;font-weight:900}.yjr-k .w{grid-column:span 2;font-size:20px}.yjr-k .g{grid-column:span 3;font-size:22px}.yjr-b{display:flex;gap:10px;justify-content:center}.yjr-b button{min-height:58px;font-size:20px;padding:6px 18px}.yjr-b .go{flex:1;max-width:300px}'
+    + '.yjr text{font-weight:900;text-anchor:middle;dominant-baseline:central;font-family:inherit}.yjr-hi{animation:yjrhi .7s ease-in-out infinite alternate}@keyframes yjrhi{from{fill:#fff6cc}to{fill:#ffd84d}}.yjr-ya{animation:yjrya .7s ease-in-out infinite alternate}@keyframes yjrya{to{transform:translateX(7px)}}.yjr-dr{stroke-dasharray:1;stroke-dashoffset:1;animation:yjrdr .5s .15s ease-out forwards}@keyframes yjrdr{to{stroke-dashoffset:0}}.yjr-in{animation:yjrin .45s ease-out}@keyframes yjrin{from{opacity:0;transform:translateY(-22px)}}.yjr.still *{animation-duration:.01s!important;animation-iteration-count:1!important}.yjr rt{font-size:.5em}'
+    + '@media(orientation:portrait){.yjr-w{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:8px}.yjr-r{gap:8px}}@media(max-height:480px){.yjr{padding:4px!important}.yjr .panel{padding:5px 10px;gap:4px}.yjr-h{font-size:15px}.yjr-h button{min-height:36px;font-size:15px}.yjr-r{gap:5px}.yjr-q{font-size:28px}.yjr-s{font-size:16px;line-height:1.4}.yjr-t{font-size:15px;line-height:1.35;padding:2px 8px}.yjr-k{grid-template-columns:repeat(6,1fr);gap:5px}.yjr-k button{min-height:42px;font-size:22px}.yjr-k .w,.yjr-k .g{grid-column:auto;font-size:15px;order:1}.yjr-b button{min-height:46px;font-size:17px}}@media(max-width:480px){.yjr{padding:4px!important}.yjr .panel>.yjr-h{padding-left:58px}.yjr-h>b{display:none}.yjr .panel{padding:8px}.yjr-h{font-size:15px;gap:3px}.yjr-h i{width:11px;height:11px}.yjr-h i.s1{margin-left:6px}.yjr-h button{font-size:15px;padding:4px 8px}.yjr-k{gap:5px}.yjr-k button{min-height:48px;font-size:25px}}';
+
+  // 筆算の絵。n＝いまの手、did＝入れた後
+  function hissan(a, b, L, n, did) {
+    var A = dg(a), B = dg(b), s = L[n], tasu = !s || s.t === 's', hot = !tasu, col = hot ? IRO[s.r] : '#d9480f', cols = 4, up = 26, w = LX + C * cols + 8, ya = 4, yb = ya + C + GAP, l1 = yb + C + 7, y0 = l1 + 6, H1 = C + up, l2 = y0 + H1 * 2 + 5, yans = l2 + 6 + up, h = yans + C + 6, o = '';
+    var at = function (c) { return LX + C * (cols - 1 - c) + C / 2; }, tx = function (t, x, y, z, f, c) { return '<text x="' + x + '" y="' + y + '" font-size="' + z + '" fill="' + f + '"' + (c ? ' class="' + c + '"' : '') + '>' + t + '</text>'; }, box = function (c, y, f, k, cl, wd) { return '<rect x="' + (at(c) - C / 2 + 3) + '" y="' + (y + 3) + '" width="' + (C - 6) + '" height="' + (C - 6) + '" rx="8" fill="' + f + '" stroke="' + k + '" stroke-width="' + (wd || 2) + '"' + (cl ? ' class="' + cl + '"' : '') + '/>'; };
+    var aka = function (u, c, y, on, nw) { return '<circle cx="' + at(c) + '" cy="' + (y - 11) + '" r="' + (on ? 16 : 13) + '" fill="' + (on ? '#ffd84d' : '#ffe3e3') + '" stroke="#d11a2a" stroke-width="' + (on ? 4 : 2.5) + '"/>' + tx(u, at(c), y - 10, on ? 25 : 21, '#d11a2a', nw ? 'yjr-in' : ''); };
+    var ry = function (r) { return y0 + H1 * r + up; }, done = function (q) { var k = L.indexOf(q); return n > k || n === k && did; }, hiku = function (q) { return s === q && !did && !!q.w.length; };
+    if (s && tasu && !did) o += '<rect x="' + (at(s.c) - C / 2 - 1) + '" y="' + (y0 + 4) + '" width="' + (C + 2) + '" height="' + (yans - y0 - 4) + '" rx="10" fill="#fff3c4" stroke="#e0a100" stroke-width="3"/>';
+    [[A, ya, 'i'], [B, yb, 'r']].forEach(function (r) { r[0].forEach(function (d, c) { var on = hot && s[r[2]] === c; if (on) o += '<circle cx="' + at(c) + '" cy="' + (r[1] + C / 2) + '" r="28" fill="' + USU[s.r] + '" stroke="' + col + '" stroke-width="5"/>'; o += tx(d, at(c), r[1] + C / 2 + 2, 44, on ? col : '#2b2340'); }); });
+    o += tx('×', at(2), yb + C / 2, 36, '#2b2340') + '<path d="M' + LX + ' ' + l1 + 'H' + (w - 6) + '" stroke="#2b2340" stroke-width="4" stroke-linecap="round"/>';
+    if (hot) {                                     // 下の数字から 上の数字への矢印（1本だけ）
+      var x1 = at(s.r), x2 = at(s.i), dx = x2 - x1, q1 = yb + C / 2, q2 = ya + C / 2, ln = Math.sqrt(dx * dx + (q2 - q1) * (q2 - q1)), ux = dx / ln, uy = (q2 - q1) / ln, sx = x1 + ux * 32, sy = q1 + uy * 32, ex = x2 - ux * 33, ey = q2 - uy * 33;
+      o += '<path class="yjr-dr" pathLength="1" d="M' + sx + ' ' + sy + 'L' + (ex - ux * 16) + ' ' + (ey - uy * 16) + '" stroke="' + col + '" stroke-width="11" fill="none"/><path d="M' + ex + ' ' + ey + 'L' + (ex - ux * 26 - uy * 18) + ' ' + (ey - uy * 26 + ux * 18) + 'L' + (ex - ux * 26 + uy * 18) + ' ' + (ey - uy * 26 - ux * 18) + 'Z" fill="' + col + '"/>';
+    }
+    [0, 1].forEach(function (r) {
+      var y = ry(r), Q = L.filter(function (q) { return q.r === r && q.t !== 's'; }), D = {}, T = {}, U = {}, c;
+      Q.forEach(function (q) { if (done(q)) q.w.forEach(function (d, k) { D[q.c + k] = [d, s === q]; }); if (done(q) && q.up) U[q.c + 1] = [q.up, s === q]; if (hiku(q)) q.end ? T[q.c] = T[q.c + 1] = 1 : T[q.c] = 1; });
+      for (c = 0; c < 4; c++) { var used = c >= r && c < r + 3; o += T[c] ? box(c, y, '#fff6cc', col, 'yjr-hi', 5) : D[c] ? box(c, y, USU[r], IRO[r]) : box(c, y, '#fbf8ef', used ? '#d6caa8' : '#ece4cd'); if (D[c]) o += tx(D[c][0], at(c), y + C / 2 + 2, 42, IRO[r], D[c][1] ? 'yjr-in' : ''); if (r && !c && (tasu || s.r)) o += tx(0, at(0), y + C / 2 + 2, 34, '#aaa2b6'); }
+      if (hot && s.r === r) Object.keys(U).forEach(function (c) { o += aka(U[c][0], +c, y, s.t === 'u' && s.r === r && !did, U[c][1]); });   // くり上がりは、その段を書いている間だけ見せる（ほかの段・たし算の赤と まざらないように）
+      if (hot && s.r === r && hiku(s)) o += koko(y + C / 2, col);
+    });
+    o += '<path d="M' + LX + ' ' + l2 + 'H' + (w - 6) + '" stroke="#2b2340" stroke-width="5" stroke-linecap="round"/>';
+    var W = {}, V = {}, G = {}; L.forEach(function (q) { if (q.t !== 's') return; if (done(q)) { q.w.forEach(function (d, k) { W[q.c + k] = [d, s === q]; }); if (q.up) V[q.c + 1] = [q.up, s === q]; } if (hiku(q)) { G[q.c] = 1; if (q.end) G[q.c + 1] = 1; } });
+    for (var i = 0; i < cols; i++) { o += G[i] ? box(i, yans, '#fff6cc', '#d9480f', 'yjr-hi', 5) : box(i, yans, '#fff8dc', '#d98a00', '', 3); if (W[i]) o += tx(W[i][0], at(i), yans + C / 2 + 2, 44, '#2b2340', W[i][1] ? 'yjr-in' : ''); if (V[i]) o += aka(V[i][0], i, yans, false, V[i][1]); }
+    o += s && tasu && !did ? koko(yans + C / 2, '#d9480f') : tx('答え', LX / 2 - 4, yans + C / 2, 24, '#8a5200');
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="筆算">' + o + '</svg>';
+    function koko(y, c) { return '<g class="yjr-ya"><rect x="0" y="' + (y - 17) + '" width="58" height="34" rx="9" fill="' + c + '"/><path d="M56 ' + (y - 15) + 'L78 ' + y + 'L56 ' + (y + 15) + 'Z" fill="' + c + '"/><text x="30" y="' + (y + 1) + '" font-size="21" fill="#fff">ここ</text></g>'; }
+  }
+  function open(o) {
+    return new Promise(function (fin) {
+      var a = o.a, b = o.b, L = steps(a, b), id = a + 'x' + b, R = KEEP[id] || (KEEP[id] = { n: 0, did: false, m: 0 }), v = '', ms = 0, lost = o.lost, t1 = 0, d = document.createElement('div'), KY = E.KY, said = '';
+      if (!css) { css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css); }
+      d.className = 'ov mid yjr novb' + (E.still() ? ' still' : ''); document.body.appendChild(d);
+      function koe(t) { if (t !== said) E.say(t); said = t; }
+      function close() { E.tap(); d.remove(); E.quiet(); fin({ done: R.n >= L.length, m: R.m }); }
+      function draw() {
+        var s = L[R.n], end = !s, k = s && bun(s), did = R.did, h = !end && !did && ms ? tasuke(s, ms) : null, key = '', i, r; t1 = Date.now();
+        if (end) r = '<div class="yjr-s">' + KY(a + ' × ' + b + ' が できたね！ 答《こた》えは、黄色《きいろ》い ますに あるよ。') + '</div><div class="yjr-b"><button data-w="re">' + KY('はじめから もう1回《かい》') + '</button><button class="go" data-w="out">' + KY('問題《もんだい》に 答《こた》える') + '</button></div>';
+        else if (did) r = '<div class="yjr-q">' + '<b>' + k.q + '</b> ＝ <b>' + s.v + '</b></div><div class="yjr-s">' + KY(k.did) + '</div><div class="yjr-b"><button class="go" data-w="nx">つぎへ</button></div>';
+        else {
+          for (i = 1; i < 11; i++) key += '<button data-c="' + i % 10 + '">' + i % 10 + '</button>';
+          r = '<div class="yjr-s">' + KY(k.sub) + '</div><div class="yjr-q' + (k.q.length > 9 ? ' long' : '') + '">' + '<b>' + k.q + '</b> ＝ ' + '<span class="yjr-a">' + (v || '？') + '</span></div>'
+            + (h ? '<div class="yjr-t">' + KY((ms < 3 ? 'おしい！ ' : '') + h.t) + (h.l ? '<p>' + h.l + '</p>' : '') + '</div>' : '')
+            + '<div class="yjr-k">' + key + '<button class="w" data-c="x">' + KY('消《け》す') + '</button><button class="g go" data-c="ok"' + (v ? '' : ' disabled') + '>' + KY('決定《けってい》') + '</button></div>';
+        }
+        d.innerHTML = '<div class="panel" style="--k:' + (s && s.t !== 's' ? IRO[s.r] : '#d9480f') + '"><div class="yjr-h"><b>' + a + ' × ' + b + '</b>' + L.map(function (q, j) { return '<i class="' + (j && (q.t === 's' ? L[j - 1].t !== 's' : q.r !== L[j - 1].r) ? 's1 ' : '') + (j < R.n || j === R.n && did ? 'ok' : j === R.n ? 'on' : '') + '"></i>'; }).join('') + '<span class="grow"></span><button data-w="say" class="yjr-v" aria-label="もう1回 読む">🔊</button><button data-w="out">' + 'もどる</button></div>' + (lost ? '<div class="yjr-lost">' + KY(lost) + '</div>' : '') + '<div class="yjr-w"><div class="yjr-g">' + hissan(a, b, L, R.n, did) + '</div><div class="yjr-r">' + r + '</div></div></div>';
+        [].forEach.call(d.querySelectorAll('[data-w]'), function (e) { e.addEventListener('click', function () { if (e.dataset.w === 'out') return close(); if (e.dataset.w === 'say') return E.say(said); if (Date.now() - t1 < 300) return; E.tap(); lost = ''; ms = 0; v = ''; said = ''; if (e.dataset.w === 'nx') { R.n++; R.did = false; } else { R.n = 0; R.did = false; } draw(); }); });
+        var kb = d.querySelectorAll('[data-c]'); if (kb.length) Osu.on(kb, push, function (e) { return e.dataset.c === 'ok'; });
+        koe(end ? 'できたね！' : did ? k.did : h ? (ms < 3 ? 'おしい！ ' : '') + h.t : k.sub + k.q.replace(/×/g, 'かける').replace(/＋/g, 'たす') + 'は？');
+      }
+      function push(e) {
+        var c = e.dataset.c, s = L[R.n]; if (c !== 'ok') { E.tap(); v = c === 'x' ? '' : v.length < 2 ? (v === '0' ? '' : v) + c : v; d.querySelector('.yjr-a').textContent = v || '？'; d.querySelector('[data-c=ok]').disabled = !v; return; }
+        if (!v || R.did) return; lost = ''; if (+v === s.v) { E.ok(); if (s.w.length) R.did = true; else R.n++; ms = 0; v = ''; } else { E.ng(); ms++; R.m++; v = ''; said = ''; } draw();
+      }
+      draw();
+    });
+  }
+  root.Yajirushi = { start: function (e) { E = e; }, open: open, can: can, of: of, steps: steps, now: null };
+})(typeof window === 'undefined' ? globalThis : window);
