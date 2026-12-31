@@ -23,7 +23,7 @@
   if (typeof module !== 'undefined') { module.exports = X; return; }
   root.Mikaesu = X;
 
-  var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }, open = false, err = '', busy = {};
+  var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }, open = false, err = {}, busy = {};
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   function save(q) { try { localStorage.setItem(KEY, JSON.stringify(q)); } catch (e) { } }
   function when(t) { var d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
@@ -31,21 +31,21 @@
   X.html = function (x, o) {
     var l = list(x.days, o.today, root.Tsurai && Tsurai.clean), q = settle(load(), x.key, l), dev = x.key.split('|')[0], full = wait(q, dev) >= MAX; save(q);
     var row = function (e) {
-      var k = x.key + ':' + e.t, p = q[k] || 0, on = p ? p > 0 : e.nao, st = busy[k] ? '送っています…' : p ? 'iPadでゲームを開くと、' + (on ? '直ります' : '元に戻ります') : e.nao ? '「合っていた」に直しました' : '';
-      return '<li' + (on ? ' class="ok"' : '') + '><div><p class="mq">' + esc(e.q) + '</p><p><span class="sub">お子さんの答え</span> <b>' + e.w.map(esc).join('、') + '</b></p><p><span class="sub">ゲームの答え</span> <b>' + esc(e.a) + '</b></p><p class="sub">' + when(e.t) + (e.h ? '　ヒントを見た' : '') + (e.os ? '　いっしょに解いた' : '') + (e.pt ? '　' + esc(e.pt) : '') + (e.pg ? '（' + esc(e.pg) + 'ページ）' : '') + (e.fig ? '　絵や表のある問題' : '') + '</p>' + (st ? '<p class="st">' + st + '</p>' : '') + '</div>'
+      var k = x.key + ':' + e.t, p = q[k] || 0, on = p ? p > 0 : e.nao, st = busy[k] ? '送っています…' : p ? '送りました。次に iPadで ゲームを開いた時に、' + (on ? '直ります' : '元に戻ります') : e.nao ? '「合っていた」に直しました' : '';
+      return '<li' + (p || busy[k] ? ' class="wt"' : on ? ' class="ok"' : '') + '><div><p class="mq">' + esc(e.q) + '</p><p><span class="sub">お子さんの答え</span> <b>' + e.w.map(esc).join('、') + '</b></p><p><span class="sub">ゲームの答え</span> <b>' + esc(e.a) + '</b></p><p class="sub">' + [when(e.t), e.h && 'ヒントを見た', e.os && 'いっしょに解いた', e.fig && '絵や表のある問題', esc(e.pt), e.pg && esc(e.pg) + 'ページ'].filter(Boolean).map(function (s) { return '<span>' + s + '</span>'; }).join(' ') + '</p>' + (st ? '<p class="st">' + st + '</p>' : '') + (err[k] ? '<p class="er" role="alert">' + err[k] + '</p>' : '') + '</div>'
         + (o.full ? '<button data-nao="' + e.t + '" data-on="' + (on ? 0 : 1) + '"' + (busy[k] || full && !p ? ' disabled' : '') + '>' + (on ? '元に戻す' : '合っていた') + '</button>' : '') + '</li>';
     };
-    return '<section id="mikaesu"><h2>まちがいになった問題</h2><p class="sub">この7日の分です。答えが合っていたのに「ちがう」になった問題は、「合っていた」を押すと記録が直ります。漢字やひらがなを書く問題は出ません。</p>' + (err ? '<p class="er" role="alert">' + esc(err) + '</p>' : '') + (full ? '<p class="sub">まだ届いていない分が ' + MAX + '問あります。iPadでゲームを開いた後で、続きを直せます。</p>' : '')
-      + (l.length ? '<ul class="mk">' + l.slice(0, TOP).map(row).join('') + '</ul>' + (l.length > TOP ? '<details' + (open ? ' open' : '') + '><summary>ほかの ' + (l.length - TOP) + '問</summary><ul class="mk">' + l.slice(TOP).map(row).join('') + '</ul></details>' : '') : '<p>この7日は、ありません。</p>') + '</section>';
+    return '<section id="mikaesu"><h2>まちがいになった問題</h2><p class="sub">この7日間の分です。答えが合っていたのに「ちがう」になった問題は、「合っていた」を押すと、次に iPadで ゲームを開いた時に記録が直ります。漢字やひらがなを書く問題は、この一覧には入りません。</p>' + (full ? '<p class="sub">まだ届いていない分が ' + MAX + '問あります。iPadでゲームを開いた後で、続きを直せます。</p>' : '')
+      + (l.length ? '<ul class="mk">' + l.slice(0, TOP).map(row).join('') + '</ul>' + (l.length > TOP ? '<details' + (open ? ' open' : '') + '><summary>あと ' + (l.length - TOP) + '問を見る</summary><ul class="mk">' + l.slice(TOP).map(row).join('') + '</ul></details>' : '') : '<p>この7日は、ありません。</p>') + '</section>';
   };
   // 押した時。draw＝描き直す
   X.on = function (box, get, draw) {
     box.addEventListener('toggle', function (e) { if (e.target.closest && e.target.closest('#mikaesu')) open = e.target.open; }, true);
     box.addEventListener('click', async function (e) {
       var b = e.target.closest('[data-nao]'), x = b && get(); if (!x) return; var a = x.key.split('|'), t = +b.dataset.nao, on = b.dataset.on === '1', k = x.key + ':' + t, now = Date.now(), id = 'r' + now.toString(36) + Math.random().toString(36).slice(2, 7), g = [{ id: id, l: [{ dev: a[0], sig: sig(a[1], t, on, now) }] }]; if (busy[k]) return;
-      busy[k] = 1; err = ''; draw();
+      busy[k] = 1; delete err[k]; draw();
       try { try { await Hikae.call('enSend', g); } catch (y) { if (/KEY_NG|違います|見つかりません/.test(y.message)) throw y; await Hikae.call('enSend', g); } var q = load(); q[k] = on ? now : -now; save(q); }   // 電波のせいなら、1回だけ送り直す（同じ番号なので2回は入らない）
-      catch (y) { console.error(y); err = '送れませんでした。電波を確かめて、もう一度押してください。'; } delete busy[k]; draw();
+      catch (y) { console.error(y); err[k] = '送れませんでした。電波を確かめて、もう一度押してください。'; } delete busy[k]; draw();
     });
   };
 })(typeof window === 'undefined' ? globalThis : window);
