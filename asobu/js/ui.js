@@ -549,7 +549,7 @@
   function mtTick(d) {
     if (!window.Matomete || !s) return; mtKae(); if (hima()) {
       KT = 0; askedAt = T.active; var a = s.mt.left; if ($('.title,.mt-s,.mtf,.tbd') || document.querySelector('.jgo,.ov.qd,.kgi') || s.live && /^(kyo|san|train)$/.test(s.live.k)) return;
-      if (Matomete.use(s, d)) { s.mt.end = 1; KT = s.live && /^(mini|tochi)$/.test(s.live.k) || dun && $('.cvt') ? KTL : 0; save(); toast('紙が なくなったよ。いまの ' + (s.live && s.live.k === 'battle' ? '戦い' : '遊び') + 'は さいごまで 遊べるよ'); mtSay('かみが なくなったよ。'); } else if (a > 60 && s.mt.left <= 60) { toast('あと 1ぷん 遊べるよ'); mtSay('あと 1ぷん あそべるよ。'); }
+      if (Matomete.use(s, d)) { s.mt.end = 1; KT = s.live && /^(mini|tochi)$/.test(s.live.k) || dun && $('.cvt') ? KTL : 0; save(); if ($('#hpx')) hud(); toast('紙が なくなったよ。いまの ' + (s.live && s.live.k === 'battle' ? '戦い' : '遊び') + 'は さいごまで 遊べるよ'); mtSay('かみが なくなったよ。'); } else if (a > 60 && s.mt.left <= 60) { toast('あと 1ぷん 遊べるよ'); mtSay('あと 1ぷん あそべるよ。'); }
       if (Matomete.ato1(a) !== Matomete.ato1(s.mt.left)) { goatPut(true); save(); } return;
     }
     if (KT > 0) { KT = Math.max(0, KT - d); askedAt = T.active; if (KT) return; }
@@ -1127,19 +1127,19 @@
   function eggWait() { var n = (s.hero.egg || {}).wait || 0, o = ''; while (n-- > 0) o += '<img src="' + eggTop() + '" alt="">'; return o; }
   function eggNow() {
     var e = C.egg(s), w = eggWait(), n = (s.hero.egg || {}).wait || 0; if (!e && !w && !C.T.eggLeft(s.hero, s.friends)) return '';
-    return '<button class="egh' + (e || w ? '' : ' no') + '" data-egh aria-label="' + (e ? 'たまご。あと' + e.left + '問で生まれる' : w ? 'あたためる たまごを えらべる' : 'たまごは ない。あと' + (C.eggSoon(s, today()) || 1) + '問 解くと 敵が落とす') + (n ? '。まっている たまご ' + n + 'こ' : '') + '">' + (e ? '<span class="egm"><img src="' + eggPic(e.type, Math.min(4, e.n)) + '" alt=""><span>' + (hima() ? '' : '<span><i class="ega">あと </i><b>' + e.left + '</b>問</span>') + eggDots(e.n) + '</span></span>' : w ? '' : '<span class="egm"><img src="' + eggPic('hi', 0) + '" alt="">' + (hima() ? '' : '<span>あと <b>' + (C.eggSoon(s, today()) || 1) + '</b>問</span>') + '</span>') + (w ? '<span class="egw">' + w + '<b>' + n + 'こ</b></span>' : '') + '</button>';
+    return '<button class="egh' + (e || w ? '' : ' no') + '" data-egh aria-label="' + (e ? 'たまご。あと' + e.left + '問で生まれる' : w ? 'あたためる たまごを えらべる' : 'たまごは ない。あと' + (C.eggSoon(s, today()) || 1) + '問 解くと 敵が落とす') + (n ? '。まっている たまご ' + n + 'こ' : '') + '">' + (e ? '<span class="egm"><img src="' + eggPic(e.type, Math.min(4, e.n)) + '" alt=""><span>' + (himaA() ? '' : '<span><i class="ega">あと </i><b>' + e.left + '</b>問</span>') + eggDots(e.n) + '</span></span>' : w ? '' : '<span class="egm"><img src="' + eggPic('hi', 0) + '" alt="">' + (himaA() ? '' : '<span>あと <b>' + (C.eggSoon(s, today()) || 1) + '</b>問</span>') + '</span>') + (w ? '<span class="egw">' + w + '<b>' + n + 'こ</b></span>' : '') + '</button>';
   }
   // 洞窟の中の小さい印：あたためている たまごが かえるまで、無ければ 次の たまごが落ちるまでの数。さわると くわしく出る
   // 数字は、問題を解いた時だけ減る。紙を先に解いた時間（hima）は問題が出ず数字が止まるので、「あと◯問」を出さない（小2の子「6問が減らない」2026-12-31）
   function eggAto() { var e = C.egg(s); return e ? e.left : (s.hero.egg || {}).wait ? 0 : C.eggSoon(s, today()); }
   // 問題の箱の上に出す「たまご あと◯問」。was＝解く前の数。減ったら、その場で動いて見える
-  function eggLk(was) { var n = hima() ? 0 : eggAto(), e = C.egg(s); return n ? '<span class="lke' + (e ? '' : ' no') + (was && n < was ? ' pop' : '') + '"><img src="' + eggPic(e ? e.type : 'hi', e ? Math.min(4, e.n) : 0) + '" alt="たまご">あと<b>' + n + '</b>問</span>' : ''; }
+  function eggLk(was) { var n = himaA() ? 0 : eggAto(), e = C.egg(s); return n ? '<span class="lke' + (e ? '' : ' no') + (was && n < was ? ' pop' : '') + '"><img src="' + eggPic(e ? e.type : 'hi', e ? Math.min(4, e.n) : 0) + '" alt="たまご">あと<b>' + n + '</b>問</span>' : ''; }
   function eggCave0() {
     var e = C.egg(s), n = eggAto(); if (!n) return '';
-    return '<button class="ceg' + (e ? '' : ' no') + '" aria-label="' + (e ? 'たまご。あと' + n + '問で生まれる' : 'あと' + n + '問 解くと たまごが出る') + '"><img src="' + eggPic(e ? e.type : 'hi', e ? Math.min(4, e.n) : 0) + '" alt="">' + (hima() ? '' : 'あと<b>' + n + '</b>問') + '</button>';
+    return '<button class="ceg' + (e ? '' : ' no') + '" aria-label="' + (e ? 'たまご。あと' + n + '問で生まれる' : 'あと' + n + '問 解くと たまごが出る') + '"><img src="' + eggPic(e ? e.type : 'hi', e ? Math.min(4, e.n) : 0) + '" alt="">' + (himaA() ? '' : 'あと<b>' + n + '</b>問') + '</button>';
   }
   async function eggSee() {
-    var e = C.egg(s), w = eggWait(), n = (s.hero.egg || {}).wait || 0, sn = C.eggSoon(s, today()), hm = !s.small && hima(), t = e ? hm ? '問題を 解くと、<br>生まれるよ' : '問題を あと <b>' + e.left + '問</b><br>解くと、生まれるよ' : w ? '地図を歩くと、あたためられるよ' : hm ? '問題を 解くと、<br>敵が 落とすように なるよ' : '問題を あと <b>' + (sn || 1) + '問</b>くらい<br>解くと、敵が落とすよ';
+    var e = C.egg(s), w = eggWait(), n = (s.hero.egg || {}).wait || 0, sn = C.eggSoon(s, today()), hm = !s.small && himaA(), t = e ? hm ? '問題を 解くと、<br>生まれるよ' : '問題を あと <b>' + e.left + '問</b><br>解くと、生まれるよ' : w ? '地図を歩くと、あたためられるよ' : hm ? '問題を 解くと、<br>敵が 落とすように なるよ' : '問題を あと <b>' + (sn || 1) + '問</b>くらい<br>解くと、敵が落とすよ';
     if (s.small && Yomi.ok()) Yomi.say((e ? 'あと ' + e.left + 'もんで うまれるよ。' : w ? 'ちずを あるくと、あたためられるよ。' : 'あと ' + (sn || 1) + 'もんくらいで、てきが おとすよ。') + (n ? 'まっている たまごは ' + n + 'こ だよ。' : ''));
     await ask('<div class="egb">' + (e ? '<img src="' + eggPic(e.type, Math.min(4, e.n)) + '" alt="たまご">' + eggDots(e.n) : w ? '' : '<img class="no" src="' + eggPic('hi', 0) + '" alt="">') + '<div>' + t + '</div>' + (w ? '<div class="egbw"><span>' + w + '</span><small>まっている たまご <b>' + n + 'こ</b></small></div>' : '') + '</div>', [s.small ? 'とじる' : '閉じる'], 'egs2');
   }
@@ -1961,7 +1961,8 @@
     me = show('<div class="top cvt"><div class="me"><b class="fl2"></b><div class="bar"><i></i></div></div><span class="hpt"></span><button id="qa">問題</button><button id="out" class="bkb">' + BKI + '</button></div><div class="fld cv"><canvas id="fd"></canvas><div class="todo"></div><canvas id="mm" aria-label="地図"></canvas><button class="mmx" hidden>とじる</button><div class="loot"></div>' + padHtml([['x', '地図'], ['y', '薬'], ['a', '攻撃'], ['b', '走る']]) + '</div>');
     // 宿題が残っているのに、問題の無い時間（ポーズ中は数えない）が rules.json の meet.hw.sec 秒続いたら、敵が来て1問。子どもには秒を見せない
     var qt = T.active; function due() { if (himaA()) { qt = T.active; return false; } var d = C.owDay(s, today()); return d.left > 0 && !d.end && T.active - qt >= (R.meet.hw.sec || 60); }
-    (function tick() { setTimeout(function () { if (me !== scene) return; if (W && dun === W && W.tick) W.tick(); tick(); }, 500); })();
+    var hm0 = himaA();   // 紙の時間・「あと すこし」に入った時と終わった時は、左上（扉・たまご）を出し直す
+    (function tick() { setTimeout(function () { if (me !== scene) return; if (himaA() !== hm0) { hm0 = !hm0; put(); } if (W && dun === W && W.tick) W.tick(); tick(); }, 500); })();
     function maxHp() { return C.maxHp(s, 'hero'); }
     function put() {                           // HP・階・扉までの数・拾った物
       var p = Math.max(0, st.hp), m = maxHp(); s.hurt.hero = Math.round(m * (1 - p)); $('.fl2').textContent = '地下' + st.f + '階'; $('.cvt .bar').classList.toggle('low', p < R.tired); $('.cvt .bar i').style.width = p * 100 + '%'; $('.hpt').textContent = 'HP ' + Math.max(st.over === 'lose' ? 0 : 1, Math.round(m * p)) + '／' + m;
