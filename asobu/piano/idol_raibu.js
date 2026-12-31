@@ -9,13 +9,14 @@
   // 場所：0＝まん中の子、1・2＝となり。[横 -1〜1, おく 0〜1]
   var FORM = { V: [[0, 0], [-0.8, 0.7], [0.8, 0.7]], line: [[0, 0.25], [-0.86, 0.25], [0.86, 0.25]], L: [[-0.72, 0.05], [0.08, 0.6], [0.86, 0.4]], R: [[0.72, 0.05], [-0.86, 0.4], [-0.08, 0.6]], W: [[0, 0], [-0.86, 0.5], [0.86, 0.5]] };
   var ZURE = [0, 1, 2];
+  // H（両手を上げる）は、うでが長く見えるので使わない（本人 12-31「腕が長過ぎる」）。絵が直ったら、サビの b + 48 などへ戻す
   // 1行＝[拍, 並び, 動く拍数, おどり, 時間差]。W＝歩いて動く、D＝軽いステップ、P0〜P2＝止まった形、E〜H＝新しい振り
   function S(b, f, x, y, d) { return [[b, f, 0, x, d], [b + 4, f, 0, y, d]]; }                    // その場で8拍
   function M(b, f, x) { return [[b, f, 2, 'W'], [b + 2, f, 0, x], [b + 6, f, 0, 'D']]; }          // 歩いて2拍、おどって6拍
-  function sabi(b) { return [].concat(S(b, 'V', 'E', 'E'), M(b + 8, 'line', 'G'), M(b + 16, 'L', 'F'), M(b + 24, 'R', 'F'), M(b + 32, 'V', 'E'), S(b + 40, 'V', 'E', 'G'), M(b + 48, 'W', 'H'), M(b + 56, 'line', 'G')); }
-  function uta(b, a) { return [].concat(S(b, 'V', 'D', 'D', a), M(b + 8, 'line', 'D'), M(b + 16, 'L', 'F'), S(b + 24, 'L', 'D', 'D', a), M(b + 32, 'R', 'F'), S(b + 40, 'R', 'D', 'D', a), M(b + 48, 'line', 'H'), S(b + 56, 'line', 'D', 'D', a)); }
+  function sabi(b) { return [].concat(S(b, 'V', 'E', 'E'), M(b + 8, 'line', 'G'), M(b + 16, 'L', 'F'), M(b + 24, 'R', 'F'), M(b + 32, 'V', 'E'), S(b + 40, 'V', 'E', 'G'), M(b + 48, 'W', 'E'), M(b + 56, 'line', 'G')); }
+  function uta(b, a) { return [].concat(S(b, 'V', 'D', 'D', a), M(b + 8, 'line', 'D'), M(b + 16, 'L', 'F'), S(b + 24, 'L', 'D', 'D', a), M(b + 32, 'R', 'F'), S(b + 40, 'R', 'D', 'D', a), M(b + 48, 'line', 'G'), S(b + 56, 'line', 'D', 'D', a)); }
   // 届いている歌の作り（音の強さを8拍ごとに調べた物）。0＝2回目のサビの頭
-  var UTA = { sec: 151.2, b0: 107.8, bt: 0.4508, plan: [[-999, 'V', 0, 'P0'], [-232, 'V', 0, 'P1'], [-228, 'V', 0, 'P2']].concat(S(-224, 'V', 'D', 'D', 1), M(-216, 'line', 'D'), uta(-208, 1), M(-144, 'V', 'H'), sabi(-136), uta(-72, 1), S(-8, 'V', 'H', 'P1'), sabi(0).slice(0, -3), M(56, 'V', 'D'), S(64, 'V', 'E', 'E'), M(72, 'line', 'G'), M(80, 'V', 'F').slice(0, 2), [[86, 'V', 0, 'P2'], [88, 'V', 0, 'P1']]) };
+  var UTA = { sec: 151.2, b0: 107.8, bt: 0.4508, plan: [[-999, 'V', 0, 'P0'], [-232, 'V', 0, 'P1'], [-228, 'V', 0, 'P2']].concat(S(-224, 'V', 'D', 'D', 1), M(-216, 'line', 'D'), uta(-208, 1), M(-144, 'V', 'E'), sabi(-136), uta(-72, 1), S(-8, 'V', 'D', 'P1'), sabi(0).slice(0, -3), M(56, 'V', 'D'), S(64, 'V', 'E', 'E'), M(72, 'line', 'G'), M(80, 'V', 'F').slice(0, 2), [[86, 'V', 0, 'P2'], [88, 'V', 0, 'P1']]) };
   function loop(n) { var p = [[-999, 'V', 0, 'P0']], i; for (i = 0; i < n; i++) p = p.concat(sabi(i * 64)); return p; }   // 歌が無い時：弾ける曲で、サビの振りをくり返す
   function ez(p) { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); }
   // キレ：1拍の前半で次の形まで一気に動き、後ろは形を止める
@@ -42,7 +43,7 @@
       o.ids.forEach(function (id, k) { y[id + 'P'] = 1; im(id + 'P', file(id, 'P')); if (!still) for (var d = -1; d <= 5; d += 0.5) { var a = pose(U.plan, b + d, k, 5).img; y[id + a] = 1; im(id + a, file(id, a)); } });
       for (var k in I) if (!y[k]) { I[k].onerror = null; I[k].src = ''; delete I[k]; }
     }
-    im('bg', o.bg); need(-U.b0 / U.bt); if (!still) o.ids.forEach(function (id) { 'DEFGHIJK'.split('').forEach(function (k) { warm(file(id, k)); }); });
+    im('bg', o.bg); need(-U.b0 / U.bt); if (!still) o.ids.forEach(function (id) { 'DEFGIJK'.split('').forEach(function (k) { warm(file(id, k)); }); });
     function ok(e) { return e && e.complete && e.naturalWidth; }
     function size() { var r = cv.getBoundingClientRect(); w = r.width; h = r.height; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     function draw(b) {
