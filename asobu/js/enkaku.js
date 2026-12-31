@@ -25,14 +25,17 @@
   function put(o, k, v) { if (v === null || v === undefined) delete o[k]; else o[k] = v; }
   function has(s, id) { return s.en && s.en.log ? s.en.log.filter(function (x) { return x.id === id; })[0] || null : null; }
   function once(c) { return c.austop && Object.keys(c).length === 1; }   // 戻す物が無い依頼
+  // たまごを1つ とどける（本人 12-30）＝{ friend: 't1' }。中継が通す形（英字1つと数字）を使うので、中継は変えずに送れる。t で始まる子は作らない。1日の数・敵が落とした数には入れない。もどせない
+  function tama(c) { return c.friend === 't1'; }
   function side(c) { return Object.keys(c).every(function (k) { return k === 'nm' || k === 'oya'; }); }
   function starter(s) { return s.friends.filter(function (f) { return FIRST.indexOf(f) >= 0; })[0] || ''; }
   // 1つの依頼を記録 s に入れる。D＝{ C, Small, day }。返すのは { ok } か { ng: わけ }。同じ番号は2回入れない
   function apply(s, id, c, D) {
     if (has(s, id)) return { ok: 1, again: 1 }; if (!check(c)) return { ng: 'katachi' }; if (!s.friend || !Array.isArray(s.friends)) return { ng: 'mada' };
     if ('plan' in c && !('os' in c) && !Plan.can(s.small) || 'plan' in c && 'os' in c && c.os !== 'y5') return { ng: 'nenrei' };   // 5・6さい の冒険の子だけ
-    var L = (s.en = s.en || { log: [] }).log, w = {}; if ('undo' in c) {
-      var t = has(s, c.undo), last = L.filter(function (x) { return !x.off && !x.c.undo && !once(x.c); }).pop(); if (!t || t.off || t.c.undo) return { ng: 'nai' }; if (t !== last) return { ng: 'jun' };   // 新しい物から順に戻す
+    if (tama(c)) { if (Object.keys(c).length > 1) return { ng: 'katachi' }; if (!D.C.T.eggGet(s.hero, s.friends)) return { ng: 'ippai' }; if (D.C.kiro) D.C.kiro(s, D.C.kyou(), 'e', 'oya'); (s.news = s.news || []).push({ k: 'egg', id: '' }); }
+    var L = (s.en = s.en || { log: [] }).log, w = {}; if (tama(c)) w = {}; else if ('undo' in c) {
+      var t = has(s, c.undo), last = L.filter(function (x) { return !x.off && !x.c.undo && !once(x.c) && !tama(x.c); }).pop(); if (!t || t.off || t.c.undo || tama(t.c)) return { ng: 'nai' }; if (t !== last) return { ng: 'jun' };   // 新しい物から順に戻す
       back(s, t, D); t.off = 1;
     } else {
       // 先に全部たしかめる（半分だけ入ることがないように）
@@ -76,7 +79,7 @@
     var o = {}; OPT.forEach(function (k) { o[k] = s.opt && s.opt[k] ? 1 : 0; });
     return { id: id, kind: s.hero && s.hero.kind === 'girl' ? 'girl' : 'boy', lv: s.hero && s.hero.lv || 1, coin: s.coin || 0, friend: s.friend || '', first: s.friends ? starter(s) : '', friends: (s.friends || []).slice(0, 220).join(','), ans: s.ans && s.ans.m || 'step', rq: s.restQ && s.restQ.m || 'norm', mode: s.opt && s.opt.mode || 'normal', opt: o, small: s.small && s.small.age || 0, sch: s.pack && s.pack.g || 0, at: s.at || 0, ne: s.opt && s.opt.noneru ? '' : (s.neL || []).slice(-7).map(function (x) { return x.d + x.k + (x.c ? 1 : 0) + (x.v || '-'); }).join(','), log: (s.en && s.en.log || []).slice(-6).map(function (x) { return { id: x.id, at: x.at, off: x.off ? 1 : 0, c: noName(x.c) }; }) };
   }
-  var X = { KEYS: KEYS, OPT: OPT, FIRST: FIRST, check: check, apply: apply, state: state, has: has, once: once, setLim: setLim };
+  var X = { KEYS: KEYS, OPT: OPT, FIRST: FIRST, check: check, apply: apply, state: state, has: has, once: once, tama: tama, setLim: setLim };
   if (typeof module !== 'undefined') { module.exports = X; return; }
   root.Enkaku = X;
 
@@ -100,7 +103,7 @@
       var kids = S.slice(0, 8).map(function (k) { return state(k.id, k.v); }), j = JSON.stringify(kids.map(function (k) { return Object.assign({}, k, { at: 0 }); })), x = { dev: me.id, name: me.name, now: cur, done: done, snd: snd() }; if (j !== sent) x.kids = kids;
       var F = root.Fukugen; if (F) { await F.ready; if (F.done) x.bkd = F.done; if (BK) x.bk = BK; }   // 記録を控えへ戻す依頼（fukugen.js）
       var r = await H.call('enGet', [x]); if (x.kids) sent = j; if (r && r.want) sent = ''; var ids = done.map(function (d) { return d.id; });
-      BK = r && r.bk && r.bk.id || ''; if (F && r && r.bk) { if (r.bk.z) F.got(r.bk, H, O.rest); else if (!F.done || F.done.id !== BK) setTimeout(ask, 1500); } if (r && r.lim && typeof r.lim === 'object') LIM = r.lim; limit();
+      BK = r && r.bk && r.bk.id || ''; if (F && r && r.bk) { if (r.bk.z) F.got(r.bk, H, O.rest, O.osi); else if (!F.done || F.done.id !== BK) setTimeout(ask, 1500); } if (r && r.lim && typeof r.lim === 'object') LIM = r.lim; limit();
       Q = (r && Array.isArray(r.q) ? r.q : []).filter(function (q) { return q && /^[0-9a-z]{6,20}$/.test(q.id) && /^(main|p\d)$/.test(q.who) && ids.indexOf(q.id) < 0; }); Q.forEach(function (q) { since[q.id] = since[q.id] || Date.now(); });
       if (Q.some(function (q) { return S.some(function (k) { return k.id === q.who && has(k.v, q.id); }); })) setTimeout(ask, 1500);   // もう入れてある（前に、入れた知らせが届かなかった）。すぐ知らせ直す
     } catch (e) { wait = Date.now() + (/KEY_NG|NG_FN|不明|unknown/i.test(e && e.message) ? 600000 : 45000); } finally { busy = false; }

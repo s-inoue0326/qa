@@ -10,7 +10,7 @@
     var rareOf = function (c) { return D.rare.list[c]; }, sp = function (id) { return D.special.list.filter(function (x) { return x.id === id; })[0]; }, lg = function (id) { return D.legend.list.filter(function (x) { return x.id === id; })[0]; };
     W.kind = function (id) { return lg(id) ? 'legend' : D.rare.list.indexOf(id) >= 0 ? 'rare' : sp(id) ? 'special' : ''; };
     W.homeOf = function (id) { var c; for (c = 1; c <= 10; c++) if ((D.home[c] || []).indexOf(id) >= 0 || (D.build[c] || []).indexOf(id) >= 0) return c - 1; c = D.rare.list.indexOf(id); return c >= 0 ? c : lg(id) ? Math.min(9, lg(id).won) : -1; };   // 住んでいる章 0〜9。-1＝決まった章が無い
-    W.stage = function (c, id) { return kid(id) ? D.stage[c] : 0; };                             // 敵として出るときの姿 1〜3。0＝姿が1つの子
+    W.stage = function (c, id) { return !kid(id) ? 0 : mon(id).tier === 'z' ? D.stage[c] : Math.max(D.big1, D.stage[c]); };                             // 敵として出るときの姿 1〜3。0＝姿が1つの子。1〜3章でも、四角の姿で出るのは体格 z（ちび）だけで、ほかは big1（2段目）から（本人 2026-12-30 カード「3の形にする」。全員が四角で、似た子ばかりに見えたため）
     // 章 c・章の中の進み i（0〜3）で出る ふつうの子。弱い順の前から from の割合まで（少なくとも min 体）
     W.locals = function (c, i) {
       var l = (D.home[c + 1] || []).filter(W.ready), k; for (k = c - 1; k >= 0 && l.length < D.min; k--) l = (D.home[k + 1] || []).filter(W.ready).slice(l.length - D.min).concat(l);   // 絵が まだ少ない章は、前の章の強い子で うめる
@@ -54,22 +54,20 @@
     function far(l, last) { for (var n = Math.min(D.last, last.length), f; n > 0; n--) { f = l.filter(function (k) { return last.slice(-n).indexOf(k) < 0; }); if (f.length) return f; } return l; }
     // 出会う子を1体きめる。o = { c:章 0〜9, i:章の中の進み 0〜3, tile:マスの文字か場所の名前 }、r＝0〜1 の数を返す関数
     W.pick = function (s, o, r) {
-      var w = W.st(s), id = '', i, x = r(), y = r(), z = r();
+      var w = W.st(s), id = '', i, x = r(), y = r();
       for (i = 0; i < w.got.length && !id; i++) if (W.ready(w.got[i])) { id = w.got[i]; w.got.splice(i, 1); }
       if (!id) D.special.list.forEach(function (t) { if (!id && t.by === 'place' && t.v === o.tile && W.ready(t.id) && x < D.special.rate && w.last.indexOf(t.id) < 0) id = t.id; });
       if (!id && o.i > 0 && W.ready(rareOf(o.c)) && (++w.n >= D.rare.cap || y < D.rare.rate && w.last.indexOf(rareOf(o.c)) < 0)) { id = rareOf(o.c); w.n = 0; }
-      return W.note(s, id || usual(s, o, r, z));
+      return W.note(s, id || usual(s, o, r));
     };
     // ふつうの出会い（レア・特別な子は出ない）。宿題の戦いも これを使う
-    W.usual = function (s, o, r) { return W.note(s, usual(s, o, r, r())); };
-    function usual(s, o, r, z) {
+    W.usual = function (s, o, r) { return W.note(s, usual(s, o, r)); };
+    function usual(s, o, r) {
       var w = W.st(s), id = '', l = [], a;
       if (r() < W.tripRate(s, o.c, o.i)) { l = W.trip(s, o.c, o.i, r).filter(function (k) { return w.last.indexOf(k) < 0; }); if (l.length) id = draw(s, l, r); }
       if (!id) {
-        var b = (D.build[o.c + 1] || []).filter(function (k) { return W.ready(k) && (mon(k).tier !== 'l' || o.i > 2); }), q, n, nw; l = [];
-        if (z < D.share) l = b.filter(function (k) { return w.last.indexOf(k) < 0; });
-        if (!l.length) { a = W.locals(o.c, o.i); q = W.backs(o.c); n = q.length * D.back.w; l = r() * (a.length + n) < n ? q : a; }   // この章の子か、前の章の子か
-        l = far(l.length ? l : b, w.last); nw = l.filter(function (k) { return !seen(s, k); }); if (nw.length && r() < D.fresh) l = nw;   // まだ会っていない子が先
+        var q, n, nw; a = W.locals(o.c, o.i); q = W.backs(o.c); n = q.length * D.back.w; l = r() * (a.length + n) < n ? q : a;   // この章の子か、前の章の子か。建築系（D.build）は 敵としては出ない（C.sumu＝町の住人）
+        l = far(l, w.last); nw = l.filter(function (k) { return !seen(s, k); }); if (nw.length && r() < D.fresh) l = nw;   // まだ会っていない子が先
         id = draw(s, l, r);
       }
       return id;

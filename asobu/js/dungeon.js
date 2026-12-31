@@ -74,7 +74,7 @@
         st.items = st.items.filter(function (i) { if (i.x !== st.x || i.y !== st.y) return true; ev.push({ t: 'get', k: i.k, type: i.t, n: D.take(st, i) }); return false; });
       } else if (a.t === 'hit') {
         p = D.front(st); f = D.foeAt(st, p.x, p.y); if (f && D.asks(st, f)) return [{ t: 'ask', foe: f.i }]; ev.push({ t: 'hit', d: st.d, foe: f && f.i });
-        if (f) { var pal = V.friendHit + (R.beats[st.type] === of(f.id).type || G.typeRate(R, st.type, of(f.id).type) > 1 ? V.weak : 0); f.hp -= 1 + pal; f.on = true; ev.push({ t: 'hurt', foe: f.i, left: Math.max(0, f.hp / f.max), good: pal > V.friendHit }); if (f.hp <= 0) { f.hp = 0; ev.push({ t: 'down', foe: f.i, id: f.id, coin: D.pay(st, f) }); } }
+        if (f) { var pal = V.friendHit + (R.beats[st.type] === of(f.id).type || G.typeRate(R, st.type, of(f.id).type) > 1 ? V.weak : 0); f.hp -= 1 + pal; f.on = true; ev.push({ t: 'hurt', foe: f.i, left: Math.max(0, f.hp / f.max), good: pal > V.friendHit }); if (f.hp <= 0) { f.hp = 0; ev.push({ t: 'down', foe: f.i, id: f.id, coin: D.pay(st, f), egg: D.tama(st, f) }); } }
       } else if (a.t === 'pot') { st.hp = Math.min(1, st.hp + R.heal.rate); ev.push({ t: 'heal' }); }
       else if (a.t === 'miss') ev.push({ t: 'hit', d: st.d, foe: null }); else ev.push({ t: 'wait' });
       if (st.calm > 0) st.calm--; else foes(st, ev); st.foes = st.foes.filter(function (x) { return x.hp > 0; }); if (a.t !== 'pot' && !(st.calm > 0)) spawn(st, ev); if (st.hp <= 0 && st.kabau) { st.hp = R.kabau.hp; ev.push({ t: 'kabau' }); } else if (st.hp <= 0) { st.hp = 0; st.over = 'lose'; ev.push({ t: 'lose' }); } return ev;
@@ -95,11 +95,12 @@
       var f = st.foes.filter(function (x) { return x.i === n; })[0], ev, right = how === 'good'; if (!f) return []; Object.keys(DIR).forEach(function (k) { if (st.x + DIR[k][0] === f.x && st.y + DIR[k][1] === f.y) st.d = k; });   // 問題を解いた敵の方を必ず向く（向きが変わっていても、攻撃が別の敵や空へ行かない）
       if (how === 'flee') { D.asked(st, false); st.foes = st.foes.filter(function (x) { return x !== f; }); return [{ t: 'flee', foe: n, id: f.id }]; }
       if (!right) { D.asked(st, false); if (how !== 'miss') f.ok = f.half = 1; ev = D.act(st, { t: how === 'miss' ? 'miss' : 'hit' }); st.calm = V.calm.ask; return ev; }
-      ev = [{ t: 'hit', d: st.d, foe: n }, { t: 'hurt', foe: n, left: 0, good: true }, { t: 'down', foe: n, id: f.id, coin: D.pay(st, f) }]; st.foes = st.foes.filter(function (x) { return x !== f; }); D.asked(st, right); return ev;
+      ev = [{ t: 'hit', d: st.d, foe: n }, { t: 'hurt', foe: n, left: 0, good: true }, { t: 'down', foe: n, id: f.id, coin: D.pay(st, f), egg: D.tama(st, f) }]; st.foes = st.foes.filter(function (x) { return x !== f; }); D.asked(st, right); return ev;
     };
     // 向いている先の宝箱を開ける。right＝問題を解いたとき（1回目で合ったか）、扉が開いた後は渡さない
     D.open = function (st, right) { var p = D.front(st), i = D.boxAt(st, p.x, p.y); if (!i) return []; st.items.splice(st.items.indexOf(i), 1); var ev = [{ t: 'get', k: i.k, type: i.t, n: D.take(st, i) }]; if (right != null) D.asked(st, right); else if (st.open) keep(st); return ev; };
     D.coin = function () { return 0; };                                        // 使う側が入れる：D.coin(id) ＝ 1体のコイン
+    D.tama = function () { return false; };                                    // 使う側が入れる：D.tama(st, f) ＝ 倒した敵が たまごを落としたか（1体に1回だけ呼ぶ）
     D.pay = function (st, f) { var c = Math.max(1, Math.round(D.coin(f.id) * V.coin * (f.half ? 0.5 : 1))); st.now.coin += c; return c; };
     D.take = function (st, i) { var c; if (i.k === 'coin') { c = Math.max(3, Math.round(D.coin(st.pool[0]) * (V.boxCoin || 1))); st.now.coin += c; return c; } if (i.k === 'pot') { st.now.pot++; return 1; } c = int(st, 1, 2); st.now.bag[i.t] = (st.now.bag[i.t] || 0) + c; return c; };
     // 主人公への道のり（0＝主人公のマス）。敵のいるマスは通れない

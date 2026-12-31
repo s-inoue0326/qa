@@ -4,9 +4,10 @@
 //   y: 前に 答えの札を伏せていた時（〜12-29）の、伏せていた秒（s の中に入っている。読まずに押したかは s − y で見る）。今は付かない
 //   wk: 「わかった！」を押すまでの秒（s の中に入っている。引かない。無い＝はじめから札が出ていた）
 //   os: 1＝「教えた」の印（oshi.js。漢字・ひらがな・小さい子の問題にも付く）。正解率・苦手・伸びには入れず、sum の os に分けて返す
+//   au: 1＝その印は、「教わりながら」の単元なので自動で付いた（親が押した印には付かない）。tk: 1＝筆算の矢印などの「たすけ」を出した
 //   s: はじめて答えるまでの秒, tt: 合うまでの秒の合計, e: 1＝むずかしくて「やさしくする」を押した（答えていない）, ts: 1＝「始める所を調べる」の問題。e だけの物と ts は、ふりかえりにも弱点の分析の正解率にも入れない
 //   pt・m: 宿題の紙（b＝'pk'）の題名と、その問題のねらい。bk・pg: どの本の何ページか（分かる紙だけ。形は pack.js）。sim: 1＝紙に無い類題（壁に貼る紙 kabe.js に入れない）
-// 漢字 { t, b: 'kj', k, pre, yomi, post, g, pk: お手本を見た, fs: はじめて, ms: 1回目は外れて、なぞって直した, f: くずれた所, ink・ink2: 1回目・なぞりの線（Kanji.unpack で戻る） }／ひらがな { t, b: 'kn', w: 単語, pic, l: [{ k, g, od: 書き順, pk, fs }] }
+// 漢字 { t, b: 'kj', k, pre, yomi, post, g, pk: お手本を見た, fs: はじめて, ms: 1回目は外れて、なぞって直した, f: くずれた所, od: 1＝書き順が合っていた・0＝ちがった・無し＝見分けに自信が無い, jr: 書き順を見せた後、1＝合った順で書けた・0＝書かなかったか合わなかった, ink・ink2: 1回目・なぞりの線（Kanji.unpack で戻る） }／ひらがな { t, b: 'kn', w: 単語, pic, l: [{ k, g, od, jr, pk, fs }] }
 // 小さい子の問題 { t, b: 'sm', st: 種類（kazu・onaji・kotoba・ten・musubi・meiro）, x: 問題の中身（紙に描き直せる形）, ok: 1＝手助けなしでできた, lv: 段, sc: かかった秒, sk: 1＝「べつの もんだい」で飛ばした }。算数の段の数え方や弱点の分析には入れない
 // on: 1・fg: 絵（SVG）＝絵が無いと解けない問題（時計・形など）。子どもの印刷（insatsu.js）だけに出す
 (function (root) {
@@ -21,22 +22,37 @@
   }
   function tx(mode, f) { return open().then(function (db) { return new Promise(function (ok, ng) { var t = db.transaction(ST, mode), r = f(t.objectStore(ST)); t.oncomplete = function () { ok(r && r.result); }; t.onerror = t.onabort = function () { ng(t.error); }; }); }); }
   function span(a) { return IDBKeyRange.bound(a + '|', a + '|\uffff'); }
-  function put(e) { var key = e.id, v = JSON.parse(JSON.stringify(e)); delete v.id; return tx('readwrite', function (s) { return s.put(v, key); }).catch(function (x) { console.error(x); }); }
+  // 同じ問題をもう一度書く時（2回目の答えなど）は、付いている印（os・au）を引きつぐ。印を変えるのは mark・marks だけ
+  function put(e) { var key = e.id, v = JSON.parse(JSON.stringify(e)); delete v.id; return tx('readwrite', function (s) { var q = s.get(key); q.onsuccess = function () { var o = q.result; if (o && o.os) v.os = 1; if (o && o.au) v.au = 1; s.put(v, key); }; }).catch(function (x) { console.error(x); }); }
   function stamp(kid, day, e) { e.t = last = Math.max(Date.now(), last + 1); Object.defineProperty(e, 'id', { value: kid + '|' + day + '|' + e.t, enumerable: true, configurable: true }); return e; }
 
   function keep(e) { put(e); return e; }
 
   var K = {
+    // 記録の番号。元の計算の一部だけの小さい問題（pack.js の part、bu）は、元の問題とも、ほかの小さい問題とも分ける
+    kof: function (x) { return x.bu ? x.k + ':b:' + x.q : x.k; },
     // 問題に1回答えるたびに呼ぶ。e＝前の返事（同じ問題の2回目から）。miss＝まちがえて選んだ答え（合ったら null）
     ans: function (e, kid, day, o, miss) {
-      if (!e) { var x = o.x; e = stamp(kid, day, { b: o.b || 'ma', st: o.st, k: x.k, q: x.q, a: x.a, c: x.c, see: x.see, w: [], ok: 0 }); if (o.pt) e.pt = o.pt; if (o.m) e.m = o.m; if (o.bk) e.bk = o.bk; if (o.pg) e.pg = o.pg; if (o.r) e.r = 1; if (x.like) e.sim = 1; if (o.ts) e.ts = 1; if (x.only) { e.on = 1; e.fg = x.fig; } if (o.sec) e.s = Math.round(o.sec * 10) / 10; if (o.wk) e.wk = Math.round(o.wk * 10) / 10; }
-      if (o.h) e.h = o.h; if (o.e) e.e = 1; else if (miss != null) e.w.push(miss); else { e.ok = 1; if (o.sec) e.tt = Math.round(o.sec * 10) / 10; } put(e); return e;
+      if (!e) { var x = o.x; e = stamp(kid, day, { b: o.b || 'ma', st: o.st, k: K.kof(x), q: x.q, a: x.a, c: x.c, see: x.see, w: [], ok: 0 }); if (x.bu) e.bu = 1; if (o.pt) e.pt = o.pt; if (o.m) e.m = o.m; if (o.bk) e.bk = o.bk; if (o.pg) e.pg = o.pg; if (o.r) e.r = 1; if (x.like) e.sim = 1; if (o.ts) e.ts = 1; if (x.only) { e.on = 1; e.fg = x.fig; } if (o.sec) e.s = Math.round(o.sec * 10) / 10; if (o.wk) e.wk = Math.round(o.wk * 10) / 10; }
+      if (o.tk) e.tk = 1; if (o.h) e.h = o.h; if (o.e) e.e = 1; else if (miss != null) e.w.push(miss); else { e.ok = 1; if (o.sec) e.tt = Math.round(o.sec * 10) / 10; } put(e); return e;
     },
-    kanji: function (kid, day, x, r, first) { return keep(stamp(kid, day, { b: 'kj', k: x.k, pre: x.pre, yomi: x.yomi, post: x.post, g: r.g, pk: r.peek ? 1 : 0, fs: first ? 1 : 0, ms: r.miss ? 1 : undefined, f: r.f ? r.f.t : undefined, ink: r.ink, ink2: r.ink2 })); },
+    kanji: function (kid, day, x, r, first) { return keep(stamp(kid, day, { b: 'kj', k: x.k, pre: x.pre, yomi: x.yomi, post: x.post, g: r.g, pk: r.peek ? 1 : 0, fs: first ? 1 : 0, ms: r.miss ? 1 : undefined, f: r.f ? r.f.t : undefined, ink: r.ink, ink2: r.ink2, od: r.order == null ? undefined : r.order ? 1 : 0, jr: r.jl ? r.jr ? 1 : 0 : undefined })); },
     small: function (kid, day, kind, x, ok, m) { try { var v = JSON.parse(JSON.stringify(x)); delete v.D; delete v.walk; return keep(stamp(kid, day, Object.assign({ b: 'sm', st: kind, x: v, ok: ok ? 1 : 0 }, m))); } catch (e) { console.error(e); } },
-    kana: function (kid, day, w, r) { return keep(stamp(kid, day, { b: 'kn', w: w.word, pic: w.pic, l: r.list.map(function (a) { return { k: a.k, g: a.g, od: a.order ? 1 : 0, pk: a.peek ? 1 : 0, fs: a.first ? 1 : 0, ms: a.miss ? 1 : undefined, f: a.f ? a.f.t : undefined, ink: a.ink, ink2: a.ink2 }; }) })); },
+    kana: function (kid, day, w, r) { return keep(stamp(kid, day, { b: 'kn', w: w.word, pic: w.pic, l: r.list.map(function (a) { return { k: a.k, g: a.g, od: a.order == null ? undefined : a.order ? 1 : 0, jr: a.jl ? a.jr ? 1 : 0 : undefined, pk: a.peek ? 1 : 0, fs: a.first ? 1 : 0, ms: a.miss ? 1 : undefined, f: a.f ? a.f.t : undefined, ink: a.ink, ink2: a.ink2 }; }) })); },
     // 「教えた」の印（oshi.js）を、残した記録に付ける・外す。key＝記録の鍵（返した物の id）
-    mark: function (key, on) { return tx('readwrite', function (s) { var q = s.get(key); q.onsuccess = function () { var v = q.result; if (!v) return; if (on) v.os = 1; else delete v.os; s.put(v, key); }; }).catch(function (x) { console.error(x); }); },
+    mark: function (key, on, au) { return tx('readwrite', function (s) { var q = s.get(key); q.onsuccess = function () { var v = q.result; if (!v) return; if (on) v.os = 1; else delete v.os; if (on && au) v.au = 1; else delete v.au; s.put(v, key); }; }).catch(function (x) { console.error(x); }); },
+    // まとめて付ける・外す（後から届いた分。fukugen.js）。人の印なので、自動の印（au）は消す。途中で止まったら、1つも変えない
+    marks: function (keys, on) { return tx('readwrite', function (s) { keys.forEach(function (key) { var q = s.get(key); q.onsuccess = function () { var v = q.result; if (!v) return; if (on) v.os = 1; else delete v.os; delete v.au; s.put(v, key); }; }); }); },
+    // 「教わりながら」の単元（u＝s.osu）ごとに：n＝印の付いた数、run＝今までで いちばん新しい所から続けて、ヒント・たすけ・まちがい無しで合った数（親が押した印の問題と、まちがえて もどった問題の続きで切れる）、may＝OK 問以上・DAY 日以上 続いた（1人でできたかも）、day＝そうなった日
+    // 横で教えたかは端末からは分からないので、may でも印は自動で外さない。kata＝計算の種類（fuku.js）
+    teach: function (days, u, kata) {
+      var OK = 5, DAY = 2; return Object.keys(u || {}).map(function (k) {
+        var n = 0, run = [], day = '', open = {}; Object.keys(days).sort().forEach(function (d) { days[d].slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (e) {
+          if (e.ts || e.e || e.sk || e.bu || !(e.b + ':' + e.st === k || e.q && kata(e.q) === k)) return; if (e.os) n++; var id = [e.b, e.st, e.k, e.q].join('|'), back = open[id]; if (e.ok) delete open[id]; else open[id] = 1;
+          if (e.ok && !back && !(e.w || []).length && !e.h && !e.tk && (e.au || !e.os)) run.push(d); else { run = []; day = ''; } if (!day && run.length >= OK && run.filter(function (x, i) { return run.indexOf(x) === i; }).length >= DAY) day = d;
+        }); }); return { k: k, n: n, run: run.length, may: !!day, day: day };
+      });
+    },
     day: function (kid, day) { return tx('readonly', function (s) { return s.getAll(span(kid + '|' + day)); }).then(function (l) { return l.sort(function (a, b) { return a.t - b.t; }); }); },
     days: function (kid) { return tx('readonly', function (s) { return s.getAllKeys(span(kid)); }).then(function (l) { var o = {}; l.forEach(function (k) { o[k.split('|')[1]] = 1; }); return Object.keys(o).sort().reverse(); }); },
     // その日からあとの全部を、日ごとに分けて返す { 日: [...] }（弱点の分析用）
@@ -51,11 +67,12 @@
     sum: function (list, name, all) {
       var qs = [], sm = [], open = {}, units = [], U = {}, kj = [], J = {}, kn = [], H = {}, os = [];
       list.forEach(function (e) {
+        if (e.bu && !all) return;   // 小さく分けた問題は、「自分で正解」「1人でできた」にも、まちがいにも数えない（本人 2026-12-30）
         if (e.os && !e.sk) { var k0 = [e.b, e.st, e.k].join('|'), p0 = open[k0]; if (p0) { qs.splice(qs.indexOf(p0), 1); delete open[k0]; } return void os.push(e); }   // もどる前の まちがいも、教えた1問の中に入れる（次に1人で解いた分に、まざらないように）
         if (e.b === 'sm') return e.sk ? undefined : void sm.push({ st: e.st, x: e.x, ok: e.ok }); if (e.on && !all) return;
         if (e.ts || e.e && !e.ok && !(e.w && e.w.length)) return;
         if (e.b === 'kj') { var j = J[e.k]; if (!j) kj.push(j = J[e.k] = { k: e.k, pre: e.pre, yomi: e.yomi, post: e.post, n: 0, ok: 0, first: 1 }); j.n++; if (!e.fs) j.first = 0; j.end = e.g !== 'miss' && !e.pk; if (j.end && !e.fs) j.ok++; return; }
-        if (e.b === 'kn') { kn.push({ w: e.w, pic: e.pic, l: e.l }); e.l.forEach(function (a) { H[a.k] = { good: a.g !== 'miss' && !!a.od, k: a.k }; }); return; }
+        if (e.b === 'kn') { kn.push({ w: e.w, pic: e.pic, l: e.l }); e.l.forEach(function (a) { H[a.k] = { good: a.g !== 'miss' && a.od !== 0, k: a.k }; }); return; }
         // とちゅうでやめた問題・レースの「もう一度」は、同じ日のうちに出直した物と1つにする
         var key = [e.b, e.st, e.k].join('|'), p = open[key]; if (p) { p.w = p.w.concat(e.w); p.h = Math.max(p.h || 0, e.h || 0); p.ok = e.ok; if (p.ok) delete open[key]; return; }
         p = { b: e.b, st: e.st, k: e.k, q: e.q, a: e.a, c: e.c, see: e.see, w: e.w.slice(), h: e.h || 0, r: e.r, ok: e.ok, s: e.s }; if (e.fg) p.fg = e.fg; qs.push(p); if (!p.ok) open[key] = p;

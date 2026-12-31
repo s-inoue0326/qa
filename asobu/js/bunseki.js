@@ -28,7 +28,7 @@
   function rate(l) { return l.length ? avg(l) : null; }
 
   function make(days, o) {
-    var U = {}, units = [], P = {}, A = {}, S = {}, n = 0, ok = 0, ds = Object.keys(days).sort(), easy = {}, tot = { d: 0, x: 0 }, os = 0;
+    var U = {}, units = [], P = {}, A = {}, S = {}, n = 0, ok = 0, ds = Object.keys(days).sort(), easy = {}, tot = { d: 0, x: 0 }, os = 0, TA = {};
     ds.forEach(function (day) {
       days[day].forEach(function (e) { if (e.e && !e.ok && !(e.w && e.w.length)) { var k = e.b + '|' + e.st; easy[k] = (easy[k] || 0) + 1; } });
       var D = o.sum(days[day], o.unit);
@@ -42,15 +42,15 @@
         }
       });
       days[day].forEach(function (e) {             // 漢字とひらがなは、はじめての字（お手本を写す）を除いて、思い出して書けたかを見る
-        if (e.os) return void os++;   // 「教えた」の印（oshi.js）
+        if (e.os) { os++; if (e.b !== 'sm' && e.b !== 'kj' && e.b !== 'kn') { var tn = o.kata && e.q && o.kata(e.q) || o.unit(e.b, e.st); if (tn) TA[tn] = (TA[tn] || 0) + 1; } return; }   // 「教えた」の印（oshi.js）。taught＝単元ごとの数
         if (e.b === 'kj' && !e.fs) (P.kj = P.kj || []).push(e.g !== 'miss' && !e.pk ? 1 : 0);
-        if (e.b === 'kn') (e.l || []).forEach(function (x) { if (!x.fs) (P.kn = P.kn || []).push(x.g !== 'miss' && x.od && !x.pk ? 1 : 0); });
+        if (e.b === 'kn') (e.l || []).forEach(function (x) { if (!x.fs) (P.kn = P.kn || []).push(x.g !== 'miss' && !x.pk ? 1 : 0); });
       });
     });
     units.forEach(function (u) { u.n = u.l.length; u.now = rate(u.l.slice(-SPAN)); var b = u.l.slice(-2 * SPAN, -SPAN); u.was = b.length === SPAN ? rate(b) : null; u.up = u.was == null ? null : Math.round((u.now - u.was) * SPAN); u.s = u.sec.length >= 3 ? avg(u.sec.slice(-SPAN)) : null; u.easy = easy[u.k] || 0; u.few = u.n < FEW; });
     var some = units.filter(function (u) { return !u.few; }), grew = some.filter(function (u) { return u.up != null && u.up >= 2; }).sort(function (a, b) { return b.up - a.up; })[0] || null;
     return {
-      n: n, ok: ok, os: os, d: tot.d, x: tot.x, days: ds.length, units: units.slice().sort(function (a, b) { return a.few - b.few || a.now - b.now || b.n - a.n; }),
+      n: n, ok: ok, os: os, taught: Object.keys(TA).map(function (k) { return { name: k, n: TA[k] }; }).sort(function (a, b) { return b.n - a.n; }), d: tot.d, x: tot.x, days: ds.length, units: units.slice().sort(function (a, b) { return a.few - b.few || a.now - b.now || b.n - a.n; }),
       powers: GROUP.filter(function (g) { return P[g.id]; }).map(function (g) { var l = P[g.id]; return { id: g.id, name: g.name, n: l.length, v: l.length >= FEW ? rate(l.slice(-20)) : null }; }),
       weak: some.filter(function (u) { return u.now < 0.8 && u !== grew; }).sort(function (a, b) { return a.now - b.now; })[0] || null,
       grew: grew,
