@@ -300,6 +300,7 @@
     var kd = $('.fam', g); if (kd) kd.after(big); else g.prepend(big); big.classList.add('go'); $('.sb1', g).prepend(sml); sml.classList.remove('go'); go.classList.toggle('hw', hw);
     var dn = $('.dne', g); if (dn && !allDone()) dn.remove();   // 紙が端末から読める前は、残りがあっても「できた」に見える。読めた後に合わせる
     var kn = $('.kmn', g); go.hidden = nd; if (kn) kn.remove(); if (nd) { var mk = Yomu.job() && Yomu.job().w === GameSave.id() ? Yomu.of('ng').filter(Yomu.matsu) : [], ml = mk.some(function (p) { return p.lim; }); big.after(el('<div class="kmn' + (mk.length ? ' mada' : '') + '">' + (mk.length ? '撮った写真 ' + mk.length + 'まいは、とってあるよ。<br>' + (ml ? '明日 モンタマを開くと、読むよ。' : 'あとで、また読むね。') : '宿題や問題集の紙を食べさせると、<br>冒険が始まるよ！') + '</div>')); }
+    else if (mine() && Yomu.left()) { var yn = el('<div class="kmn mada">今、紙を 読んでいるよ。</div>'), yi = setInterval(function () { if (!yn.isConnected) return clearInterval(yi); if (!Yomu.left()) { clearInterval(yi); yn.remove(); } }, 500); big.after(yn); }   // 待っていた写真を、開いた時に自動で読み直している間
     $('span', go).textContent = !hw ? 'あそぶ' : L && L !== 'pk' && L !== 'battle' ? '続きから' : hwOld() ? '前の宿題の続き' : s.pack && s.ow && s.ow.d === today() && s.ow.n ? '宿題の続き' : '宿題を始める'; if (hw) { go.dataset.ic = '📝'; if ($('.bkn', go)) $('.bkn', go).remove(); } else if (!$('.bkn', go)) go.insertAdjacentHTML('afterbegin', boken()); if (!nd && himaGo()) $('span', go).appendChild(el('<small>' + mtFun() + '</small>'));
   }
   // 宿題が無い日に、記録から作った紙を子どもが自分で出す（dasu.js）。小学1〜3年だけ。宿題が残っている間と、夜は出さない
@@ -686,14 +687,15 @@
     if (KORA || !s || !mine() || Yomu.left() || Yomu.of('ok').some(function (p) { return !p.in; })) return false;
     var bad = Yomu.bad(), no = bad.filter(function (p) { return NOPE[p.st]; }), on1 = no.filter(function (p) { return p.st === 'same' && p.dp; }), ng = Yomu.of('ng').filter(function (p) { return !p.told; }), l = on1.length ? on1 : no.length ? no : ng.filter(function (p) { return p.dead; }); if (!l.length) l = ng.filter(function (p) { return p.re; }); if (!l.length) l = ng; if (!l.length && !Yomu.of('ok').length && !Yomu.of('play').length) l = Yomu.of('book').slice(0, 1);
     if (!l.length || !now && !(gapOk(true) || $('.arena') && nightOk(1500) && Date.now() - touched > 1500 && !T.paused)) return false;
-    KORA = true; var st0 = l.map(function (p) { return p.st + (p.ver || 0); }), me = scene, pl = !!$('#fd'), h, p = l[0], r, go = false, tr = false; if (!pl) { T.pause(true); h = Bgm.hush(true); } try {
+    KORA = true; var st0 = l.map(function (p) { return p.st + (p.ver || 0); }), me = scene, pl = !!$('#fd'), h, p = l[0], r, go = false, tr = false; if (!pl) { T.pause(true); h = Bgm.hush(true); } var ura = p.st === 'ng' ? $('.tbn') : null, ut = ura && ura.nextElementSibling; [ura, ut].forEach(function (e) { if (e) e.style.visibility = 'hidden'; });   // 「読んでいるよ」「読めたら 出てくるよ」を、読めない知らせの後ろに残さない
+    try {
       if (on1.length) { r = await onaji(l); tr = r === 'toru'; r = r === 'pass'; if (r) go = await otona(); }
       else if (no.length) { r = await kora(l, 'わかった') === 'pass'; if (r) go = await otona(); }
       else if (p.st === 'book') await sorry(p, '「' + esc(p.bk.t) + '」の表紙を おぼえたよ！<div class="sub">今度は、中のページを 食べさせてね。</div>', ['わかった']);
-      else if (p.dead) await sorry(p, (p.lim ? 'きょうは、もう 紙を読めないよ。' : 'いまは、紙を読めないよ。') + '<br>撮った写真 ' + Yomu.of('ng').filter(Yomu.matsu).length + 'まいは、とってあるよ。<br>' + (p.lim ? '明日 モンタマを開くと、読むよ。' : 'あとで、また読むね。'), ['わかった']);
-      else if (p.re) go = await sorry(p, 'まだ 紙を読めていないよ。<div class="sub">撮った写真は、残っているよ。電波が つながったら、また読むね。</div>', ['もう1回 食べさせる', 'わかった']) === 0;
-      else go = await sorry(p, (l.length > 1 ? l.length + 'まいの紙の' : 'この紙の') + '字が、うまく読めなかったよ。', ['もう1回 食べさせる', 'この紙は やめる']) === 0;
-      if (!pl && me === scene) { T.pause(false); Bgm.hush(h); } if (me !== scene) return true;
+      else if (p.dead) { var mn = Yomu.of('ng').filter(Yomu.matsu).length; await sorry(p, s.small ? (p.lim ? 'きょうは、もう かみを よめないよ。' : 'いまは、かみを よめないよ。') + '<div class="sub">しゃしん ' + mn + 'まいは、とってあるよ。<br>' + (p.lim ? 'あした ひらくと、よむよ。' : 'あとで、また よむね。') + '</div>' : (p.lim ? 'きょうは、もう 紙を読めないよ。' : 'いまは、紙を読めないよ。') + '<div class="sub">撮った写真 ' + mn + 'まいは、とってあるよ。<br>' + (p.lim ? '明日 モンタマを開くと、読むよ。' : 'あとで、また読むね。') + '</div>', ['わかった']); }
+      else if (p.re) go = await sorry(p, s.small ? 'まだ かみを よめていないよ。<div class="sub">しゃしんは、のこっているよ。あとで、また よむね。</div>' : 'まだ 紙を読めていないよ。<div class="sub">撮った写真は、残っているよ。電波が つながったら、また読むね。</div>', [s.small ? 'もう1回 たべさせる' : 'もう1回 食べさせる', 'わかった']) === 0;
+      else go = await sorry(p, s.small ? (l.length > 1 ? l.length + 'まいの かみの' : 'この かみの') + ' じが、よめなかったよ。' : (l.length > 1 ? l.length + 'まいの紙の' : 'この紙の') + '字が、うまく読めなかったよ。', s.small ? ['もう1回 たべさせる', 'この かみは やめる'] : ['もう1回 食べさせる', 'この紙は やめる']) === 0;
+      if (!pl && me === scene) { T.pause(false); Bgm.hush(h); } if (me !== scene) return true; if (go) [ura, ut].forEach(function (e) { if (e) e.style.visibility = ''; });
       if (go) { await Yomu.again(no.length > 0, l); return true; } if (r) return true;
       // 電波の失敗・1日に読める数の上限は、写真を残して、読めるようになった時に読む（yomikomi.js の soon）。前は上限の時に写真ごと消していた（お子さんの報告 2026-12-31）
       var now0 = Yomu.list(); l.forEach(function (p, i) { if (now0.indexOf(p) < 0 || p.st + (p.ver || 0) !== st0[i]) return; if (Yomu.matsu(p)) p.told = 1; else Yomu.drop(p); });   // 知らせを出している間に読み直しが始まった紙・読めた紙は、そのまま
