@@ -70,9 +70,9 @@
     // 知らせること（たまご・生まれた・しんか）は s.news にためて、歩く画面に もどったときに見せる
     // s.tamaD＝{ d: 日, n: その日に出た たまご, h: その日に かえった子 }。親のリモコンの「今日のたまご」が、端末の控えから読む（../enkaku/tama.js）
     // 遊びの記録（たまごの数を決めるため。画面には出さない。本人 2026-12-31「何分やって、何回バトルしたか」）。s.quiz.days[日].tk＝
-    //   { t: {所: 秒}, h: 問題なしで遊べる時間の秒, b: 始めた戦い, w: 勝ち, wh: そのうち問題なしの時間の勝ち, cv: 洞窟で倒した数, e: {たまごが出た理由: 数} }
+    //   { t: {所: 秒}, h: 問題なしで遊べる時間の秒, b: 始めた戦い, w: 勝ち, wh: そのうち問題なしの時間の勝ち, so: w のうち家の外の勝ち（始めた数 b には入らない）, cv: 洞窟で倒した数, e: {たまごが出た理由: 数} }
     //   理由＝drop 問題がたまって敵が落とした・tame たまったので勝たずに出た・rev 復習・boss ボス・first はじめ・oya 親が送った・t おたのしみ
-    C.kiro = function (s, day, k, sub, n) { if (!day || !s.quiz || !s.quiz.days) return; var D = C.quizDay(s, day), K = D.tk = D.tk || {}, o = sub == null ? K : K[k] = K[k] || {}, i = sub == null ? k : sub; o[i] = Math.round(((o[i] || 0) + (n || 1)) * 10) / 10; };
+    C.kiro = function (s, day, k, sub, n) { if (!day || !s.quiz || !s.quiz.days) return; var D = C.quizDay(s, day), K = D.tk = D.tk || {}, o = sub == null ? K : K[k] = K[k] || {}, i = sub == null ? k : sub; o[i] = Math.round(((o[i] || 0) + (n == null ? 1 : n)) * 10) / 10; };
     function news(s, k, id, why) { if (k === 'egg' || k === 'tano') C.kiro(s, C.kyou(), 'e', k === 'tano' ? 't' : why || (id === 'drop' ? 'drop' : 'tame')); if (k === 'egg' || k === 'tano' || k === 'hatch') { var y = C.kyou(), Z = s.tamaD && s.tamaD.d === y ? s.tamaD : s.tamaD = { d: y, n: 0, h: 0 }; Z[k === 'egg' ? 'n' : k === 'tano' ? 't' : 'h'] = (Z[k === 'egg' ? 'n' : k === 'tano' ? 't' : 'h'] || 0) + 1; } if (s.hero.egg) s.hero.egg.m = R.egg.hatch; (s.news = s.news || []).push({ k: k, id: id || '' }); }
     C.friendStats = function (s, id) { return G.stats(R, 'friend', T.eff(s.hero), { role: mon(id).role, stage: C.evolves(id) ? T.evoStat(s.hero, id) : 0, st: mon(id).st }); };   // 仲間は主人公と同じLv（経験値がいつも同じだけ入るため）
     C.wilds = function (s) { return W.locals(C.chap(s), C.foeIdx(s, 0)).map(mon); };   // いまの島の ふつうの子（画面の飾りなどに使う）
@@ -168,7 +168,7 @@
     C.sotoKo = function (s, b, id, B, day) {
       if (!B || !(B.n > 0) || B.over) throw new Error('かっていない'); B.over = 'win'; var m = mon(id), K = R.tiers[m.tier], ko = R.soto.ko, g = sotoPut(s, R.soto.gift[b], R.soto.win), n = C.sotoNode(s);
       g.type = m.type; g.mat = Math.max(1, Math.round(K.mat * ko)); g.coin = Math.max(1, Math.round(K.coin * (1 + (C.foeLv(s, n) - 1) * R.coinPerFoeLv) * C.mode(s).coin * W.rate(C.chap(s), id).coin * ko)); s.bag[m.type] += g.mat; s.coin += g.coin; s.beaten[id] = (s.beaten[id] || 0) + 1; C.taleAdd(s, 'calm');
-      W.note(s, id); s.sotoN = (s.sotoN || 0) + 1; C.kiro(s, day, 'w'); if (B.hk) C.kiro(s, day, 'wh'); g.egg = C.eggDrop(s, id, day); g.soon = C.eggSoon(s, day); return g;
+      W.note(s, id); s.sotoN = (s.sotoN || 0) + 1; C.kiro(s, day, 'w'); C.kiro(s, day, 'so'); if (B.hk) C.kiro(s, day, 'wh'); g.egg = C.eggDrop(s, id, day); g.soon = C.eggSoon(s, day); return g;
     };
     C.sotoBox = function (s, b, day, look) { var o = (s.soto = s.soto || {}).box = s.soto.box || {}, f = !o[b]; if (o[b] === day) return null; if (look) return true; o[b] = day; return sotoPut(s, b === 'soko' ? R.soto.umiBox : R.soto.box[b], f ? R.soto.first : R.soto.again); };
     C.sotoNode = function (s) { for (var n = Math.min(s.clear, C.last); n > 0 && A.nodes[n].kind !== 'battle'; n--); return n; };
