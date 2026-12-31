@@ -492,18 +492,18 @@
   function mtMen5() { var g = s.mt && s.mt.g || {}, D = 't' + today().slice(2).replace(/-/g, ''); return Object.keys(g).filter(function (k) { return k.indexOf(D) === 0; }).map(function (k) { return g[k] >= Matomete.MEN ? 1 : 0; }); }   // 今日の面ごとの、全部できたか
   // 5歳くらいの子の1面：絵と声だけ。青い点線の所は、紙で直して、もう1回撮る（同じ番号の面になるので、ふえた分だけ時間が足される）。直すのは子どもが選ぶ。見せたら p.md＝1 で終わり
   async function mtKami5(p, P) {
-    var l = p.mt, me = scene, u = '', im = null, i, r, ng, tg; if (!l) { p.md = 1; Yomu.keep(); return true; }
+    var l = p.mt, me = scene, u = '', im = null, i, r, ng, tg, tu = ''; if (!l) { p.md = 1; Yomu.keep(); return true; }
     u = await Yomu.img(p).catch(function () { return ''; }); if (u) { im = new Image(); im.src = u; await im.decode().catch(function () { im = null; }); } if (me !== scene) return false;
-    var photo = function (side) { me = P.show(mtBox('', (im ? '<div class="mt-p"><div class="mt-i"></div></div>' : '') + side)); if (im) { $('.mt-i').appendChild(im); Matomete.fit($('.mt-p'), im); } }, mark = function (o, now) { var e = im && Matomete.mark(o.st === -1 ? { st: 0, b: o.b } : o, now); if (e) $('.mt-i').appendChild(e); }, side = function (b) { return '<div class="mt-c">' + Matomete.men5(mtMen5()) + Matomete.obi5(mtLeft()) + b + '</div>'; }, fin = function (v) { if (u) URL.revokeObjectURL(u); return v; };
+    var photo = function (side) { me = P.show(mtBox('', (im ? '<div class="mt-p"><div class="mt-i"></div></div>' : '') + side)); if (im) { $('.mt-i').appendChild(im); Matomete.fit($('.mt-p'), im); } }, mark = function (o, now) { var e = im && Matomete.mark(o.st === -1 ? { st: 0, b: o.b } : o, now); if (e) $('.mt-i').appendChild(e); }, side = function (b) { return '<div class="mt-c">' + Matomete.men5(mtMen5()) + Matomete.obi5(mtLeft()) + b + '</div>'; }, fin = function (v) { if (u) URL.revokeObjectURL(u); if (tu) URL.revokeObjectURL(tu); return v; };
     if (!p.mp) {
       photo(side('')); mtSay('まるつけ するよ。'); await T.wait(700); if (me !== scene) return fin(false);
       for (i = 0; i < l.length; i++) { mark(l[i]); if (l[i].st === 1) Sound.play('get'); await T.wait(Math.max(200, Math.min(500, 5000 / l.length))); if (me !== scene) return fin(false); }
       p.mp = 1; mtGive(p.id, l); log('kami5', l.length, 'ok' + Matomete.ok(l)); Yomu.keep(); await save(); await T.wait(600); if (me !== scene) return fin(false);
     }
-    ng = Matomete.ato(l).length; tg = mtP(function (x) { return x !== p && !x.md && x.st === 'ok' && x.in; }).length;
-    photo(side((ng ? '<button class="mt-b b5" data-mt="2" aria-label="紙で 直して、もう1回 撮る">' + Matomete.toru5(0) + '</button>' : '') + '<button class="mt-b b5' + (ng ? ' s' : '') + '" data-mt="1" aria-label="' + (tg ? '次の 紙' : '遊ぶ') + '">' + (tg ? Matomete.tugi5() : Matomete.play5()) + '</button>')); l.forEach(function (o) { mark(o, true); });
+    ng = Matomete.ato(l).length; tg = mtP(function (x) { return x !== p && !x.md && x.st === 'ok' && x.in; })[0]; if (tg) { tu = await Yomu.img(tg).catch(function () { return ''; }); if (me !== scene) return fin(false); }
+    photo(side((ng ? '<button class="mt-b b5" data-mt="2" aria-label="紙で 直して、もう1回 撮る">' + Matomete.toru5(0) + '</button>' : '') + '<button class="mt-b b5' + (ng ? ' s' : '') + '" data-mt="1" aria-label="' + (tg ? '次の 紙' : '遊ぶ') + '">' + (tg ? Matomete.tugi5(tu) : Matomete.play5()) + '</button>' + (ng || tg ? '' : '<button class="mt-b b5 s" data-mt="3" aria-label="つぎの 紙を 撮る">' + Matomete.toru5(null) + '</button>'))); l.forEach(function (o) { mark(o, true); });
     if (!ng) Sound.play('win'); mtSay(ng ? 'まるが ' + Matomete.ok(l) + 'こ！ あおい てんてんの ところを、かみで なおして、もういちど とると、もっと あそべるよ。' : 'ぜんぶ まる！ やったね。' + (tg ? 'つぎの かみを みよう。' : 'いっぱい あそべるよ。'));
-    r = await mtPush(); fin(); if (me !== scene) return false; p.md = 1; Yomu.keep(); await save(); if (r === 2) { mtToru(); return false; } return true;
+    r = await mtPush(); fin(); if (me !== scene) return false; p.md = 1; Yomu.keep(); await save(); if (r > 1) { mtToru(); return false; } return true;
   }
   // 1枚の丸つけ。false＝ほかの画面へ替わった。'go'＝先に遊ぶ。'end'＝今日は おしまい（直していない分は p.md＝2 で残り、次に始めた時に ここへ もどる）
   async function mtKami(p, P, naosu) {
