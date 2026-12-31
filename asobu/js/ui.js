@@ -630,11 +630,12 @@
   }
   // 撮った紙が、点つなぎ・めいろだった時。宿題が無くなった切れ目に、同じ種類の遊びを始める（宿題を解いた子には、遊ぶかを聞く）。始めたら true。途中だった戦いは消さずに残し、終わったら続きから
   // 知らせ済みの紙（told。電波を待っている）は残して、つながったら読む
+  async function kamiOwari() { if (Yomu.of('ng').some(function (p) { return p.told && Yomu.matsu(p); })) Yomu.list().filter(function (p) { return !p.told; }).forEach(Yomu.out); else await Yomu.end(); }
   async function yubiKami() {
     var me = scene, J = mine(), pl = J && Yomu.of('play')[0], KP = s.live && s.live.k === 'battle' ? s.live : null, a; if (!pl) return false;
-    if (eaten(J) && await ask('点つなぎや めいろの紙も、あるよ。', ['遊ぶ', '今日はおしまい']) !== 0) { if (me === scene) { await Yomu.end(); goatPut(true); } return me !== scene; } if (me !== scene) return true;
+    if (eaten(J) && await ask('点つなぎや めいろの紙も、あるよ。', ['遊ぶ', '今日はおしまい']) !== 0) { if (me === scene) { await kamiOwari(); goatPut(true); } return me !== scene; } if (me !== scene) return true;
     a = { k: pl.raw.kind, lv: pl.raw.lv == null ? null : Math.min(Yubi.LV[pl.raw.kind] - 1, +pl.raw.lv) }; if (J.ate) a.ate = 1;
-    if (Yomu.of('ng').some(function (p) { return p.told && p.re; })) Yomu.list().filter(function (p) { return !p.told; }).forEach(Yomu.out); else await Yomu.end(); if (me !== scene) return true;
+    await kamiOwari(); if (me !== scene) return true;
     ASOBI = a; if (!KP) delete s.live; asobi(); if (KP) { s.live = KP; save(); } return true;
   }
   var NOPE = { same: 'この紙は、もう食べたよ。別の紙を撮ってね！', easy: 'この紙は、もうらくらくだね。いまの学年の紙を撮ってね！', raku: 'かんたんな紙が続いているよ。きみなら、もう少しむずかしい紙もできるよ！' };
@@ -658,7 +659,7 @@
   }
   async function sorry(p, t, b) {
     var me = scene, i, u = p.st === 'book' ? '' : await Yomu.img(p).catch(function () { return ''; }); if (me !== scene) { if (u) URL.revokeObjectURL(u); return 0; }
-    i = await ask('<div class="kora">' + (p.st === 'book' ? bookPic(p.bk) : '<img class="kog" src="' + YG('3') + '" alt="">' + (u ? '<span class="kop"><img src="' + u + '" alt="撮った紙"><b>✕</b></span>' : '')) + '</div>' + t, b, 'list'); if (u) URL.revokeObjectURL(u); return i;
+    i = await ask('<div class="kora">' + (p.st === 'book' ? bookPic(p.bk) : '<img class="kog" src="' + YG('3') + '" alt="">' + (u ? '<span class="kop"><img src="' + u + '" alt="撮った紙">' + (Yomu.matsu(p) ? '' : '<b>✕</b>') + '</span>' : '')) + '</div>' + t, b, 'list'); if (u) URL.revokeObjectURL(u); return i;
   }
   // 紙の知らせ。全部読み終わってから、手が止まる切れ目で1回だけ（本人 12-28「ゲームの途中、読み込みが終わったタイミングで」）：地図・戦いの技を選ぶ所・レースとゲームセンターのメニュー・家やダンジョンで手が止まった時。撮影の画面へは移さない
   // 読めなかった紙は、写真から自動でやり直した後（yomikomi.js）でだけ知らせる。now＝切れ目を待たない（宿題の残りが無い時）。出したら true
@@ -671,13 +672,13 @@
       if (on1.length) { r = await onaji(l); tr = r === 'toru'; r = r === 'pass'; if (r) go = await otona(); }
       else if (no.length) { r = await kora(l, 'わかった') === 'pass'; if (r) go = await otona(); }
       else if (p.st === 'book') await sorry(p, '「' + esc(p.bk.t) + '」の表紙を おぼえたよ！<div class="sub">今度は、中のページを 食べさせてね。</div>', ['わかった']);
-      else if (p.dead) await sorry(p, esc(p.why), ['わかった']);
+      else if (p.dead) await sorry(p, (p.lim ? 'きょうは、もう 紙を読めないよ。' : 'いまは、紙を読めないよ。') + '<div class="sub">撮った写真は、とってあるよ。' + (p.lim ? '明日 モンタマを開くと、読むよ。' : 'あとで、また読むね。') + '</div>', ['わかった']);
       else if (p.re) go = await sorry(p, 'まだ 紙を読めていないよ。<div class="sub">撮った写真は、残っているよ。電波が つながったら、また読むね。</div>', ['もう1回 食べさせる', 'わかった']) === 0;
       else go = await sorry(p, (l.length > 1 ? l.length + 'まいの紙の' : 'この紙の') + '字が、うまく読めなかったよ。', ['もう1回 食べさせる', 'この紙は やめる']) === 0;
       if (!pl && me === scene) { T.pause(false); Bgm.hush(h); } if (me !== scene) return true;
       if (go) { await Yomu.again(no.length > 0, l); return true; } if (r) return true;
-      // 電波の失敗は、写真を残して、つながった時に読む（yomikomi.js の soon）
-      l.forEach(function (p) { if (p.st === 'ng' && p.re) p.told = 1; else Yomu.drop(p); }); await Yomu.keep(); if (tr) { await save(); mtToru(); await new Promise(function () {}); } if (!Yomu.list().length) await Yomu.end(); if (me !== scene) return true; goatPut(true);
+      // 電波の失敗・1日に読める数の上限は、写真を残して、読めるようになった時に読む（yomikomi.js の soon）。前は上限の時に写真ごと消していた（お子さんの報告 2026-12-31）
+      l.forEach(function (p) { if (Yomu.matsu(p)) p.told = 1; else Yomu.drop(p); }); await Yomu.keep(); if (tr) { await save(); mtToru(); await new Promise(function () {}); } if (!Yomu.list().length) await Yomu.end(); if (me !== scene) return true; goatPut(true);
       // 最後の紙をあきらめた時は、宿題が無いのと同じ。戦いの途中でも、はじめの画面へ（戦いの続きは残す）。まだ知らせていない紙があれば、それを先に知らせる。めいろ・点つなぎの紙が残っていれば、それを始める
       if (needPaper() && !Yomu.bad().some(function (p) { return !p.told; })) { if (await yubiKami()) return true; var lv = s.live; title(); if (lv) { s.live = lv; save(); } }
       return true;
