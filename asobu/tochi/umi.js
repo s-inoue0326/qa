@@ -3,17 +3,18 @@
 //  貝：海の底に1日6こ。問題を1つ解くと開いて、材料が出る（ただで集まる道を作らない）。しずんだ船の宝箱も 1日1回・問題1つ
 (function (root) {
   'use strict';
-  var X0 = 78, DEEP = 9, SEA = -0.28, FLOAT = -1.45, N = 6, SHIP = { x: 116, z: 30 };   // X0＝ここから東が深い、FLOAT＝水面に うかんでいる時の足の高さ、N＝1日に出る貝
+  var X0 = 78, DEEP = 9, SEA = -0.28, FLOAT = -1.45, N = 6, EDGE = 134, SHIP = { x: 116, z: 30 };   // X0＝ここから東が深い、FLOAT＝水面に うかんでいる時の足の高さ、N＝1日に出る貝
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  // 海の底の高さ。H＝soto.js の高さの表（陸でない所は -1）。陸から 3マスは浅いまま、そこから だんだん深く。世界のはしは また浅くして、かべに見えないようにする
+  // 海の底の高さ。H＝soto.js の高さの表（陸でない所は -1）。陸から 3マスは浅いまま、そこから だんだん深く。外の海は 東西南北どこでも泳げる（前は 東だけで、ほかは 歩ける浅い海だった。12-31「外に出れない、潜れない」）。世界のはしからつながっていない池や、細い川は 浅いまま
   function dig(H, R, noise, ease) {
-    var S = R * 2, w = R - X0 + 24, D = new Float32Array(w * S), x, z, i, at = function (x, z) { return x < 0 || z < 0 || x >= w || z >= S ? 99 : D[z * w + x]; };
-    for (z = 0; z < S; z++) for (x = 0; x < w; x++) D[z * w + x] = H[z * S + S - w + x] >= 0 ? 0 : 99;
-    for (z = 0; z < S; z++) for (x = 0; x < w; x++) D[z * w + x] = Math.min(D[z * w + x], at(x - 1, z) + 1, at(x, z - 1) + 1, at(x - 1, z - 1) + 1.4, at(x + 1, z - 1) + 1.4);
-    for (z = S - 1; z >= 0; z--) for (x = w - 1; x >= 0; x--) D[z * w + x] = Math.min(D[z * w + x], at(x + 1, z) + 1, at(x, z + 1) + 1, at(x + 1, z + 1) + 1.4, at(x - 1, z + 1) + 1.4);
-    for (z = 0; z < S; z++) for (x = 0; x < w; x++) {
-      var d = D[z * w + x], X = R - w + x, Z = z - R, q; if (d <= 3) continue; q = Math.min(6, (d - 3) * 0.6) * ease((X - X0) / 10) * ease((104 - Math.abs(Z)) / 14); if (q > 1.5) q += (noise(X, Z, 12, 21) - 0.5) * 6 * ease((q - 1.5) / 3);
-      i = Math.max(0, Math.hypot(X + 0.5 - SHIP.x, Z + 0.5 - SHIP.z) - 7) / 6; if (i < 1) q += (7 - q) * ease(1 - i); q = Math.min(q, R - 6 - X); H[z * S + X + R] = -1 - Math.round(clamp(q, 0, DEEP - 1));
+    var S = R * 2, n = S * S, D = new Float32Array(n), O = new Uint8Array(n), Q = [], x, z, i, at = function (x, z) { return x < 0 || z < 0 || x >= S || z >= S ? 99 : D[z * S + x]; }, wet = function (x, z) { if (x < 0 || z < 0 || x >= S || z >= S) return; var k = z * S + x; if (H[k] < 0 && !O[k]) { O[k] = 1; Q.push(k); } };
+    for (i = 0; i < S; i++) { wet(i, 0); wet(i, S - 1); wet(0, i); wet(S - 1, i); } while (Q.length) { i = Q.pop(); x = i % S; z = (i - x) / S; wet(x + 1, z); wet(x - 1, z); wet(x, z + 1); wet(x, z - 1); }
+    for (i = 0; i < n; i++) D[i] = H[i] >= 0 ? 0 : 99;
+    for (z = 0; z < S; z++) for (x = 0; x < S; x++) D[z * S + x] = Math.min(D[z * S + x], at(x - 1, z) + 1, at(x, z - 1) + 1, at(x - 1, z - 1) + 1.4, at(x + 1, z - 1) + 1.4);
+    for (z = S - 1; z >= 0; z--) for (x = S - 1; x >= 0; x--) D[z * S + x] = Math.min(D[z * S + x], at(x + 1, z) + 1, at(x, z + 1) + 1, at(x + 1, z + 1) + 1.4, at(x - 1, z + 1) + 1.4);
+    for (z = 0; z < S; z++) for (x = 0; x < S; x++) {
+      var d = D[z * S + x], X = x - R, Z = z - R, q; if (d <= 3 || !O[z * S + x]) continue; q = Math.min(6, (d - 3) * 0.6); if (q > 1.5) q += (noise(X, Z, 12, 21) - 0.5) * 6 * ease((q - 1.5) / 3);
+      i = Math.max(0, Math.hypot(X + 0.5 - SHIP.x, Z + 0.5 - SHIP.z) - 7) / 6; if (i < 1) q += (7 - q) * ease(1 - i); H[z * S + x] = -1 - Math.round(clamp(q, 0, DEEP - 1));
     }
   }
   // しずんだ船（ブロック）。まん中が 0,0、底が y＝0。上に あなが あいていて、中の宝箱が見える
@@ -24,7 +25,8 @@
   var CE = null; function cells(C) { if (CE) return CE; CE = {}; ship(function (x, y, z, n) { CE[x + ',' + y + ',' + z] = C.KEY[n].id * 4; }); return CE; }
   function shipY(top) { return top(SHIP.x, SHIP.z); }
   function solid(C, top, x, y, z) { if (x < SHIP.x - 6 || x > SHIP.x + 6 || z < SHIP.z - 3 || z > SHIP.z + 3) return false; var h = y - shipY(top); return (x - SHIP.x) + ',' + h + ',' + (z - SHIP.z) in cells(C) || root.TochiUmi.full && x === SHIP.x + CH[0] && h === CH[1] && z === SHIP.z + CH[2]; }
-  function deep(top, x, z) { return x >= X0 && x < 200 && top(Math.floor(x), Math.floor(z)) < -1; }
+  function sea(x, z) { return x < 200 && Math.max(Math.abs(x), Math.abs(z)) > 40; }   // 町と、へや（x が 200 より先）の外
+  function deep(top, x, z) { return sea(x, z) && top(Math.floor(x), Math.floor(z)) < -1; }
   // きょう 貝が出る所。灯台の北・東・南を6つに分けて、深さ4より下の平らな所に1つずつ（日にちで場所が変わる）
   function spots(top, hash, day) {
     var s = +String(day).replace(/\D/g, '') % 9973 || 1, l = []; for (var i = 0; i < N; i++) for (var k = 0; k < 400; k++) { var a = ((i + hash(k, i, s)) / N - 0.5) * 4, r = 14 + hash(i, k, s + 7) * 30, x = Math.round(102 + Math.cos(a) * r), z = Math.round(Math.sin(a) * r * (Math.cos(a) > 0 ? 1.3 : 1)), y; if (x > 131 || x < X0 + 8) continue; y = top(x, z); if (y > -4 || Math.hypot(x - SHIP.x, z - SHIP.z) < 9 || root.TochiUmiie && Math.hypot(x - root.TochiUmiie.DOOR[0], z - root.TochiUmiie.DOOR[1]) < 9 || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function (d) { return top(x + d[0], z + d[1]) !== y; }) || l.some(function (q) { return Math.hypot(q.x - x, q.z - z) < 9; })) continue; l.push({ i: i, x: x + 0.5, y: y, z: z + 0.5 }); break; } return l;
@@ -71,8 +73,9 @@
       A = a; U.on = false; var p = A.player, step = p.step, h = A.hito, tick = h && h.tick;
       p.step = function (dt, wx, wz, jump) {
         dt = Math.min(dt, 0.05); var dp = deep(top, p.x, p.z), f = dp ? 0 : 1; if (!U.on) { if (!dp || p.y > -0.95) return step(dt, wx, wz, jump); U.on = true; p.vy *= 0.3; splash(); label(true); if (!told) { told = 1; o.msg('海《うみ》だ！ <b>「もぐる」</b>を おすと、<br>海《うみ》の中《なか》へ 行《い》けるよ。', 4500); } }
-        else if (f && (p.x < X0 || p.x > 200 || p.y > top(Math.floor(p.x), Math.floor(p.z)) - 0.06)) { U.on = false; label(false); p.vy = 0; if (h) { h.n.rotation.x = 0; h.n.position.z = 0; } if (p.x > X0 && p.x < 200) splash(); return step(dt, wx, wz, false); }
+        else if (f && (!sea(p.x, p.z) || p.y > top(Math.floor(p.x), Math.floor(p.z)) - 0.06)) { U.on = false; label(false); p.vy = 0; if (h) { h.n.rotation.x = 0; h.n.position.z = 0; } if (sea(p.x, p.z)) splash(); return step(dt, wx, wz, false); }
         var act = down(), sp = 4.7, k = 1 - Math.exp(-dt * 5), ty = jump ? 3.7 : act ? -3.7 : p.y > FLOAT - 0.3 ? (FLOAT - p.y) * 4 : 0; if (p.block > (act ? 0.45 : 0.12)) ty = Math.max(ty, 2.8); if (p.y > FLOAT - 0.8) ty = Math.min(ty, (FLOAT - p.y) * 6);
+        var e0 = EDGE - Math.abs(p.x), e1 = EDGE - Math.abs(p.z); if (e0 < 5) wx = wx * Math.sign(p.x) > 0 ? wx * Math.max(0, e0 / 5) : wx; if (e1 < 5) wz = wz * Math.sign(p.z) > 0 ? wz * Math.max(0, e1 / 5) : wz;   /* 世界のはし：進むほど ゆっくりになって 止まる（かべに ぶつからない・ふちが見えない） */
         p.vx += (wx * sp - p.vx) * k; p.vz += (wz * sp - p.vz) * k; p.vy += (ty - p.vy) * (1 - Math.exp(-dt * 6)); var hit = false, n = Math.max(1, Math.ceil(dt * 60)), q = dt / n;
         for (var i = 0; i < n; i++) { hit = go(p.vx * q, 0) || hit; hit = go(0, p.vz * q) || hit; if (p.free(p.x, p.y + p.vy * q, p.z)) p.y += p.vy * q; else p.vy = 0; }
         p.block = hit ? (p.block || 0) + dt : 0; p.speed = Math.hypot(p.vx, p.vz); if (Math.hypot(wx, wz) > 0.1) p.yaw = root.Aruku3D.wrap(p.yaw + root.Aruku3D.wrap(Math.atan2(-wx, -wz) - p.yaw) * (1 - Math.exp(-dt * 9))); p.on = true; p.ride = null; p.airT = 0; p.dash = 0; p.land = 0; p.lift *= Math.exp(-dt * 10); return p;
@@ -87,10 +90,10 @@
       lab = [].map.call(A.pad.el.querySelectorAll('.ar-j'), function (b) { return { b: b, h: b.innerHTML }; }); dn = kv = false; button(); root.addEventListener('keydown', key); root.addEventListener('keyup', key);
     };
     // 海の中のボタン：「たたく」は どこでも同じ場所・同じ青（本人 12-29）。オレンジは「うえへ」に、「もぐる」は「たたく」の上に もう1つ出す。キーは v、コントローラーは ZL・ZR
-    function label(on) { if (A) { var bx = A.pad.el.closest('.tc'); if (bx) bx.classList.toggle('sw', on); } if (!on) dn = kv = false; (lab || []).forEach(function (l) { l.b.innerHTML = !on ? l.h : arrow('M5 11l7-7 7 7M5 19l7-7 7 7', 'うえへ'); }); }
+    function label(on) { if (dvb) dvb.classList.toggle('sasoi', on && !nare && !o.still); if (A) { var bx = A.pad.el.closest('.tc'); if (bx) bx.classList.toggle('sw', on); } if (!on) dn = kv = false; (lab || []).forEach(function (l) { l.b.innerHTML = !on ? l.h : arrow('M5 11l7-7 7 7M5 19l7-7 7 7', 'うえへ'); }); }
     function arrow(p, n) { return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="' + p + '"/></svg><b>' + n + '</b>'; }
-    var dn = false, kv = false; function button() {
-      var b = document.createElement('div'); b.className = 'ar-b tc-dv'; b.innerHTML = arrow('M5 5l7 7 7-7M5 13l7 7 7-7', 'もぐる'); A.pad.el.appendChild(b); function set(v) { return function (e) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); dn = v; b.classList.toggle('on', v); if (v) { A.pad.used = true; try { b.setPointerCapture(e.pointerId); } catch (x) {} } }; }
+    var dn = false, kv = false, dvb = null, nare = false; function button() {   // 緑の「もぐる」は、1回押すまで ふくらんで さそう（字が読めなくても、もぐれると分かるように）
+      var b = document.createElement('div'); b.className = 'ar-b tc-dv'; dvb = b; b.innerHTML = arrow('M5 5l7 7 7-7M5 13l7 7 7-7', 'もぐる'); A.pad.el.appendChild(b); function set(v) { return function (e) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); dn = v; b.classList.toggle('on', v); if (v) { nare = true; b.classList.toggle('sasoi', false); A.pad.used = true; try { b.setPointerCapture(e.pointerId); } catch (x) {} } }; }
       b.addEventListener('pointerdown', set(true)); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (k) { b.addEventListener(k, set(false)); });
     }
     function key(e) { if (!A || !A.pad.el.isConnected) return root.removeEventListener('keydown', key), root.removeEventListener('keyup', key); if (e.key === 'v' || e.key === 'V') kv = e.type === 'keydown' && !e.ctrlKey && !e.metaKey; }
@@ -110,11 +113,11 @@
     U.quit = function () { dn = kv = false; root.removeEventListener('keydown', key); root.removeEventListener('keyup', key); }; U.hide = function () { dn = kv = false; dive(false); if (U.on) label(false); U.on = false; bm.visible = false; fish.forEach(function (m) { m.visible = false; }); };   /* 旅先へ行く間：かくすだけ（帰ったら、また泳げる） */ U.off = function () { U.quit(); U.hide(); A = null; };
     U.tick = function (dt) {
       if (A) { var pq = A.player; SH.forEach(function (s) { s.b.visible = !got[s.i] && Math.hypot(pq.x - s.x, pq.z - s.z) > 5; }); sp.visible = cb.visible && Math.hypot(pq.x - SHIP.x - 0.5, pq.z - SHIP.z - 0.5) > 6; }   // そばでは 光の柱を消す（体が すけて見えないように）
-      t += dt; if (!A) return; var p = A.player, sea = p.x > X0 - 10 && p.x < 200 && Math.abs(p.z) < 120, hd = p.y + 1.35; if (p.x > 200 || p.x < X0) { if (U.on) { U.on = false; label(false); if (A.hito) { A.hito.n.rotation.x = 0; A.hito.n.position.z = 0; } } }
-      var eye = U.on && (U.under ? p.y < FLOAT - 0.45 : p.y < FLOAT - 0.75) ? view(p, hd) : null; if (eye) lost = 0; else if (U.under) lost += dt; if (!eye && U.under && U.on && p.y < FLOAT - 0.45 && lost < 0.4) eye = A.cam.aim; if (eye && !U.under && (back -= dt) > 0) eye = null; if (!eye && U.under) back = U.on && p.y < FLOAT - 0.45 ? 0.6 : 0; dive(!!eye); fish.forEach(function (m) { m.visible = sea; }); if (sea) swim1(); if (U.under) { var cp = A.camera.position; surf.position.set(cp.x, Math.max(SEA - 0.02, cp.y + 0.35), cp.z); A.cam.aim = eye; }
+      t += dt; if (!A) return; var p = A.player, near = p.x > X0 - 10 && p.x < 200 && Math.abs(p.z) < 120, hd = p.y + 1.35; if (!sea(p.x, p.z)) { if (U.on) { U.on = false; label(false); if (A.hito) { A.hito.n.rotation.x = 0; A.hito.n.position.z = 0; } } }
+      var eye = U.on && (U.under ? p.y < FLOAT - 0.45 : p.y < FLOAT - 0.75) ? view(p, hd) : null; if (eye) lost = 0; else if (U.under) lost += dt; if (!eye && U.under && U.on && p.y < FLOAT - 0.45 && lost < 0.4) eye = A.cam.aim; if (eye && !U.under && (back -= dt) > 0) eye = null; if (!eye && U.under) back = U.on && p.y < FLOAT - 0.45 ? 0.6 : 0; dive(!!eye); fish.forEach(function (m) { m.visible = near; }); if (near) swim1(); if (U.under) { var cp = A.camera.position; surf.position.set(cp.x, Math.max(SEA - 0.02, cp.y + 0.35), cp.z); A.cam.aim = eye; }
       if (U.on && !o.still && (bt -= dt) < 0) { bt = 0.5 + Math.random() * 0.5; if (U.under) { var b = bub.filter(function (b) { return b.l <= 0; })[0]; if (b) { b.x = p.x - Math.sin(p.yaw) * 0.5; b.z = p.z - Math.cos(p.yaw) * 0.5; b.y = p.y + 1.3; b.s = 0.05 + Math.random() * 0.08; b.l = 4; b.v = 1.4; } } }
       var any = false; bub.forEach(function (b, i) { if (b.l > 0) { b.l -= dt; b.y += b.v * dt; if (b.y > SEA + 0.3) b.l = 0; any = true; } M4.compose(P3.set(b.x + Math.sin(b.y * 3 + i) * 0.08, b.y, b.z), Q.identity(), S3.setScalar(b.l > 0 && A.camera.position.distanceToSquared(P3) > 9 ? b.s : 0)); bm.setMatrixAt(i, M4); }); bm.visible = any; if (any) bm.instanceMatrix.needsUpdate = true;
-      if (sea && !o.still) SH.forEach(function (s) { if (!got[s.i]) s.l.material.rotation = t * 0.4; });
+      if (near && !o.still) SH.forEach(function (s) { if (!got[s.i]) s.l.material.rotation = t * 0.4; });
     };
     return U;
   }
