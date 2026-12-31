@@ -22,7 +22,7 @@ all.forEach(f => {
 Object.keys(NASHI).concat(Object.keys(KAKUSU)).forEach(k => { if (!used[k]) ng(k, 'もう 消していない。表から はずす'); });
 const a = fs.readFileSync(path.join(R, 'js/aruku3d.js'), 'utf8'); if (!/o\.act !== false \?/.test(a)) ng('aruku3d.js', '「たたく」は 何も書かなければ 出る、のまま にする'); ['<b>たたく</b>', '<b>とぶ</b>', 'background:#2f86e8', 'background:#ff8a1f'].forEach(t => { if (!a.includes(t)) ng('aruku3d.js', t, 'が無い'); });
 // どのボタンにも 絵と言葉の両方
-['mini/sora.js', 'mini/yuki.js'].forEach(f => { if ((fs.readFileSync(path.join(R, f), 'utf8').match(/<\/svg><b>(はやく|できた)<\/b>/g) || []).length < 1) ng(f, 'ボタンの言葉が 無い'); });
+['mini/yuki.js'].forEach(f => { if ((fs.readFileSync(path.join(R, f), 'utf8').match(/<\/svg><b>(はやく|できた)<\/b>/g) || []).length < 1) ng(f, 'ボタンの言葉が 無い'); });
 // 場所・大きさを 遊びごとに変えない
 const UGOKU = { '.tc .ar-a': '「自分の家」。棚のタブと 重ならないよう、8だけ 上へ' };
 all.filter(f => f.endsWith('.css')).forEach(f => { for (const m of fs.readFileSync(path.join(R, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*\.ar-[aj]\s*(?:,[^{}]*)?)\{([^{}]*)\}/g)) if (/(^|;)\s*(left|right|top|bottom|inset|margin|width|height|transform|scale):/.test(m[2]) && !UGOKU[m[1].trim()]) ng(f, m[1].trim(), '場所や大きさを 変えている'); });

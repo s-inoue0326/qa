@@ -25,6 +25,6 @@ var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIC
       await nashi('歩く'); await T(function () { document.querySelector('[data-x=walk]').click(); }); await p.waitForFunction(function () { return !Tochi.now.walk(); }); await nashi('建てる');
     } catch (e) { bad++; console.log('ERR', z, e.message.split('\n')[0]); await shot('エラー').catch(function () {}); } await cx.close();
   }
-  for (var z of (process.env.SIZES || '1024x650').split(',')) { if (process.env.KID !== '2') await one(z, 0); if (process.env.KID !== '5') await one(z, 1); }
+  for (var z of (process.env.SIZES || '1024x650').split(',')) { if (process.env.KID !== '2') await one(z, 0); if (process.env.KID === '2') await one(z, 1); /* 小学生は 紙の時間だけになり、家の中で問題は出ない（san3.js）。KID=2 は 前の形を見る時だけ */ }
   await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
 })();
