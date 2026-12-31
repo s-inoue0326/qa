@@ -644,7 +644,8 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 </head>
 <body>
 <div id="app"></div>
-<script>if (/[?&]sekai=1/.test(location.search)) (function () { var f = IDBFactory.prototype.open; IDBFactory.prototype.open = function (n) { var a = [].slice.call(arguments); if (/^kids_/.test(n)) a[0] = 'sekai_' + n; else a[0] = String(n).replace(/^honmono_/, ''); return f.apply(this, a); }; })();</script><!-- 世界の見本（?sekai=1）：記録は別の入れ物。ふだんの記録には書かない・控えも送らない --><script src="js/kagi.js?v=204"></script><script src="js/yoru.js?v=204" data-m="main"></script>
+<script>if (/[?&]sekai=1/.test(location.search)) (function () { var f = IDBFactory.prototype.open; IDBFactory.prototype.open = function (n) { var a = [].slice.call(arguments); if (/^kids_/.test(n)) a[0] = 'sekai_' + n; else a[0] = String(n).replace(/^honmono_/, ''); return f.apply(this, a); };
+  var P = Storage.prototype, G = P.getItem, W = P.setItem, D = P.removeItem, N = '\u0000'; P.getItem = function (k) { var v = G.call(this, 'sekai_' + k); return v === N ? null : v != null ? v : /tochu/.test(k) ? null : G.call(this, k); }; P.setItem = function (k, v) { W.call(this, 'sekai_' + k, v); }; P.removeItem = function (k) { W.call(this, 'sekai_' + k, N); }; })();</script><!-- 世界の見本（?sekai=1）：記録は別の入れ物。ふだんの記録には書かない・控えも送らない --><script src="js/kagi.js?v=204"></script><script src="js/yoru.js?v=204" data-m="main"></script>
 <script src="js/kakudai.js?v=204"></script>
 <script src="js/engine.js?v=204"></script>
 <script src="js/naoshi.js?v=204"></script><script src="js/fuku.js?v=204"></script><script src="js/gakkou.js?v=204"></script><script src="js/matomete.js?v=204"></script>
