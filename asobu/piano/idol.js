@@ -28,13 +28,14 @@
     function face(id, n) { n--; return '<i class="fc" style="--c:' + C[id] + ';background-image:url(' + P + 'f_' + id + '.webp);background-position:' + n % 3 * 50 + '% ' + (n > 2 ? 100 : 0) + '%"></i>'; }
     function fig(id) { return P + (O().n[id] > 3 ? 's_' : 'k_') + id + '.webp'; }   // 4つ育ったら、ステージの服
     // 声。先に全部読んでから鳴らす（途中の せりふから鳴らすため）。マイクを開く前に、必ず hush で止める
-    function get(id) { return U[id] || (U[id] = fetch('koe/' + id + '.mp3').then(function (r) { if (!r.ok) throw id; return r.blob(); }).then(function (b) { return URL.createObjectURL(b); }).catch(function (e) { delete U[id]; throw e; })); }
+    function get(id) { return U[id] || (U[id] = fetch('koe/' + id + '.mp3').then(function (r) { if (!r.ok) throw id; return r.arrayBuffer(); }).then(function (b) { return Oto.file(b, 'koe'); }).catch(function (e) { delete U[id]; throw e; })); }
     function pre(l) { l.forEach(function (id) { get(id).catch(function () {}); }); }
     var AC = null, woke = false;
-    // 歌なしの曲。hajimari＝題だけ、gemuchuu＝題から先の全部（本人 12-30）。[くり返しの始め, 終わり, 大きさ]。声が出ている間はもっと小さく、題の画面だけ少し大きく（vol）。iPad は <audio> の音量を変えられないので WebAudio で鳴らす。弾く画面・ライブの前に、hush で必ず止まる
-    var M = null, mbuf = null, mname = '', TU = { hajimari: [1.90476, 55.2381, 0.11], gemuchuu: [1.93549, 56.12902, 0.11] };
-    function vol() { return !A.paused ? 0.042 : q('.ttl') ? 0.2 : TU[M.n][2]; }
+    // 歌なしの曲。hajimari＝題だけ、gemuchuu＝題から先の全部（本人 12-30）。[くり返しの始め, 終わり]。声が出ている間はもっと小さく、題の画面だけ少し大きく（vol）。iPad は <audio> の音量を変えられないので WebAudio で鳴らす。弾く画面・ライブの前に、hush で必ず止まる
+    var M = null, mbuf = null, mname = '', TU = { hajimari: [1.90476, 55.2381], gemuchuu: [1.93549, 56.12902] };
+    function vol() { return Oto.v(!A.paused ? 'shita' : q('.ttl') ? 'hajimari' : 'gemuchuu'); }   // 大きさの数は oto.js
     function lev() { if (M && M.g) M.g.gain.setTargetAtTime(vol(), AC.currentTime, 0.15); }
+    if (g.Oto) Oto.on(lev);   // リモコンで大きさが変わった時
     ['play', 'pause', 'ended'].forEach(function (e) { A.addEventListener(e, lev); });
     function tune(n) {
       n = n || M && M.n || mname || 'hajimari'; if (!AC || O().mute || document.hidden || c.stop()) return; AC.resume().catch(function () {}); if (M && M.n === n) return lev(); untune(); var me = M = { n: n }, L = TU[n];
@@ -48,7 +49,7 @@
     document.addEventListener('visibilitychange', function () { if (document.hidden) return; if (q('#ma') && !q('#ma.hk') && !q('#l')) tune(); });
     function cut() { turn++; A.onended = A.ontimeupdate = null; A.pause(); }   // 場面がかわる時：声だけ止める（曲は続く）
     function hush() { cut(); untune(); if (AC) AC.suspend().catch(function () {}); }   // 全部止める
-    function say(id, ok) { cut(); var my = turn; get(id).then(function (u) { if (my !== turn) return; A.src = u; if (ok) ok(); A.play().catch(function () {}); }, function () {}); }
+    function say(id, ok) { cut(); var my = turn; get(id).then(function (u) { if (my !== turn) return; Oto.put(A, u); if (ok) ok(); A.play().catch(function () {}); }, function () {}); }
     function clear(k) { T.forEach(clearTimeout); T = []; dn = []; cancelAnimationFrame(raf); raf = 0; if (k) cut(); else hush(); }
     function wait(f, ms) { T.push(setTimeout(f, ms)); }
     var still = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -151,7 +152,7 @@
     function hall(name) { clear(); return '<div id="ma" class="stg">' + hallin(name) + '</div>'; }
     function hallin(name) { return '<div class="w ttl"><img class="lg" src="' + P + 'logo.webp" alt="モンタマ・ライブ！"><p class="tag tn">♪ ' + name + '</p><div class="trio">' + CO.map(function (x) { return bl(x, 'all'); }).join('') + '</div><button class="go" id="l">もう1かい 見る</button><div class="ft"><button id="e">おしまい</button></div></div>'; }
     // 端末だけに届いた歌（js/uta.js の Uta。無ければ index.html の live() が、弾ける曲で鳴らす）。さわった時に開けた A で鳴らす
-    function song(u) { draw('stg', hallin(u.name) + '<p class="cr">' + u.credit + '</p>'); var url = URL.createObjectURL(u.blob), go = function () { hush(); A.src = url; A.play().catch(function () {}); }; go(); dance(function () { return !A.paused; }); on('#l', go); on('#e', function () { hush(); URL.revokeObjectURL(url); road(); }); }
+    function song(u) { draw('stg', hallin(u.name) + '<p class="cr">' + u.credit + '</p>'); var f = null, out = false, go = function () { if (!f) return load(); hush(); Oto.put(A, f); A.play().catch(function () {}); }; function load() { new Response(u.blob).arrayBuffer().then(function (b) { if (out) return; f = Oto.file(b, 'uta'); if (q('.cr') && q('#l') && !document.hidden) go(); }).catch(function (e) { console.error(e); }); } load();   /* 読めなかった時は「もう1かい」で読み直す */ dance(function () { return !A.paused; }); on('#l', go); on('#e', function () { out = true; hush(); road(); Oto.free(f); }); }
     return { on: function () { return !!(O() && O().on); }, home: home, hello: hello, stage: stage, start: start, tick: tick, mini: mini, goal: goal, after: after, hall: hall, song: song, dance: dance, fit: fit, road: road, clear: clear, hush: hush, full: function () { return base === 1; }, add: function (s) { add(O(), s); } };
   }
   Core.ui = ui; if (typeof module !== 'undefined') module.exports = Core; else g.Idol = Core;
