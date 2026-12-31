@@ -49,7 +49,7 @@
     function cut() { turn++; A.onended = A.ontimeupdate = null; A.pause(); }   // 場面がかわる時：声だけ止める（曲は続く）
     function hush() { cut(); untune(); if (AC) AC.suspend().catch(function () {}); }   // 全部止める
     function say(id, ok) { cut(); var my = turn; get(id).then(function (u) { if (my !== turn) return; A.src = u; if (ok) ok(); A.play().catch(function () {}); }, function () {}); }
-    function clear(k) { T.forEach(clearTimeout); T = []; dn = []; cancelAnimationFrame(raf); raf = 0; if (k) cut(); else hush(); }
+    function clear(k) { T.forEach(clearTimeout); T = []; dn = []; cancelAnimationFrame(raf); raf = 0; off(); if (k) cut(); else hush(); }
     function wait(f, ms) { T.push(setTimeout(f, ms)); }
     var still = matchMedia('(prefers-reduced-motion:reduce)').matches;
     // ブロックの子。帯（横に12コマ）を、run() が本当の間だけ進める。待っている時は止まる
@@ -147,12 +147,18 @@
       var o = O(), L = live(o); draw('stg', '<div class="road"><h2>ピアノを ひくと、つづきが ひらくよ</h2><ol>' + CO.map(function (id) { return '<li>' + face(id, 2) + '<span><b>' + N[id] + '</b><s class="ep">' + H.STORY[id].map(function (e, i) { return i < o.n[id] ? '<button data-s="' + id + ' ' + i + '" aria-label="' + (i + 1) + '話 ' + e.t + ' を きく">▶' + (i + 1) + '</button>' : '<i class="' + (i === o.n[id] ? 'x' : '') + '">' + (i === o.n[id] ? '？' : '🔒') + '</i>'; }).join('') + '</s></span></li>'; }).join('') + '<li class="lv1' + (L ? ' y' : '') + '"><div class="th">' + CO.map(function (id) { return '<img src="' + fig(id) + '" alt="">'; }).join('') + '</div><span>' + (L ? '<button class="go" id="lv">🎤 ライブを 見る</button>' : '<b>みんなで ライブ</b><small>みんなと 1かいずつ<br>ひくと できるよ</small>') + '</span></li></ol></div><div class="bx"><button class="go" id="g">おしまい</button><p class="vv">声 ' + H.koe + '</p></div>');
       on('#g', home); on('#lv', function () { clear(); c.live(); }); all('[data-s]', function (b) { b.onclick = function () { var x = b.dataset.s.split(' '); story(x[0], +x[1], road); }; });
     }
-    // ライブの舞台。音は index.html の live() が鳴らす
+    // ライブの舞台（群舞は idol_raibu.js）。音は、歌なら song()、無ければ index.html の live() が鳴らす。まん中は きょうの子。おどっている間は 舞台だけを見せ、終わったら #l を出す
+    var RB = null; function off() { if (RB) RB.stop(); RB = null; }
     function hall(name) { clear(); return '<div id="ma" class="stg">' + hallin(name) + '</div>'; }
-    function hallin(name) { return '<div class="w ttl"><img class="lg" src="' + P + 'logo.webp" alt="モンタマ・ライブ！"><p class="tag tn">♪ ' + name + '</p><div class="trio">' + CO.map(function (x) { return bl(x, 'all'); }).join('') + '</div><button class="go" id="l">もう1かい 見る</button><div class="ft"><button id="e">おしまい</button></div></div>'; }
+    function hallin(name) { return '<canvas class="rb" id="rb" role="img" aria-label="みんなが ステージで おどっています"></canvas><p class="tag tn">♪ ' + name + '</p><div class="rf"><button class="go" id="l" hidden>もう1かい 見る</button><div class="ft"><button id="e">おしまい</button></div></div>'; }
+    // clock＝音の今の位置（秒。止まったら null）。k＝{ sec 歌の長さ, bt 1拍の秒 }
+    function odoru(clock, k) {
+      off(); var m = O().now, ids = CO.slice(), i = ids.indexOf(m); if (i < 0) i = 1; m = ids.splice(i, 1)[0]; ids.unshift(m); var box = q('#ma');
+      RB = g.Raibu.start({ cv: q('#rb'), ids: ids, dir: P, bg: 'bg_stage.webp', sec: k.sec, bt: k.bt, clock: clock, play: function () { box.classList.add('on'); q('#l').hidden = true; }, end: function (n) { box.classList.remove('on'); q('#l').hidden = false; if (n) { n.at = Date.now(); c.D().raibu = n; c.save(); } } });
+    }
     // 端末だけに届いた歌（js/uta.js の Uta。無ければ index.html の live() が、弾ける曲で鳴らす）。さわった時に開けた A で鳴らす
-    function song(u) { draw('stg', hallin(u.name) + '<p class="cr">' + u.credit + '</p>'); var url = URL.createObjectURL(u.blob), go = function () { hush(); A.src = url; A.play().catch(function () {}); }; go(); dance(function () { return !A.paused; }); on('#l', go); on('#e', function () { hush(); URL.revokeObjectURL(url); road(); }); }
-    return { on: function () { return !!(O() && O().on); }, home: home, hello: hello, stage: stage, start: start, tick: tick, mini: mini, goal: goal, after: after, hall: hall, song: song, dance: dance, fit: fit, road: road, clear: clear, hush: hush, full: function () { return base === 1; }, add: function (s) { add(O(), s); } };
+    function song(u) { draw('stg', hallin(u.name) + '<p class="cr">' + u.credit + '</p>'); var url = URL.createObjectURL(u.blob), go = function () { hush(); A.src = url; A.play().catch(function () {}); }; go(); odoru(function () { return A.paused || A.ended ? null : A.currentTime; }, { sec: u.sec }); on('#l', go); on('#e', function () { hush(); URL.revokeObjectURL(url); road(); }); }
+    return { on: function () { return !!(O() && O().on); }, home: home, hello: hello, stage: stage, start: start, tick: tick, mini: mini, goal: goal, after: after, hall: hall, song: song, dance: dance, odoru: odoru, off: off, fit: fit, road: road, clear: clear, hush: hush, full: function () { return base === 1; }, add: function (s) { add(O(), s); } };
   }
   Core.ui = ui; if (typeof module !== 'undefined') module.exports = Core; else g.Idol = Core;
 })(typeof window !== 'undefined' ? window : {});
