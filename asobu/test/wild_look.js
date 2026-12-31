@@ -1,5 +1,6 @@
 // たまごの子が敵で出たときの絵・レアの知らせ・ずかん・伝説の箱を、いろいろな大きさで写す。伝説の子の絵がまだ無い間は、k036 を伝説のかわりに使う
 // SIZES=412x780,1080x810 [CH=章0〜9] PLAYWRIGHT=… node asobu/test/wild_look.js <qaフォルダ> <出力先>
+require('./tobasu.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_wild', bad = 0, CH = +(process.env.CH || 0);
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); if (/rules\.json$/.test(f)) { var R = JSON.parse(b), W = R.wild; Object.keys(W.home).forEach(function (k) { W.home[k] = W.home[k].filter(function (x) { return x !== 'k036'; }); }); W.rare.list = W.rare.list.map(function (x) { return x === 'k036' ? 'k140' : x; }); W.legend.list = [{ id: 'k036', won: 1 }]; b = JSON.stringify(R); } r.end(b); }); });
