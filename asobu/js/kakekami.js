@@ -1,14 +1,15 @@
 // かけ算の文章題を、紙のプリントと同じ形で出す
 //   絵ははじめから全部見せる。文は短く区切り、□を上から順に3つうめる（1まいの おさらに □こずつ → おさらは □まい → ぜんぶで □こ）
 //   「1つ分」「いくつ分」とは言わない。外れても「ちがう」と言わず、絵のどこを見るかを光らせる。2回外れたら数えて見せて、次へ進む。ぜんぶの数だけは、教えずに たし算の形まで見せる
+// kz.ni（「1つ分の数」と「いくつ分」を2つとも答える問題）は、□が上の2つだけ
 // Kakekami.open({ kz, KY, tap, ok, say, koe（九九の声を出すか）, at（問題の箱）, miss(何番目, 入れた数) }) → Promise { done, m: [1つ目で外れた回数, 2つ目, 3つ目] }。絵は kakezu.js
 (function (root) {
   'use strict';
   function open(o) {
     css(); yomi(); return new Promise(function (ok) {
-      var kz = o.kz, KY = o.KY || function (t) { return t; }, sr = /^お?(?:さら|\u76bf)$/.test(kz.ireru), I = sr ? 'おさら' : kz.ireru, M = Kakezu.na(kz), u = kz.tani, N = [kz.hitotsu, kz.ikutsu, kz.hitotsu * kz.ikutsu], at = 0, v = '', miss = [0, 0, 0], busy = false, tm = [], R = { done: false, m: miss };
+      var kz = o.kz, ni = !!kz.ni, KY = o.KY || function (t) { return t; }, sr = /^お?(?:さら|\u76bf)$/.test(kz.ireru), I = sr ? 'おさら' : kz.ireru, M = Kakezu.na(kz), u = kz.tani, N = [kz.hitotsu, kz.ikutsu, kz.hitotsu * kz.ikutsu], at = 0, v = '', miss = [0, 0, 0], busy = false, tm = [], R = { done: false, m: miss };
       var d = document.createElement('div'); d.className = 'ov mid kko'; d.innerHTML = '<div class="panel kkp novb"><div class="kkt"><button data-kk="end">もどる</button></div><div class="kkg"></div><div class="kkl">'
-        + line(0, ['1' + Kakezu.kzo(kz) + 'の', I + 'に', M + 'は'], Kakezu.tan(u, N[0]) + 'ずつ。') + line(1, [I + 'は'], Kakezu.kzo(kz) + ' あります。') + line(2, [M + 'は', 'ぜんぶで'], Kakezu.tan(u, N[2]) + '。')
+        + line(0, ['1' + Kakezu.kzo(kz) + 'の', I + 'に', M + 'は'], Kakezu.tan(u, N[0]) + 'ずつ。') + line(1, [I + 'は'], Kakezu.kzo(kz) + ' あります。') + (ni ? '' : line(2, [M + 'は', 'ぜんぶで'], Kakezu.tan(u, N[2]) + '。'))
         + '</div><div class="kkw" aria-live="polite"></div><div class="kkk">' + ['1', '2', '3', '4', '5', '消す', '6', '7', '8', '9', '0', '決定'].map(function (k) { return '<button data-k="' + k + '"' + (k === '決定' ? ' class="go"' : '') + '>' + (k === '消す' ? 'けす' : k === '決定' ? 'きめる' : k) + '</button>'; }).join('') + '</div></div>';
       document.body.appendChild(d); var F = Kakezu.fig(d.querySelector('.kkg'), kz, {}), C = [].slice.call(d.querySelectorAll('.kkg .kzc')), W = d.querySelector('.kkw');
       d.querySelectorAll('.kkk button').forEach(function (b) { b.addEventListener('click', function () { press(b.dataset.k); }); }); d.querySelector('[data-kk=end]').addEventListener('click', end); root.addEventListener('resize', mawasu); go(0); if (o.koe) yoi(N[0], N[1]);
@@ -25,7 +26,7 @@
         if (busy) return; if (o.tap) o.tap(); if (k === '消す') v = v.slice(0, -1); else if (k === '決定') return v && kime(); else if (v.length < 2) v = v === '0' ? k : v + k; draw(); if (at < 2 && v) kime();   // はじめの2つは1けたなので、押したら決まる
       }
       function kime() {
-        busy = true; if (+v === N[at]) { box(at).classList.add('ok'); if (at > 1) { R.done = true; return shiki(); } if (o.ok) o.ok(); return ato(function () { go(at + 1); }, 450); }
+        busy = true; if (+v === N[at]) { box(at).classList.add('ok'); if (at > 1) { R.done = true; return shiki(); } if (ni && at) { R.done = true; return namae(); } if (o.ok) o.ok(); return ato(function () { go(at + 1); }, 450); }
         miss[at]++; if (o.miss) o.miss(at, v); miru();
       }
       // 3つとも合った：「3 × 2 ＝ 6」を大きく出し、「さん・にが・ろく」の声に合わせて 3→2→6 と光らせる（押した所で すぐ鳴らす。iPad は、押してから間があくと声が出ない）
@@ -37,10 +38,17 @@
         on(0); var hajime = function () { if (hajime.z) return; hajime.z = true; ato(function () { on(1); }, f); ato(function () { on(2); }, k); ato(end, k + 1900); };   // 声が鳴り出した時から数える。鳴らない時は、0.6秒で始める
         if (A && A.paused === false && A.readyState > 2) hajime(); else if (A) { A.onplaying = hajime; ato(hajime, 600); } else hajime();
       }
+      // 「1つ分の数」と「いくつ分」を聞く問題（kz.ni）：2つ合ったら、入れた数に その名前を付けて見せる。ぜんぶの数は聞かれていないので出さない
+      function namae() {
+        var z = document.createElement('div'), T = ['1つ分《ぶん》の 数《かず》', 'いくつ分《ぶん》']; clearShow(); z.className = 'kkf ni'; z.innerHTML = [0, 1].map(function (i) { return '<span class="f f' + (i + 1) + '"><small>' + KY(T[i]) + '</small><b>' + N[i] + '</b></span>'; }).join('');
+        d.querySelector('.kkk').replaceWith(z); d.querySelector('.kkp').classList.add('shi'); d.querySelector('.kkl p.on').className = 'z'; if (o.say) o.say(T[0] + 'は ' + N[0] + '、' + T[1] + 'は ' + N[1] + '。');
+        function on(i) { z.querySelectorAll('.f').forEach(function (e, j) { e.classList.toggle('on', j === i); }); mark(function (c) { return i || !c; }); if (i) C.forEach(function (c, j) { num(c, j + 1); }); }
+        on(0); ato(function () { on(1); }, 1800); ato(end, 4200);
+      }
       function clearShow() { W.innerHTML = ''; }
       // 外れた時：見る所を光らせて、いっしょに数える。1・2つ目は、2回目で数を入れて先へ。3つ目は 4＋4＋4 まで見せる
       function miru() {
-        v = ''; draw(); var i = at, n = i === 0 ? N[0] : N[1], ms = Math.max(170, 380 - n * 20), last = i < 2 && miss[i] > 1, t = '';
+        v = ''; draw(); var i = at, n = i === 0 ? N[0] : N[1], ms = Math.max(170, 380 - n * 20), last = i < 2 && miss[i] > 1 && !(ni && i), t = '';
         if (i === 0) { mark(function (k) { return !k; }); ookiku(C[0], true); var ms0 = C[0].querySelectorAll('.kzm'); say(I + ' 1' + Kakezu.kzo(kz) + 'の 中《なか》だけ、かぞえよう。'); for (var a = 0; a < n; a++) (function (a) { ato(function () { num(C[0], a + 1, ms0[a]); if (o.tap) o.tap(); }, 500 + a * ms); })(a); }
         else { mark(function () { return false; }); say(i === 1 ? I + 'を かぞえよう。' : ''); for (var b = 0; b < n; b++) (function (b) { ato(function () { C[b].classList.add('kkon'); if (i === 1) num(C[b], b + 1); else { num(C[b], N[0]); C[b].lastChild.classList.add('z'); t += (b ? ' ＋ ' : '') + N[0]; W.innerHTML = '<b class="kkta">' + t + '</b>'; osameru(W.firstChild); } if (o.tap) o.tap(); }, 500 + b * ms); })(b); }
         ato(function () { if (i === 0) { mark(function () { return false; }); ookiku(C[0], false); } if (last) { v = String(N[i]); draw(); box(i).classList.add('ok'); return ato(function () { go(i + 1); }, 900); } v = ''; draw(); busy = false; }, (i ? 700 : 1300) + n * ms);

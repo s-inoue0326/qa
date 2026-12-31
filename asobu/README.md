@@ -112,7 +112,7 @@
 - 1回目のまちがい＝何の数を答えたのかの一言（声も）と、絵のボタン。2回目＝絵が自動で開く（1問1回）。25秒さわらない時は、ボタンを目立たせて声で1回さそう
 - 経験値・攻撃は減らさない（`r.hint` は付けない）。`r.ezu` を持ち、くわしい記録に `h:1` を残し、「自分だけで できた」には数えない。絵あり・なしの正答は、この記録で比べる
 - 文から読めない・答えと合わない時は出ない（`Kakezu.of` が null）。確実に出すには、問題に `kz` を付ける（形は js/kakezu.js の頭）
-- 絵は img/kakezu/（作り方 test/kakezu_e.py）。点検：test/kakezu.js（文の読み取り）、kakezu_play.js（絵の動き）、kakezu_tatakai.js（戦いの中）、kakezu_hako.js（宝箱の問題・声）
+- 絵は img/kakezu/（作り方 test/kakezu_e.py）。点検：test/kakezu.js（文の読み取り）、kakezu_iro.js（文と絵の色・名前の総当たり、約15万文）、kakezu_play.js（絵の動き）、kakezu_tatakai.js（戦いの中）、kakezu_hako.js（宝箱の問題・声）
 
 ## 紙の問題の「絵で ヒント」（js/zu.js）
 

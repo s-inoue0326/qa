@@ -37,24 +37,20 @@
     var m = NURU.exec(w || ''), c, p, f; if (!m || !m[1] && !m[2] && !m[3]) return ''; c = m[1] ? irona(m[1]) : ''; p = shiru0(m[4]); if (p === 'hito' || !p && !moshi) return '';
     f = m[2] ? 'tama' : m[3] ? 'hako' : ''; if (!f && c && MOTO[p] === c) return p; f = f || (/^(tama|hako)_/.exec(p) || [])[1] || (/^(?:enpitsu|cake|choco)$/.test(p) ? 'hako' : p ? 'tama' : moshi); return f + '_' + (c || (/^(?:tama|hako)_(.+)$/.exec(p) || [])[1] || MOTO[p] || 'ki');
   }
-  // 文の色を、絵に付けるかを決める（of の終わりで1回だけ）。付けるのは、色の言葉が 数える物の名前のすぐ前にある時だけ（青い 玉が 6こずつ）。ほかの物の色（赤い ぼうし・赤い はこ）では変えない
-  // 色が2つ（赤い りんごと 青い りんご・赤と 青の 玉）など、はっきりしない時は、どの色でもない灰色にする（ちがう色を見せない）
-  var KATA0 = '(?:\u4e38い|まるい|\u56db\u89d2い|しかくい)', IRX = '(?:お?さら|\u76bf|\u888b|はこ|箱|ケース|かご|わく|バケツ)', IRC = new RegExp('(' + IC + ')(?=[いのとや・、])', 'g');
+  // 文章題の絵の、色と名前を決める（of の終わりで1回だけ）。文を見て名前や色を探しに行かない（Astra3 kami16〜18 で、言い方ごとに ちがう絵が残った）：
+  //   ①文ぜんぶが決まった形に合った時（waku・kimeNa）の、物の名前の所 ②名前が1種類だけと決まった時（pick）の名前。この2つに書いてある色だけを付ける
+  //   ほかは全部、名前なしの灰色。黄色い箱は、式だけの問題（3×4 は？）だけ
+  var IRC = new RegExp('(' + IC + ')(?=[いのとや・、])', 'g');
   var NASHI = /^(?:\u7389|たま|ボール|ビー玉|ビーだま|おはじき|ふうせん|風船|お?花|お?はな|つみ木|積み木|ブロック|おもちゃ|カード|色紙|おり紙|\u6298り紙|シール|リボン|かみ|\u7d19|\u77f3|あめ玉?|\u98f4)$/;   // 名前だけでは色が決まらない物
   function iroduke(z, q) {
-    // かなの「あおの 玉」「あかと あおの 玉」は、言葉の始まりの時だけ漢字と同じに読む（「ふくろの」の「くろの」と まぎれるため）
-    var t = plain(String(q).replace(/《[^》]*》/g, '').replace(/ふくろ/g, '\u888b').replace(/(^|[\s、。とやにもはがを])(あか|あお|しろ|くろ)(?=[のとや])/g, function (_, a, c) { return a + { 'あか': '\u8d64', 'あお': '\u9752', 'しろ': '\u767d', 'くろ': '\u9ed2' }[c]; })).replace(/\u9762白|おもしろ|\u8d64ちゃん|\u9ed2\u677f/g, '/').replace(new RegExp('(?:' + IC + ')(?:い|の)(?=(?:' + KATA + ')?' + IRX + ')', 'g'), ''), C = {}, m, k, w = '', b, o, bad;
-    IRC.lastIndex = 0; while ((m = IRC.exec(t))) C[irona(m[1])] = 1; k = Object.keys(C); if (!k.length) { m = !z.mono && z.siki && K.e && new RegExp('(?:^|[\\s、。])([^\\s、。\\d]{1,8})[がを]\\s*(?:1[^\\s、。\\d]{1,5}に\\s*)?' + z.hitotsu + '[^\\s、。\\d]{1,3}ずつ').exec(String(q).replace(/《[^》]*》/g, '')); if (m && shiru0(m[1]) && shiru0(m[1]) !== 'hito') { z.mono = m[1]; return z; }   // 「みかんが 1さらに 6こずつ」
-      if (!z.mono && !/^\d[×x]\d/.test(t)) z.e = (/\u7389|ボール|\u4e38い|まるい/.test(t) ? 'tama_' : 'hako_') + 'hai'; return z; }   // 物の名前が決まらない文章題も灰色（りんごの文で黄色い箱にしない）。式だけの問題は、黄色い箱
-    // 数える物のすぐ前：（形）（色）（形）（名前）が・を …6こずつ
-    m = new RegExp('(' + KATA0 + '?(?:' + IC + ')(?:い|の)' + KATA0 + '?([^。、\\dとや]{1,10}))[がを][^。、\\d]{0,8}(?:1[^。、\\d]{1,6}に)?' + (new RegExp(z.hitotsu + '[^。、\\d]{1,3}ずつ').test(t) ? z.hitotsu + '[^。、\\d]{1,3}ずつ' : z.hitotsu + '(?!\\d)')).exec(t);   // 「赤い 紙が 3まい。1まいに 青い シールを 3まいずつ」の、紙の3を取らない
-    if (m) { w = m[1]; b = m[2]; o = t.slice(0, m.index); var sg = new RegExp('^(.*?)(' + KATA0 + '?(?:' + IC + ')(?:い|の)' + KATA0 + '?(.+))$'), g; while ((g = sg.exec(b))) { o += w.slice(0, w.length - b.length) + g[1]; w = g[2]; b = g[3]; }   // 「赤い 紙に 青い シールを」は、後ろの方
-      var ato = t.slice(m.index + m[0].length), iroB = new RegExp('(?:' + IC + ')(?:い|の)' + b); if (/[とや・、]$/.test(o) && (/[とや]$/.test(o) || new RegExp('(?:' + IC + ')[・、]$').test(o)) || !shiru0(b) && /[にのをがは]/.test(b) || k.length > 1 && (iroB.test(o) || iroB.test(ato) && ato.indexOf(w) < 0)) { w = ''; bad = 1; } }
-    if (!w && !m && k.length === 1 && z.mono && !shiru0(z.mono) && nuru(z.mono, 'tama')) w = z.mono;   // 物が1種類だけの文で、名前に色が付いている
-    if (w && (shiru(w) || z.mono)) { if (K.e) z.mono = w; else z.e = e1(w); return z; }
-    if (z.mono && !bad && !NASHI.test(z.mono) && shiru0(z.mono)) return z;   // りんご・みかん など。ほかの物の色では変えない
-    o = NASHI.test(z.mono || '') ? shiru0(z.mono) : ''; if (z.mono && (!o || bad)) z.mono = '';
-    z.e = (/^hako/.test(o) || !o && !/\u7389|ボール|\u4e38い|まるい|おはじき|花|りんご|みかん/.test(t) ? 'hako_' : 'tama_') + 'hai'; return z;
+    var t = plain(q), M = String(z.mono || '').replace(/^(あか|あお|しろ|くろ)(?=の)/, function (c) { return { 'あか': '\u8d64', 'あお': '\u9752', 'しろ': '\u767d', 'くろ': '\u9ed2' }[c]; }), C = {}, m, n, b, u = t.replace(/ふくろ/g, '\u888b').replace(/(^|[^ぁ-ん]|[とやにもはがを])(あか|あお|しろ|くろ)(?=[のとや])/g, '$1\u8d64').replace(/\u9762白|おもしろ|\u8d64ちゃん|\u9ed2\u677f/g, '/');
+    if (/^\d[×x]\d/.test(t)) return z; IRC.lastIndex = 0; while ((m = IRC.exec(u))) C[irona(m[1])] = 1; n = Object.keys(C).length;
+    if (M) {
+      if (shiru0(M)) { if (!n || !NASHI.test(M)) return z; }   // 名前に色が無い物。色が決まっていない物（玉・シール）で、文のどこかに色があれば灰色
+      else if ((b = NURU.exec(M)) && (b[1] || b[2] || b[3])) { if ((shiru0(b[4]) || !/[とやにでのをがは・]/.test(b[4])) && shiru0(b[4]) !== 'hito' && (z.waku || n < 2)) { z.mono = M; return z; } }
+      else if (!n) return z;
+    }
+    z.mono = ''; z.e = (/\u7389|ボール|\u4e38い|まるい|おはじき|花|りんご|みかん/.test(t) ? 'tama_' : 'hako_') + 'hai'; return z;
   }
   // 文の中の、数える物の名前。文から「入れ物・数・決まった言葉」を全部のぞいて、残った言葉が1種類だけの時に、それを物の名前とする。
   // 2種類 残る時（みかんと りんご・えんぴつと 同じ数の けしゴム）や、知らない言葉がある時は ''（ちがう物の絵を出さない）
@@ -126,13 +122,21 @@
     return good(z) && kotae(x.a, z.hitotsu, z.ikutsu) ? z : null;
   }
   // どの形にも合わない かけ算で、答えが式（5×3＝15）の時だけ：正しい式の1つ目が「□こずつ」の数で、2つ目が文のもう1つの数なら、名前を付けずに「わ □つに、箱が□こずつ」の絵にする。答えが数だけの文では使わない（たまたま かけた数と合う文で、うその絵になる）
+  // 名前なしの絵でも、文ぜんぶが下の3つの形にぴったり合う時だけは、物の名前を持たせる（1字でもちがえば灰色）。名前は、色＋表にある物の名前だけ
+  var KM = '((?:(?:\u8d64|\u9752|\u767d|\u9ed2|\u9ec4\u8272|\u8336\u8272|あか|あお|しろ|くろ|きいろ|ちゃいろ)い|(?:\u7dd1|\u7d2b|\u6c34\u8272|みどり|むらさき|ピンク|オレンジ|オレンジ\u8272)の)?)([^\\d。、をがもにのとや]{1,8})', KE = '(?:(?:あり|い)ます|です)?。', KV = '(?:くばります|\u914dります|あげます|わたします|入れます|いれます|のせます|はります|つけます)。', KD = '(?:\u5b50ども|子ども|こども|人|友だち|ともだち)', KH = '(はこ|ふくろ|さら|おさら|かご)', KIME = [
+    new RegExp('^' + KM + 'を1' + KH + 'に(\\d)' + KT + 'ずつ' + KV + '\\3は(\\d)(?:はこ|ふくろ|さら|まい|つ|こ)' + KE + '(.+)$'),
+    new RegExp('^(\\d)人の' + KD + 'に' + KM + 'を(?:1人に)?(\\d)' + KT + 'ずつ' + KV + '(.+)$'),
+    new RegExp('^1人に' + KM + 'を(\\d)' + KT + 'ずつ' + KV + '(?:' + KD + '[はが])?(\\d)人' + KE + '(.+)$')];
+  function kimeNa(x) {
+    var t = plain(x.q), m, o = (m = KIME[0].exec(t)) ? [m[1], m[2], m[6]] : (m = KIME[1].exec(t)) ? [m[2], m[3], m[5]] : (m = KIME[2].exec(t)) ? [m[1], m[2], m[5]] : null, k; if (!K.e || !o || !shiru0(o[1])) return '';
+    k = KIKU.map(function (r) { return r.exec(o[2]); }).filter(Boolean)[0] || /^(?:しき|式)(?:と、?(?:答え|こたえ))?は(?:どれ|何|なに)?(?:です)?か?(?:[。？?]*)$/.exec(o[2]); return k && (!k[1] || k[1] === o[0] + o[1]) ? o[0] + o[1] : '';
+  }
   function ippan(x) {
     var t = plain(x.q), m = /(\d)[^\d、。]{0,3}ずつ/.exec(t), l, n, z; if (!siki(x.a) || !m || (t.match(/ずつ/g) || []).length !== 1 || /のこり|残り|ちがい|おつり|わけ|分け|あまり|食べ|たべ|あげ|つか[いう]|使|÷|＋|−|倍|ばい|時|番|目|月|円/.test(t)) return null;
     l = (t.match(/\d+/g) || []).map(Number); n = l.slice(); n.splice(l.indexOf(+m[1]), 1); n = n.filter(function (v) { return v !== 1; }); if (n.length !== 1 || m[1] === '1') return null;
-    var na = /(?:^|[\s、。])([^\s、。\d]{1,8})[がを]\s*$/.exec(String(x.q).replace(/《[^》]*》/g, '').split(/\d+\s*[^\d\s、。]{0,3}ずつ/)[0]); na = na && K.e && shiru0(na[1]) && shiru0(na[1]) !== 'hito' ? na[1] : '';   // 数の すぐ前の物の名前が、分かち書きで はっきり切れていて 表にあれば使う
-    z = { waku: 1, ippan: 1, ireru: '', mono: na, hitotsu: +m[1], ikutsu: n[0], tani: 'こ', kazoe: 'つ', kiku: 'zenbu' }; return good(z) && kotae(x.a, z.hitotsu, z.ikutsu) ? z : null;
+    z = { waku: 1, ippan: 1, ireru: '', mono: kimeNa(x), hitotsu: +m[1], ikutsu: n[0], tani: 'こ', kazoe: 'つ', kiku: 'zenbu' }; return good(z) && kotae(x.a, z.hitotsu, z.ikutsu) ? z : null;
   }
-  function of(x) { var z = of1(x); if (z && x && siki(x.a)) z.siki = 1; return z && x && x.q ? iroduke(z, x.q) : z; }   // siki＝答えが式の問題。ヒントの中で「5×3」を書かない
+  function of(x) { var z = of1(x), m; if (z && x && siki(x.a)) z.siki = 1; if (z && x && z.ireru && z.kiku !== 'zenbu' && (m = /^(\d)[^\d]{1,3}と(\d)つ(?:分|ぶん)$/.exec(plain(x.a))) && +m[1] === z.hitotsu && +m[2] === z.ikutsu) z.ni = 1; return z && x && x.q ? iroduke(z, x.q) : z; }   // siki＝答えが式の問題。ヒントの中で「5×3」を書かない。ni＝「1つ分の数」と「いくつ分」を2つとも答える問題（6こと 3つ分）。紙の形で、物の言葉の□2つで聞く
   function of1(x) {
     if (!x || !x.q || x.kz) return yomu(x); var k = siki(x.a) ? null : yomu(x), w; if (k && (k.mono || k.kiku !== 'zenbu' || !k.ireru)) return k; if ((w = waku(x)) || k) return w || k;
     if (siki(x.a) && !/^\d[×x]\d/.test(plain(x.q)) && (k = /＝(\d+)/.exec(plain(x.a).replace(/=/g, '＝')))) { k = yomu({ q: String(x.q).replace(/(?:しき|式)と\s*(?:答《こた》え|答え|こたえ)/, '数'), a: k[1] }); if (k && k.kiku === 'zenbu' && kotae(x.a, k.hitotsu, k.ikutsu)) return k; }
@@ -200,7 +204,7 @@
     if (kz.waku || kazuAru(q, kz)) return true; var k = irekazu(q, kz); return kz.kiku === 'ikutsu' && !!k.w && k.l.every(function (n) { return n === 1; }) && /ずつ/.test(k.s) && !/人|ひとり|ふたり/.test(k.s) && new RegExp(k.w + '(?:は|が)(?:何|なん|いくつ)').test(k.s);
   }
   function bun(x, kz, d) {
-    var i = ire(kz), u = kz.tani, sr = i[1] === 'sara', M = kz.mono, q, z; if (d < 2 && kz.kiku !== 'zenbu' && kazuAru(plain(x.q || ''), kz) && /[つい枚]分/.test(plain(x.q || ''))) {   // 「いくつ分」「1つ分」を聞く文は、物の言い方をそばに足す
+    var i = ire(kz), u = kz.tani, sr = i[1] === 'sara', M = kz.mono, q, z; if (kz.ni) return ''; if (d < 2 && kz.kiku !== 'zenbu' && kazuAru(plain(x.q || ''), kz) && /[つい枚]分/.test(plain(x.q || ''))) {   // 「いくつ分」「1つ分」を聞く文は、物の言い方をそばに足す
       q = String(x.q).replace(/[\s？?。]*$/, '？') + '（' + (kz.kiku === 'ikutsu' ? nm(kz) + 'は いくつ？' : per(kz) + 'に、' + mn(kz) + 'は いくつ？') + '）'; z = kz.kiku === 'hitotsu' && !M || i[1] === 'kumi' ? null : of({ q: q, a: x.a }); return z && z.hitotsu === kz.hitotsu && z.ikutsu === kz.ikutsu && z.kiku === kz.kiku ? q : '';
     }
     if (kz.waku) return d || kz.ippan ? '' : String(x.q);   // もとの文のままで、紙の形にできる
