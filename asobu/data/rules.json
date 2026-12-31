@@ -4125,7 +4125,7 @@
   "first": 10,
   "review": 5,
   "hold": 5,
-  "drop": {"norm": {"first": 3, "a": 15, "b": 25, "pat": "kkkt", "rep": "kkkt"}, "small": {"a": 25, "b": 35, "first": 3, "pat": "kkt", "rep": "kt"}, "hold": 3, "late": 5},
+  "drop": {"norm": {"first": 3, "a": 15, "b": 40, "pat": "kkk", "rep": "tk"}, "small": {"a": 25, "b": 50, "first": 3, "pat": "kkk", "rep": "tk"}, "aida": [40, 60], "free": 20, "hold": 3, "yure": [4, 6], "gap": 2, "kachi": {"_": "問題なしの時間に勝った時に進む分。win＝外の戦い、cave＝洞窟の1体。sec 秒より早く勝っても、時間の分だけ", "win": 2, "cave": 1, "sec": 60}},
   "hatch": 5,
   "evolve": [
    {
