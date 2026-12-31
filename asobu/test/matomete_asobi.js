@@ -47,6 +47,9 @@ sv.once('listening', async () => {
     await br.close(); sv.close(); console.log(ng ? 'だめ ' + ng : 'だいじょうぶ'); process.exit(ng ? 1 : 0); }
   if (process.env.NOKORI === '2') { await part('2人', 900, 'race', futari(900)); await br.close(); process.exit(0); }
   if (process.env.NOKORI) { await Promise.all([part('再開', 0, 'race', saikai), part('仲間', 900, 'join', join(900)), part('仲間0', 0, 'join', join(0)), part('2人', 900, 'race', futari(900)), part('2人0', 0, 'race', futari(0))]); await br.close(); sv.close(); console.log(ng ? 'だめ ' + ng : 'だいじょうぶ'); process.exit(ng ? 1 : 0); }
-  await Promise.all([part('レース', 900, 'race', race(900)), part('レース0', 0, 'race', race(0)), part('とびら', 900, 'mini', mini(900)), part('とびら0', 0, 'mini', mini(0))]);
+  // 遊んでいる途中で紙の時間が終わった：その回は最後まで問題なし。結果が出た後、次を始める時は いつもの問題
+  const tochu = async p => { await p.waitForSelector('.mi-hub'); await p.waitForTimeout(500); await p.evaluate(() => Mini.now.tobira('shima')); await p.click('[data-g=shima]'); await p.waitForSelector('.mi-ov .an .go'); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('.mi-ov .an .go').click()); await p.evaluate(() => { Clock.boost = 1; });
+    await p.waitForFunction(() => GameSave.load().then(v => v.mt.left === 0 && v.mt.end), null, { timeout: 60000, polling: 500 }); const a = await p.evaluate(() => { const X = Mini.now; return Promise.race([X.ask({ q: '3＋4', a: '7', c: ['7', '8', '6', '5'] }, []), new Promise(r => setTimeout(() => r('問題が出た'), 2500))]); }); is('途中で時間が終わっても、その回は問題なし', [a, await p.locator('.ov.qd .qz').count()], [true, 0]); };
+  await Promise.all([part('とびら途中', 20, 'mini', tochu), part('レース', 900, 'race', race(900)), part('レース0', 0, 'race', race(0)), part('とびら', 900, 'mini', mini(900)), part('とびら0', 0, 'mini', mini(0))]);
   await br.close(); sv.close(); console.log(ng ? 'だめ ' + ng : 'だいじょうぶ'); process.exit(ng ? 1 : 0);
 });
