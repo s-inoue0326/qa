@@ -27,7 +27,7 @@ setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 280000
         var em = c.querySelector('em'), u = c.querySelector('u'); if (em && u && Math.abs(em.offsetWidth - u.offsetWidth * 10) > 12) B.push('板が 棒10本で ない ' + em.offsetWidth + '/' + u.offsetWidth); return B;
       }), []); is(z + ' ' + k + ' さわれる', await require('./ataru.js')(p, '.kri'), []);
     }, susumu = async function (S, sawaru) {
-      for (var i = 0; i < S.length; i++) { var s = S[i], v = s.t === 'ask' ? (s.a ? 1 : 0) : s.t === 'kazu' ? s.a : ''; await look(NM[s.i] + s.t); if (s.t === 'ask' && !i) { await p.locator('.kri [data-v="' + (1 - v) + '"]').tap(); await p.waitForTimeout(1500); await look('まちがえた');   // 光って ふくらむ動きが終わってから測る
+      for (var i = 0; i < S.length; i++) { var s = S[i], v = s.t === 'ask' ? (s.a ? 1 : 0) : s.t === 'kazu' ? s.a : ''; await look(NM[s.i] + s.t); if (s.t === 'ask' && !i) { await p.locator('.kri [data-v="' + (1 - v) + '"]').tap(); await p.waitForTimeout(2300); await look('まちがえた');   // 光って ふくらむ動きが終わってから測る
       } // 絵をさわる：選ぶ番は進まずに ボタンがはずむ。する事が1つの番（とる・送る・借りる）は 進む
         var m0 = await p.evaluate(function () { return document.querySelector('.kwq').textContent; }), e0 = async function (q) { await p.evaluate(function (q) { document.querySelector(q).dispatchEvent(new MouseEvent('click', { bubbles: true })); }, q); };
         if (s.t === 'ask' || s.t === 'kazu') { await e0('.krr.hot .krn'); is(z + ' ' + NM[s.i] + s.t + ' 絵をさわると ボタンがはずむだけ', await p.evaluate(function (m) { return [!!document.querySelector('.krc.yobu'), document.querySelector('.kwq').textContent === m]; }, m0), [true, true]); }
