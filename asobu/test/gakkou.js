@@ -6,7 +6,7 @@ const Aa = 't270108aaaaaa', Bb = 't270108bbbbbb', Cc = 't270109cccccc', D = i =>
 C.packs = P.all; P.set({ v: 1, packs: [pk(Aa, D(0), 10, 20), pk(Bb, D(0), 6, 50), pk(Cc, D(1), 8, 70)] });
 const s = C.newSave(5); s.pack = { g: 3, st: {}, own: { [Aa]: 1, [Bb]: 1 } }; s.friend = 'x'; s.hero.grade = 3;
 const p = id => P.all().find(x => x.id === id), now = d => C.owNow(s, d).map(x => x.p.id[7] + x.i), ans = (k, ok, d) => C.packDone(s, { sub: 'pk', k: { a: Aa, b: Bb, c: Cc }[k[0]] + ':' + k.slice(1), right: ok, sec: 9 }, d), O = s => C.owDay(s, D(0));
-C.gk.add(s, p(Aa), D(0)); C.owEat(s, D(0), Aa); is('10問の紙でも3問（始め・中・終わり）', now(D(0)), ['a0', 'a5', 'a9']); is('ヤギのおなかも3', C.owDay(s, D(0)).N, 3);
+C.gk.add(s, p(Aa), D(0)); C.owEat(s, D(0), Aa); is('10問の紙でも3問（始め・中・終わり）', now(D(0)), ['a0', 'a5', 'a9']); is('今日の分の数も3', C.owDay(s, D(0)).N, 3);
 C.gk.add(s, p(Bb), D(0)); C.owJoin(s, D(0), Bb); is('2枚目は1問だけ足す', now(D(0)), ['a0', 'a5', 'a9', 'b3']); is('1つの宿題になる', s.gk.h.length, 1); is('いくつ目', C.gk.count(s, Aa), { at: 1, n: 4 });
 ans('a0', true, D(0)); is('2つ目', C.gk.count(s, Aa).at, 2); is('残っている間は、育たない', C.gk.end(s, D(0)), null); ans('a5', false, D(0)); ans('a9', true, D(0)); is('まちがえた物は、今日もう一度', now(D(0)), ['b3', 'a5']); ans('b3', true, D(0)); ans('a5', true, D(0)); is('終わり', [now(D(0)), C.owDay(s, D(0)).left], [[], 0]);
 is('1回育つ', C.gk.end(s, D(0)), { n: 1, add: true, up: false }); s.ow.end = 1; is('同じ日に2回は育たない', C.gk.end(s, D(0)), null); is('その日の次の紙は無い', C.owPaper(s, D(0)), '');
