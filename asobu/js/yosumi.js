@@ -60,7 +60,7 @@
     var W2 = futa(), g = $('rvg'), P = W2 ? wari(now.q, now.sp)[0].map(function (p) { return [r.x + p[0] * r.w, r.y + p[1] * r.h]; }) : null; $('rvf').setAttribute('d', P ? 'M' + P[1].join() + 'L' + P[2].join() : ''); g.hidden = !P; if (P) { g.style.left = P[2][0] + 'px'; g.style.top = P[2][1] + 'px'; }
     d.querySelectorAll('.rvh').forEach(function (b, i) { b.style.left = l[i][0] + 'px'; b.style.top = l[i][1] + 'px'; b.classList.toggle('on', !!now.g && now.g.i === i); });
   }
-  // 見開き（左右の2ページ）：四角が横長の時だけ「1ページ・2ページ」を出す。まん中に字の無いすき間か、折り目の影があれば、はじめから2ページ。分け目（sp＝左からの割合）は指で動かせる（tm＝人が決めた。決めるまでは、角を動かすたびに見直す）。切らずに写真をぜんぶ使う時は、机や となりの紙も入るので、押すまで分けない。紙をまっすぐにした後の割合なので、斜めの写真でも合う
+  // 見開き（左右の2ページ）：四角が横長の時だけ「1ページ・2ページ」を出す。まん中に折り目の影があれば、はじめから2ページ。字の無いすき間だけの時は、横長の1まいの計算プリント（列の間）かもしれないので、押すまで分けない（分け目は、そのすき間に合わせておく）。分け目（sp＝左からの割合）は指で動かせる（tm＝人が決めた。決めるまでは、角を動かすたびに見直す）。切らずに写真をぜんぶ使う時は、机や となりの紙も入るので、押すまで分けない。紙をまっすぐにした後の割合なので、斜めの写真でも合う
   function hiroi() { return !!now && !now.no && !!now.two && yoko(now.q, now.c.width / now.c.height); }
   function futa() { return hiroi() && now.tw === 2; }
   function yoko(q, a) { var L = function (i, j) { return Math.hypot((q[i][0] - q[j][0]) * a, q[i][1] - q[j][1]); }, r = (L(0, 1) + L(3, 2)) / (L(0, 3) + L(1, 2)); return r > 1.15 && r < 2; }
@@ -71,7 +71,7 @@
     var k = Scan.ink(c, c.width, c.height), n = [], x, y, l = 0, r = 0, best = null, a = 0; for (x = 0; x < k.w; x++) { n[x] = 0; for (y = 0; y < k.h; y++) if (k.n[y * k.w + x] >= 12) n[x]++; n[x] /= k.h; if (x < k.w * 0.4) l += n[x]; if (x > k.w * 0.6) r += n[x]; }
     var A = Math.floor(k.w * 0.35), B = Math.ceil(k.w * 0.65), mid = function (v) { return Math.abs(v - k.w / 2); }; if (l < 0.3 || r < 0.3) return { s: 0.5, ari: false };
     for (x = A; x <= B; x++) if (n[x] >= 0.6 && (n[x - 2] || 0) < 0.3 && (n[x + 2] || 0) < 0.3 && (!best || mid(x + 0.5) < mid(best))) best = x + 0.5; if (best) return { s: Math.min(1, best * k.C / k.W), ari: true };
-    for (x = A; x <= B + 1; x++) { if (x <= B && n[x] < 0.06) { a++; continue; } if (a >= 2 && (!best || mid(x - a / 2) < mid(best))) best = x - a / 2; a = 0; } return best ? { s: Math.min(1, best * k.C / k.W), ari: true } : { s: 0.5, ari: false };
+    for (x = A; x <= B + 1; x++) { if (x <= B && n[x] < 0.06) { a++; continue; } if (a >= 2 && (!best || mid(x - a / 2) < mid(best))) best = x - a / 2; a = 0; } return { s: best ? Math.min(1, best * k.C / k.W) : 0.5, ari: false };
   }
   function put(i, x, y) { var q = copy(now.q); q[i] = [Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))]; if (good(q, now.c.width / now.c.height)) now.q = q; draw(); }
   function down(e) {
