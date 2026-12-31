@@ -241,12 +241,14 @@ var d = p.e === q.e;   // 置きかえは1回だけ（物の名前が「オレ�
       return mk('wakeru', { max: 1, look: '1つずつ じゅんばんに、' + b + m[5] + 'の ' + m[6] + 'に 分《わ》けたよ。1' + m[5] + 'の ' + m[6] + 'の ' + m[1] + 'を 数《かぞ》えよう。', show1: { t: 'sara', n: z, b: b, e: w1 ? w1[1] : '' }, iro: a === b ? [] : [a, b] });
     }
     // 選ぶ物が全部、色の名前を つなげた言葉（赤青黄）：1つずつ 色の箱に して ならべる
-    l = x.c.map(iro1); if (l.length > 1 && l.every(function (v) { return v && v.length > 1 && v.length < 9; })) return mk('irobako', { max: 1, look: '色《いろ》の とおりに ならべたよ。文《ぶん》と 1つずつ くらべよう。', show1: { t: 'irobako', l: l, n: x.c.slice() }, miss: function () { return '色《いろ》を 1つずつ たしかめよう。'; } });
+    if ((l = iros(x.c))) return mk('irobako', { max: 1, look: '色《いろ》の とおりに ならべたよ。文《ぶん》と 1つずつ くらべよう。', show1: { t: 'irobako', l: l, n: x.c.slice() }, miss: function () { return '色《いろ》を 1つずつ たしかめよう。'; } });
     return null;
   }
   // 「白茶黄みどり」→ 色の並び。色の名前だけで できていない時は null
   var IRO = { '白': '#fff', 'しろ': '#fff', '黄色': '#ffd83d', '黄': '#ffd83d', 'きいろ': '#ffd83d', '茶色': '#8a5a34', '茶': '#8a5a34', 'ちゃいろ': '#8a5a34', '緑': '#2fa24a', 'みどり': '#2fa24a', '紫': '#8b4fc4', 'むらさき': '#8b4fc4', '赤': '#e53935', 'あか': '#e53935', '青': '#2f7fe0', 'あお': '#2f7fe0', '黒': '#222', 'くろ': '#222', 'ピンク': '#ff8fc0', 'もも色': '#ff8fc0', 'オレンジ': '#ff8a1f', 'だいだい': '#ff8a1f', '水色': '#8fd8ff', 'みずいろ': '#8fd8ff' }, IROK = Object.keys(IRO).sort(function (p, q) { return q.length - p.length; });
   function iro1(c) { var t = plain(c).replace(/[・、,と]/g, ''), o = []; while (t) { var k = IROK.filter(function (v) { return t.indexOf(v) === 0; })[0]; if (!k) return null; o.push(IRO[k]); t = t.slice(k.length); } return o; }
+  // 選ぶ物が全部 色の名前の つながりなら、色の並び。1つでも ちがえば null（戦いの箱の ボタンにも使う）
+  function iros(c) { var l = c.map(iro1); return l.length > 1 && l.every(function (v) { return v && v.length > 1 && v.length < 9; }) ? l : null; }
   // 「ノートが 7さつ、ペンが 4本」から [[7,'ノート'],…]。1つの数は20まで
   // 1つを 1ますで ならべるので、数える物（こ・本・さつ…）か、単位が全部同じ時だけ（赤2m と 青15cm を ならべると、長い方が短く見える）
   var KAZOE = /^(?:[こ個コ本冊枚匹頭人台羽足]|ほん|ぽん|ぼん|さつ|まい|ひき|びき|ぴき|とう|にん|だい|わ|つ$)/;
@@ -283,6 +285,6 @@ var d = p.e === q.e;   // 置きかえは1回だけ（物の名前が「オレ�
   function hoshii(x) { return !!x && /\d/.test(plain(x.q)) && /\d/.test(plain(x.a)) && !/漢字|かん字|読み|よみは/.test(plain(x.q)); }
   // 文の中の数に、帯と同じ色を付ける。KY（ふりがな）の前に印を入れ、後で色に替える
   function color(q, h, KY) { var n = [], s; if (!h.iro || !h.iro.length) return KY(q); s = String(q).replace(/[\d０-９,]+/g, function (d) { var v = nums(plain(d))[0], i = h.iro.indexOf(v); if (i >= 0 && n.indexOf(i) >= 0) i = h.iro.indexOf(v, i + 1); if (i < 0) return d; n.push(i); return (i ? '\uE002' : '\uE001') + d + '\uE003'; }); return KY(s).replace(/\uE001/g, '<b class="zu1">').replace(/\uE002/g, '<b class="zu2">').replace(/\uE003/g, '</b>'); }
-  var Z = { of: of, yomu: yomu, hoshii: hoshii, color: color, plain: plain, KATA: KATA, moreru: moreru, deru: deru };
+  var Z = { of: of, yomu: yomu, hoshii: hoshii, color: color, plain: plain, KATA: KATA, moreru: moreru, deru: deru, iros: iros };
   if (typeof module !== 'undefined') module.exports = Z; else root.Zu = Z;
 })(typeof window === 'undefined' ? globalThis : window);
