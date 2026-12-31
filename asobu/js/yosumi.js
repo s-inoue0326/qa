@@ -10,10 +10,10 @@
     + '#rvm{flex:1;min-height:0;display:flex;gap:12px}#rvs{flex:3;min-width:0;min-height:0;position:relative;touch-action:none;background:#0b1826;border-radius:10px;overflow:hidden;cursor:grab}#rvs canvas,#rvs img,#rvs svg{position:absolute;display:block;touch-action:none}#rvs svg{inset:0;width:100%;height:100%}'
     + '#rvo{flex:2;min-width:0;min-height:0;display:flex;flex-direction:column;gap:4px;align-items:center}#rvo b{font-size:17px;line-height:1.3}#rvo div{flex:1;min-height:0;width:100%;position:relative}#rvi{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}'
     + '.rvh{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;padding:0;min-height:0;border-radius:50%;border:5px solid #fff;background:rgba(255,138,31,.55);box-shadow:0 0 0 3px #7a3600,0 2px 8px #000;touch-action:none;cursor:grab}.rvh::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #7a3600}.rvh.on{background:rgba(255,216,77,.35)}'
-    + '#rvz{position:absolute;width:150px;height:150px;border-radius:50%;border:5px solid #ffd84d;box-shadow:0 2px 12px #000;pointer-events:none;background:#0b1826}#rvz[hidden]{display:none}'
-    + '#rvw{flex:none;width:auto;min-height:48px;margin:0;padding:4px 12px;font:inherit;font-size:16px;line-height:1.25;color:#12406b;background:#fff8d6;border:3px solid #ffd84d;border-radius:12px;word-break:keep-all}'
+    + '#rvz{position:fixed;z-index:1;width:150px;height:150px;border-radius:50%;border:5px solid #ffd84d;box-shadow:0 2px 12px #000;pointer-events:none;background:#0b1826}#rvz[hidden]{display:none}'
+    + '#rvw{flex:none;width:auto;min-height:48px;margin:0;padding:4px 12px;font:inherit;font-size:16px;line-height:1.25;color:#12406b;background:#fff8d6;border:3px solid #ffd84d;border-radius:12px;word-break:keep-all}#rvw i{font-style:normal;display:inline-block;padding:3px 12px;margin-left:6px;border-radius:9px;opacity:.55}#rvw i.on{opacity:1;color:#fff;background:#12406b}'
     + '#rvb{display:flex;gap:10px}#rvb button{flex:1;width:auto;min-height:64px;font:inherit;font-size:20px;line-height:1.25;color:#33291c;background:#fff;border:3px solid #4a3a28;border-radius:14px;padding:6px 8px;margin:0;word-break:keep-all;overflow-wrap:anywhere}#rvb #rvy{flex:1.5}#rvb button.go{color:#fff;background:#ff8a1f;text-shadow:0 1px 2px #7a3a00}#rvb button[hidden]{display:none}#rvb button:disabled{opacity:.5}'
-    + '@media(orientation:portrait){#rvm{flex-direction:column}#rvo{flex:1.5}}@media(max-width:480px){#rvb{gap:6px}#rvb button{font-size:16px;padding:4px}#rvt{font-size:19px}.rvh{width:56px;height:56px;margin:-28px 0 0 -28px}}@media(max-height:480px){#rvt{font-size:17px}#rvb button{min-height:50px;font-size:17px}#rv{gap:5px;padding-top:6px}#rvz{width:120px;height:120px}}';
+    + '@media(orientation:portrait){#rvm{flex-direction:column}#rvo{flex:1.5}}@media(max-width:480px){#rvb{gap:6px}#rvb button{font-size:16px;padding:4px}#rvt{font-size:19px}#rvz{width:120px;height:120px}.rvh{width:56px;height:56px;margin:-28px 0 0 -28px}}@media(max-height:480px){#rvt{font-size:17px}#rvb button{min-height:50px;font-size:17px}#rv{gap:5px;padding-top:6px}#rvz{width:120px;height:120px}}';
   function $(i) { return document.getElementById(i); }
   function copy(q) { return q.map(function (p) { return [p[0], p[1]]; }); }
   function full(q) { return !q || q.every(function (p, i) { return Math.abs(p[0] - FULL[i][0]) < 0.004 && Math.abs(p[1] - FULL[i][1]) < 0.004; }); }
@@ -43,7 +43,7 @@
   function make() {
     if (d) return; var hot = 0; ['pointerdown', 'pointerup', 'pointercancel', 'click'].forEach(function (k) { document.addEventListener(k, function () { hot = Date.now() + (k === 'pointerdown' ? 8000 : 500); }, true); });
     setInterval(function () { if (!now || now.g || document.hidden || Date.now() < hot) return; if (heal()) redo(); else again(); }, 2000); document.addEventListener('visibilitychange', function () { if (!document.hidden && now) { heal(); redo(); } }); var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); d = document.createElement('div'); d.id = 'rv'; d.hidden = true; d.setAttribute('role', 'dialog'); d.setAttribute('aria-labelledby', 'rvt');
-    d.innerHTML = '<p id="rvt"></p><div id="rvm"><div id="rvs"><img id="rvc" alt="" draggable="false"><svg aria-hidden="true"><path id="rvd" fill="rgba(5,12,22,.62)" fill-rule="evenodd"/><path id="rvk" fill="rgba(255,70,50,.6)"/><polygon id="rvp" fill="none" stroke="#ffd84d" stroke-width="4" stroke-linejoin="round"/></svg>' + ['左上', '右上', '右下', '左下'].map(function (t, i) { return '<button class="rvh" data-c="' + i + '" aria-label="' + t + 'の角"></button>'; }).join('') + '<canvas id="rvz" width="300" height="300" hidden></canvas></div><div id="rvo"><b id="rvl"></b><div><img id="rvi" alt="" draggable="false"></div><button id="rvw"></button></div></div><div id="rvb"><button id="rvn">📷 撮り直す</button><button id="rva"></button><button id="rvy">⭕ これで OK</button></div>';
+    d.innerHTML = '<p id="rvt"></p><div id="rvm"><div id="rvs"><img id="rvc" alt="" draggable="false"><svg aria-hidden="true"><path id="rvd" fill="rgba(5,12,22,.62)" fill-rule="evenodd"/><path id="rvk" fill="rgba(255,70,50,.6)"/><polygon id="rvp" fill="none" stroke="#ffd84d" stroke-width="4" stroke-linejoin="round"/></svg>' + ['左上', '右上', '右下', '左下'].map(function (t, i) { return '<button class="rvh" data-c="' + i + '" aria-label="' + t + 'の角"></button>'; }).join('') + '</div><div id="rvo"><b id="rvl"></b><div><img id="rvi" alt="" draggable="false"></div><button id="rvw"></button></div></div><div id="rvb"><button id="rvn">📷 撮り直す</button><button id="rva"></button><button id="rvy">⭕ これで OK</button></div><canvas id="rvz" width="300" height="300" hidden></canvas>';
     document.body.appendChild(d); var S = $('rvs'); if (root.ResizeObserver) new ResizeObserver(function () { var r = now && now.r; if (r && !now.g && S.clientHeight && (r.H !== S.clientHeight || r.W !== S.clientWidth)) { lay(); draw(); } }).observe(S);   // 下の絵や字が後から出て、置き場所が縮んだ時に、丸が欠けないように置き直す
     S.addEventListener('pointerdown', down); S.addEventListener('pointermove', move); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (k) { S.addEventListener(k, up); });
     S.addEventListener('keydown', function (e) { var i = e.target.dataset && e.target.dataset.c, v = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (i == null || !v || !now) return; e.preventDefault(); put(+i, now.q[i][0] + v[0] * 0.01, now.q[i][1] + v[1] * 0.01); after(); });
@@ -69,18 +69,19 @@
   // 動かすのを終える。指を置いたまま 画面を回した・ホームへ出た時も（次に触れなくなるのを防ぐ）
   function drop() { if (!now || !now.g) return; now.g = null; $('rvz').hidden = true; draw(); after(); }
   // 大きく見える丸の置き場所（左上の x, y）。手は、右利きなら指の右下にあるので、左上に出す。左利きは右上（本人 2027-01-01「右利きだと被って分かりにくい」）
-  //   場所が無い時：指の真上 → それも無い（上のはし）時は、横へ離す。どこでも、指の丸（半径40）には重ねない
+  //   場所が無い時：指の真上（上の文の所まで使う）→ それも無い時は、いちばん上で、手の無い側から指をよけた所。どこでも、指の丸（半径40）には重ねない
+  //   x・y・答えは写真の枠の中の場所。up＝枠の上に使える高さ
   var HIDARI = false; try { HIDARI = localStorage.getItem('toru_te') === 'hidari'; } catch (e) {}
-  function maruOki(x, y, n, W, H, left) {
-    var f = left ? W - x : x, a = f - n - 44, b = y - n * 0.75, l, t;   // f＝手の無い側の はしからの距離
-    if (a >= 4) { l = a; t = b; } else if (y - n - 48 >= 4) { l = Math.max(4, f - n * 0.8); t = y - n - 48; } else { l = f + 120; t = 4; }
-    l = Math.max(4, Math.min(W - n - 4, l)); return [left ? W - l - n : l, Math.max(4, Math.min(H - n - 4, t))];
+  function maruOki(x, y, n, W, H, left, up) {
+    var f = left ? W - x : x, a = f - n - 44, b = y - n * 0.75, m = 4 - (up || 0), k = n / 2, l, t;   // f＝手の無い側の はしからの距離、m＝いちばん上
+    if (a >= 4) { l = a; t = b; } else if (y - n - 48 >= m) { l = Math.max(4, f - n * 0.8); t = y - n - 48; } else { t = m; l = f - k + Math.sqrt(Math.max(0, Math.pow(k + 46, 2) - Math.pow(y - t - k, 2))); }
+    l = Math.max(4, Math.min(W - n - 4, l)); return [left ? W - l - n : l, Math.max(m, Math.min(H - n - 4, t))];
   }
-  function teji() { $('rvw').textContent = HIDARI ? '🔍 左手用（丸は 右がわ）' : '🔍 右手用（丸は 左がわ）'; }
+  function teji() { var w = $('rvw'); w.innerHTML = '🔍 <i>右手</i><i>左手</i>'; w.children[HIDARI ? 1 : 0].className = 'on'; w.setAttribute('aria-label', '大きく 見える 丸を ' + (HIDARI ? '左手' : '右手') + 'に 合わせています。押すと かわります'); }
   // 動かしている角のまわりを大きく見せる
   function zoom(x, y) {
     var z = $('rvz'), g = z.getContext('2d'), p = now.q[now.g.i], c = now.c, R = now.r, s = 2.6 * R.w / c.width, k = z.width / 2, n; z.hidden = false; n = z.offsetWidth; s = s * z.width / n;
-    var o = maruOki(x, y, n, R.W, R.H, HIDARI); z.style.left = o[0] + 'px'; z.style.top = o[1] + 'px';
+    var S = $('rvs').getBoundingClientRect(), o = maruOki(x, y, n, R.W, R.H, HIDARI, S.top); z.style.left = S.left + o[0] + 'px'; z.style.top = S.top + o[1] + 'px';
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b1826'; g.fillRect(0, 0, z.width, z.height); g.setTransform(s, 0, 0, s, k - p[0] * c.width * s, k - p[1] * c.height * s); g.drawImage(c, 0, 0); g.lineWidth = 5 / s; g.strokeStyle = '#ffd84d'; g.beginPath(); now.q.forEach(function (v, i) { g[i ? 'lineTo' : 'moveTo'](v[0] * c.width, v[1] * c.height); }); g.closePath(); g.stroke(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#ff5a1f'; g.beginPath(); g.arc(k, k, 7, 0, 7); g.fill();
   }
   // 替えた時に、どこに出るかを1秒だけ見せる
