@@ -18,12 +18,28 @@
   T.speed = function (r) { if (T.rate === r) return; T.rate = r; anims.forEach(function (a) { a.playbackRate = r * T.boost; }); };
   T.clear = function () { waits.length = 0; anims.slice().forEach(function (a) { a.cancel(); }); T.rate = 1; if (T.paused) T.pause(false); };
 
-  var GA = null, S = { on: true, low: false, LOW: 0.7, ALL: 0.32, VOICE: 0.5 };   // low＝音の大きさ「小さい」。LOW＝その時の割合（音楽も同じ）
-  // ALL＝全体の音量。耳で半分に聞こえる大きさ（-10dB＝0.32倍。本人 12-28「半分に。最大でも、うるさくない」）。VOICE＝読み上げの声（音楽より聞き取りやすいように、下げ方を少なくする）
+  var GA = null, S = { on: true, low: false, LOW: 0.7, ALL: 0.32, VOICE: 0.5, KOE: 0.3, TINY: 0.32, tiny: false }, knob = null;   // low＝音の大きさ「小さい」。LOW＝その時の割合（音楽も同じ）
+  // ALL＝全体の音量。耳で半分に聞こえる大きさ（-10dB＝0.32倍。本人 12-28「半分に。最大でも、うるさくない」）。VOICE＝読み上げの声（音楽より聞き取りやすいように、下げ方を少なくする）。KOE＝録音した声（元が大きいので、読み上げより下げる。それでも音楽よりは大きい）
   // どの遊びの音も G.destination へつなぐので、口の出口そのものを ALL の音量つまみに替える。新しい遊びも、G.destination へつなげば同じだけ下がる
-  function gate(G) { var m = G.createGain(); m.gain.value = S.ALL; m.connect(G.destination); Object.defineProperty(G, 'destination', { configurable: true, value: m }); }
+  // tiny＝「とても小さい」（本人 12-31「小さいにしていても、iPad を最大にされるとうるさい」）。「小さい」の上に、さらに TINY（-10dB、耳で「小さい」の半分）をかける。音楽・効果音・声の全部に、この1か所で効く
+  S.all = function () { return S.ALL * (S.tiny ? S.TINY : 1); };
+  S.setTiny = function (v) { v = !!v; if (S.tiny === v) return; S.tiny = v; if (knob) knob.value = S.all(); };
+  function gate(G) { var m = G.createGain(); m.gain.value = S.all(); knob = m.gain; m.connect(G.destination); Object.defineProperty(G, 'destination', { configurable: true, value: m }); }
   // 声は音の口を通らない（端末が読む）ので、話す所で下げる。0（鳴らさない）や、先に小さくした声も、その割合のまま下がる
-  if (root.speechSynthesis && speechSynthesis.speak) (function (y, f) { y.speak = function (u) { u.volume *= S.VOICE; return f.call(y, u); }; })(speechSynthesis, speechSynthesis.speak);
+  if (root.speechSynthesis && speechSynthesis.speak) (function (y, f) { y.speak = function (u) { u.volume *= S.VOICE * (S.tiny ? S.TINY : 1); return f.call(y, u); }; })(speechSynthesis, speechSynthesis.speak);
+  // 録音した声（授業・道場・かけ算の絵のヒント）は Audio の部品で鳴るので、上のつまみを通らない。iPad は部品の音量も変えられないため、mp3 の中の大きさの数を書きかえてから渡す（music.js の quiet）
+  // 新しく録音の声を足す時も、必ずこのどちらかを通す。S.koeData(中身, 前の物)＝もう読んである時（{ u: 鳴らす場所 }）。S.koe(部品, 場所, go)＝場所しか無い時。用意ができたら src を入れて go() を呼ぶ。やめる時は 部品.koe = null。いま鳴らしている声の場所は 部品.dataset.koe（src は書きかえた物の場所になるため、点検で見る）
+  var KC = {}, MU = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==';
+  S.koeVol = function () { return S.KOE * (S.low ? S.LOW : 1) * (S.tiny ? S.TINY : 1); };
+  S.koeData = function (a, o) {
+    var k = S.koeVol(); if (o && o.k === k) return o; var m = root.Bgm && root.Bgm.quiet ? root.Bgm.quiet(a.slice(0), k) : { n: 0 }; if (!m.n) console.error('声の大きさを変えられない'); if (o) setTimeout(function () { URL.revokeObjectURL(o.u); }, 60000);
+    return { k: k, a: a, u: URL.createObjectURL(new Blob([m.n ? m.b : a], { type: 'audio/mpeg' })) };
+  };
+  S.koe = function (el, u, go) {
+    var me = el.koe = {}, set = function () { if (el.koe !== me) return; el.koe = null; if (el.dataset) el.dataset.koe = u; el.src = KC[u] ? (KC[u] = S.koeData(KC[u].a, KC[u])).u : u; go(); }; if (KC[u]) return set();
+    if (el.dataset) el.dataset.koe = ''; el.src = MU; try { var p = el.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}   // 押した その場で1回鳴らしておく（無音）。iPad は、押してから間があくと、初めての部品を鳴らさない
+    fetch(u).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.arrayBuffer(); }).then(function (a) { KC[u] = S.koeData(a); }).catch(function (e) { console.error(e); }).then(set);
+  };
   function tone(f, t0, d, type, vol, f2) { if (S.low) vol *= S.LOW; var o = GA.createOscillator(), g = GA.createGain(), t = GA.currentTime + t0; o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(GA.destination); o.start(t); o.stop(t + d + 0.02); }
   function noise(d, vol, hz) { if (S.low) vol *= S.LOW; var n = Math.floor(GA.sampleRate * d), b = GA.createBuffer(1, n, GA.sampleRate), x = b.getChannelData(0); for (var i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n); var s = GA.createBufferSource(), g = GA.createGain(), f = GA.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = hz; s.buffer = b; g.gain.value = vol; s.connect(f); f.connect(g); g.connect(GA.destination); s.start(); }
   S.ctx = function () { return GA; };

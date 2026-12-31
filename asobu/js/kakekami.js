@@ -16,7 +16,7 @@
       function line(i, l, z) { var e = l.pop(); return '<p data-i="' + i + '">' + l.map(function (w) { return '<span>' + w + '</span>'; }).join('') + '<span>' + e + '<b class="kkb k' + i + '"></b>' + z + '</span></p>'; }
       function box(i) { return d.querySelector('.kkb.k' + i); }
       function ato(f, ms) { tm.push(setTimeout(function () { if (d.isConnected) f(); }, ms)); }
-      function end() { tm.forEach(clearTimeout); clearInterval(iv); if (koe.a) { koe.a.onplaying = null; koe.a.pause(); } if (!d.isConnected) return; F.off(); d.remove(); ok(R); }
+      function end() { tm.forEach(clearTimeout); clearInterval(iv); if (koe.a) { koe.a.onplaying = null; koe.p = false; koe.a.pause(); } if (!d.isConnected) return; F.off(); d.remove(); ok(R); }
       function mark(f) { C.forEach(function (c, i) { c.classList.toggle('kkon', f(i)); c.querySelectorAll('.kkn').forEach(function (e) { e.remove(); }); }); }
       function num(c, t, m) { var e = document.createElement('i'); e.className = 'kkn' + (m ? ' m' : ''); e.textContent = t; if (m) { e.style.left = parseFloat(m.style.left) + parseFloat(m.style.width) * .28 + '%'; e.style.top = parseFloat(m.style.top) + parseFloat(m.style.width) * .25 + '%'; } c.appendChild(e); }
       function go(i) { at = i; v = ''; busy = false; W.innerHTML = ''; mark(function () { return false; }); d.querySelectorAll('.kkl p').forEach(function (p, k) { p.className = k === i ? 'on' : k < i ? 'z' : ''; }); d.querySelector('.kkp').dataset.at = i; draw(); if (o.say) o.say([I + (sr ? ' 1まいに、' : ' 1つに、') + M + 'は 何こずつ？', I + 'は いくつ？', M + 'は ぜんぶで いくつ？'][i]); }
@@ -54,8 +54,9 @@
   function yomi() { if (!YOMI) { YOMI = []; try { fetch('dojo/kuku.json').then(function (r) { return r.json(); }).then(function (j) { YOMI = j.yomi || []; }).catch(function () { YOMI = null; }); } catch (e) { YOMI = null; } } }
   function wake(a, b) { var t = YOMI && YOMI[a - 1] && YOMI[a - 1][b - 1], s = t && t.split(' '), m = s && IDX[a - 1].exec(s[0]); return m ? [m[0], s[0].slice(m[0].length), s[1]] : ['', '', '']; }   // 「さんにが ろく」→ さん・にが・ろく
   function koeSrc(a, b) { return 'dojo/koe/k' + a + b + '.mp3'; }
-  function yoi(a, b) { try { var A = koe.a = koe.a || new Audio(), u = koeSrc(a, b); if (koe.u !== u) { koe.u = u; A.preload = 'auto'; A.src = u; } return A; } catch (e) { return null; } }   // 開いた時に読んでおく
-  function koe(a, b) { var A = yoi(a, b); if (!A) return null; try { if (A.currentTime) A.currentTime = 0; var p = A.play(); if (p && p.catch) p.catch(function () {}); } catch (e) { return null; } return A; }
+  // ゲームの中では、全体の音量と「小さい」「とても小さい」に合わせた大きさの声にする（clock.js の koe）。koe.w＝用意している間、koe.p＝用意ができたら鳴らす
+  function yoi(a, b) { try { var A = koe.a = koe.a || new Audio(), u = koeSrc(a, b), Z = root.Sound && root.Sound.koe ? root.Sound : null, k = u + (Z ? Z.koeVol() : ''); if (koe.u !== k) { koe.u = k; A.preload = 'auto'; koe.w = koe.p = false; if (Z) { koe.w = true; Z.koe(A, u, function () { koe.w = false; if (koe.p) { koe.p = false; A.play().catch(function () {}); } }); } else A.src = u; } return A; } catch (e) { return null; } }   // 開いた時に読んでおく
+  function koe(a, b) { var A = yoi(a, b); if (!A) return null; try { if (koe.w) koe.p = true; else if (A.currentTime) A.currentTime = 0; var p = A.play(); if (p && p.catch) p.catch(function () {}); } catch (e) { return null; } return A; }
   var put = false;
   function css() {
     if (put) return; put = true; var s = document.createElement('style'); s.textContent = '.kko{background:rgba(20,16,40,.72)}.kko .kkp{max-width:900px;width:96vw;height:min(96vh,860px);max-height:96vh;display:flex;flex-direction:column;gap:6px;overflow:hidden;padding:10px 16px;position:relative}.kkt{position:absolute;right:12px;top:8px;z-index:3}.kkt button{min-height:42px;font-size:16px;padding:3px 14px}.kkg{flex:1 1 0;min-height:90px;position:relative;background:#e9f0d6;border-radius:12px}'
