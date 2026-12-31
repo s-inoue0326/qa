@@ -95,9 +95,10 @@
     }
     function pic(s) { return '<i class="om-kg">' + s + '</i>'; }
     function flag(k) { var i = k - 1; return '<i class="om-fl" role="img" aria-label="国旗" style="background-position:' + i % 6 * 20 + '% ' + Math.floor(i / 6) * 20 + '%"></i>'; }
-    function world() { chest = null; wait = 0; var t = A.W.q.tk; if (t && t.at && A.paper) put('takara' + t.n, t.at, false); }
-    function got(n) { if (!A.paper || AT.indexOf(n) < 0) return; var q = A.W.q; q.tk = q.tk || { n: 0, at: null }; if (!q.tk.at) { q.tk.go = 1; wait = 3; } }
-    function tick(dt) { var t = A.W && A.W.q.tk; if (!t || !t.go || A.mode !== 'play') return; if ((wait -= dt) > 0) return; wait = 0.6; if (!A.paper) { t.go = 0; return; } if (I.view || I.hito && I.hito.on || A.tipOn && !I.spot || !A.p.on || A.p.ride || X.el.querySelector('.mi-ov')) return; var s = I.spot ? I.spot() : spot(); if (!s) return; t.go = 0; t.at = s; put('takara' + t.n, s, true); A.save(); }
+    function hima() { return !X.small && !!(X.opt.hima && X.opt.hima()); }   // 紙の時間：島の中では、宝箱も クイズも 出さない
+    function world() { chest = null; wait = 0; var t = A.W.q.tk; if (t && t.at && A.paper && !hima()) put('takara' + t.n, t.at, false); }
+    function got(n) { if (!A.paper || hima() || AT.indexOf(n) < 0) return; var q = A.W.q; q.tk = q.tk || { n: 0, at: null }; if (!q.tk.at) { q.tk.go = 1; wait = 3; } }
+    function tick(dt) { var t = A.W && A.W.q.tk; if (!t || !t.go || A.mode !== 'play') return; if ((wait -= dt) > 0) return; wait = 0.6; if (!A.paper || hima()) { t.go = 0; return; } if (I.view || I.hito && I.hito.on || A.tipOn && !I.spot || !A.p.on || A.p.ride || X.el.querySelector('.mi-ov')) return; var s = I.spot ? I.spot() : spot(); if (!s) return; t.go = 0; t.at = s; put('takara' + t.n, s, true); A.save(); }
     // ---- 終わりのクイズ ----
     function ask(o, i, n, re) {
       return new Promise(function (ok) {
@@ -120,7 +121,7 @@
       for (i = 0; i < 2; i++) { r = await X.toi(); if (!r || r.quit) break; n++; if (r.ok) ok++; } return { ok: ok, n: n };
     }
     async function quiz() {
-      if (X.small) return quizKid();
+      if (X.small) return quizKid(); if (hima()) return { ok: 0, n: 0 };
       var n = X.small ? 2 : 3, l = choose(all(), n, A.W.q.om), ng = [], ok = 0; if (!l.length) return { ok: 0, n: 0 };
       for (var i = 0; i < l.length; i++) if (await ask(l[i], i + 1, l.length)) ok++; else ng.push(l[i]);
       if (ng.length === 1 && l.length > 1 && ng[0] === l[l.length - 1]) ng.unshift(l[0]);   // 答えを見た すぐ後に同じ問いだと 思い出す練習に ならないので、合った問いを 1つ はさむ

@@ -1,11 +1,9 @@
-// すいすい グライダーの問題の点検：node asobu/mini/test/sora.js
-var C = require('../sora_core.js'), bad = 0; function ng(m) { bad++; if (bad < 20) console.log('NG', m); }
-['k', 'a', 'b', 'c', 'd'].forEach(function (lv) {
-  var one = 0, sum = 0; for (var i = 0; i < 4000; i++) {
-    var q = C.rings(lv), n = q.seq.length; q.seq.forEach(function (v, j) { if (v <= 0) ng(lv + ' 0より小さい ' + q.seq); if (j && Math.abs(v - q.seq[j - 1] - q.by) > 1e-6) ng(lv + ' きまり ' + q.seq); }); if (lv === 'k' ? q.dec.length : q.dec.length < 1) ng(lv + ' ちがう輪の数 ' + JSON.stringify(q)); q.dec.forEach(function (v) { if (q.seq.indexOf(v) >= 0) ng(lv + ' 同じ数 ' + JSON.stringify(q)); }); if (lv === 'a' && q.seq.some(function (v) { return v > 100; })) ng('1年に100より大きい数');
-    var p = 1; for (var j = q.show; j < n; j++) p /= n - j + q.dec.length; sum += p;   // でたらめに くぐって 1度も まちがえない割合
-    var land = C.lands(), used = [], here = 4; if (land.filter(Boolean).length !== 5 || land[4]) ng('目印'); for (j = 0; j < 2; j++) { var t = C.trip(lv, land, used, here); if (t.to === 4 || t.to === here || used.indexOf(t.to) >= 0 || !(t.to >= 0 && t.to < 9)) ng(lv + ' 行き先 ' + JSON.stringify(t)); if (lv === 'k' && !land[t.to]) ng('絵が無い'); if (t.how === 'dir') { var d = C.DIR.filter(function (x) { return x[0] === t.dir; })[0]; if (C.step(t.from, d, t.n) !== t.to || !land[t.from]) ng(lv + ' 方角 ' + JSON.stringify(t)); if (lv === 'c' && d[1] && d[2]) ng('3年に 八方位'); } used.push(t.to); here = t.to; }
-  }
-  console.log(lv, '例', C.rings(lv).seq.join(' '), '｜でたらめで輪が全部1回目に合う割合', (sum / 4000 * 100).toFixed(2) + '%', '｜', C.trip(lv, C.lands(), [], 4).text || '');
-});
+// すいすい グライダー（島の旗まで）の点検：node asobu/mini/test/sora.js
+//   言葉と声が そろっているか・前の形（輪の数・手紙・燃料）の 残りが無いか
+const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), s = fs.readFileSync(path.join(R, 'sora.js'), 'utf8'); let bad = 0; const ng = m => { bad++; console.log('NG', m); };
+const BUN = new Function('return ' + s.match(/var BUN = (\{.*?\});/)[1])(), ids = Object.keys(BUN);
+ids.forEach(k => { const f = path.join(R, 'koe/sora_' + k + '.mp3'); if (!fs.existsSync(f)) return ng('声が無い ' + k); const sec = fs.statSync(f).size * 8 / 64000; if (sec > BUN[k][1] + 0.6 || sec < BUN[k][1] - 0.9) ng(k + ' 声の長さ ' + sec.toFixed(2) + ' と 書いた長さ ' + BUN[k][1]); if (/[一-龥]/.test(BUN[k][0])) ng(k + ' 漢字がある（5・6さいも 同じ字）'); });
+(s.match(/koe\('(\w+)'\)/g) || []).forEach(m => { if (!ids.includes(m.slice(5, -2))) ng('無い言葉 ' + m); });
+if (!s.includes('VOICEVOX:九州そら')) ng('声の名前の表記が無い');
+['SoraCore', 'Hokyu', 'fusen', 'tegami'].forEach(k => { if (s.includes(k)) ng('前の形の残り ' + k); });
 console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);

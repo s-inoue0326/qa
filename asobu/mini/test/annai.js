@@ -10,7 +10,7 @@ ids.forEach(function (id) {
     var b = M.of(id, small, n, { k: 5, men: men }), t = sec(b.goal) + sec(b.how) + sec(b.more), w = id + (small ? ' 5・6さい' : ' 小学生') + ' ' + n + '人 面' + men;
     if (n === 1) { max = Math.max(max, t); if (!men) console.log(w + '：目的 ' + sec(b.goal).toFixed(1) + '秒・全部 ' + t.toFixed(1) + '秒'); } if (t > (n > 1 ? 17 : 15)) bad(w + '：長い ' + t.toFixed(1) + '秒');
     [b.goal, b.how, b.more].forEach(function (s) { if (/undefined|NaN/.test(s)) bad(w + '：' + s); var r = s.replace(/[一-龥々]+《[ぁ-ん]+》/g, ''); if (/[一-龥々《》]/.test(r)) bad(w + '：ふりがなが無い ' + r); if (s && !/。$/.test(s)) bad(w + '：文の終わり ' + s); });
-    if (!/[0-9]/.test(b.goal)) bad(w + '：いくつ が無い'); if (!A.TE[b.te.k] || b.te.m.some(function (m) { return m && !A.MONO[m.replace('!', '')]; }) || /undefined/.test(A.demo(b.te))) bad(w + '：手本の名前');
+    /* グライダーは「旗まで」が 目的 */ if (id !== 'sora' && !/[0-9]/.test(b.goal)) bad(w + '：いくつ が無い'); if (!A.TE[b.te.k] || b.te.m.some(function (m) { return m && !A.MONO[m.replace('!', '')]; }) || /undefined/.test(A.demo(b.te))) bad(w + '：手本の名前');
   }); }); });
 });
 Object.keys(M.all).forEach(function (id) { if (ids.indexOf(id) < 0) console.log('（一覧に無い文：' + id + '）'); });
