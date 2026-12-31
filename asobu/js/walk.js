@@ -25,6 +25,7 @@
     var x = o.pos[0], y = o.pos[1], fx = x, fy = y, t = 1, face = false, walked = 0, held = null, since = 0, used = true, tap = null, slow = 1, route = [], want = null, tail = [x, y], tf = [x, y], tface = false, hint = [], look = 'down', fast = 1, dpr = 1, k = 3, cam = [0, 0], boxes = [], pid = null, moved = false, time = 0, dirty = true, at = 0;
     function size() { dpr = Math.min(2, window.devicePixelRatio || 1); var w = c.clientWidth, h = c.clientHeight; k = Math.max(2, Math.round(Math.max(46, Math.min(84, Math.min(w, h * 1.15) / 8.2)) * dpr / U)); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); dirty = true; }
     function guide() { var e = M.goal(st); hint = []; if (e && !o.noGuide) { var b = M.blocksOf(e, st), p = b[b.length - 1]; hint = M.path([x, y], e.block ? e.at : p, sol); } W.goal = e; }
+    W.egaku = function () { dirty = true; };   // 止まっている間も、次のコマを1回描く
     W.refresh = function () { dirty = true; st = o.state(); sol = M.solids(st); guide(); };
     function fire(e) { held = tap = null; route = []; want = null; o.onEvent(e); }
     function unseen(e) { return e && st.hide && st.hide(e) ? e : null; }   // 見えない相手
@@ -47,7 +48,7 @@
       route = M.path([x, y], b, sol); if (e && route.length && route[route.length - 1][0] === b[0] && route[route.length - 1][1] === b[1]) route.pop(); want = e || null;
       if (e && e.over) { var q = route.length ? route[route.length - 1] : [x, y], ok = M.touch(e, q[0], q[1], st), best = ok ? route : null; e.over.forEach(function (p) { var r = p[0] === x && p[1] === y ? [] : M.path([x, y], p, sol), z = r.length ? r[r.length - 1] : [x, y]; if (z[0] === p[0] && z[1] === p[1] && (!best || r.length < best.length)) best = r; }); if (best) route = best; }   // 植えこみごしの方が近ければ、そこへ
     }
-    W.go = go; W.pos = function () { return [x, y]; }; W.idle = function () { return t >= 1 && !held && !route.length && !want; };
+    W.go = go; W.pos = function () { return [x, y]; }; W.tomo = function () { return o.friend ? [tail[0], tail[1]] : null; }; W.idle = function () { return t >= 1 && !held && !route.length && !want; };
     var HOLD = 280, ended = 0;
     W.press = function (d) { if (held !== d) { since = t < 1 && since ? since : performance.now(); at = performance.now(); used = false; } held = look = d; route = []; want = null; if (t >= 1 && o.onLook) o.onLook(); };
     W.release = function (d) { if (d && held !== d) return; if (held && !used && (t >= 1 || performance.now() - at >= 60)) tap = held; held = null; };   // 歩いている間に ちょんと押した分も1マス。指をはなすときの小さなぶれは数えない
