@@ -37,7 +37,7 @@ if (JSON.stringify(B.lamp) !== L || B.turn !== t0 || B.log.length) ng('道具で
 B = C.startBattle(s, 0, 'e01', true); B.enemy.hp = B.enemy.s.hp = 1e6; B.ask = 99; C.toolUse(s, B, 'chikara'); if (C.toolUse(s, B, 'chikara')) ng('力の木の実を重ねた'); C.step(B, { hero: 'tap', friend: 'tap', miss: true }, 5); if (B.up !== 1.25) ng('外れて力がへった'); var h = B.enemy.hp; if (h !== 1e6) ng('外れたのに当たった'); C.step(B, { hero: 'tap', friend: 'tap' }, 5); if (B.up || B.enemy.hp >= h) ng('力の木の実');
 B.up = 1.5; if (C.toolUse(s, B, 'chikara')) ng('技より弱い力で上書き'); B.shield = null; C.toolUse(s, B, 'mamori'); if (!B.shield || B.shield.rate !== 0.5 || B.shield.left !== 1) ng('守りの木の実');
 s.tool.mizu = 1; s.hurt.hero = 50; s.tire.hero = 9; if (!C.takeTool(s, 'big') || s.hurt.hero) ng('歩いて回復'); if (!C.takeTool(s, 'mizu') || s.tire.hero >= 9) ng('歩いてMP'); if (C.canTool(s, 'mamori')) ng('歩いて守り');
-s.coin = 100; s.pot = 9; if (C.buyTool(s, 'pot', 1)) ng('持てる数'); s.tool.mizu = 0; if (!C.buyTool(s, 'mizu', 1) || C.buyTool(s, 'mizu', 1) || s.coin !== 40) ng('道具を買う');
+s.coin = R.tools.list.filter(function (t) { return t.id === 'mizu'; })[0].coin + 40; s.pot = 9; if (C.buyTool(s, 'pot', 1)) ng('持てる数'); s.tool.mizu = 0; if (!C.buyTool(s, 'mizu', 1) || C.buyTool(s, 'mizu', 1) || s.coin !== 40) ng('道具を買う');
 // ごはん：強さは変わらない、1日の数、好物、ハートはへらない、コインが足りなければ何も起きない
 s = C.newSave(3); s.friend = 'p1'; s.friends = ['p1']; s.coin = 1000; var st0 = JSON.stringify([C.heroStats(s), C.friendStats(s, 'p1'), s.hero.exp]), last = 0, dd; if (R.food.list.reduce(function (l, f) { return l.concat(f.type, f.also || []); }, []).sort().join() !== C.TYPES.slice().sort().join()) ng('どの属性にも好物が1つ');
 var K = R.food, u, wild = function () { return C.startBattle(s, 1, 'e11', true); };
