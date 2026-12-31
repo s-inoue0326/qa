@@ -151,7 +151,7 @@ main.idol{max-width:none;padding:0}.idb{display:flex;align-items:center;gap:14px
   }
 
   // 答える前に離れても、弾いていた分は残す
-  function stash() { var c = cur; if (!c) return; if (c.idol && !c.paid) { c.paid = true; ID.add(c.now ? c.now.R.sec : c.sec || 0); if (c.now && c.now.R.sec >= 1) c.now.keep(null); save(); } if (c.on && c.i && !c.did) { c.did = true; (D.onpu = (D.onpu || []).slice(-60)).push({ at: Date.now(), id: c.on.id, i: c.i, sec: Math.round(now() - c.from) }); save(); } if (c.now && c.now.R.n > 2) c.now.keep(null); if (c.r.length) { D.days.push(pack(c)); save(); } }
+  function stash() { var c = cur; if (!c) return; if (c.idol && !c.paid) { c.paid = true; ID.add(c.now ? c.now.R.sec : c.sec || 0); if (c.now && c.now.R.sec >= 1) c.now.keep(null); save(); } if (c.on && (c.i || c.hn) && !c.did) { c.did = true; (D.onpu = (D.onpu || []).slice(-60)).push({ at: Date.now(), id: c.on.id, i: c.i, sec: Math.round(now() - c.from), hn: c.hn || 0, z: c.z || [], v: c.v || 0 }); save(); } if (c.now && c.now.R.n > 2) c.now.keep(null); if (c.r.length) { D.days.push(pack(c)); save(); } }
   function pack(c) { return { at: c.at, k: c.k, d: c.d, r: c.r, more: c.more, mood: null, dbg: c.dbg }; }
 
   // ---- 音の もよう ----（横＝時間、たて＝音の高さ）
@@ -254,7 +254,7 @@ main.idol{max-width:none;padding:0}.idb{display:flex;align-items:center;gap:14px
     }; mark1();
     listen(function (r, t) {
       if (stop1()) return away(); if (I) { lit = r.on; if (r.on && was) me.sec += t - was; was = r.on ? t : 0; } if (r.on || r.hit) heard = t; if (t - Math.max(ok, heard) > AWAY) return end();
-      if (r.on && t - ok > 12) near = true; $('#vu').style.width = level(r.vol) + '%'; $('#vb').classList.toggle('y', r.loud); now1(near && k.n[M.i] && k.n[M.i][0] === 60 ? 'naka' : 'key'); if (!M.step(r, t)) return;
+      if (r.on && t - ok > 12) near = true; me.v = Math.max(me.v || 0, +r.vol.toFixed(6)); if (r.hit && k.n[M.i]) { me.hn = (me.hn || 0) + 1; me.z = (me.z || []).slice(-5).concat(Math.round((69 + 12 * Math.log2(r.hz / 440) - k.n[M.i][0]) * 10) / 10); }   /* 進まなかった理由を後で見るための数：hn＝聞こえた音の数、z＝終わりの6つが待っている音と半音いくつちがうか、v＝いちばん大きい音 */ $('#vu').style.width = level(r.vol) + '%'; $('#vb').classList.toggle('y', r.loud); now1(near && k.n[M.i] && k.n[M.i][0] === 60 ? 'naka' : 'key'); if (!M.step(r, t)) return;
       ok = t; near = false; me.i = M.i; mark1(); var p = $('#pt') || $('.pet2'); if (!I) p.src = pet + 'joy.webp'; p.classList.remove('hop'); void p.offsetWidth; p.classList.add('hop'); if (M.i < k.n.length) return;
       clearInterval(tick); stash(); setTimeout(function () { if (cur === me && I) return idone(); if (cur === me) { cur = null; close(); dekita(k, me.till); } }, 700);
     }, Kyoku.STEP);
