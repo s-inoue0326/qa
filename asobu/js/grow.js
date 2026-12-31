@@ -139,7 +139,7 @@
     T.eggAsk = function (g, day, r, small) { 
       if (r.quit || r.probe || r.same) return; var n = T.eggMax(g, day, small), e = E(g);
       if (small) { if (!r.right) return; } else if (!r.right && r.hasty) { e.h = Math.min(3, (e.h || 0) + 1); return; } else if (r.right && r.early && e.h) { e.h--; return; } else if (!r.early) delete e.h;   // e.h＝早すぎる まちがいの数。その数だけ、次の早い正解（でたらめ押しの まぐれ）を数えない。ゆっくり解けば すぐ0に戻る
-      e.q = Math.max(e.q, Math.min(n, e.q + 1));   // 前の日に多くためた分は減らさない
+      e.nw = (e.nw || 0) + 1; e.q = Math.max(e.q, Math.min(n, e.q + 1));   // 前の日に多くためた分は減らさない
     };
     T.eggKind = function (g, day, small) { var e = eggDay(E(g), day), k = K(small), n = e.dn, p = k.pat; return n < p.length ? p[n] : k.rep[(n - p.length) % k.rep.length]; };
     // たまごは、いつも「戦いに勝った時」に落ちる（本人 2026-12-31）。どの敵が落とすかは見せない（「卵を持った敵としか戦わなくなる」）。
@@ -151,16 +151,23 @@
       e.q = Math.max(e.q, Math.min(n, Math.round((e.q + Math.min(top, d)) * 100) / 100));
     };
     // 今 勝ったら落ちる物（見るだけ。何も変えない）：'k'・'t'・''
-    T.eggMotsu = function (g, own, day, small) {
-      var n = T.eggNeed(g, day, small), e = E(g), k; if (e.gw > 0) return ''; if (e.yo && e.yo.length && e.wait < R.egg.hold) return 'k'; if (e.q < n) return ''; k = T.eggKind(g, day, small); if (k === 'k' && T.eggLeft(g, own) <= 0) k = 't';
+    // sec＝遊んだ秒の合計。前の たまごから aida 分 遊ぶまでは落ちない（本人 12-31「5回に1個では多すぎ」。速く戦っても増えず、きょうだいの差も広がりにくい）。その日の1つ目は待たない
+    function mada(e, sec) { var a = R.egg.drop.aida; return !!a && sec != null && e.dn > 0 && e.ps != null && sec >= e.ps && sec - e.ps < a[e.dn < K().first ? 0 : 1] * 60; }
+    T.eggMotsu = function (g, own, day, small, sec) {
+      var n = T.eggNeed(g, day, small), e = E(g), k; if (e.gw > 0 || mada(e, sec)) return ''; if (e.yo && e.yo.length && e.wait < R.egg.hold) return 'k'; if (e.q < n) return ''; k = T.eggKind(g, day, small); if (k === 'k' && T.eggLeft(g, own) <= 0) k = 't';
       return k === 'k' && e.wait >= R.egg.drop.hold ? '' : k;
     };
     // 勝つたびに1回。たまっていれば1つ出す。返す物：'k'＝仲間がかえる たまご、't'＝おたのしみの たまご、''＝まだ。先に決まった分も、その日の数（dn）に入る
-    T.eggDrop = function (g, own, day, small) {
-      var n = T.eggNeed(g, day, small), e = E(g), k; if (e.gw > 0) e.gw--; k = T.eggMotsu(g, own, day, small); if (!k) return '';
+    T.eggDrop = function (g, own, day, small, sec) {
+      var n = T.eggNeed(g, day, small), e = E(g), k; e.nw = 0; if (e.gw > 0) e.gw--; k = T.eggMotsu(g, own, day, small, sec); if (!k) return '';
       if (e.yo && e.yo.length && e.wait < R.egg.hold) { e.yo.shift(); if (!e.yo.length) delete e.yo; if (!T.eggGet(g, own)) return ''; }
       else { if (k === 'k' && !T.eggGet(g, own)) return ''; e.q = Math.round((e.q - n) * 100) / 100; }
-      e.dn++; e.gw = R.egg.drop.gap; return k;
+      e.dn++; if (sec != null) e.ps = sec; else e.gw = R.egg.drop.gap; return k;   // 時間で空けるので、勝つ数では空けない（あまり戦わない子が もらえなくなる）
+    };
+    // 戦いに勝たないまま free 問 取り組んだ時は、勝たなくても出す（あまり戦わない子にも届くように）。e.nw＝さいごに勝ってから取り組んだ問題の数
+    T.eggFree = function (g, own, day, small, sec) {
+      var e = E(g), n = e.nw || 0, w = e.gw, k; if (!R.egg.drop.free || n < R.egg.drop.free) return '';
+      e.gw = 0; k = T.eggDrop(g, own, day, small, sec); if (!k) { e.nw = n; e.gw = w; } return k;
     };
     // 1問終わるごとに、T.answer の「前」に呼ぶ。返す物 { found:'first'|'review'|'', hatch:かえった子のid|'' }
     T.eggStep = function (g, a, own) {

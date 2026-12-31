@@ -26,7 +26,7 @@
     var m = Math.hypot(x, z + 96), top = 19 * Math.pow(Math.max(0, 1 - m / 56), 0.95); h = Math.max(h, top + (top > 0.5 ? (noise(x, z, 9, 3) - 0.5) * 2.2 * ease(m / 14) : 0) + h * 0.35);                 // 雪の山
     var o = Math.hypot(x, z - 96), hill = 6.4 * Math.pow(Math.max(0, 1 - o / 44), 0.8); h = Math.max(h, hill);                                                              // 花の丘
     var river = Math.abs(z - 62 - Math.sin(x / 17) * 6); if (z > 40 && Math.abs(x) < 118) h = h * ease((river - 2) / 6) - 1.6 * (1 - ease((river - 1.2) / 1.6));        // 花の丘の手前の小川（歩いてわたれる）
-    var sea = Math.max(ease((x - 78 - (noise(x, z, 18, 5) - 0.5) * 14) / 14) * (near(0) > 0.6 ? 1 : 0), ease((r - 126 - (noise(x, z, 16, 6) - 0.5) * 12) / 8)); h = h * (1 - sea) - 1.6 * sea; return h;
+    var sea = Math.max(ease((x - 78 - (noise(x, z, 18, 5) - 0.5) * 14) / 14) * (near(0) > 0.6 ? 1 : 0), ease((r - 126 - (noise(x, z, 16, 6) - 0.5) * 12) / 8), ease((t - 115 - (noise(x, z, 16, 6) - 0.5) * 6) / 10)); h = h * (1 - sea) - 1.6 * sea; return h;   // 3つ目：陸が 世界のはしまで とどかないように（とどくと、はしの かべで止まる）
   }
   MINI.forEach(function (m) { var a = Math.floor(wob(m.t) + 0.5) + m.s, d = m.k === 'mori' || m.k === 'yama' ? -m.t : m.t; if (m.k === 'yama' || m.k === 'hana') { m.x = a; m.z = d; } else { m.x = d; m.z = a; } });
   // 道の高さ：道のまん中の高さに、横の3マスを そろえる
@@ -39,7 +39,7 @@
       if (t < 92 && road(x, z)) h = path(x, z); var ax = x + 0.5; if (ax > 60 && ax < 96 && Math.abs(z + 0.5) < 9) h = Math.max(h, 0.6 * ease((7 - Math.abs(z + 0.5 - wob(ax) - 0.5)) / 5) + h * 0.4);                 // 海の道（砂の道で 灯台の島へ）
       H[(z + R) * S1 + x + R] = Math.max(-1, Math.min(30, Math.round(h)));
     }
-    if (root.TochiUmi) root.TochiUmi.dig(H, R, noise, ease);                       // 東の海を深くする（umi.js が読めた時だけ。泳げないのに深いと 出られない）
+    if (root.TochiUmi) root.TochiUmi.dig(H, R, noise, ease);                       // 外の海を深くする（umi.js が読めた時だけ。泳げないのに深いと 出られない）
   }
   function top(x, z) { if (!H) build(); return x < -R || z < -R || x >= R || z >= R ? -1 : H[(z + R) * S1 + x + R]; }
   // 木・岩・花。5マスごとに1つまで。{ x, z, y, t: 種類, s: 大きさ }
@@ -137,13 +137,13 @@
     (function () {
       var q = 4, L = 70, low = function (x, z) { var a = 99, i, j; if (x < -R || z < -R || x >= R || z >= R) return -2; for (i = 0; i < q; i++) for (j = 0; j < q; j++) a = Math.min(a, top(x + i, z + j)); return a < 0 ? -1.3 : a - 0.45; };
       for (var sx = -R; sx < R; sx += L) for (var sz = -R; sz < R; sz += L) {
-        var out = new K.Out(), wet = new K.Out(), wood = new K.Out(), x, z; for (z = sz; z < sz + L; z += q) for (x = sx; x < sx + L; x += q) { if (Math.max(Math.abs(x + 2), Math.abs(z + 2)) < TOWN + 1) continue; var h = low(x, z), k = h < -1 ? [0, rgb('#3f9fe6'), 0] : skin(x + 2, z + 2, top(x + 2, z + 2)), X = Math.min(x + q, R), Z = Math.min(z + q, R); if (k[0] === 16) k = [2, GR[biome(x, z)], 4]; (h < -1 && x > 60 ? wet : out).face([[x, h, Z], [X, h, Z], [X, h, z], [x, h, z]], k[0], k[1], W1, W0);
+        var out = new K.Out(), wet = new K.Out(), wood = new K.Out(), x, z; for (z = sz; z < sz + L; z += q) for (x = sx; x < sx + L; x += q) { if (Math.max(Math.abs(x + 2), Math.abs(z + 2)) < TOWN + 1) continue; var h = low(x, z), k = h < -1 ? [0, rgb('#3f9fe6'), 0] : skin(x + 2, z + 2, top(x + 2, z + 2)), X = Math.min(x + q, R), Z = Math.min(z + q, R); if (k[0] === 16) k = [2, GR[biome(x, z)], 4]; (h < -1 ? wet : out).face([[x, h, Z], [X, h, Z], [X, h, z], [x, h, z]], k[0], k[1], W1, W0);
           [[2, 0, q], [3, 0, -q], [4, q, 0], [5, -q, 0]].forEach(function (d) { var g = low(x + d[1], z + d[2]), F = K.F[d[0]]; if (g < h) out.face(F.v.map(function (v) { return [v[0] ? X : x, v[1] ? h : g, v[2] ? Z : z]; }), k[2] === 4 ? 3 : k[2], k[2] === 4 || k[2] === 5 ? ONE : k[1], [F.l, F.l, F.l, F.l], W0); }); }
         for (z = Math.ceil(sz / 5); z < (sz + L) / 5; z++) for (x = Math.ceil(sx / 5); x < (sx + L) / 5; x++) { var t = thing(x, z); if (!t || t.t === 'hana' || t.t === 'kusa' || t.t === 'iwa') continue; var w = t.t === 'ki' ? 1.5 * t.s : 1 * t.s, y0 = t.t === 'ki' ? 3.3 : t.t === 'matsu' ? 2.9 : 4.05, y1 = t.t === 'ki' ? 3.1 + 2.6 * t.s : t.t === 'matsu' ? 5.6 : 4.3; box(wood, [t.x + 0.5 - w, t.y + y0, t.z + 0.5 - w, t.x + 0.5 + w, t.y + y1, t.z + 0.5 + w], t.t === 'matsu' ? (t.y > 4 ? '#eef6ff' : '#378b62') : '#46a14a'); mid(wood, t); }
         if (out.i.length) far.add(new T3.Mesh(K.geo(out), FAR)); if (wet.i.length) { var wm = new T3.Mesh(K.geo(wet), FAR); far.add(wm); WET.push(wm); } if (wood.i.length) far.add(new T3.Mesh(trees(wood), TR));
       }
     })();
-    var sea = new T3.Mesh(new T3.RingGeometry(R - 4, 420, 4, 1, Math.PI / 4), new T3.MeshBasicMaterial({ color: '#3f9fe6' })); sea.geometry.rotateX(-Math.PI / 2); sea.position.y = -1.32; far.add(sea); WET.push(sea); S.wet = WET;
+    var seaM = new T3.MeshBasicMaterial({ color: '#3f9fe6' }); [[R - 4, -1.32], [R * Math.SQRT2, SEA]].forEach(function (q, i) { if (i && !root.TochiUmi) return; var sea = new T3.Mesh(new T3.RingGeometry(q[0], 420, 4, 1, Math.PI / 4), seaM); sea.geometry.rotateX(-Math.PI / 2); sea.position.y = q[1]; far.add(sea); WET.push(sea); }); S.wet = WET;   // 2枚目＝世界の外の水面。近くの水面と同じ高さ（1枚目だけだと、はしに砂の道が見える）
     // 灯台：下（かべ）と 上（明かりの へや）を分けて作り、カメラと主人公の間に入る間は うすく見せる（かべを ななめに切らない）
     var GHOST = K.mat({ transparent: true, opacity: 0.2, depthWrite: false }), TW = [];
     function hide(cam, q) {
@@ -210,7 +210,7 @@
       if (!(S.t < tipT)) { var nf = foes.filter(function (f) { return f.s && !f.die && Math.hypot(f.x - px, f.z - pz) < 6.5; })[0]; if (nf) { tipT = S.t + 75; o.msg((nf.chest ? 'モンスターが 宝箱《たからばこ》を' : 'モンスターが 材料《ざいりょう》を') + ' まもっているよ。<br>「たたく」で たたこう！', 4200); } }
     };
     S.calm = function (f, q) { if (q) { here = biome(q.x, q.z); seen[here] = 60; } };         // 外から始める時：土地の名前を もう一度は出さない
-    S.solid = function (x, y, z, see) { return solid(C, x, y, z, see); }; S.day = function (d) { day = d; sea.material.color.set(d ? '#3f9fe6' : '#1d3a78'); items.forEach(function (i) { if (i.sign) i.s.material.color.set(d ? '#ffffff' : '#8f96c8'); }); };
+    S.solid = function (x, y, z, see) { return solid(C, x, y, z, see); }; S.day = function (d) { day = d; seaM.color.set(d ? '#3f9fe6' : '#1d3a78'); items.forEach(function (i) { if (i.sign) i.s.material.color.set(d ? '#ffffff' : '#8f96c8'); }); };
     S.tris = function () { var n = 0; Object.keys(chunk).forEach(function (k) { n += chunk[k].tris; }); return n; }; S.ready = function () { return WAIT > 0; };
     Object.defineProperty(S, 'foes', { get: function () { return foes; } }); S.out = function (q) { return Math.max(Math.abs(q.x), Math.abs(q.z)) > TOWN; }; return S;
   }

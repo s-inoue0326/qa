@@ -1,6 +1,6 @@
 // はじめの画面の「ピアノ」の入口：ピアノを使った端末にだけ出る・はみ出さない・行って戻れる。 node asobu/test/piano_iri.js ルート [絵の出力先]
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0;
-var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
+var MT = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
 function look() {   // ボタンどうしの重なり・画面の外・字のはみ出し
@@ -21,9 +21,9 @@ srv.listen(0, async function () {
       await p.evaluate(function () { localStorage.setItem('qa_piano', JSON.stringify({ set: { p: 0, k: 1, d: 0 }, days: [] })); }); await re();
       if (OUT) { fs.mkdirSync(OUT, { recursive: true }); await p.screenshot({ path: OUT + '/' + z + '.png' }); }
       is(z + ' ピアノを使った端末には出る', await p.locator('#pn').isVisible(), true); is(z + ' 重なり・はみ出しが増えない', (await p.evaluate(look)).filter(function (q) { return before.indexOf(q) < 0; }), []);
-      await p.click('#pn'); await p.waitForSelector('#m'); if (OUT) await p.screenshot({ path: OUT + '/' + z + '_ピアノ.png' }); is(z + ' ピアノの画面：横にはみ出さない', await p.evaluate(function () { return document.documentElement.scrollWidth <= innerWidth; }), true);
-      await p.click('#m'); await p.waitForSelector('#pn'); is(z + ' もどれる', new URL(p.url()).pathname, '/asobu/');
-      await p.goto(url + 'piano/'); await p.waitForSelector('#g'); is(z + ' 直接ひらいた時は、もどるボタンなし', await p.locator('#m').count(), 0);
+      await p.click('#pn'); await p.waitForSelector('#ma #g'); is(z + ' さわる前から もどれる', await p.locator('#ad').isVisible(), true); if (!await p.locator('#lv').isVisible()) await p.click('#g'); await p.waitForSelector('#ad'); if (OUT) await p.screenshot({ path: OUT + '/' + z + '_ピアノ.png' }); is(z + ' ピアノの画面：横にはみ出さない', await p.evaluate(function () { return document.documentElement.scrollWidth <= innerWidth; }), true);
+      await p.click('#lv'); await p.waitForSelector('.stage.zz + .say ~ .foot #ad'); await p.click('#id'); await p.click('#ad'); await p.waitForSelector('#pn'); is(z + ' もどれる', new URL(p.url()).pathname, '/asobu/');
+      await p.goto(url + 'piano/'); await p.waitForSelector('#ma #g'); if (!await p.locator('#lv').isVisible()) await p.click('#g'); await p.waitForSelector('#lv'); is(z + ' 直接ひらいた時は、もどるボタンなし', await p.locator('#ad').count(), 0);
       x = await br.newContext({ viewport: { width: +z.split('x')[0], height: +z.split('x')[1] } }); p = await x.newPage(); await p.clock.install({ time: new Date('2026-12-28T10:00:00') }); await p.goto(url); await p.waitForSelector('#go'); await put(true); await p.evaluate(function () { localStorage.setItem('qa_piano', '{}'); }); await re(); is(z + ' 小さい子の画面には出ない', await p.locator('#pn').count(), 0);
     } catch (e) { bad++; console.log('NG', z, e.message.split('\n')[0]); }
   }));
