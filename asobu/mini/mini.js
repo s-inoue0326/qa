@@ -222,7 +222,7 @@
       var f = X.from; X.from = null; if (!f || !f.st || X.small && !(f.small && f.S && f.S.lv === 'k')) return menu();
       X.kept = f; return new Promise(function (ok) {   // つづきから（問題は 前に解いてあるので 出さない）
         X.hud.innerHTML = ''; var S1 = Object.assign({}, S), o = X.ov('<div class="mi-pn"><h2>' + t + '</h2><p>前《まえ》の つづきから できるよ</p><div class="mi-c"><button data-back data-bk>もどる</button><button data-new>はじめから</button><button class="go">つづきから</button></div></div>');
-        o.querySelector('.go').onclick = function () { (f.n > 0 || SAN[X.id] ? pay : function (go) { go(); })(function () { X.kept = null; nokoDel(f.id); re(f.S); X.re = JSON.parse(JSON.stringify(f.st)); X.st = f.st; X.res0 = JSON.stringify(f.st); X.resN = 0; X.base = -(f.paid || 0); X.off(); men(S).then(function () { psb(); ok(); }); }, function () { (opt.only ? close : hub)(); }); };
+        o.querySelector('.go').onclick = function () { (f.n > 0 ? pay : function (go) { if (!tome(X.id, f)) go(); })(function () { X.kept = null; nokoDel(f.id); re(f.S); X.re = JSON.parse(JSON.stringify(f.st)); X.st = f.st; X.res0 = JSON.stringify(f.st); X.resN = 0; X.base = -(f.paid || 0); X.off(); men(S).then(function () { psb(); ok(); }); }, function () { (opt.only ? close : hub)(); }); };
         o.querySelector('[data-bk]').onclick = function () { if (opt.only) return close(); was = ''; X.id = null; hub(); X.tobira(f.id); X.kept = f; }; o.querySelector('[data-new]').onclick = function () { X.kept = X.re = X.st = null; nokoDel(f.id); X.base = f.right || 0; re(S1); X.off(); menu().then(ok); };
       });
     };

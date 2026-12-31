@@ -475,13 +475,13 @@
     });
   }
   function kami3E() { return mtNext() || mtNaosu() || mtMada() ? matomeru(true) : toToru(); }
-  function obi3(t) { Matomete.css(); $$('.mt-na', document.body).forEach(function (x) { x.remove(); }); var o = el('<div class="mt-na" role="status">' + Matomete.kami() + '<span>' + t + '</span></div>'); document.body.appendChild(o); setTimeout(function () { o.remove(); }, 6000); }
+  function obi3(t, sita) { Matomete.css(); $$('.mt-na', document.body).forEach(function (x) { x.remove(); }); var o = el('<div class="mt-na' + (sita ? ' s' : '') + '" role="status">' + Matomete.kami() + '<span>' + t + '</span></div>'); document.body.appendChild(o); setTimeout(function () { o.remove(); }, 6000); }
   // 時間が切れた後：家は手が止まった所で、島や海は長くても KTL 秒で、残してから外へ。問題や えらぶ画面の途中では閉めない（家だけは、KTL の後 30秒 待っても終わらない時に閉める。作った物は、そのたびに残っている）
   var te3 = 0;
   function soto3(d) {
     if (!in3() || hima()) { te3 = 0; return; } var A = window.Tochi && Tochi.now, m = window.Mini && Mini.now;
-    if (A) { te3 = A.yasumi && A.yasumi() ? te3 + d : KT > 0 ? 0 : te3 + d / 6; if (te3 < 5 || KT > KTL - 20) return; te3 = 0; KT = 0; A.close(); obi3('家は のこって いるよ。紙を 解くと、つづきが できるよ'); mtSay('いえは のこっているよ。かみを とくと、つづきが できるよ。'); return; }
-    if (!(KT > 0) && m.kiri && m.kiri()) { obi3('つづきは のこって いるよ。紙を 解くと、つづきが できるよ'); mtSay('つづきは のこっているよ。かみを とくと、つづきが できるよ。'); }
+    if (A) { te3 = A.yasumi && A.yasumi() ? te3 + d : KT > 0 ? 0 : te3 + d / 6; if (te3 < 5 || KT > KTL - 20) return; te3 = 0; KT = 0; A.close(); obi3('家は のこって いるよ。紙を 解くと、つづきが できるよ', 1); mtSay('いえは のこっているよ。かみを とくと、つづきが できるよ。'); return; }
+    if (!(KT > 0) && m.kiri && m.kiri()) { obi3('つづきは のこって いるよ。紙を 解くと、つづきが できるよ', 1); mtSay('つづきは のこっているよ。かみを とくと、つづきが できるよ。'); }
   }
   function himaGo() { return hima() && !mtNext(); }   // はじめの画面の大きいボタンが「あそぶ（あと 7ふん）」になる時
   function mtP(f) { return window.Matomete && s && !s.small ? (mine() ? Yomu.list() : []).concat(HOLD ? [] : Yomu.nokoL(GameSave.id())).filter(function (p) { return p.mk && f(p); }) : []; }   // nokoL＝前に撮って、直しかけの紙
@@ -572,7 +572,7 @@
   function mtTick(d) {
     if (!window.Matomete || !s) return; mtKae(); if (hima()) {
       KT = 0; askedAt = T.active; var a = s.mt.left; if ($('.title,.mt-s,.mtf,.tbd') || document.querySelector('.jgo,.ov.qd,.kgi') || s.live && /^(kyo|san|train)$/.test(s.live.k)) return;
-      if (Matomete.use(s, d)) { s.mt.end = 1; KT = s.live && /^(mini|tochi)$/.test(s.live.k) || dun && $('.cvt') ? KTL : 0; save(); if (in3()) obi3('紙が なくなったよ。きりの いい 所まで 遊べるよ'); toast('紙が なくなったよ。いまの ' + (s.live && s.live.k === 'battle' ? '戦い' : '遊び') + 'は さいごまで 遊べるよ'); mtSay('かみが なくなったよ。'); } else if (a > 60 && s.mt.left <= 60) { toast('あと 1ぷん 遊べるよ'); mtSay('あと 1ぷん あそべるよ。'); }
+      if (Matomete.use(s, d)) { s.mt.end = 1; KT = in3() || s.live && /^(mini|tochi)$/.test(s.live.k) || dun && $('.cvt') ? KTL : 0; save(); if (in3()) obi3('紙が なくなったよ。きりの いい 所まで 遊べるよ'); toast('紙が なくなったよ。いまの ' + (s.live && s.live.k === 'battle' ? '戦い' : '遊び') + 'は さいごまで 遊べるよ'); mtSay('かみが なくなったよ。'); } else if (a > 60 && s.mt.left <= 60) { toast('あと 1ぷん 遊べるよ'); mtSay('あと 1ぷん あそべるよ。'); }
       if (Matomete.ato1(a) !== Matomete.ato1(s.mt.left)) { goatPut(true); save(); } return;
     }
     if (KT > 0) { KT = Math.max(0, KT - d); askedAt = T.active; } if (in3()) { askedAt = T.active; soto3(d); return; } if (KT) return;
@@ -1072,7 +1072,7 @@
       if (me !== scene) return; peek = null; delete s.live; await save(); await grew(lv0); if (me === scene && jump === 'kami') { field(); return kami3E(); } if (me === scene && jump === 'umiie') return EV.tochi(FM.F.ev.filter(function (x) { return x.kind === 'tochi'; })[0], { go: 'umi' });   // コースの海（mini の onMore('umiie')）から、家を建てられる海へ
       if (jump === 'race' && me === scene) return EV.race(FM.F.ev.filter(function (x) { return x.kind === 'race'; })[0], null, function () { return EV.mini(e); }); field();
     },
-    tochi: async function (e, L) { if (tome3()) { var g0 = scene, g3 = L && L.at || s.mt && s.mt.end && !$('#fd') ? false : await mon3('img/tochi.webp'); if (g0 !== scene) return; if (g3 === 'kami') return kami3E(); return $('#fd') ? undefined : field(); }   // 紙の時間が無い時は、入らない
+    tochi: async function (e, L) { if (tome3()) { var g0 = scene, g3 = L && L.at || s.mt && s.mt.end && !$('#fd') ? false : await mon3('img/tochi.webp'); if (g0 !== scene) return; if (!$('#fd')) field(); if (g3 === 'kami') return kami3E(); return; }   // 紙の時間が無い時は、入らない
       // 自分の家（tochi/ の部品）。入る・建てる・歩く時は、問題もメダルも要らない。材料を集める時に問題を出す（本人 12-28、zaiPop）。作った物は s.tochi.d に1人ずつ残る（old＝かたづけた土地、bad＝読めなかった記録）。ベッドで休むと、ただで全回復
       if (!window.Tochi) { toast('準備中…'); await new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = 'tochi/tochi.js?t=45'; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error('tochi')); }; document.head.appendChild(x); }).catch(function () {}); if (!window.Tochi) { await ask('家を読みこめませんでした。<br>もう一度試してください。', ['わかった']); return L ? field() : undefined; } }
       if (!L || L.mi) { var m0 = scene; await densetsu('tochi', 'img/tochi.webp'); if (m0 !== scene) return; }
