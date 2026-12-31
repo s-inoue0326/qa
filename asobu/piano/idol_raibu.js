@@ -7,7 +7,7 @@
   // 新しい振り。1つ＝4拍24コマ。同じ形のコマは1枚にまとめ、NM で何枚目かを引く
   var NM = { E: [0, 1, 2, 3, 4, 5, 5, 6, 7, 8, 9, 10, 10, 11, 12, 13, 14, 15, 15, 16, 17, 18, 19, 0], F: [0, 1, 2, 3, 4, 5, 5, 6, 7, 8, 9, 10, 10, 11, 12, 13, 14, 15, 15, 16, 17, 18, 19, 0], G: [0, 1, 2, 3, 4, 5, 5, 6, 7, 8, 9, 10, 10, 11, 12, 13, 14, 0, 0, 0, 0, 0, 0, 0], H: [0, 1, 2, 3, 4, 5, 5, 5, 5, 5, 5, 5, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0, 0, 0] };
   // 場所：0＝まん中の子、1・2＝となり。[横 -1〜1, おく 0〜1]
-  var FORM = { V: [[0, 0], [-0.8, 0.7], [0.8, 0.7]], line: [[0, 0.25], [-0.86, 0.25], [0.86, 0.25]], L: [[-0.72, 0.05], [0.08, 0.6], [0.86, 0.4]], R: [[0.72, 0.05], [-0.86, 0.4], [-0.08, 0.6]], W: [[0, 0.95], [-0.72, 0.1], [0.72, 0.1]] };
+  var FORM = { V: [[0, 0], [-0.8, 0.7], [0.8, 0.7]], line: [[0, 0.25], [-0.86, 0.25], [0.86, 0.25]], L: [[-0.72, 0.05], [0.08, 0.6], [0.86, 0.4]], R: [[0.72, 0.05], [-0.86, 0.4], [-0.08, 0.6]], W: [[0, 0], [-0.86, 0.5], [0.86, 0.5]] };
   var ZURE = [0, 1, 2];
   // 1行＝[拍, 並び, 動く拍数, おどり, 時間差]。W＝歩いて動く、D＝軽いステップ、P0〜P2＝止まった形、E〜H＝新しい振り
   function S(b, f, x, y, d) { return [[b, f, 0, x, d], [b + 4, f, 0, y, d]]; }                    // その場で8拍
@@ -38,12 +38,12 @@
     function ok(e) { return e && e.complete && e.naturalWidth; }
     function size() { var r = cv.getBoundingClientRect(); w = r.width; h = r.height; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     function draw(b) {
-      var u = Math.min(w * 0.56, h * 0.54), hw = Math.min(w * 0.36, u * 1.15), y0 = h - Math.max(w > h ? 126 : 146, h * 0.15), z = still ? 1 : 1 + 0.05 * (b < -999 ? 0 : 0.5 - 0.5 * Math.cos(b / 16 * Math.PI)), e = I.bg, r;
+      var u = Math.min(w * 0.56, h * 0.54), hw = Math.min(w * 0.325, u * 1.15), y0 = h - (w > h ? (h < 500 ? 16 : 108) : Math.max(150, h * 0.165)), z = still ? 1 : 1 + 0.05 * (b < -999 ? 0 : 0.5 - 0.5 * Math.cos(b / 16 * Math.PI)), e = I.bg, r;
       x.setTransform(dpr, 0, 0, dpr, 0, 0); x.translate(w / 2, y0); x.scale(z, z); x.translate(-w / 2, -y0);
       if (ok(e)) { r = Math.max(w / e.naturalWidth, h / e.naturalHeight); x.drawImage(e, (w - e.naturalWidth * r) / 2, (h - e.naturalHeight * r) / 2, e.naturalWidth * r, e.naturalHeight * r); }
       o.ids.map(function (id, k) { var a = still ? { k: k, img: 'P', f: b > 0 ? 1 : 0, X: FORM.V[k][0], Z: FORM.V[k][1] } : pose(U.plan, b, k, hw / (u * 0.9 * 77 / 512)); if (!ok(I[id + a.img])) { a.img = 'P'; a.f = 0; } a.id = id; return a; }).sort(function (a, c) { return c.Z - a.Z; }).forEach(function (a) {
-        var t = I[a.id + a.img]; if (!ok(t)) return; var s = u * (1 - 0.24 * a.Z), cx = w / 2 + a.X * hw * (1 - 0.1 * a.Z), fy = y0 - h * 0.07 * a.Z, m = t.naturalWidth / COL[a.img], q = s * 0.3, l;
-        l = x.createRadialGradient(0, 0, 0, 0, 0, q); l.addColorStop(0, 'rgba(30,30,80,.34)'); l.addColorStop(1, 'rgba(30,30,80,0)'); x.save(); x.translate(cx, fy); x.scale(1, 0.24); x.fillStyle = l; x.fillRect(-q, -q, q * 2, q * 2); x.restore();
+        var t = I[a.id + a.img]; if (!ok(t)) return; var s = u * (1 - 0.24 * a.Z), cx = w / 2 + a.X * hw * (1 - 0.1 * a.Z), fy = y0 - h * (w > h ? 0.05 : 0.065) * a.Z, m = t.naturalWidth / COL[a.img], q = s * 0.3, l;
+        l = x.createRadialGradient(0, 0, 0, 0, 0, q); l.addColorStop(0, 'rgba(24,24,70,.62)'); l.addColorStop(1, 'rgba(30,30,80,0)'); x.save(); x.translate(cx, fy); x.scale(1, 0.24); x.fillStyle = l; x.fillRect(-q, -q, q * 2, q * 2); x.restore();
         x.drawImage(t, a.f * m, 0, m, t.naturalHeight, cx - s / 2, fy - s * 0.95, s, s);
       });
     }

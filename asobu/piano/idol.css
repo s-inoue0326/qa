@@ -126,3 +126,4 @@
 #ma.on .tn{animation:ma_t 5s forwards}@keyframes ma_t{0%,80%{opacity:1}100%{opacity:0;visibility:hidden}}
 #ma .rf{position:absolute;z-index:2;left:16px;right:16px;bottom:max(26px,calc(20px + env(safe-area-inset-bottom)))}#ma .rf .ft{margin-top:8px}@media(orientation:landscape){#ma .rf{display:flex;justify-content:center;align-items:center;gap:14px}#ma .rf .go{margin:0;width:340px}#ma .rf .ft{margin:0}}
 #ma .cr{z-index:2}
+@media(orientation:landscape) and (max-height:500px){#ma .rf{left:auto;right:14px;bottom:14px;flex-direction:column}#ma .rf .go{width:220px}#ma .rb~.cr{right:auto;left:10px}}
