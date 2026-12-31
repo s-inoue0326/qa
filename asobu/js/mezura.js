@@ -163,6 +163,7 @@
   }
   var IRO = { kin: { lid: '#ffbe2e', box: '#ffb01e', deep: '#8a4408', obi: '#b01228', em: '#d08a00', ru: 0.24, kr: '#ffb400' }, gin: { lid: '#b3bbc7', box: '#b0b8c4', deep: '#4c515c', obi: '#2458c4', em: '#6c717b', ru: 0.18, kr: '#8fb8ff' }, dou: { lid: '#e07a45', box: '#dc7440', deep: '#8a3a1c', obi: '#14705f', em: '#a04520', ru: 0.32, kr: '#ff8a4a' } };
   var ISHI = { kin: [[0, .27, .8, .1, 0, 1.2], [-.24, .27, .8, .066, 1, 1.2], [.24, .27, .8, .066, 1, 1.2], [0, .43, .43, .12, 0], [0, .26, .05, .1, 0, -1.2], [-.24, .26, .05, .066, 1, -1.2], [.24, .26, .05, .066, 1, -1.2], [.555, .2, .43, .09, 0, 0, 1], [-.555, .2, .43, .09, 0, 0, 1]], gin: [[0, .26, .05, .09, 2, -1.2], [0, .27, .8, .09, 2, 1.2]], dou: [] };
+  var MAWARI = [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3], [0.3, 0.3], [0.3, -0.3], [-0.3, 0.3], [-0.3, -0.3]];
   X.rittai = function (kind, basho, glb) {
     var B = basho(); if (!B || !B.p || !glb || !root.Aruku3D || !ENV) return Promise.resolve(null);
     var T3 = B.T3, p = B.p; if (!michi()) return Promise.resolve(null);
@@ -187,7 +188,11 @@
         tick: function (dt) { for (var i = 0; i < M; i++) { var q = L[i], s = 0; if (q) { q.t += dt; if (q.t >= q.l) L[i] = null; else { q.vy -= q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; s = q.s * Math.sin(Math.PI * Math.min(1, q.t / q.l)); d.position.set(q.x, q.y, q.z); d.rotation.set(0, look() + Math.sin(q.r + q.t * 3) * 0.5, q.t * 1.6); } } d.scale.setScalar(Math.max(0.0001, s)); d.updateMatrix(); me.setMatrixAt(i, d.matrix); } me.instanceMatrix.needsUpdate = true; } };
     })(); KR.me.onBeforeRender = function (r) { ren = r; };
     function look() { var a = B.cam.position; return Math.atan2(p.x - a.x, p.z - a.z); }                 // カメラから主人公への向き
-    function floor(x, z, y) { var u = p.under(x, y + 1.15, z, 3); return u == null || Math.abs(u - y) > 1.1 || !p.free(x, u + 0.02, z) || !p.free(x + 0.3, u + 0.02, z) || !p.free(x - 0.3, u + 0.02, z) || B.yoke && B.yoke().some(function (h) { return Math.hypot(h.x - x, h.z - z) < 1.1; }) ? null : u; }
+    // でこぼこの地面（にっぽん）：まわり0.3マスの中でいちばん高い所を足もとにして、1段ずつとびこえる。前は 段のそばを全部よけて、にっぽんでは150か所のうち8か所でしか出られなかった（2026-12-31）
+    function floor(x, z, y) {
+      var u = null, i, h; for (i = 0; i < 9; i++) { h = p.under(x + MAWARI[i][0], y + 1.15, z + MAWARI[i][1], 3); if (h == null) { if (!i) return null; } else if (u == null || h > u) u = h; }
+      return Math.abs(u - y) > 1.1 || !p.free(x, u + 0.02, z) || B.yoke && B.yoke().some(function (h) { return Math.hypot(h.x - x, h.z - z) < 1.1; }) ? null : u;
+    }
     function hashi(x, y, z, a, max) { var l = 0, u, nx, nz; while (l < max) { nx = x + Math.sin(a) * 0.4; nz = z + Math.cos(a) * 0.4; u = floor(nx, nz, y); if (u == null) break; x = nx; z = nz; y = u; l += 0.4; } return { x: x, y: y, z: z, l: l }; }
     b.far = function () { return Math.hypot(p.x - b.x, p.z - b.z) + Math.max(0, Math.abs(p.y - b.y) - 1.2) * 2; };
     b.ii = function () { return p.on !== false; };
