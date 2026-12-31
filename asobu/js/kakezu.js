@@ -42,12 +42,14 @@
   var KATA0 = '(?:\u4e38い|まるい|\u56db\u89d2い|しかくい)', IRX = '(?:お?さら|\u76bf|\u888b|はこ|箱|ケース|かご|わく|バケツ)', IRC = new RegExp('(' + IC + ')(?=[いのとや・、])', 'g');
   var NASHI = /^(?:\u7389|たま|ボール|ビー玉|ビーだま|おはじき|ふうせん|風船|お?花|お?はな|つみ木|積み木|ブロック|おもちゃ|カード|色紙|おり紙|\u6298り紙|シール|リボン|かみ|\u7d19|\u77f3|あめ玉?|\u98f4)$/;   // 名前だけでは色が決まらない物
   function iroduke(z, q) {
-    var t = plain(q).replace(/ふくろ/g, '\u888b').replace(/\u9762白|おもしろ|\u8d64ちゃん|\u9ed2\u677f/g, '/').replace(new RegExp('(?:' + IC + ')(?:い|の)(?=(?:' + KATA + ')?' + IRX + ')', 'g'), ''), C = {}, m, k, w = '', b, o, bad;
-    IRC.lastIndex = 0; while ((m = IRC.exec(t))) C[irona(m[1])] = 1; k = Object.keys(C); if (!k.length) { if (!z.mono && /\u7389|ボール|\u4e38い|まるい/.test(t)) z.e = 'tama_ki'; return z; }
+    // かなの「あおの 玉」「あかと あおの 玉」は、言葉の始まりの時だけ漢字と同じに読む（「ふくろの」の「くろの」と まぎれるため）
+    var t = plain(String(q).replace(/《[^》]*》/g, '').replace(/ふくろ/g, '\u888b').replace(/(^|[\s、。とやにもはがを])(あか|あお|しろ|くろ)(?=[のとや])/g, function (_, a, c) { return a + { 'あか': '\u8d64', 'あお': '\u9752', 'しろ': '\u767d', 'くろ': '\u9ed2' }[c]; })).replace(/\u9762白|おもしろ|\u8d64ちゃん|\u9ed2\u677f/g, '/').replace(new RegExp('(?:' + IC + ')(?:い|の)(?=(?:' + KATA + ')?' + IRX + ')', 'g'), ''), C = {}, m, k, w = '', b, o, bad;
+    IRC.lastIndex = 0; while ((m = IRC.exec(t))) C[irona(m[1])] = 1; k = Object.keys(C); if (!k.length) { m = !z.mono && z.siki && K.e && new RegExp('(?:^|[\\s、。])([^\\s、。\\d]{1,8})[がを]\\s*(?:1[^\\s、。\\d]{1,5}に\\s*)?' + z.hitotsu + '[^\\s、。\\d]{1,3}ずつ').exec(String(q).replace(/《[^》]*》/g, '')); if (m && shiru0(m[1]) && shiru0(m[1]) !== 'hito') { z.mono = m[1]; return z; }   // 「みかんが 1さらに 6こずつ」
+      if (!z.mono && !/^\d[×x]\d/.test(t)) z.e = (/\u7389|ボール|\u4e38い|まるい/.test(t) ? 'tama_' : 'hako_') + 'hai'; return z; }   // 物の名前が決まらない文章題も灰色（りんごの文で黄色い箱にしない）。式だけの問題は、黄色い箱
     // 数える物のすぐ前：（形）（色）（形）（名前）が・を …6こずつ
-    m = new RegExp('(' + KATA0 + '?(?:' + IC + ')(?:い|の)' + KATA0 + '?([^。、\\dとや]{1,10}))[がを][^。、\\d]{0,8}(?:1[^。、\\d]{1,6}に)?' + z.hitotsu + '(?!\\d)').exec(t);
+    m = new RegExp('(' + KATA0 + '?(?:' + IC + ')(?:い|の)' + KATA0 + '?([^。、\\dとや]{1,10}))[がを][^。、\\d]{0,8}(?:1[^。、\\d]{1,6}に)?' + (new RegExp(z.hitotsu + '[^。、\\d]{1,3}ずつ').test(t) ? z.hitotsu + '[^。、\\d]{1,3}ずつ' : z.hitotsu + '(?!\\d)')).exec(t);   // 「赤い 紙が 3まい。1まいに 青い シールを 3まいずつ」の、紙の3を取らない
     if (m) { w = m[1]; b = m[2]; o = t.slice(0, m.index); var sg = new RegExp('^(.*?)(' + KATA0 + '?(?:' + IC + ')(?:い|の)' + KATA0 + '?(.+))$'), g; while ((g = sg.exec(b))) { o += w.slice(0, w.length - b.length) + g[1]; w = g[2]; b = g[3]; }   // 「赤い 紙に 青い シールを」は、後ろの方
-      var ato = t.slice(m.index + m[0].length), iroB = new RegExp('(?:' + IC + ')(?:い|の)' + b); if (/[とや・、]$/.test(o) && (/[とや]$/.test(o) || new RegExp('(?:' + IC + ')[・、]$').test(o)) || new RegExp('(?:' + IC + ')(?:い|の)').test(b) || k.length > 1 && (iroB.test(o) || iroB.test(ato) && ato.indexOf(w) < 0)) { w = ''; bad = 1; } }
+      var ato = t.slice(m.index + m[0].length), iroB = new RegExp('(?:' + IC + ')(?:い|の)' + b); if (/[とや・、]$/.test(o) && (/[とや]$/.test(o) || new RegExp('(?:' + IC + ')[・、]$').test(o)) || !shiru0(b) && /[にのをがは]/.test(b) || k.length > 1 && (iroB.test(o) || iroB.test(ato) && ato.indexOf(w) < 0)) { w = ''; bad = 1; } }
     if (!w && !m && k.length === 1 && z.mono && !shiru0(z.mono) && nuru(z.mono, 'tama')) w = z.mono;   // 物が1種類だけの文で、名前に色が付いている
     if (w && (shiru(w) || z.mono)) { if (K.e) z.mono = w; else z.e = e1(w); return z; }
     if (z.mono && !bad && !NASHI.test(z.mono) && shiru0(z.mono)) return z;   // りんご・みかん など。ほかの物の色では変えない
