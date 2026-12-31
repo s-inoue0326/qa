@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>はかって なおす はし</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#fff3dc;color:#3a2413;font:800 20px/1.4 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;touch-action:manipulation;-webkit-appearance:none}
+#a{position:fixed;inset:0;display:flex;flex-direction:column}
+#s{position:relative;flex:none;width:100%;height:min(45vw,44vh);overflow:hidden;background:linear-gradient(#a9dcfa,#e6f6ff 45%)}
+#w{position:absolute;left:0;bottom:calc((min(45vw,44vh) - 45vw) * .4 - .6vw);width:100%;aspect-ratio:2000/900}#w>img{position:absolute;display:block}
+#w .bg{inset:0;width:100%;height:100%}#w .lt{left:78.5%;top:15.556%;width:21.5%;opacity:0;transition:opacity 1.2s}#w.on .lt{opacity:1}
+.it{position:absolute;top:51.556%;height:12.222%;overflow:hidden}.it i{position:absolute;top:0;bottom:0;overflow:hidden}.it i:first-child{left:0;right:var(--c)}.it i:last-child{right:0;width:var(--c)}.it img{position:absolute;top:0;height:100%;width:auto;max-width:none}.it i:first-child img{left:0}.it i:last-child img{right:0}
+.it.new{animation:ot .7s cubic-bezier(.3,1.3,.5,1)}@keyframes ot{from{transform:translateY(-260%);opacity:0}30%{opacity:1}}
+#k{left:6%;top:29%;width:12.5%;transition:left 5s linear;z-index:2}#k.go{left:87%!important;animation:hp .5s ease-in-out infinite alternate}@keyframes hp{to{transform:translateY(-5%)}}
+#h{position:absolute;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:5;border:3px solid #5a3a20;border-radius:14px;background:#fff;min-width:56px;min-height:52px;font-size:24px}
+#p{flex:1;min-height:0;display:flex;gap:16px;padding:12px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));border-top:6px solid #8a5a34}
+#p>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+h1,h2{margin:0;text-align:center;line-height:1.35}h1{font-size:clamp(26px,4.4vmin,40px)}h2{font-size:clamp(21px,3.4vmin,31px)}h2 span,p span{white-space:nowrap}p{margin:0;text-align:center}
+.sp{border:3px solid #5a3a20;border-radius:50%;background:#fff;width:52px;height:52px;font-size:23px;flex:none}
+.pk{display:flex;gap:18px;justify-content:center}.pk button{border:0;background:none;padding:0}.pp{display:block;background:#fffdf6;border:3px solid #8a5a34;border-radius:6px;box-shadow:0 5px 0 #cfae84;position:relative}
+.pk .pp{width:clamp(96px,17vmin,150px);aspect-ratio:210/297}.pp b{position:absolute;left:8%;top:3%;font-size:clamp(28px,5.4vmin,48px);line-height:1.1}.pp u{position:absolute;background:#d9ab78;border:1px solid #8a5a34;height:4.5%}
+.go{border:0;border-bottom:6px solid #b34700;border-radius:18px;background:#f07a1a;color:#fff;font-size:clamp(23px,3.6vmin,32px);min-height:64px;padding:8px 34px}.sub{border:3px solid #8a5a34;border-radius:16px;background:#fff;min-height:54px;padding:6px 22px;font-size:20px}
+.mp{position:relative;height:min(30vh,250px);aspect-ratio:210/297}.mp b{font-size:26px}.mp u{opacity:.3}.mp u.on{opacity:1;background:#ffb52e;border:3px solid #b34700;height:6.5%}
+.no{display:inline-block;min-width:1.6em;height:1.6em;line-height:1.5em;border-radius:50%;background:#b34700;color:#fff;text-align:center}
+.gr{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;width:100%;max-width:520px}.gr button,.kp button{border:3px solid #5a3a20;border-radius:14px;background:#fff;min-height:clamp(50px,8.2vh,72px);font-size:clamp(23px,3.6vmin,32px);padding:0}.gr small{font-size:.58em}
+.fd{display:flex;gap:10px;align-items:baseline;justify-content:center;font-size:clamp(24px,3.6vmin,32px)}.fd button{border:4px solid #c9b08c;border-radius:14px;background:#fff;width:2.7em;height:1.7em;font-size:clamp(30px,5vmin,46px);line-height:1;padding:0;font-variant-numeric:tabular-nums}.fd button.on{border-color:#f07a1a;background:#fff6d8;box-shadow:0 0 0 4px #ffd9a8}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;width:100%;max-width:460px}.kp .ok{background:#f07a1a;border-color:#b34700;color:#fff}.kp button:disabled{opacity:.35}
+.hn{width:min(100%,560px);max-height:26vh}.two{display:flex;gap:16px;width:100%;max-width:560px}.two button{flex:1;border:4px solid #5a3a20;border-radius:20px;background:#fff;font-size:clamp(60px,12vmin,110px);line-height:1;min-height:clamp(110px,20vh,190px)}
+.br{width:min(100%,520px);display:grid;gap:8px}.br div{display:flex;align-items:center;gap:10px;font-size:19px}.br i{display:block;height:24px;border-radius:5px;background:#c9b08c}.br .t i{background:#f07a1a}.br s{text-decoration:none;width:6.2em;flex:none;text-align:right}
+.m2{display:none}
+@media(orientation:portrait){#s{height:44vw}#w{bottom:-.6vw}#p{flex-direction:column;align-items:center;justify-content:space-evenly}#p>div{flex:none;width:100%}.mp{height:min(17vh,190px)}#p{position:relative}#p>div{gap:12px}.sp{position:absolute;right:16px;top:14px}.kp button,.gr button{min-height:clamp(46px,6.4vh,70px)}}
+@media(max-width:600px){#p{gap:8px;padding-top:8px}#p>div{gap:7px}.mp{display:none}.sp{width:46px;height:46px}.go{min-height:56px}}
+@media(orientation:landscape) and (max-height:700px){#p{padding-top:6px;padding-bottom:6px}#p>div{gap:6px}.sub{min-height:46px;padding:4px 20px}}
+@media(orientation:landscape) and (max-height:480px){#s{height:30vh}#w{bottom:calc((30vh - 45vw) * .58)}h2{font-size:19px}.sub{min-height:36px;padding:2px 14px;font-size:16px}#p{padding-top:6px}.mp{display:none}.kp button,.gr button{min-height:36px;font-size:20px}#p>div{gap:5px}.go{min-height:44px}.fd button{font-size:24px}.kp,.gr{gap:5px}#h,.sp{min-height:42px;height:42px;width:42px;min-width:42px;font-size:19px}}
+</style></head><body><div id="a"><div id="s"><div id="w"><img class="bg" alt="" src="img/kawa.webp"><img class="lt" alt="" src="img/akari.webp"><img id="k" alt="" src="../img/boy/tabi_w0_idle.webp"></div><button id="h" aria-label="もどる" hidden>🚪</button></div><div id="p"></div></div>
+<script src="../js/kagi.js?v=205"></script><script src="../js/yoru.js?v=205"></script><script src="../js/owari.js?v=205"></script><script src="../js/rimocon.js?v=205" data-m="solo"></script><script src="../js/neka.js?v=205" data-m="solo"></script><script src="../js/clock.js?v=205"></script><script src="../js/yomi.js?v=205"></script><script src="../js/osu.js?v=205"></script><script src="hashi.js?v=205"></script>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'qa_hashi', H = Hashi, D = document, P = D.getElementById('p'), W = D.getElementById('w'), boy = D.getElementById('k'), home = D.getElementById('h'), S = load(), last = '', R = null, busy = false, tid = 0, at0 = 0, hit0 = false;
+  function load() { try { var o = JSON.parse(localStorage.getItem(KEY)); if (o && Array.isArray(o.runs)) return o; } catch (e) {} return { v: 1, runs: [], now: {} }; }
+  function save() { S.runs = S.runs.slice(-40); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function day() { return new Date(Date.now() + 324e5).toISOString().slice(0, 10); }
+  function $(q) { return P.querySelector(q); }
+  function snd(k) { if (window.Sound) { Sound.unlock(); Sound.play(k); } }
+  function say(t, keep) { last = t; try { if (window.Yomi && Yomi.ok()) Yomi.say(t, keep); } catch (e) {} }
+  function show(h) { P.innerHTML = h; at0 = Date.now(); hit0 = false; var b = $('.sp'); if (b) b.onclick = function () { say(last); }; }
+  // 二度押しの2回目が、替わったばかりの画面のボタンに当たらないようにする（0.45秒は受けない。さわり始めを受けなかった指は、離した時も受けない）
+  ['pointerdown', 'click'].forEach(function (k) { P.addEventListener(k, function (e) { if (!e.isTrusted) return; if (k === 'pointerdown') hit0 = Date.now() - at0 > 450; if (!hit0) { e.stopPropagation(); e.preventDefault(); } }, true); });
+  var SP = '<button class="sp" aria-label="もう いちど きく">🔊</button>';
+  // 1cm＝25px（元の絵 2000px）。板は、両はしの丸みを残して、長さだけ変える
+  function plank(from, L, fresh) { var d = D.createElement('div'), g = '<img alt="" src="img/ita.webp">'; d.className = 'it' + (fresh ? ' new' : ''); d.style.left = (437.5 + from * 2.5) / 20 + '%'; d.style.width = L * 2.5 / 20 + '%'; d.style.setProperty('--c', 800 / (L * 2.5) + '%'); d.innerHTML = '<i>' + g + '</i><i>' + g + '</i>'; W.insertBefore(d, boy); }
+  function bridge(fresh) { [].forEach.call(W.querySelectorAll('.it'), function (e) { e.remove(); }); var x = 0; if (R) R.done.forEach(function (i, n) { var L = H.len(R.p, i); plank(x, L, fresh && n === R.done.length - 1); x += L; }); }
+  function reset() { W.className = ''; boy.className = ''; boy.style.transition = 'none'; boy.src = '../img/boy/tabi_w0_idle.webp'; boy.style.left = ''; void boy.offsetWidth; boy.style.transition = ''; }
+  // 紙の小さい絵。どこの板かを見せるだけ。☆は、画面の絵だけで答えが分からないよう、2本とも同じ長さに描く
+  function mini(p, on) { var o = H.PAPERS[p], h = '<b>' + o.m + '</b>', n = o.n.length; o.n.forEach(function (v, i) { (o.b ? [0, 1] : [0]).forEach(function (j) { var L = o.b ? 120 : v, x = o.b ? 0 : o.x[i]; h += '<u' + (i === on ? ' class="on"' : '') + ' style="left:' + (8 + x / 2.1) + '%;width:' + L / 2.1 + '%;top:' + (27 + i * 66 / n + j * 6.5) + '%"></u>'; }); }); return h; }
+  function start() {
+    clearTimeout(tid); busy = false; R = null; reset(); bridge(); home.hidden = true; Object.keys(S.now).forEach(function (p) { var o = S.now[p]; if (o.d !== day()) { if (o.log.length) S.runs.push({ d: o.d, t: o.t, e: null, p: p, log: o.log }); delete S.now[p]; } });   // 前の日の途中は、終わっていない回として記録に残す
+    show('<div><h1>はかって なおす はし</h1><h2><span>もっている かみは</span> <span>どれ？</span></h2><div class="pk">' + ['maru', 'sikaku', 'hosi'].map(function (p) { return '<button data-p="' + p + '" aria-label="' + H.PAPERS[p].m + 'の かみ"><span class="pp">' + mini(p) + '</span></button>'; }).join('') + '</div><p><span>iPadは たてて おいてね</span></p></div>');
+    last = 'もっている かみは どれ？';
+    [].forEach.call(P.querySelectorAll('[data-p]'), function (b) { b.onclick = function () { snd('tap'); var p = b.dataset.p; R = S.now[p] || { d: day(), t: Date.now(), p: p, done: [], left: H.PAPERS[p].n.map(function (_, i) { return i; }), log: [] }; S.now[p] = R; save(); home.hidden = false; bridge(); next(); }; });
+  }
+  home.onclick = function () { if (window.Yomi) Yomi.stop(); save(); start(); };
+  function ent(i) { var e = R.log.filter(function (l) { return l.b === i; })[0]; if (!e) { e = { b: i, y: null, w: [], ms: 0, a: 0 }; R.log.push(e); } return e; }
+  function next() { busy = false; if (!R.left.length) return end(); var i = R.left[0]; if (H.PAPERS[R.p].b) return pair(i); ent(i).y == null ? guess(i) : measure(i); }
+  function map(i) { return '<div class="mp pp">' + mini(R.p, i) + '</div>'; }
+  function no(i) { return '<span class="no">' + (i + 1) + '</span>'; }
+  // ① よそう。だいたいの cm だけ。合っているかは、はかるまで言わない
+  function guess(i) {
+    var g = ''; for (var k = 1; k <= 15; k++) g += '<button data-y="' + k + '">' + k + '<small>cm</small></button>';
+    show('<div>' + SP + map(i) + '</div><div><h2>' + no(i) + ' <span>の いたは、</span><span>なんcm くらい？</span></h2><p><span>まだ はからないで、</span><span>みた かんじで</span></p><div class="gr">' + g + '</div></div>'); say((i + 1) + 'の いたは、なんセンチくらい？ まだ はからないで、みた かんじで えらんでね。');
+    [].forEach.call(P.querySelectorAll('[data-y]'), function (b) { b.onclick = function () { snd('tap'); ent(i).y = +b.dataset.y; ent(i).at = Date.now(); save(); measure(i); }; });
+  }
+  // ② はかって入れる
+  function measure(i) {
+    var e = ent(i), v = ['', ''], at = 0, turn = 0, t0 = Date.now();
+    show('<div>' + SP + map(i) + '</div><div><h2>' + no(i) + ' <span>を ものさしで</span> <span>はかろう</span></h2><div class="fd"><button data-f="0" aria-label="センチメートル"></button>cm<button data-f="1" aria-label="ミリメートル"></button>mm</div><div class="kp">'
+      + ['1', '2', '3', 'けす', '4', '5', '6', '0', '7', '8', '9', 'つぎ'].map(function (x) { return '<button data-k="' + x + '"' + (x === 'つぎ' ? ' class="ok"' : '') + '>' + x + '</button>'; }).join('') + '</div>' + (e.w.length > 2 && R.left.length > 1 ? '<button class="sub" id="ato">この いたは あとで</button>' : '') + '</div>');
+    say((i + 1) + 'の いたを、ものさしで はかってね。');
+    var F = P.querySelectorAll('[data-f]'), ok = $('.ok');
+    function draw() { [].forEach.call(F, function (b, j) { b.textContent = v[j] || (j && at === 1 ? '0' : ''); b.style.color = v[j] ? '' : '#b9a68a'; b.className = j === at ? 'on' : ''; }); ok.textContent = at ? 'できた' : 'つぎ'; ok.disabled = !v[0]; }
+    [].forEach.call(F, function (b, j) { b.onclick = function () { at = j; draw(); }; }); draw();
+    Osu.on(P.querySelectorAll('.kp button'), function (b) {
+      if (busy) return; var x = b.dataset.k; if (x === 'つぎ' && Date.now() - turn < 400) return; if (x === 'けす') { if (v[at]) v[at] = v[at].slice(0, -1); else at = 0; snd('tap'); return draw(); }
+      if (x !== 'つぎ') { if (v[at].length < (at ? 1 : 2)) v[at] += x; else if (at) v[at] = x; snd('tap'); return draw(); }
+      if (!v[0]) return; if (!at) { at = 1; turn = Date.now(); snd('tap'); return draw(); }
+      var mm = +v[0] * 10 + +(v[1] || 0), L = H.len(R.p, i); e.ms += Date.now() - t0; if (H.judge(L, mm)) return hit(i, mm); e.w.push(mm); save(); e.h = (e.h || []).concat(H.hint(L, mm, e.w.length, e.h)); save(); wrong(i, e.h[e.h.length - 1], e.w.length > 2 && R.left.length < 2);
+    }, function (b) { return b.dataset.k === 'つぎ'; });
+    if ($('#ato')) $('#ato').onclick = function () { R.left.push(R.left.shift()); e.a++; save(); next(); };
+  }
+  // ものさしの絵。a＝例の板の長さ（mm。紙に無い長さ）、big＝1mm の幅
+  function ruler(a, n, big, mode) {
+    var x0 = 34, w = n * big, h = '<svg class="hn" viewBox="0 0 ' + (w + 68) + ' 170"><image href="img/ita.webp" x="' + x0 + '" y="-32" width="' + a * big + '" height="110" preserveAspectRatio="none"/>';
+    h += '<rect x="' + (x0 - 26) + '" y="74" width="' + (w + 48) + '" height="76" rx="5" fill="#fff" stroke="#5a3a20" stroke-width="3"/>';
+    for (var i = 0; i <= n; i++) { var c = i % 10 === 0, f = i % 5 === 0, x = x0 + i * big, hot = mode === 'mm' && i > Math.floor(a / 10) * 10 && i <= a; h += '<path d="M' + x + ' 76v' + (c ? 32 : f ? 24 : 16) + '" stroke="' + (hot ? '#d9480f' : '#3a2413') + '" stroke-width="' + (hot ? 4 : c ? 3 : 1.6) + '"/>'; if (c) h += '<text x="' + x + '" y="136" text-anchor="middle" font-size="25" font-weight="800" fill="' + (mode === 'zero' && !i ? '#d9480f' : '#3a2413') + '">' + i / 10 + '</text>'; }
+    var X = mode === 'zero' ? x0 : x0 + a * big; h += '<path d="M' + X + ' 2V74" stroke="#d9480f" stroke-width="4" stroke-dasharray="9 6"/>'; if (mode === 'zero') h += '<circle cx="' + x0 + '" cy="127" r="22" fill="none" stroke="#d9480f" stroke-width="4"/>';
+    return h + '</svg>';
+  }
+  function wrong(i, k, both) {   // both＝さいごの1まいで3回まちがえた時は、2つの絵を いっしょに出す
+    snd('tap'); var z = k === 'zero', t = z ? 'いたの はしっこと、ものさしの 0の せんを、あわせよう。' : 'おおきい めもりは 1センチ。ちいさい めもりは 1ミリ。この えは、3センチ 4ミリ。';
+    show('<div><h2>もう いちど はかってみよう</h2>' + (both || z ? ruler(46, 60, 8, 'zero') : '') + (both || !z ? ruler(34, 50, 9.5, 'mm') : '') + '</div><div><h2>' + (z ? '<span>いたの はしっこと、</span><span>0の せんを</span> <span>あわせる</span>' : '<span>この えは</span> <span>3cm と</span> <span>ちいさい めもり 4つ</span><br><span>＝ 3cm 4mm</span>') + '</h2>' + SP + '<button class="go" id="g">はかりなおす</button></div>'); say(t, true);   // 「できた」を離した後の click で、声が切れないようにする
+    $('#g').onclick = function () { measure(i); };
+  }
+  function hit(i, mm) {
+    busy = true; var e = ent(i), L = H.len(R.p, i); e.ok = mm; R.left.shift(); R.done.push(i); save(); bridge(true); snd('put'); tid = setTimeout(function () { snd('hit'); }, 420);
+    var m = Math.max(e.y * 10, L, 100), n = R.left.length;
+    show('<div><h1>' + H.cm(mm) + '！</h1><h2><span>いたが 1まい</span> <span>のったよ</span></h2>' + SP + '</div><div><div class="br"><div><s>よそう</s><i style="width:' + e.y * 10 / m * 60 + '%"></i>' + e.y + 'cm</div><div class="t"><s>はかったら</s><i style="width:' + mm / m * 60 + '%"></i>' + H.cm(mm) + '</div></div><h2>' + H.kurabe(e.y, L) + '</h2><button class="go" id="g">' + (n ? 'つぎの いた' : 'わたる') + '</button></div>');
+    say(H.cm(mm) + '。いたが のったよ。' + H.kurabe(e.y, L), true); $('#g').onclick = next;
+  }
+  // 5さい用：どっちが ながい？（□の数を ゆびで数えて くらべる）
+  function pair(i) {
+    var e = ent(i), v = H.PAPERS[R.p].n[i], t0 = Date.now();
+    show('<div>' + SP + map(i) + '</div><div><h2>' + no(i) + ' <span>どっちが ながい？</span></h2><div class="two"><button data-j="0" aria-label="まる">●</button><button data-j="1" aria-label="さんかく">▲</button></div></div>'); say((i + 1) + 'ばん。くろい まるの いたと、くろい さんかくの いた。どっちが ながい？ しかくを ゆびで かぞえてね。');
+    [].forEach.call(P.querySelectorAll('[data-j]'), function (b) { b.onclick = function () { if (busy) return; busy = true; e.ms += Date.now() - t0; var j = +b.dataset.j; if (v[j] < v[1 - j]) { e.w.push(j); save(); return count(i); } e.ok = v[j]; R.left.shift(); R.done.push(i); save(); bridge(true); snd('put'); tid = setTimeout(function () { snd('hit'); }, 420);
+      show('<div><h1>' + (j ? '▲' : '●') + ' が ながい！</h1><h2><span>いたが 1まい</span> <span>のったよ</span></h2></div><div>' + SP + '<button class="go" id="g">' + (R.left.length ? 'つぎの いた ▶' : 'わたる ▶') + '</button></div>'); say((j ? 'さんかく' : 'まる') + 'が ながい。いたが のったよ。'); $('#g').onclick = next; }; });
+  }
+  function count(i) {
+    var h = '<svg class="hn" viewBox="0 0 330 150">'; for (var k = 0; k < 4; k++) h += '<rect x="' + (20 + k * 70) + '" y="20" width="70" height="60" fill="#e3a35c" stroke="#5a3a20" stroke-width="4"/><text x="' + (55 + k * 70) + '" y="64" text-anchor="middle" font-size="40" font-weight="800" fill="#3a2413">' + (k + 1) + '</text>';
+    snd('tap'); show('<div><h2>しかくを ゆびで かぞえよう</h2>' + h + '<text x="265" y="138" text-anchor="middle" font-size="52">👆</text></svg></div><div>' + SP + '<button class="go" id="g">もういちど</button></div>'); say('しかくを ゆびで、いち、に、さん、と かぞえて、くらべてみよう。'); $('#g').onclick = function () { R.left.push(R.left.shift()); save(); next(); };   // すぐ同じ問題に もどさない（はんたいを おすだけで進めないように）
+  }
+  function end() {
+    if (S.now[R.p]) { S.runs.push({ d: R.d, t: R.t, e: Date.now(), p: R.p, log: R.log }); delete S.now[R.p]; save(); } home.hidden = true;
+    show('<div><h1>はしが つながった！</h1><h2 id="tm">&nbsp;</h2></div><div id="z"></div>'); say('はしが つながった！'); boy.className = 'go'; boy.src = '../img/boy/tabi_w0_joy.webp';
+    tid = setTimeout(function () { boy.className = ''; boy.style.transition = 'none'; boy.style.left = '87%'; W.className = 'on'; $('#tm').innerHTML = '<span>いえに あかりが</span> <span>ともったよ</span>'; if (window.Sound) Sound.notes([[0, 523, .35], [.3, 587, .35], [.6, 784, .7]]); $('#z').innerHTML = '<button class="go" id="g">おわり</button>'; $('#g').onclick = function () { start(); }; }, 5000);
+  }
+  if (Sound) Sound.on = true;
+  start(); window.__h = { get R() { return R; } };
+})();
+</script></body></html>
