@@ -1497,7 +1497,7 @@
   }
   // 自分の家の材料集めと 外の戦い（B＝その相手の記録）（本人 12-28「材料収集の時は問題を解かせてください」）。1問だけ重ねて出す。小学生は紙、5・6さい はゲームの問題（大人の記録と「紙なし」の設定も）。返す物 { ok: 1回目で合ったか }、やめたら null、紙が1枚も無い小学生は { photo: true }
   async function zaiPop(B) {
-    var me = scene, z, o, cmd, q, r, k, done1 = [], m; await soak(); if (me !== scene) return null; var at = B && B.atsu, hz; if (at) B = null; if (himaA() && at) { hz = C.brickHima(s, today()); save(); return { ok: true, hima: 1, left: hz && hz.left, owari: !hz }; } if (himaA()) { if (B) { C.himaMark(s, B); B.n = (B.n || 0) + 1; } return { ok: true }; }
+    var me = scene, z, o, cmd, q, r, k, done1 = [], m; await soak(); if (me !== scene) return null; var at = B && B.atsu, hz; if (at) B = null; if (at && in3() && !hima()) return { ok: true, owari: 2 };   /* 切れた後の「きりの いい 所まで」の間は、ただで もらえない */ if (at && hima() && papery()) { hz = C.brickHima(s, today()); save(); return { ok: true, hima: 1, left: hz && hz.left, owari: !hz }; } if (himaA() && !at) { if (B) { C.himaMark(s, B); B.n = (B.n || 0) + 1; } return { ok: true }; }
     // 今日もう数えた問題は後に回す（解いても ふえないため）。それしか無い時は出す
     var v = Tochu.get('zai'), old = !s.small && tochuQ(v); if (!old) for (z = kamiAny(true), m = 0; z && m < 12 && C.taneHas(s, 'pk|' + z.x.k, today()) && z.h !== '数字を変えた問題'; m++) { done1.push(z.x.k); k = kamiAny(true, done1); if (!k) break; z = k; }
     if (old) z = old; if (!z && !s.small && !s.oya && !s.opt.nokami) return { photo: true };

@@ -28,9 +28,9 @@
       function H(x, y, z) { var h = c[x + ',' + z]; return h && y >= 0 && y < (h === 1 ? 1 : 3) ? h : 0; }
       return K.land(T3, { x0: -half - 1, x1: half + 2, y0: 0, y1: 3, z0: -half - 1, z1: half + 2, at: function (x, y, z) { var h = H(x, y, z); return h ? h === 1 ? LC[0] : y === 2 ? (x + z) & 1 ? LC[1] : LC[2] : LC[3] : null; }, solid: function (x, y, z) { return H(x, y, z) > 0; } });
     }
-    function world() {
+    function world(ph) {
       if (W) { sc.remove(W.g); W.g.traverse(function (m) { if (m.isInstancedMesh) m.dispose(); }); W.geo.forEach(function (g) { g.dispose(); }); }
-      var w = W = { g: new T3.Group(), geo: [], ph: Math.random() * 6.28, rings: [], n: 0, tuzu: 0, bo: 0, idle: 0, go: null }, i, gs = [0, 1, 2].map(function (k) { var g = land(7, k * 2); w.geo.push(g); return g; }), fl = [], tr = [];
+      var w = W = { g: new T3.Group(), geo: [], ph: ph == null ? Math.random() * 6.28 : ph, rings: [], n: 0, tuzu: 0, bo: 0, idle: 0, go: null }, i, gs = [0, 1, 2].map(function (k) { var g = land(7, k * 2); w.geo.push(g); return g; }), fl = [], tr = [];
       for (i = 0; i < 19; i++) {   // 道の 両がわの 小さい島（どこまで来たかが 分かる）
         var s = i % 2 ? 1 : -1, x = s * (30 + i * 7 % 13), z = -24 - i * 44, m = new T3.Mesh(gs[i % 3], X.mat); m.position.set(x, -0.55, z); w.g.add(m);
         w.g.add(at(X.mesh(P[KIND[(i * 2 + 1) % 5]]), x, TOP, z, s > 0 ? -0.6 : 0.6, 1.15)); for (var j = 0; j < 4; j++) fl.push([x + Math.cos(j * 1.7 + i) * 4.6, TOP, z + Math.sin(j * 1.7 + i) * 4.6, j, 0.8]); tr.push([x + s * 3.6, TOP, z - 3.4, i, 0.8]);
@@ -74,13 +74,13 @@
     }
 
     // ---------------- 仲間の ふきだしと 声 ----------------
-    var fuT = 0, koT = 0, OTO = {}, now = null; function yomikomi() { var c = X.ctx(); if (c) Object.keys(BUN).forEach(function (id) { if (!OTO[id]) OTO[id] = fetch(X.dir + 'koe/sora_' + id + '.mp3' + X.ver).then(function (r) { if (!r.ok) throw new Error('koe ' + r.status); return r.arrayBuffer(); }).then(function (a) { return new Promise(function (ok, ng) { c.decodeAudioData(a, ok, ng); }); }).catch(function (e) { console.error(e); return null; }); }); }
+    var fuT = 0, koT = 0, OTO = {}, now = null, owari = false; function yomikomi() { var c = X.ctx(); if (c) Object.keys(BUN).forEach(function (id) { if (!OTO[id]) OTO[id] = fetch(X.dir + 'koe/sora_' + id + '.mp3' + X.ver).then(function (r) { if (!r.ok) throw new Error('koe ' + r.status); return r.arrayBuffer(); }).then(function (a) { return new Promise(function (ok, ng) { c.decodeAudioData(a, ok, ng); }); }).catch(function (e) { console.error(e); return null; }); }); }
     function damaru() { if (now) try { now.stop(); } catch (e) {} now = null; }
     function koe(id) {
       if (koT > 0 && id !== 'goal') { var w0 = W; return X.later(function () { if (W === w0 && mode !== 'end' && mode !== 'menu') koe(id); }, koT * 1000 + 60); } koT = BUN[id][1];
       var e = X.$('.so-f'); if (!e) { e = document.createElement('div'); e.className = 'so-f noruby'; e.innerHTML = '<img alt=""><p></p><small>声 VOICEVOX:九州そら</small>'; e.firstChild.src = X.opt.tomo || X.dir + '../../game/b_pet_phoenix_1_joy.webp'; X.hud.appendChild(e); }
       e.children[1].textContent = BUN[id][0]; e.classList.remove('nw'); void e.offsetWidth; e.classList.add('nw'); e.hidden = false; fuT = Math.max(3, BUN[id][1] + 0.9); if (G.onkoe) return G.onkoe(id);
-      damaru(); yomikomi(); var c = X.ctx(), w1 = W; if (c && OTO[id]) OTO[id].then(function (b) { if (W !== w1 || mode === 'menu' || !X.ctx()) return; if (!b) return X.tell(BUN[id][0]); var q = c.createBufferSource(), g = c.createGain(); q.buffer = b; g.gain.value = root.Sound && Sound.low ? Sound.LOW : 1; q.connect(g); g.connect(c.destination); damaru(); now = q; q.start(); });
+      damaru(); yomikomi(); var c = X.ctx(), w1 = W; if (c && OTO[id]) OTO[id].then(function (b) { if (owari || W !== w1 || mode === 'menu' || !X.ctx()) return; if (!b) return X.tell(BUN[id][0]); var q = c.createBufferSource(), g = c.createGain(); q.buffer = b; g.gain.value = root.Sound && Sound.low ? Sound.LOW : 1; q.connect(g); g.connect(c.destination); damaru(); now = q; q.start(); });
     }
     function fuOff() { var e = X.$('.so-f'); if (e) e.hidden = true; fuT = 0; }
 
@@ -102,8 +102,8 @@
     function yubi() { if (W.yu) return; var s = pad.el.querySelector('.ar-s'), r = s && s.getBoundingClientRect(), b = X.el.getBoundingClientRect(); if (!r || !r.width) return; var e = W.yu = document.createElement('img'); e.className = 'so-y'; e.alt = ''; e.src = X.dir + '../img/shizu/yubi.webp'; e.style.left = r.left - b.left + r.width / 2 + 'px'; e.style.top = r.top - b.top + r.height / 2 + 'px'; X.hud.appendChild(e); }
     function yubiOff() { if (!W || !W.yu) return; W.yu.remove(); W.yu = null; var b = pad.el.querySelector('.ar-s i,.ar-s b'); if (b) b.style.transform = ''; }
     function demoEnd() { yubiOff(); mode = 'play'; pad.show(true); mie(true); W.zoom = W.skip = false; W.go = null; W.rings.forEach(function (o) { if (o.z > p.z - 8) o.on = o.m.visible = false; }); p.te = 0; koe('go'); if (!W.full && !W.re) X.later(function () { if (mode === 'play' && !hako()) koe('wa'); }, 2600); save(); }
-    function rings(dt) { W.rings.forEach(function (o) { if (!o.on) return; o.m.rotation.z = X.still ? 0 : t * 0.35; if (o.z > p.z + 4) { o.on = false; W.tuzu = 0; return; } if (near(o, 3.3)) { o.on = false; W.n++; W.tuzu++; W.bo = 2.4; var m = o.m, u = Math.min(W.tuzu, 8); X.burst(o.x, o.y, o.z - 3, 8 + u, 5); X.tone([523, 587, 659, 784, 880, 1047, 1175, 1319][u - 1], 0.3, 0.14, 'triangle'); H.joy = 0.5; anim(0.4, function (u) { m.scale.setScalar(1 + u * 0.7); }, function () { m.visible = false; }); } }); W.nuno.rotation.y = X.still ? 0 : Math.sin(t * 1.3) * 0.16; W.beam.material.opacity = mode === 'end' ? 0.2 : 0.55 + Math.sin(t * 2) * 0.1; }
-    function state() { return { z: p.z, x: p.x, n: W.n }; }
+    function rings(dt) { W.rings.forEach(function (o) { if (!o.on) return; o.m.rotation.z = X.still ? 0 : t * 0.35; if (o.z > p.z + 4) { o.on = false; W.tuzu = 0; return; } if (near(o, 3.3)) { o.on = false; W.n++; W.tuzu++; W.bo = 2.4; save(); var m = o.m, u = Math.min(W.tuzu, 8); X.burst(o.x, o.y, o.z - 3, 8 + u, 5); X.tone([523, 587, 659, 784, 880, 1047, 1175, 1319][u - 1], 0.3, 0.14, 'triangle'); H.joy = 0.5; anim(0.4, function (u) { m.scale.setScalar(1 + u * 0.7); }, function () { m.visible = false; }); } }); W.nuno.rotation.y = X.still ? 0 : Math.sin(t * 1.3) * 0.16; W.beam.material.opacity = mode === 'end' ? 0.2 : 0.55 + Math.sin(t * 2) * 0.1; }
+    function state() { return { z: p.z, x: p.x, y: p.y, n: W.n, ph: W.ph }; }   // ph＝輪の ならび（つづきからも 同じ）
     function save() { if (mode === 'play') X.mark(state()); }
     var keepT = 0;
 
@@ -118,14 +118,14 @@
     function free() { return mode === 'play' && fuT <= 0 && !X.$('.mi-ov') && p.z < -30 && p.z > GZ + 170; }
     function tick(dt) {
       if (AI && mode === 'play' && AI.tick(dt, free(), !!X.$('.mi-ov'))) return; t += dt; anims(dt); if (!W) return; koT = Math.max(0, koT - dt); if (fuT > 0 && (fuT -= dt) <= 0) fuOff(); W.clouds.forEach(function (c) { c.visible = c.position.distanceTo(cam.position) > 15; });
-      if (mode !== 'menu') { pad.tick(dt); if (mode === 'demo') demoT(dt); if (mode === 'end') W.et += dt; move(dt); rings(dt); michi(); if (mode === 'play') { if (W.idle > 1.5 && !hako()) yubi(); else if (!W.idle) yubiOff(); if (W.yu) W.yu.style.transform = 'translate(' + Math.sin(t * 2.4) * 30 + 'px,0)'; } if ((keepT += dt) > 4) { keepT = 0; save(); } if (mode === 'play' && p.z < GZ + 40) finish(); } pose(dt); camera(dt);
+      if (mode !== 'menu') { pad.tick(dt); if (mode === 'demo') demoT(dt); if (mode === 'end') W.et += dt; move(dt); rings(dt); michi(); if (mode === 'play') { if (W.idle > 1.5 && !hako()) yubi(); else if (!W.idle) yubiOff(); if (W.yu) W.yu.style.transform = 'translate(' + Math.sin(t * 2.4) * 30 + 'px,0)'; } if ((keepT += dt) > 1) { keepT = 0; save(); } if (mode === 'play' && p.z < GZ + 40) finish(); } pose(dt); camera(dt);
     }
-    function play() { var re = X.re; X.re = null; if (re && re.z == null) { re = null; X.base = 0; }   /* 前の形の グライダーの つづき */  X.begin(S, 0); log = X.log = re ? re.log : []; an = []; world(); yomikomi(); put(re ? re.x : 0, 11, re ? re.z : 0); if (re) p.te = 0; if (AI) AI.end(); AI = X.opt.aida ? X.opt.aida('sora') : null; fv = fov; pad.show(true); X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini2 ? 'mini2' : 'field'); if (re) { W.re = 1; W.n = re.n || 0; W.rings.forEach(function (o) { if (o.z > p.z - 6) o.on = o.m.visible = false; }); mode = 'play'; koe('go'); } else { hajime(!mita); mita = true; } }
+    function play() { var re = X.re; X.re = null; if (re && re.z == null) { re = null; X.base = 0; }   /* 前の形の グライダーの つづき */  X.begin(S, 0); log = X.log = re ? re.log : []; an = []; world(re ? re.ph : null); yomikomi(); put(re ? re.x : 0, re && re.y || 11, re ? re.z : 0); if (re) p.te = 99;   /* つづきからは 止まって 待つ。さわるまで 進まない（旗の前で 何もせずに 終わらない） */ if (AI) AI.end(); AI = X.opt.aida ? X.opt.aida('sora') : null; fv = fov; pad.show(true); X.bgm(root.Bgm && root.Bgm.LOOP && root.Bgm.LOOP.mini2 ? 'mini2' : 'field'); if (re) { W.re = 1; W.n = re.n || 0; W.rings.forEach(function (o) { if (o.z > p.z - 6) o.on = o.m.visible = false; }); mode = 'play'; koe('go'); } else { hajime(!mita); mita = true; } }
     async function start() { mode = 'menu'; if (pad) pad.show(false); an = []; fuOff(); damaru(); if (!Wd) X.sky('#3aa5ee', '#bfeaff', '#d8f5ff'); sc.fog = new T3.Fog(Wd ? sc.fog && sc.fog.color || '#c9efff' : '#c9efff', 420, 1900); world(); H.joy = 0; X.bgm('town'); await X.menu('すいすい グライダー', '見《み》えている 島《しま》の 旗《はた》まで、グライダーで 飛《と》んでいこう。', [], S); play(); }
     X.el.classList.add('mi-sm', 'mi-so'); X.el.addEventListener('pointerdown', touch, true); ['pointerup', 'pointercancel', 'blur'].forEach(function (k) { root.addEventListener(k, hanasu); }); cam.far = 1500; pad = K.pad(X.el, { on: function () { return mode !== 'menu' && mode !== 'end' && !X.$('.mi-ov'); }, act: false }); pad.el.style.zIndex = 0; pad.show(false); pad.el.querySelector('.ar-j').remove();
     function size() { yubiOff(); fov = X.w / X.h < 0.8 ? 72 : 58; cam.fov = fv = fov; cam.updateProjectionMatrix(); } size();
     var G = { men: men, start: start, tick: tick, S: S, size: size, say: function () { return BUN.s1[0]; }, btn: function () {}, mode: function () { return mode; }, part: part, get p() { return p; }, get W() { return W; }, pad: pad, put: put, onkoe: null,
-      end: function () { X.el.removeEventListener('pointerdown', touch, true); ['pointerup', 'pointercancel', 'blur'].forEach(function (k) { root.removeEventListener(k, hanasu); }); damaru(); if (AI) AI.end(); sc.fog = null; cam.far = far0; pad.close(); X.el.classList.remove('mi-sm', 'mi-so'); if (W) W.geo.forEach(function (g) { g.dispose(); }); own.forEach(function (o) { o.dispose(); }); } };
+      end: function () { owari = true; X.el.removeEventListener('pointerdown', touch, true); ['pointerup', 'pointercancel', 'blur'].forEach(function (k) { root.removeEventListener(k, hanasu); }); damaru(); if (AI) AI.end(); sc.fog = null; cam.far = far0; pad.close(); X.el.classList.remove('mi-sm', 'mi-so'); if (W) W.geo.forEach(function (g) { g.dispose(); }); own.forEach(function (o) { o.dispose(); }); } };
     return G;
   });
 })(window);
