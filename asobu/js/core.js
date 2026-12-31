@@ -537,8 +537,8 @@
     C.owEat = function (s, day, id) { var o = C.owDay(s, day); if (s.small) return o; if (o.end || (id && o.p !== id)) owRound(s, day, id || C.owPaper(s, day), 0); return C.owDay(s, day); };
     // 食べている紙に、もう1枚足す（何ページも続けて撮った時。読めた順に入る）。おなかの数も、その分ふえる
     C.owJoin = function (s, day, id) { var o = C.owDay(s, day); if (o.k !== 'pk' || o.end) return C.owEat(s, day, id); if (o.p !== id) { o.b = o.b || []; if (o.b.indexOf(id) < 0) o.b.push(id); } return C.owDay(s, day); };
-    // 太陽神の火の数 0〜9：解いた割合。1問でも残っていれば 8 まで（全部ともるのは、全部できた時だけ）
-    C.owHi = function (s, day) { var o = C.owDay(s, day); return !o.left || o.end ? 9 : Math.max(0, Math.min(8, Math.floor((1 - o.left / o.N) * 9))); };
+    // 太陽神の火の数 0〜9：紙を食べた日は3つから、紙が無い日は0から、解いた割合でともる。1問でも残っていれば 8 まで（全部ともるのは、全部できた時だけ）
+    C.owHi = function (s, day) { var o = C.owDay(s, day); var b = o.k === 'pk' ? 3 : 0; return !o.left || o.end ? 9 : Math.max(b, Math.min(8, Math.floor(b + (1 - o.left / o.N) * (9 - b)))); };
     C.owOver = function (s, day) { var o = s.ow; return !!(o && o.end && o.d === day && !o.go); };
     // 「3問だけ」（san.js）の1問が終わった。3問そろったら、正解した数に関係なく同じコイン（取りかかって終わりまで来たことへのごほうび）
     C.sanDone = function (s, r, day) {
