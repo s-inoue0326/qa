@@ -501,7 +501,7 @@
       for (i = 0; i < l.length; i++) { mark(l[i]); if (l[i].st === 1) Sound.play('get'); await T.wait(Math.max(200, Math.min(500, 5000 / l.length))); if (me !== scene) return fin(false); }
       p.mp = 1; mtGive(p.id, l); log('kami5', l.length, 'ok' + Matomete.ok(l)); Yomu.keep(); await save(); await T.wait(600); if (me !== scene) return fin(false);
     }
-    ng = Matomete.ato(l).length; tg = mtP(function (x) { return x !== p && !x.md && x.st === 'ok' && x.in; })[0]; if (tg) { tu = await Yomu.img(tg).catch(function () { return ''; }); if (me !== scene) return fin(false); }
+    mtGive(p.id, l); ng = Matomete.ato(l).length; tg = mtP(function (x) { return x !== p && !x.md && x.st === 'ok' && x.in; })[0]; if (tg) { tu = await Yomu.img(tg).catch(function () { return ''; }); if (me !== scene) return fin(false); }
     photo(side((ng ? '<button class="mt-b b5" data-mt="2" aria-label="紙で 直して、もう1回 撮る">' + Matomete.toru5(0) + '</button>' : '') + '<button class="mt-b b5' + (ng ? ' s' : '') + '" data-mt="1" aria-label="' + (tg ? '次の 紙' : '遊ぶ') + '">' + (tg ? Matomete.tugi5(tu) : Matomete.play5()) + '</button>' + (ng || tg ? '' : '<button class="mt-b b5 s" data-mt="3" aria-label="つぎの 紙を 撮る">' + Matomete.toru5(null) + '</button>'))); l.forEach(function (o) { mark(o, true); });
     if (!ng) Sound.play('win'); mtSay(ng ? 'まるが ' + Matomete.ok(l) + 'こ！ あおい てんてんの ところを、かみで なおして、もういちど とると、もっと あそべるよ。' : 'ぜんぶ まる！ やったね。' + (tg ? 'つぎの かみを みよう。' : 'いっぱい あそべるよ。'));
     r = await mtPush(); fin(); if (me !== scene) return false; p.md = 1; Yomu.keep(); await save(); if (r > 1) { mtToru(); return false; } return true;
