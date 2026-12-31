@@ -473,6 +473,7 @@
     while ((p = naosu && mtNaosu() || mtNext() || !hima() && mtNaosu()) || mtMada()) {
       r = p ? await mtKami(p, P, naosu) : await mtMatsu(P); if (r === false) return; if (r === 'end') return title(); if (r === 'go') break; naosu = false;
     }
+    if (r !== 'go' && Yomu.of('same').some(function (x) { return x.dp; })) { var me = scene; if (await chui(true)) { if (me !== scene) return; if (mtMada()) return matomeru(); } }   // 同じページだった紙は、遊び始める前に知らせる
     if (lv) s.live = lv; await save(); quiet = 0; return resume();
   }
   function mtBox(h, body) { return '<div class="mt-s" style="background-image:url(' + scenery() + ')"><div class="mt-h' + (h ? '' : ' no') + '"><b>' + h + '</b></div><div class="mt-m">' + body + '</div></div>'; }
@@ -608,6 +609,20 @@
   async function kora(l, back) {
     var t = l.map(function (p) { return NOPE[p.st]; }).filter(function (x, i, a) { return a.indexOf(x) === i; }); return await sorry(l[0], t.join('<br>') + '<div class="sub">この紙は、今日の宿題には入らないよ。</div>', [back, '大人の方：今回は通す']) ? 'pass' : '';
   }
+  // 同じページをもう一度撮った時（本人 2026-12-31「同じページを取ったらエラーが出るように」「ペナルティがあるような警告を」）：前の写真と今の写真を並べて知らせる。警告に書くのは、本当に起きる事だけ（時間は ふえない・親のリモコンに回数が出る）
+  // s.onj＝[{ t 時刻, p ページ }]（30まで）。同じ回に2枚入っただけの時（dp.kai）は、うっかりなので数えない。返事：pass 大人が通す・toru 別のページを撮る・'' 続ける
+  var ONW = 7 * 864e5;
+  async function onaji(l) {
+    var me = scene, n = 0, a = '', b = '', i, p = l.filter(function (x) { return !x.dp.kai; })[0] || l[0], kai = !!p.dp.kai, sm = !!s.small, m = /^t\d\d(\d\d)(\d\d)/.exec(p.dp.id), t, w, say;
+    l.forEach(function (x) { if (x.dp.kai || x.onc) return; x.onc = 1; s.onj = (s.onj || []).concat({ t: Date.now(), p: x.raw && Pack.page(x.raw.pg) || 0 }).slice(-30); }); n = (s.onj || []).filter(function (x) { return Date.now() - x.t < ONW; }).length; Yomu.keep(); await save();
+    a = kai ? await Yomu.img({ rid0: p.dp.rid }).catch(function () { return ''; }) : await Yomu.maeno(p.dp.id) || ''; b = await Yomu.img(p).catch(function () { return ''; }); var fin = function () { [a, b].forEach(function (u) { if (/^blob:/.test(u)) URL.revokeObjectURL(u); }); }; if (me !== scene) { fin(); return ''; }
+    t = kai ? '同じ ページが、2まい あったよ' : 'この ページは、もう 撮ったよ';
+    w = kai ? '数えるのは、1まい分だけだよ。' : (p.mk ? '同じ ページでは、遊べる時間は ふえないよ。' : '同じ ページは、宿題に 数えないよ。') + '<br>' + (n > 1 ? 'これで ' + n + '回目。おうちの人の 画面に のこったよ。' : 'くり返すと、おうちの人に 伝わるよ。');
+    say = kai ? 'おなじ ページが、2まい あったよ。かぞえるのは、1まいだけだよ。' : 'この ページは、もう とったよ。' + (p.mk ? 'おなじ ページでは、じかんは ふえないよ。' : 'おなじ ページは、かぞえないよ。') + (n > 1 ? 'おうちの ひとの がめんに、のこったよ。' : 'くりかえすと、おうちの ひとに つたわるよ。') + 'べつの ページを、とってね。';
+    var ph = function (u, c, x) { return '<figure class="onf' + (x ? ' x' : '') + '">' + (u ? '<img src="' + u + '" alt="">' : '<i></i>') + (x ? '<b>✕</b>' : '') + (sm ? '' : '<figcaption>' + c + '</figcaption>') + '</figure>'; };
+    Sound.play(kai ? 'put' : 'gu'); mtSay(say); if (window.Matomete) Matomete.css();
+    i = await ask('<div class="onj' + (kai ? '' : n > 1 ? ' l2' : ' l1') + '"><div class="onp">' + ph(a, kai ? '1まい目' : 'まえ' + (m ? '（' + +m[1] + '月' + +m[2] + '日）' : '')) + '<span aria-hidden="true">＝</span>' + ph(b, kai ? '2まい目' : 'いま', true) + '</div>' + (sm ? '' : '<div class="ont">' + t + '</div>') + (sm ? kai ? '' : '<div class="onw" aria-hidden="true">⚠</div>' : '<div class="onw">' + (kai ? '' : '⚠ ') + w + '</div>') + '</div>', sm && window.Matomete ? [Matomete.toru5(null), Matomete.play5(), '大人の方：今回は通す'] : ['別の ページを 撮る', 'わかった', '大人の方：今回は通す'], 'list onk' + (sm ? ' b5' : '')); fin(); return i === 2 ? 'pass' : i === 0 ? 'toru' : '';
+  }
   async function sorry(p, t, b) {
     var me = scene, i, u = p.st === 'book' ? '' : await Yomu.img(p).catch(function () { return ''; }); if (me !== scene) { if (u) URL.revokeObjectURL(u); return 0; }
     i = await ask('<div class="kora">' + (p.st === 'book' ? bookPic(p.bk) : '<img class="kog" src="' + YG('3') + '" alt="">' + (u ? '<span class="kop"><img src="' + u + '" alt="撮った紙"><b>✕</b></span>' : '')) + '</div>' + t, b, 'list'); if (u) URL.revokeObjectURL(u); return i;
@@ -617,10 +632,11 @@
   var KORA = false;
   async function chui(now) {
     if (KORA || !s || !mine() || Yomu.left() || Yomu.of('ok').some(function (p) { return !p.in; })) return false;
-    var bad = Yomu.bad(), no = bad.filter(function (p) { return NOPE[p.st]; }), ng = Yomu.of('ng').filter(function (p) { return !p.told; }), l = no.length ? no : ng.filter(function (p) { return p.dead; }); if (!l.length) l = ng.filter(function (p) { return p.re; }); if (!l.length) l = ng; if (!l.length && !Yomu.of('ok').length && !Yomu.of('play').length) l = Yomu.of('book').slice(0, 1);
+    var bad = Yomu.bad(), no = bad.filter(function (p) { return NOPE[p.st]; }), on1 = no.filter(function (p) { return p.st === 'same' && p.dp; }), ng = Yomu.of('ng').filter(function (p) { return !p.told; }), l = on1.length ? on1 : no.length ? no : ng.filter(function (p) { return p.dead; }); if (!l.length) l = ng.filter(function (p) { return p.re; }); if (!l.length) l = ng; if (!l.length && !Yomu.of('ok').length && !Yomu.of('play').length) l = Yomu.of('book').slice(0, 1);
     if (!l.length || !now && !(gapOk(true) || $('.arena') && nightOk(1500) && Date.now() - touched > 1500 && !T.paused)) return false;
-    KORA = true; var me = scene, pl = !!$('#fd'), h, p = l[0], r, go = false; if (!pl) { T.pause(true); h = Bgm.hush(true); } try {
-      if (no.length) { r = await kora(l, 'わかった') === 'pass'; if (r) go = await otona(); }
+    KORA = true; var me = scene, pl = !!$('#fd'), h, p = l[0], r, go = false, tr = false; if (!pl) { T.pause(true); h = Bgm.hush(true); } try {
+      if (on1.length) { r = await onaji(l); tr = r === 'toru'; r = r === 'pass'; if (r) go = await otona(); }
+      else if (no.length) { r = await kora(l, 'わかった') === 'pass'; if (r) go = await otona(); }
       else if (p.st === 'book') await sorry(p, '「' + esc(p.bk.t) + '」の表紙を おぼえたよ！<div class="sub">今度は、中のページを 食べさせてね。</div>', ['わかった']);
       else if (p.dead) await sorry(p, esc(p.why), ['わかった']);
       else if (p.re) go = await sorry(p, 'まだ 紙を読めていないよ。<div class="sub">撮った写真は、残っているよ。電波が つながったら、また読むね。</div>', ['もう1回 食べさせる', 'わかった']) === 0;
@@ -628,7 +644,7 @@
       if (!pl && me === scene) { T.pause(false); Bgm.hush(h); } if (me !== scene) return true;
       if (go) { await Yomu.again(no.length > 0, l); return true; } if (r) return true;
       // 電波の失敗は、写真を残して、つながった時に読む（yomikomi.js の soon）
-      l.forEach(function (p) { if (p.st === 'ng' && p.re) p.told = 1; else Yomu.drop(p); }); Yomu.keep(); if (!Yomu.list().length) await Yomu.end(); if (me !== scene) return true; goatPut(true);
+      l.forEach(function (p) { if (p.st === 'ng' && p.re) p.told = 1; else Yomu.drop(p); }); await Yomu.keep(); if (tr) { await save(); mtToru(); await new Promise(function () {}); } if (!Yomu.list().length) await Yomu.end(); if (me !== scene) return true; goatPut(true);
       // 最後の紙をあきらめた時は、宿題が無いのと同じ。戦いの途中でも、はじめの画面へ（戦いの続きは残す）。まだ知らせていない紙があれば、それを先に知らせる。めいろ・点つなぎの紙が残っていれば、それを始める
       if (needPaper() && !Yomu.bad().some(function (p) { return !p.told; })) { if (await yubiKami()) return true; var lv = s.live; title(); if (lv) { s.live = lv; save(); } }
       return true;

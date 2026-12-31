@@ -103,7 +103,7 @@
   M.had = function (s, id) { return s && s.mt && s.mt.g && s.mt.g[id] || 0; };
   // できた数だけ時間を渡す。返す物＝今回ふえた秒
   M.give = function (s, id, l) {
-    var t = s.mt = s.mt || { left: 0, g: {}, v: 2 }, v = M.sec(l), add = Math.max(0, v - (t.g[id] || 0)), k; t.g[id] = Math.max(v, t.g[id] || 0); t.left += add; k = Object.keys(t.g); if (k.length > 60) delete t.g[k[0]]; return add;
+    var t = s.mt = s.mt || { left: 0, g: {}, v: 2 }, v = M.sec(l), add = Math.max(0, v - (t.g[id] || 0)), k; t.g[id] = Math.max(v, t.g[id] || 0); t.left += add; k = Object.keys(t.g); if (k.length > 400) delete t.g[k[0]]; return add;
   };
   M.left = function (s) { return s && s.mt && s.mt.left > 0 ? s.mt.left : 0; };
   M.use = function (s, sec) { if (!M.left(s)) return false; s.mt.left = Math.max(0, s.mt.left - sec); return s.mt.left === 0; };   // true＝今、終わった
