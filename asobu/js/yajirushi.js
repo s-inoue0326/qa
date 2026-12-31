@@ -50,7 +50,9 @@
   // 「計算 344×6 は？」「344×6を ひっ算で 計算しよう。」や、全角・「2,064」の書き方も同じに読む。飾りの言葉を取って、式だけが残る物だけ（「344×6に なる 文は どれ？」は残るので出さない）
   var KAZARI = /筆算|ひっ算|ひっさん|計算|けいさん|しましょう|しなさい|しよう|すると|する|して|答えは?|こたえは?|いくつですか|いくつ|ですか|つぎの|次の|[をでのは=?□、。:\s]/g;
   function nk(t) { return String(t == null ? '' : t).replace(/《[^》]*》/g, '').normalize('NFKC').replace(/(\d),(?=\d{3}(?!\d))/g, '$1'); }
-  function of(x) { var t = nk(x && x.q), m = (t.match(/\d+/g) || []).length === 2 && /^(\d+)×(\d+)$/.exec(t.replace(KAZARI, '')), v = m && /^\s*(\d+)\s*$/.exec(nk(x.a)); return v && can(+m[1], +m[2]) && +v[1] === m[1] * m[2] ? { a: +m[1], b: +m[2] } : null; }
+  // 「85 × 13 は？」「85×13を 計算しよう。」のような、かけ算の式1つだけの文なら その2つの数
+  function shiki1(q) { var t = nk(q), m = (t.match(/\d+/g) || []).length === 2 && /^(\d+)×(\d+)$/.exec(t.replace(KAZARI, '')); return m && can(+m[1], +m[2]) ? m : null; }
+  function of(x) { var m = shiki1(x && x.q), v = m && /^\s*(\d+)\s*$/.exec(nk(x.a)); return v && +v[1] === m[1] * m[2] ? { a: +m[1], b: +m[2], k: String(x.k || '') } : null; }
   var X = { of: of, steps: steps, can: can, bun: bun, tasuke: tasuke };
   if (typeof module !== 'undefined') { module.exports = X; return; }
 
@@ -111,9 +113,10 @@
   function kata() { var s = E && E.s && E.s(); return s && (s.mdan === 2 || s.yj && s.yj.n >= NARE) ? 2 : 1; }
   // 1問の、はじめての答えの結果（ui.js の note1）。助けの箱を開いた問題は数えない。2段になった後に2回続けて外れたら、また行を分ける形から
   // z.q＝助けを開いた・まちがえた問題の印。もどって続きから解いても残るように控えに書き、その問題が解けた時に消す（Astra3 r1）
-  function sirusi(y) { var s = E && E.s && E.s(), z, k = y.a + '×' + y.b, o; if (!s || y.b < 10) return null; z = s.yj = s.yj || { n: 0, x: 0 }; z.q = z.q || {}; o = z.q[k]; z.q[k] = 1; k = Object.keys(z.q); if (k.length > 20) delete z.q[k[0]]; return o; }
+  function kagi(y) { return (y.k || '') + '|' + y.a + '×' + y.b; }   // 別のプリントの同じ式と まぜない
+  function sirusi(y) { var s = E && E.s && E.s(), z, k = kagi(y), o; if (!s || y.b < 10) return null; z = s.yj = s.yj || { n: 0, x: 0 }; z.q = z.q || {}; o = z.q[k]; z.q[k] = 1; k = Object.keys(z.q); if (k.length > 20) delete z.q[k[0]]; return o; }
   function jibun(x, good, again) {
-    var y = root.Yajirushi.now && of(x), s = E && E.s && E.s(), z, k; if (!y || y.b < 10 || !s) return; k = y.a + '×' + y.b;
+    var w = root.Yajirushi.now, y = w && w.k === x.q && of(x), s = E && E.s && E.s(), z, k; if (!y || y.b < 10 || !s) return; k = kagi(y);
     if (!good) { if (again || sirusi(y)) return; z = s.yj; if (z.n >= NARE && ++z.x > 1) { z.n = 1; z.x = 0; } return; }
     z = s.yj = s.yj || { n: 0, x: 0 }; if (z.q && z.q[k]) { delete z.q[k]; return; }
     if (again) return; z.x = 0; if (z.n < NARE) z.n++;
@@ -186,5 +189,5 @@
     });
   }
   // つぎの問題が出るたびに呼ぶ（ui.js の start）。前の回の続き・終わった形を残さない（残すと、同じ問題がまた出た時に答えが見える。Astra3 2026-12-30）
-  root.Yajirushi = { start: function (e) { E = e; }, reset: function () { KEEP = {}; }, kata: kata, jibun: jibun, open: open, kaki: kaki, can: can, of: of, steps: steps, now: null };
+  root.Yajirushi = { start: function (e) { E = e; }, reset: function () { KEEP = {}; }, kata: kata, jibun: jibun, shiki1: shiki1, open: open, kaki: kaki, can: can, of: of, steps: steps, now: null };
 })(typeof window === 'undefined' ? globalThis : window);
