@@ -33,13 +33,13 @@
   function start(o) {
     var U = o.sec && Math.abs(o.sec - UTA.sec) < 1 ? UTA : { b0: 0, bt: o.bt || 0.5, plan: loop(8) }, cv = o.cv, x = cv.getContext('2d'), I = {}, raf = 0, on = true, run = false, dpr = Math.min(1.5, g.devicePixelRatio || 1), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
     var c0 = -1, n0 = 0, T = [], last = 0, w = 0, h = 0;
-    // 帯は開くと大きい（1本 約5MB）ので、先に全部 読みに行って端末に置いてもらい（warm）、開くのは 今の振りと この先12拍に使う分だけ。使い終わった帯は手放す
+    // 帯は開くと大きい（1本 約5MB）ので、先に全部 読みに行って端末に置いてもらい（warm）、開くのは 今の振りと この先5拍（約2秒）に使う分だけ。使い終わった帯は手放す
     var Z = {}, bn = null, t1 = 0, told = false; function warm(f) { if (!Z[f]) { Z[f] = 1; fetch(o.dir + f).then(function (r) { return r.blob(); }).catch(function () { delete Z[f]; }); } }
     function im(k, f) { if (I[k]) return; var e = I[k] = new Image(); e.onerror = function () { if (I[k] === e) delete I[k]; }; e.src = o.dir + f; if (e.decode) e.decode().catch(function () {}); }
     function file(id, k) { return k === 'D' ? 'b_' + id + '_dance_D.webp' : 'r_' + id + '_' + k + '.webp'; }
     function need(b) {
       var n = Math.floor(b), y = { bg: 1 }; if (n === bn) return; bn = n;
-      o.ids.forEach(function (id, k) { y[id + 'P'] = 1; im(id + 'P', file(id, 'P')); if (!still) for (var d = -1; d <= 12; d += 0.5) { var a = pose(U.plan, b + d, k, 5).img; y[id + a] = 1; im(id + a, file(id, a)); } });
+      o.ids.forEach(function (id, k) { y[id + 'P'] = 1; im(id + 'P', file(id, 'P')); if (!still) for (var d = -1; d <= 5; d += 0.5) { var a = pose(U.plan, b + d, k, 5).img; y[id + a] = 1; im(id + a, file(id, a)); } });
       for (var k in I) if (!y[k]) { I[k].onerror = null; I[k].src = ''; delete I[k]; }
     }
     im('bg', o.bg); need(-U.b0 / U.bt); if (!still) o.ids.forEach(function (id) { 'DEFGHIJK'.split('').forEach(function (k) { warm(file(id, k)); }); });
