@@ -18,12 +18,29 @@
   var IRE = [[/ふくろ|袋/, 'fukuro', 'ふくろ', 'つ'], [/さら|皿/, 'sara', 'おさら', 'まい'], [/はこ|箱|ケース/, 'hako', 'はこ', 'つ']];
   var MONO = [['あめ玉?|\u98f4|キャンディ', 'ame'], ['いちご|\u82fa', 'ichigo'], ['みかん', 'mikan'], ['りんご', 'ringo'], ['ケーキ', 'cake'], ['クッキー|ビスケット', 'cookie'], ['どんぐり', 'donguri'], ['おにぎり', 'onigiri'], ['チョコ(?:レート)?', 'choco'], ['お?花|お?はな', 'hana'], ['えんぴつ|\u925b筆', 'enpitsu'], ['ボール|ビー玉', 'ball'], ['子ども|こども|人|ひと', 'hito']].map(function (r) { return [new RegExp('^(?:' + r[0] + ')$'), r[1]]; });   // 名前がぴったり同じ時だけ（「ボールペン」「花びん」に使わない）
   // 決まった絵が無い物は、玉（tama）とサイコロ形の箱（hako）を、色だけ替えて使う（本人 12-30）。[名前, 形_色]。絵は img/kakezu/ に 形_色.webp（10色ずつ）。水色・だいだいは 数の色と近いので、なるべく使わない
-  var IRO = [['ミニトマト|プチトマト|トマト|とまと|さくらんぼ|チェリー|うめぼし', 'tama_aka'], ['オレンジ|にんじん|かき|\u67ff|びわ', 'tama_daidai'], ['レモン|バナナ|なし|\u68a8|くり|\u6817|たこやき|たこ焼き|ピンポン玉', 'tama_ki'], ['メロン|すいか|スイカ|キャベツ|きゅうり|ピーマン|レタス|まめ|\u8c46|キウイ', 'tama_midori'], ['ぶどう|さつまいも|ブドウ|なす', 'tama_murasaki'], ['もも|\u6843|おはじき|ふうせん|風船', 'tama_pink'], ['パン|まつぼっくり|たまねぎ|じゃがいも|いも|コロッケ|だんご|ドーナツ', 'tama_cha'], ['たまご|\u5375|まんじゅう|おもち|もち|雪だま|シュークリーム|だいこん', 'tama_shiro'], ['ビーだま|シャボン玉', 'tama_mizu'], ['石|ごま', 'tama_kuro'],
+  var IRO = [['玉|たま', 'tama_ki'], ['ミニトマト|プチトマト|トマト|とまと|さくらんぼ|チェリー|うめぼし', 'tama_aka'], ['オレンジ|にんじん|かき|\u67ff|びわ', 'tama_daidai'], ['レモン|バナナ|なし|\u68a8|くり|\u6817|たこやき|たこ焼き|ピンポン玉', 'tama_ki'], ['メロン|すいか|スイカ|キャベツ|きゅうり|ピーマン|レタス|まめ|\u8c46|キウイ', 'tama_midori'], ['ぶどう|さつまいも|ブドウ|なす', 'tama_murasaki'], ['もも|\u6843|おはじき|ふうせん|風船', 'tama_pink'], ['パン|まつぼっくり|たまねぎ|じゃがいも|いも|コロッケ|だんご|ドーナツ', 'tama_cha'], ['たまご|\u5375|まんじゅう|おもち|もち|雪だま|シュークリーム|だいこん', 'tama_shiro'], ['ビーだま|シャボン玉', 'tama_mizu'], ['石|ごま', 'tama_kuro'],
     ['キャラメル|チョコケーキ|カステラ|まい木', 'hako_cha'], ['ガム|カード|色紙|おり紙|\u6298り紙|シール|リボン', 'hako_pink'], ['けしゴム|消しゴム|とうふ|さとう|はがき|かみ|紙', 'hako_shiro'], ['え本|絵本|本|ノート|ジュース|おかし|プリン|ゼリー', 'hako_ki'], ['つみ木|積み木|ブロック|おもちゃ|プレゼント', 'hako_aka'], ['せっけん|スプーン|フォーク', 'hako_mizu']];
   var IRN = []; IRO.forEach(function (r) { r[0].split('|').forEach(function (w) { IRN.push([w, r[1]]); }); }); IRN.sort(function (a, b) { return b[0].length - a[0].length; });   // 長い名前から見る（「ミニトマト」を「トマト」より先に）
   // 物の名前 → 絵の名前。表に無い物は黄色い玉。ほかのヒントからも使う（Kakezu.katachi('トマト') → 'tama_aka'、画像の場所は Kakezu.src('tama_aka')）
-  function shiru(w) { var m = find(MONO, w), k; if (m) return m[1]; for (k = 0; k < IRN.length; k++) if (w === IRN[k][0]) return IRN[k][1]; return ''; }
-  function e1(w) { return shiru(w) || 'tama_ki'; }
+  function shiru0(w) { var m = find(MONO, w), k; if (m) return m[1]; for (k = 0; k < IRN.length; k++) if (w === IRN[k][0]) return IRN[k][1]; return ''; }
+  function shiru(w) { return shiru0(w) || nuru(w, ''); }
+  function e1(w) { return shiru(w) || nuru(w, 'tama') || 'tama_ki'; }
+  // 文に色や形が書いてある物（青い 玉・赤い 花・四角い けしゴム）は、絵も必ず同じ色と形にする（本人 12-31「色が違うのは違和感」）。文の色の言葉 → 絵の色
+  var IW = [['\u8d64\u8272?|あか(?:いろ|色)?', 'aka'], ['\u9752\u8272?|あお(?:いろ|色)?', 'ao'], ['\u9ec4\u8272?|きいろ|き色', 'ki'], ['\u767d\u8272?|しろ(?:いろ|色)?', 'shiro'], ['\u9ed2\u8272?|くろ(?:いろ|色)?', 'kuro'], ['\u8336\u8272?|ちゃいろ|ちゃ色', 'cha'], ['\u7dd1\u8272?|みどり(?:いろ|色)?', 'midori'], ['ピンク(?:いろ|色)?|もも(?:いろ|色)', 'pink'], ['\u7d2b\u8272?|むらさき(?:いろ|色)?', 'murasaki'], ['(?:オレンジ|だいだい)(?:いろ|色)', 'daidai'], ['\u6c34\u8272|みずいろ|みず色', 'mizu']];
+  var IC = IW.map(function (r) { return r[0]; }).join('|'), KATA = '(?:(\u4e38い|まるい|まんまるい?の?)|(\u56db\u89d2い|しかくい|ましかくの))', NURU = new RegExp('^(?:(' + IC + ')(?:い|の))?(?:' + KATA + ')?(.+)$');
+  // その物の、もとの色（同じ色なら、その物の絵のまま。ちがう色なら、色の玉・箱にする）
+  var MOTO = { ringo: 'aka', ichigo: 'aka', mikan: 'daidai', donguri: 'cha', choco: 'cha' };
+  function irona(w) { var k = 0; for (; k < IW.length; k++) if (new RegExp('^(?:' + IW[k][0] + ')$').test(w)) return IW[k][1]; return ''; }
+  function nuru(w, moshi) {   // moshi＝物の名前が表に無い時の形（''なら、知らない物とする）
+    var m = NURU.exec(w || ''), c, p, f; if (!m || !m[1] && !m[2] && !m[3]) return ''; c = m[1] ? irona(m[1]) : ''; p = shiru0(m[4]); if (p === 'hito' || !p && !moshi) return '';
+    f = m[2] ? 'tama' : m[3] ? 'hako' : ''; if (!f && c && MOTO[p] === c) return p; f = f || (/^(tama|hako)_/.exec(p) || [])[1] || (/^(?:enpitsu|cake|choco)$/.test(p) ? 'hako' : p ? 'tama' : moshi); return f + '_' + (c || (/^(?:tama|hako)_(.+)$/.exec(p) || [])[1] || MOTO[p] || 'ki');
+  }
+  // 物の名前が決まらない時の絵：黄色い箱。文に物の色や形が書いてあれば、それに合わせる。色が2つ以上あれば、どの色でもない灰色
+  function nanashi(q) {
+    var IRX = '(?:お?さら|\u76bf|ふくろ|\u888b|はこ|箱|ケース|かご|わく)', t = plain(q).replace(new RegExp('(?:' + IC + ')(?:い|の)(?=' + IRX + ')', 'g'), ''), C = {}, F = {}, r = new RegExp('(' + IC + ')(?:い|の)', 'g'), m, k, p = pick(t.replace(/[^。]*(?:しき|式)[^。]*$/, '')), g;
+    if (p && e1(p) !== 'hito') return e1(p); while ((m = r.exec(t))) { C[irona(m[1])] = 1; g = 8; while (g && !shiru0(t.substr(r.lastIndex, g))) g--; g = g && nuru(m[0] + t.substr(r.lastIndex, g), ''); if (g) F[/^hako/.test(g) ? 'hako' : 'tama'] = 1; } k = Object.keys(C);
+    if (/\u7389|ボール|たま(?!ご|ねぎ)|\u4e38い|まるい/.test(t)) F.tama = 1; return (F.tama && !F.hako && !/\u56db\u89d2い|しかくい/.test(t) ? 'tama_' : 'hako_') + (k.length === 1 ? k[0] : k.length ? 'hai' : 'ki');
+  }
   // 文の中の、数える物の名前。文から「入れ物・数・決まった言葉」を全部のぞいて、残った言葉が1種類だけの時に、それを物の名前とする。
   // 2種類 残る時（みかんと りんご・えんぴつと 同じ数の けしゴム）や、知らない言葉がある時は ''（ちがう物の絵を出さない）
   // 表（MONO・IRO）にある言葉に ぴったり合う時だけ名前にする。無い言葉は名前なし（黄色い箱）：切りまちがえた名前（はがき→がき、くだもの→くだも）を見せないため。物を足す時は表へ
@@ -39,13 +56,16 @@
   }
   function find(L, t) { return L.filter(function (r) { return r[0].test(t || ''); })[0]; }
   function ire(kz) { return (!kz.waku || /^(?:お?さら|お?\u76bf|ふくろ|\u888b|はこ|箱|ケース)$/.test(kz.ireru)) && find(IRE, kz.ireru) || [0, 'kumi', kz.ireru || '1つ分', '']; }
-  function mono(kz) { return kz.mono ? e1(kz.mono) : 'hako_ki'; }   // 何の数か はっきりしない時は、黄色い箱
+  function mono(kz) { return kz.mono ? e1(kz.mono) : kz.e || 'hako_ki'; }   // 何の数か はっきりしない時は、nanashi の絵（文に色が無ければ黄色い箱）
   function nm(kz) { return ire(kz)[1] === 'kumi' ? (kz.waku && kz.ireru || 'わ') : ire(kz)[2]; }                       // 声と文に使う、入れ物の名前。決まった絵が無い時は「わ」
-  var YOMI = { '\u98f4': 'あめ', '\u82fa': 'いちご', '\u925b\u7b46': 'えんぴつ', '\u68a8': 'なし', '\u6817': 'くり', '\u8c46': 'まめ', '\u6843': 'もも', '\u5375': 'たまご', '\u67ff': 'かき', '\u82b1': 'はな', 'お\u82b1': 'おはな', '\u77f3': 'いし', '\u7d19': 'かみ', '\u672c': 'ほん' };   // 漢字の名前は、かなで見せる
-  function mn(kz) { return YOMI[kz.mono] || kz.mono || 'ブロック'; }
-  function per(kz) { return nm(kz) + (KZO.test(kz.kazoe) ? ' 1' + kzo(kz, 1) : ire(kz)[1] === 'sara' ? ' 1まい' : ' 1つ'); }
+  var YOMI = { '\u98f4': 'あめ', '\u82fa': 'いちご', '\u925b\u7b46': 'えんぴつ', '\u68a8': 'なし', '\u6817': 'くり', '\u8c46': 'まめ', '\u6843': 'もも', '\u5375': 'たまご', '\u67ff': 'かき', '\u82b1': 'はな', 'お\u82b1': 'おはな', '\u77f3': 'いし', '\u7d19': 'かみ', '\u672c': 'ほん', '\u7389': 'たま' }, KANA = { '\u8d64': 'あか', '\u9752': 'あお', '\u9ec4': 'き', '\u767d': 'しろ', '\u9ed2': 'くろ', '\u8336': 'ちゃ', '\u7dd1': 'みどり', '\u7d2b': 'むらさき', '\u6c34': 'みず', '\u8272': 'いろ', '\u4e38': 'まる', '\u56db\u89d2': 'しかく' };   // 漢字の名前は、かなで見せる
+  function mn(kz) {
+    var w = kz.mono, m = w && !YOMI[w] && !shiru0(w) && NURU.exec(w); if (!m || !m[1] && !m[2] && !m[3]) return YOMI[w] || w || 'ブロック';
+    return w.slice(0, -m[4].length).replace(/\u56db\u89d2|[\u8d64\u9752\u9ec4\u767d\u9ed2\u8336\u7dd1\u7d2b\u6c34\u8272\u4e38]/g, function (c) { return KANA[c]; }) + ' ' + (YOMI[m[4]] || m[4]);   // 「あおい たま」
+  }
+  function per(kz) { return nm(kz) + ' 1' + kzo(kz); }
   function naka(kz) { return per(kz) + (ire(kz)[1] === 'sara' ? 'に のっている ' : 'に 入《はい》っている ') + (kz.mono ? mn(kz) : '物《もの》'); }   // 「1つ分」の言いかえ
-  function cnt(kz, n) { return ire(kz)[1] === 'sara' ? n + 'まい' : n + 'つ'; }
+  function cnt(kz, n) { return n + kzo(kz); }
   function src(n) { return BASE + n + '.webp' + VER; }
   function img(n, c, st) { return '<img class="' + c + '" src="' + src(n) + '" alt="" draggable="false"' + (st ? ' style="' + st + '"' : '') + '>'; }
 
@@ -64,8 +84,7 @@
   function tan(u, n) { return QZ ? QZ.tan(u, n) : u; }
   var KT = '(?:こ|個|ひき|びき|ぴき|\u5339|わ|羽|人|ほん|ぼん|ぽん|本|まい|枚|だい|台|さつ|冊|つ)', NA = '([ぁ-んァ-ヶー一-\u9fa5]{1,12}?)', VB = '(?:(?:い|あり)ます|いて|あって|(?:入|はい|の|すわ|と)(?:って|まって)(?:います|いて|い)?|(?:のせ|入れ|いれ|くばり|おき)(?:ます|て))?';
   var IR = '([ぁ-んァ-ヶー一-\u9fa5]{1,8}?)', KA = '(つ|こ|個|まい|枚|はこ|さら|ふくろ|本|ほん|台|だい|れつ|列|くみ|組|人)', ED = '(?:あります|います|です|あって|あり)?', SP = '[。、]';
-  var KZO = /^(?:台|だい|本|ほん)$/;   // 「つ」と言わない入れ物（3台の 車に）。文の言葉で「1台の」「□台 あります」と出す
-  function kzo(kz, n) { return KZO.test(kz.kazoe) ? tan(kz.kazoe, n) : /^お?(?:さら|\u76bf)$/.test(kz.ireru) ? 'まい' : 'つ'; }
+  function kzo(kz) { return ire(kz)[1] === 'sara' ? 'まい' : 'つ'; }   // 入れ物の数え方。紙・声・ヒントは全部これで言う
   var BU = {
     ab: new RegExp('^1(?:つの|この|まいの|枚の|)' + IR + 'に' + NA + '[がを](\\d)(' + KT + ')ずつ' + VB + SP + '(?:(?:同じ|おなじ|その)?\\1[はが])(\\d)' + KA + ED + SP + '(.+)$'),
     ba: new RegExp('^' + IR + '[はが](\\d)' + KA + ED + SP + '(?:(?:どの|1(?:つの|この|まいの|枚の|))\\1|1(?:まい|枚|つ|こ))に' + NA + '[がを](\\d)(' + KT + ')(?:ずつ)?' + VB + SP + '(.+)$'),
@@ -88,7 +107,7 @@
     if (/^[はも]./.test(o[1])) { var g = String(x.q).replace(/《[^》]*》/g, ''), b = o[1].slice(1); if (/に[はも]\s/.test(g) || shiru(b) && !shiru(o[1]) && !/に\s+[はも]/.test(g)) o[1] = b; else if (!/に\s+[はも]/.test(g) && !shiru(o[1])) return null; }   // 「おさらには なし」と「おさらに はなび」。分かち書きで決め、決まらない時は読まない
     k = KIKU.map(function (r) { return r.exec(o[5]); }).filter(Boolean)[0] || siki(x.a) && /^(?:しき|式)(?:と、?(?:答え|こたえ))?は(?:どれ|何|なに)?(?:です)?か?(?:[。？?]*)$/.exec(o[5]); if (!k || k[1] && k[1] !== o[1] || k[2] && T(k[2]) !== T(o[3])) return null;
     var raw = String(x.q).replace(/《[^》]*》/g, ''); if (/[とや]/.test(o[1]) && !shiru(o[1]) && !(/\s/.test(raw) && raw.indexOf(o[1]) >= 0) || /ずつ|それぞれ|さら|\u76bf|はこ|箱|ふくろ|\u888b/.test(o[1]) || /^(?:ほか|べつ|別)/.test(o[0])) return null;   // 「りんごと みかんが」＝物が2種類かもしれない
-    z = { waku: 1, ireru: o[0], mono: K.e ? o[1] : '', hitotsu: +o[2], ikutsu: +o[4], tani: /^[\u4e00-\u9fff]$/.test(o[3]) ? o[3] : T(o[3]), kazoe: KZO.test(o[6]) ? o[6] : 'つ', kiku: 'zenbu' }; if (!IRL.test(o[0]) && !kugiri(raw, o[0])) return null; if (o[6] === '人' || /(?:人|\u53cb|とも|\u5b50|子ども|こども|男|女|さん|くん|ちゃん|チーム)/.test(o[0])) return null;   // 人は入れ物と言わない（「子どもに あめを 入れて」にしない）。答えが式なら、下の名前なしの絵になる
+    z = { waku: 1, ireru: o[0], mono: K.e ? o[1] : '', hitotsu: +o[2], ikutsu: +o[4], tani: /^[\u4e00-\u9fff]$/.test(o[3]) ? o[3] : T(o[3]), kazoe: 'つ', kiku: 'zenbu' }; if (!IRL.test(o[0]) && !kugiri(raw, o[0])) return null; if (!(/^お?(?:さら|\u76bf)$/.test(o[0]) ? /^(?:まい|枚|さら|つ)$/ : /^(?:はこ|箱|ケース)$/.test(o[0]) ? /^(?:つ|こ|個|はこ)$/ : /^(?:ふくろ|\u888b)$/.test(o[0]) ? /^(?:つ|こ|個|ふくろ)$/ : /^(?:つ|こ|個)$/).test(o[6]) || /(?:人|\u53cb|とも|\u5b50|子ども|こども|男|女|さん|くん|ちゃん|チーム)/.test(o[0])) return null;   // 名前で言うのは「1つの」「1まいの おさら」と言える入れ物だけ。人・3台の車・3本の木 は、紙・声・ヒントの言い方がずれるので読まない（kami14・15）。答えが式なら、下の名前なしの絵になる
     return good(z) && kotae(x.a, z.hitotsu, z.ikutsu) ? z : null;
   }
   // どの形にも合わない かけ算で、答えが式（5×3＝15）の時だけ：正しい式の1つ目が「□こずつ」の数で、2つ目が文のもう1つの数なら、名前を付けずに「わ □つに、箱が□こずつ」の絵にする。答えが数だけの文では使わない（たまたま かけた数と合う文で、うその絵になる）
@@ -97,7 +116,7 @@
     l = (t.match(/\d+/g) || []).map(Number); n = l.slice(); n.splice(l.indexOf(+m[1]), 1); n = n.filter(function (v) { return v !== 1; }); if (n.length !== 1 || m[1] === '1') return null;
     z = { waku: 1, ippan: 1, ireru: '', mono: '', hitotsu: +m[1], ikutsu: n[0], tani: 'こ', kazoe: 'つ', kiku: 'zenbu' }; return good(z) && kotae(x.a, z.hitotsu, z.ikutsu) ? z : null;
   }
-  function of(x) { var z = of1(x); if (z && x && siki(x.a)) z.siki = 1; return z; }   // siki＝答えが式の問題。ヒントの中で「5×3」を書かない
+  function of(x) { var z = of1(x); if (z && x && siki(x.a)) z.siki = 1; if (z && !z.mono) z.e = nanashi(x.q); return z; }   // siki＝答えが式の問題。ヒントの中で「5×3」を書かない
   function of1(x) {
     if (!x || !x.q || x.kz) return yomu(x); var k = siki(x.a) ? null : yomu(x), w; if (k && (k.mono || k.kiku !== 'zenbu' || !k.ireru)) return k; if ((w = waku(x)) || k) return w || k;
     if (siki(x.a) && !/^\d[×x]\d/.test(plain(x.q)) && (k = /＝(\d+)/.exec(plain(x.a).replace(/=/g, '＝')))) { k = yomu({ q: String(x.q).replace(/(?:しき|式)と\s*(?:答《こた》え|答え|こたえ)/, '数'), a: k[1] }); if (k && k.kiku === 'zenbu' && kotae(x.a, k.hitotsu, k.ikutsu)) return k; }
@@ -312,6 +331,6 @@
     document.head.appendChild(s);
   }
   var K = { e: true,   // e＝文から読んだ物の絵（いちご など）を使うか。はっきり1つに決まる文（pick）だけ。ほかはブロック
-    of: of, html: html, fig: fig, miss: miss, open: open, color: color, css: css, katachi: e1, src: src, na: mn, tan: tan, kzo: kzo, miseruka: function (x, kz) { return miseruka(plain(x.q || ''), kz); }, bun: bun, dan: dan, susumu: susumu };
+    of: of, html: html, fig: fig, miss: miss, open: open, color: color, css: css, katachi: e1, e1: mono, src: src, na: mn, tan: tan, kzo: kzo, miseruka: function (x, kz) { return miseruka(plain(x.q || ''), kz); }, bun: bun, dan: dan, susumu: susumu };
   if (typeof module !== 'undefined' && module.exports) module.exports = K; else root.Kakezu = K;
 })(typeof window !== 'undefined' ? window : this);

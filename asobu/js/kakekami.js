@@ -8,7 +8,7 @@
     css(); yomi(); return new Promise(function (ok) {
       var kz = o.kz, KY = o.KY || function (t) { return t; }, sr = /^お?(?:さら|\u76bf)$/.test(kz.ireru), I = sr ? 'おさら' : kz.ireru, M = Kakezu.na(kz), u = kz.tani, N = [kz.hitotsu, kz.ikutsu, kz.hitotsu * kz.ikutsu], at = 0, v = '', miss = [0, 0, 0], busy = false, tm = [], R = { done: false, m: miss };
       var d = document.createElement('div'); d.className = 'ov mid kko'; d.innerHTML = '<div class="panel kkp novb"><div class="kkt"><button data-kk="end">もどる</button></div><div class="kkg"></div><div class="kkl">'
-        + line(0, ['1' + Kakezu.kzo(kz, 1) + 'の', I + 'に', M + 'は'], Kakezu.tan(u, N[0]) + 'ずつ。') + line(1, [I + 'は'], Kakezu.kzo(kz, N[1]) + ' あります。') + line(2, [M + 'は', 'ぜんぶで'], Kakezu.tan(u, N[2]) + '。')
+        + line(0, ['1' + Kakezu.kzo(kz) + 'の', I + 'に', M + 'は'], Kakezu.tan(u, N[0]) + 'ずつ。') + line(1, [I + 'は'], Kakezu.kzo(kz) + ' あります。') + line(2, [M + 'は', 'ぜんぶで'], Kakezu.tan(u, N[2]) + '。')
         + '</div><div class="kkw" aria-live="polite"></div><div class="kkk">' + ['1', '2', '3', '4', '5', '消す', '6', '7', '8', '9', '0', '決定'].map(function (k) { return '<button data-k="' + k + '"' + (k === '決定' ? ' class="go"' : '') + '>' + (k === '消す' ? 'けす' : k === '決定' ? 'きめる' : k) + '</button>'; }).join('') + '</div></div>';
       document.body.appendChild(d); var F = Kakezu.fig(d.querySelector('.kkg'), kz, {}), C = [].slice.call(d.querySelectorAll('.kkg .kzc')), W = d.querySelector('.kkw');
       d.querySelectorAll('.kkk button').forEach(function (b) { b.addEventListener('click', function () { press(b.dataset.k); }); }); d.querySelector('[data-kk=end]').addEventListener('click', end); root.addEventListener('resize', mawasu); go(0); if (o.koe) yoi(N[0], N[1]);
@@ -41,7 +41,7 @@
       // 外れた時：見る所を光らせて、いっしょに数える。1・2つ目は、2回目で数を入れて先へ。3つ目は 4＋4＋4 まで見せる
       function miru() {
         v = ''; draw(); var i = at, n = i === 0 ? N[0] : N[1], ms = Math.max(170, 380 - n * 20), last = i < 2 && miss[i] > 1, t = '';
-        if (i === 0) { mark(function (k) { return !k; }); ookiku(C[0], true); var ms0 = C[0].querySelectorAll('.kzm'); say(I + ' 1' + Kakezu.kzo(kz, 1) + 'の 中《なか》だけ、かぞえよう。'); for (var a = 0; a < n; a++) (function (a) { ato(function () { num(C[0], a + 1, ms0[a]); if (o.tap) o.tap(); }, 500 + a * ms); })(a); }
+        if (i === 0) { mark(function (k) { return !k; }); ookiku(C[0], true); var ms0 = C[0].querySelectorAll('.kzm'); say(I + ' 1' + Kakezu.kzo(kz) + 'の 中《なか》だけ、かぞえよう。'); for (var a = 0; a < n; a++) (function (a) { ato(function () { num(C[0], a + 1, ms0[a]); if (o.tap) o.tap(); }, 500 + a * ms); })(a); }
         else { mark(function () { return false; }); say(i === 1 ? I + 'を かぞえよう。' : ''); for (var b = 0; b < n; b++) (function (b) { ato(function () { C[b].classList.add('kkon'); if (i === 1) num(C[b], b + 1); else { num(C[b], N[0]); C[b].lastChild.classList.add('z'); t += (b ? ' ＋ ' : '') + N[0]; W.innerHTML = '<b class="kkta">' + t + '</b>'; osameru(W.firstChild); } if (o.tap) o.tap(); }, 500 + b * ms); })(b); }
         ato(function () { if (i === 0) { mark(function () { return false; }); ookiku(C[0], false); } if (last) { v = String(N[i]); draw(); box(i).classList.add('ok'); return ato(function () { go(i + 1); }, 900); } v = ''; draw(); busy = false; }, (i ? 700 : 1300) + n * ms);
       }
