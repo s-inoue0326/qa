@@ -3,7 +3,7 @@
 // ・主人公と ねている仲間の「ひとやすみ」（shizu.js の X.rest）。3秒で「つづきから」のボタンが出て、押すと、していた所の続きから。続けてたたいている間はボタンが出ない（10秒たてば必ず出る。出た後は、いつ押しても開く）
 // ・前は黒い画面に月だけで、こわれたように見えた（本人 2026-12-30「バグなのか分からない」）。shizu.js が読めない時だけ、前の月
 // ・すぐ戻したら（楽しくて振った時など）、しばらく出さない。動きの値は残さない
-// ・記録は s.kimo：{ t 時刻, p していた所, m 開いてからの分, w きっかけ, d 止まっていた秒, a くわしい場所（ui.js の dokoAsobi）, q 最後の答えからの遊んだ秒, o 1＝同じ「しずめる」の開き直し, g 親が「おちつけた」を押すまでの秒 }。w の oya＝親がリモコンで「しずめる」を押した（途中でやめた時の分析にも使う。本人 2026-12-30）。新しい120回だけ（おうちの方へ）。前の形の物（n 息・k 気持ち）も混ざる
+// ・記録は s.kimo：{ t 時刻, p していた所, m 開いてからの分, w きっかけ, d 止まっていた秒, a くわしい場所（ui.js の dokoAsobi）, q 最後の答えからの遊んだ秒, o 1＝同じ「しずめる」の開き直し, u＝玉の画面で [左の指を端末に取り上げられた回数, 右の回数, 片手だけで進めた, 止まって出し直した], g 親が「おちつけた」を押すまでの秒 }。w の oya＝親がリモコンで「しずめる」を押した（途中でやめた時の分析にも使う。本人 2026-12-30）。新しい120回だけ（おうちの方へ）。前の形の物（n 息・k 気持ち）も混ざる
 (function (root) {
   'use strict';
   var KEEP = 120, WAIT = 3000, GAP = 1000, LONG = 10000, QUICK = 8000;   // 記録の数、月が出るまで、前にさわってから空ける間、たたき続けていてもボタンを出すまで、「すぐ戻した」とみなす長さ
@@ -45,7 +45,7 @@
     var ok = false; o.addEventListener('pointerdown', function () { var n = Date.now(); ok = !rs && n >= hold && may(at, last, n); last = n; }, true); o.addEventListener('click', function (e) { e.stopPropagation(); if (ok) fin(); });
     o.addEventListener('touchmove', function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false }); D.body.appendChild(o); if (!till && root.Shizu && root.Shizu.rest) { o.classList.add('oy'); o.removeAttribute('role'); o.setAttribute('aria-label', 'ひとやすみ'); rs = root.Shizu.rest(o, fin); }
     // 親のリモコンから：先に「気持ちをしずめる画面」（shizu.js）。開き直した時は、その続きから（たまったパワーも残る。休みの木の画面も shizu.js が出す）
-    if (till && root.Shizu) { if (!old) o.classList.add('oy'); off = root.Shizu.lay(o, { id: till, old: old, blue: function () { ev.z = 1; }, go: function () { if (root.Rimocon && root.Rimocon.go) root.Rimocon.go(); fin(); } }); }
+    if (till && root.Shizu) { if (!old) o.classList.add('oy'); off = root.Shizu.lay(o, { id: till, old: old, blue: function () { ev.z = 1; }, note: function (u) { ev.u = [u.l, u.r, u.e, u.s]; }, go: function () { if (root.Rimocon && root.Rimocon.go) root.Rimocon.go(); fin(); } }); }
   }
   X.open = open; X.close = function () { if (shut) shut(); }; X.on = function () { return !!box; };
   // 大人向け：この14日の一覧

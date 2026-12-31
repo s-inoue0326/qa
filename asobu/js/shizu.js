@@ -1,6 +1,6 @@
 // 気持ちをしずめる画面（2026-12-28、本人依頼「一旦違うモード画面にして、怒りのパワーを」「病院の入り口で、体に丸するみたいな」）。親のリモコンの「気持ちをしずめる」で出る
 // 1 ふしぎな玉：たまたま空から来た玉（本人 12-29「たまたまのガチャに当たったような」）。「落ち着こう」とは言わない。左右の丸に指を1本ずつ置いている間だけ、ゆっくりパワーがたまる。合わせて24秒（息 3回分。本人 12-29「少し長くしてもいい」）。
-//   離しても、たまった分は残る。たたく・こする・片手ではたまらない（発散は怒りを減らさず、しずまる事が減らすため）。強い光・大きな音は使わない
+//   離しても、たまった分は残る。たたく・こするではたまらない。片手だけの時は、静かに6秒置いたら、そこからは1本でもたまる（片方の丸が効かなくなった時に、進めなくなるのを防ぐ。2027-01-01）（発散は怒りを減らさず、しずまる事が減らすため）。強い光・大きな音は使わない
 // 2 たまると開いて、主人公と仲間が、本編の景色の中に出てくる（GIFT。どの景色かは毎回ちがう）。見るだけで、強さ・コイン・新しい仲間は出さない
 // ・絵は本編とそろえる（本人 12-29「チープ」）：景色は img/bg/、主人公と仲間はその子の絵（X.tell で受け取る）、玉と気持ちの絵は Blender（img/shizu/、make.py）。線や平らな図形で飾らない
 // ・字が読めない子だけで進める：する事は絵と声で分かり、字は付けたし
@@ -11,7 +11,7 @@
 // ・手のひら全体は置かせない：iPad の4〜5本指の操作で、ほかの画面へ飛ぶことがある
 (function (root) {
   'use strict';
-  var NEED = 24, STILL = 0.4, GIVE = 60, MOVE = 40, KEEP = 10 * 60000, COME = 3.4;   // たまるまでの秒、置いたとみなす秒、さわらない時に木へ変わる秒、動いたとみなす幅、「おちつけた」が効く長さ、玉が空から来る秒
+  var NEED = 24, STILL = 0.4, GIVE = 60, MOVE = 40, KEEP = 10 * 60000, COME = 3.4, SOLO = 6, FUCHI = 40;   // たまるまでの秒、置いたとみなす秒、さわらない時に木へ変わる秒、動いたとみなす幅、「おちつけた」が効く長さ、玉が空から来る秒、片手だけでもたまるようにするまでの秒、画面の左右のふち（Safari が「前のページへ」に使う幅）
   // いま静かに置いているか。l＝指 [{ s: 'a' 左 か 'b' 右, t: 置いた（動いた）時刻 }]
   function still(l, n) { var f = function (k) { return l.some(function (p) { return p.s === k && n - p.t > STILL * 1000; }); }; return f('a') && f('b'); }
   // 指が動いた。大きく動いたら、置いた時刻から数え直す
@@ -35,7 +35,7 @@
   function stage(b) { return '<div class="szbg" style="background-image:url(' + X.src('img/bg/' + b + '.webp') + ')"></div>'; }
   var css = '.szl{position:absolute;inset:0;z-index:2;overflow:hidden;color:#e6eefc;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;font-weight:700}.szl::before{content:"";position:absolute;inset:0;background:#0a1026}.szbg{position:absolute;inset:0;background-size:cover;background-position:50% 100%}.szbg::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(8,12,40,.62),rgba(8,12,40,.3))}.szlt .szbg::after{background:rgba(20,24,60,.12)}.szpg .szbg::after{background:rgba(16,24,70,.34)}.szpg .szp p{background:#fffdf5;color:#3a2a18;border:4px solid #3a2a18;border-radius:22px;padding:6px 22px;font-weight:900}.szin::before,.szin>.szbg{animation:szi 2.8s}.szo{position:fixed;inset:0;z-index:96;animation:szi .6s}@keyframes szi{from{opacity:0}}.szl canvas{position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;border-radius:0;background:none;box-shadow:none}'
     + '.szl button{text-shadow:none;display:flex;align-items:center;justify-content:center;gap:10px;margin:0;border:4px solid #3a2a18;border-radius:20px;box-shadow:0 5px 0 rgba(58,42,24,.6);background:#fffdf5;color:#3a2a18;font:900 clamp(19px,3.4vmin,28px)/1.3 "Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;min-height:64px;min-width:0;padding:6px 26px}.szl button:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(58,42,24,.6)}.szl .von{border-radius:28px!important}.szl .szr{width:46px;height:46px;flex:none;object-fit:contain;transform:rotate(-90deg)}.szye{animation:szpp .8s ease-in-out infinite;background:#ffd84d!important}'
-    + '.szm{position:absolute;top:60%;width:clamp(96px,20vmin,160px);aspect-ratio:1;pointer-events:none;filter:drop-shadow(0 8px 8px rgba(0,0,0,.4))}.szm::before,.szm::after{content:"";position:absolute;inset:0;background:url(' + pic('maru0') + ') 50%/100% 100%}.szm::after{background-image:url(' + pic('maru1') + ');opacity:0;transition:opacity .25s}.szm.szt::before{opacity:0}.szm.szt::after{opacity:1}.sza{left:4%}.szb{right:4%}.szm img{position:absolute;z-index:1;left:14%;top:26%;width:150%;max-width:none;animation:szd 5s ease-in-out infinite}@keyframes szd{0%,100%{transform:translateY(70%);opacity:0}25%,75%{transform:none;opacity:1}}.szl .szm.szt img,.szh .szm img{animation:none;opacity:0}'
+    + '.szm{position:absolute;top:60%;width:clamp(96px,20vmin,160px);aspect-ratio:1;pointer-events:none;filter:drop-shadow(0 8px 8px rgba(0,0,0,.4))}.szm::before,.szm::after{content:"";position:absolute;inset:0;background:url(' + pic('maru0') + ') 50%/100% 100%}.szm::after{background-image:url(' + pic('maru1') + ');opacity:0;transition:opacity .25s}.szm.szt::before{opacity:0}.szm.szt::after{opacity:1}.sza{left:9%}.szb{right:9%}.szl.sz0 .szm img,.szl.sz0 .szm::after{animation:none!important}.szm img{position:absolute;z-index:1;left:14%;top:26%;width:150%;max-width:none;animation:szd 5s ease-in-out infinite}@keyframes szd{0%,100%{transform:translateY(70%);opacity:0}25%,75%{transform:none;opacity:1}}.szl .szm.szt img,.szh .szm img{animation:none;opacity:0}'
     + '.szp{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:4vmin;padding:24px 16px;animation:szi .6s}.szp p{margin:0;font-size:clamp(18px,3.2vmin,26px);line-height:1.5;text-align:center}.szf{position:relative;height:min(76vh,66vw);aspect-ratio:300/320;flex:none;touch-action:none;margin:0 -4vw}.szf .szhr{position:absolute;inset:0;z-index:1}.szf .szk{position:absolute;pointer-events:none}.szk[data-k=hot]{left:20%;top:-6%;width:60%}.szk[data-k=doki]{z-index:2;left:39%;top:58%;width:22%;animation:szdk 1s ease-in-out infinite}@keyframes szdk{50%{scale:1.2}}.szk[data-k=gyu]{z-index:2;width:30%;margin-left:-15%;margin-top:-15%;animation:szgy .9s ease-in-out infinite}@keyframes szgy{50%{transform:scale(.82)}}.szk.szg2{scale:-1 1}.szf [data-p]{position:absolute;z-index:3}.szk{opacity:0;transition:opacity .6s}.szk.szn{opacity:1}'
     + '.szc{display:flex;flex-direction:column;gap:2.4vmin}.szc .szq{justify-content:flex-start;border:4px solid #3a2a18;background:#fffdf5;color:#3a2a18;box-shadow:0 5px 0 rgba(58,42,24,.55);min-height:76px;padding:8px 20px 8px 10px}.szq>img{width:clamp(60px,14vmin,118px);height:clamp(60px,14vmin,118px);flex:none}.szc .szq[aria-pressed=true]{background:#ffd84d}'
     + '.szv{flex-direction:column}.szv>div{display:flex;gap:5vmin}.szl .szv .szw{flex-direction:column;gap:6px;width:min(56vw,44vh,320px);aspect-ratio:1;border-radius:28px;padding:6px}.szw>*{width:52%;height:52%;position:relative}.szw img,.szw svg{width:100%;height:100%;object-fit:contain;position:static}.szw>b{width:auto;height:auto}.szl .szv .szw>span{width:66%;height:66%;display:flex;justify-content:center}.szgo .szhr{height:112%;margin-top:-12%}.szl .szgo .szr{position:absolute;right:-8%;bottom:-2%;width:46%;height:46%;filter:drop-shadow(0 3px 2px rgba(0,0,0,.4))}.szv>img{width:min(52vmin,320px)}.szv .szy{gap:8px}.szy img{width:clamp(44px,9vmin,70px)}.szy .szz{animation:szx 1.2s .6s ease-out both}@keyframes szx{0%{opacity:.25}50%{transform:scale(1.35);opacity:1}}'
@@ -76,7 +76,7 @@
     style(); var w = wall(el('<div class="szl"></div>')), me = cur = { lost: null }, seen = performance.now(), n = 0, sq = 0, gb = 0;   // n＝今の画面の番号（玉は0）。sq は使い回さない：前の画面の時計が、次の画面で動かないように
     box.appendChild(w);
     w.addEventListener('pointerdown', function () { seen = performance.now(); });
-    var tm = setInterval(function () { if (!w.isConnected) return end(); if (n && !w.classList.contains('szkl') && performance.now() - seen > GIVE * 1000) tree(); }, 1000);
+    var tm = setInterval(function () { if (!w.isConnected) return end(); if (!n && me.live) me.live(); if (n && !w.classList.contains('szkl') && performance.now() - seen > GIVE * 1000) tree(); }, 1000);
     function end() { if (n === -1) return; clearInterval(tm); clearTimeout(soon); next = ''; if (root.Yomi && root.Yomi.stop) root.Yomi.stop(); w.remove(); n = -1; if (cur === me) cur = null; }
     function due() { return !!o.id && Date.now() >= o.id; }   // 止めた時刻を過ぎた
     function step(p, d) { me.p = p; me.d = d; keep(o.id, p, d); }
@@ -98,30 +98,36 @@
     function ball(d0) {
       var my = ++gb;   // 木の画面から もどって、もう一度出した時に、前の玉の聞き役が動かないように
       ['tama0', 'tama1', 'ue', 'sita', 'hosi', 'hosi0'].forEach(im); n = 0; w.innerHTML = stage('yoru_n') + '<canvas aria-hidden="true"></canvas><div class="szm sza">' + FING + '</div><div class="szm szb">' + FING + '</div>'; w.classList.add('szin');
-      var c = w.querySelector('canvas'), g = c.getContext('2d'), P = {}, t0 = performance.now(), last = t0, quiet = t0, done = d0, sv = 0, br = 0, a = w.querySelector('.sza'), b = w.querySelector('.szb'), S = { a: 0, b: 0 }, one = 0, iki = -1, had = false, free0 = t0, nud = -1e9;
+      var c = w.querySelector('canvas'), g = c.getContext('2d'), P = {}, t0 = performance.now(), last = t0, quiet = t0, done = d0, sv = 0, br = 0, a = w.querySelector('.sza'), b = w.querySelector('.szb'), S = { a: 0, b: 0 }, one = 0, iki = -1, had = false, easy = false, U = me.u = me.u || { l: 0, r: 0, e: 0, s: 0 }, free0 = t0, nud = -1e9;
       function near(e) { return Math.hypot(e.clientX - root.innerWidth / 2, e.clientY - root.innerHeight * 0.4) < Math.min(root.innerWidth, root.innerHeight) * 0.24; }   // 玉そのものをさわった指は、丸に置いた指と数えない
       function dn(e) { if (n || my !== gb) return; try { w.setPointerCapture(e.pointerId); } catch (x) {} P[e.pointerId] = { s: near(e) ? '' : e.clientX < root.innerWidth / 2 ? 'a' : 'b', t: performance.now(), x: e.clientX, y: e.clientY }; poke(e); }
+      // 端末が指を取り上げた時（ふちから払うと「前のページへ」になる、など）。左右の回数を記録に残す
+      function no(e) { var p = P[e.pointerId]; if (p && p.s) { U[p.s === 'a' ? 'l' : 'r']++; note(); } up(e); } function note() { if (o.note) o.note(U); }
       // 玉をさわったら、玉がゆれて、下の丸がふくらむ
       function poke(e) { var m = performance.now(); if (m - t0 < COME * 1000 || m - nud < 3500 || w.classList.contains('szh') || !near(e)) return; nud = m; [a, b].forEach(function (x) { x.classList.remove('szpu'); void x.offsetWidth; x.classList.add('szpu'); }); speak('したの まるに、ゆびを おいてね。'); } function mv(e) { var p = P[e.pointerId]; if (p) moved(p, e.clientX, e.clientY, performance.now()); } function up(e) { delete P[e.pointerId]; }
-      w.addEventListener('pointerdown', dn); w.addEventListener('pointermove', mv); w.addEventListener('pointerup', up); w.addEventListener('pointercancel', up); me.lost = function () { P = {}; };
+      w.addEventListener('pointerdown', dn); w.addEventListener('pointermove', mv); w.addEventListener('pointerup', up); w.addEventListener('pointercancel', no); w.addEventListener('touchstart', function (e) { if (n || my !== gb || !e.cancelable) return; for (var i = 0; i < e.changedTouches.length; i++) { var x = e.changedTouches[i].clientX; if (x < FUCHI || x > root.innerWidth - FUCHI) return e.preventDefault(); } }, { passive: false }); me.lost = function () { P = {}; };
       // 指を離した時の声。まだ1度も声が出せていない iPad でも、ここからは出る。離しても失敗にしない事も伝える
       var told = -1e9; w.addEventListener('touchend', function (e) { var m = performance.now(); if (n || my !== gb || m - t0 < COME * 1000 || e.touches.length || done >= NEED || m - told < 6000 || m - nud < 3500) return; told = m; speak(done > 0.5 ? 'だいじょうぶ。パワーは、のこっているよ。' : 'まるに、ゆびを そっと おいてみて。'); });
       speak(d0 > 0.5 ? 'パワーは、のこっているよ。' : 'あ！ ふしぎな たまが、おちてきたよ。'); step(0, d0 || 0); setTimeout(function () { if (n || my !== gb || !w.isConnected) return; w.classList.remove('szin'); free0 = performance.now(); if (!had) speak('まるに、ゆびを おくと、パワーが たまるよ。'); }, COME * 1000);
-      (function tick(t) {
-        if (n || !w.isConnected) return; var dt = Math.max(0, Math.min(0.1, (t - last) / 1000)), l = Object.keys(P).map(function (k) { return P[k]; }), s = (t - t0) / 1000, on = s > COME && still(l, t), has = function (k) { return l.some(function (p) { return p.s === k && t - p.t > STILL * 1000; }); }; last = t;
+      var beat = t0, was = false;
+      // 玉の動きが止まっていたら（画面が見えているのに4秒進まない）、たまった分を残して、玉を出し直す
+      me.live = function () { if (n || my !== gb || D.hidden || performance.now() - beat < 4000) return; if (done >= NEED) return gift(); U.s++; note(); w.className = 'szl'; ball(+done.toFixed(1)); }; D.addEventListener('visibilitychange', function f() { if (my !== gb || !w.isConnected) return D.removeEventListener('visibilitychange', f); beat = performance.now(); });
+      function tick(t) {
+        if (n || my !== gb || !w.isConnected) return; beat = performance.now(); var dt = Math.max(0, Math.min(0.1, (t - last) / 1000)), l = Object.keys(P).map(function (k) { return P[k]; }), s = (t - t0) / 1000, solo = l.some(function (p) { return p.s && t - p.t > STILL * 1000; }), on = s > COME && (still(l, t) || easy && solo), has = function (k) { return l.some(function (p) { return p.s === k && t - p.t > STILL * 1000; }); }; last = t;
         a.classList.toggle('szt', l.some(function (p) { return p.s === 'a'; })); b.classList.toggle('szt', l.some(function (p) { return p.s === 'b'; })); w.classList.toggle('szh', on);
+        if (was && !l.length) { w.classList.add('sz0'); void a.offsetWidth; w.classList.remove('sz0'); } was = !!l.length;   // 指が全部離れたら、左右のお手本を同時にはじめから（ずれると、片方だけ さわる物に見える）
         ['a', 'b'].forEach(function (k) { S[k] += ((has(k) ? 1 : 0) - S[k]) * Math.min(1, dt * 2.5); });
         if (on) { quiet = t; had = true; one = 0; done += dt; if (t - sv > 1000) { sv = t; step(0, +done.toFixed(1)); } var q = Math.floor(done / 8) * 2 + (done % 8 < 3 ? 0 : 1); if (q !== iki && done < NEED - 1.5) { iki = q; speak(q === 1 ? 'はいてー。パワーが、たまってきたよ。' : q % 2 ? 'はいてー。' : 'すってー。'); } }
-        else if (l.length && s > COME) { one += dt; if (one > 3 && one - dt <= 3) speak('もう ひとつの まるにも、ゆびを おいてね。'); } else one = 0;
+        else if (l.length && s > COME) { one += dt; if (one > 3 && one - dt <= 3) { speak('もう ひとつの まるにも、ゆびを おいてね。'); [[a, 'a'], [b, 'b']].forEach(function (q) { if (!has(q[1])) { q[0].classList.remove('szpu'); void q[0].offsetWidth; q[0].classList.add('szpu'); } }); } if (one > SOLO && solo) { easy = true; U.e++; note(); speak('ゆび 1ぽんでも、だいじょうぶ。パワーが、たまるよ。'); } } else one = 0;
         if (due() && !l.length) return pick();   // 止めた時刻を過ぎて、さわっていなければ、「つづきから」を出す
         if (t - quiet > GIVE * 1000) return tree();   // たたき続けていても、片手を置いたままでも、1分で木の画面へ
         if (l.length) free0 = t; var u = s > COME && !l.length ? (t - free0) / 5000 % 1 : 0, dm = Math.max(0, Math.min(1, (u - 0.26) * 14, (0.78 - u) * 14)) * 0.55;   // お手本：指の絵が着いている間だけ、光が少し流れる
         br += ((on ? breath(done) : 0) - br) * Math.min(1, dt * 3); draw(g, c, { p: Math.min(1, Math.max(done / NEED, dm * 0.16)), q: Math.min(1, done / NEED), br: br, t: s, a: Math.max(S.a, dm), b: Math.max(S.b, dm), k: (t - nud) / 1000, A: mid(a), B: mid(b) });
         if (done >= NEED) {
           if (o.blue) o.blue(); w.classList.add('szh'); var e0 = t, A = mid(a), B = mid(b), up = false;
-          (function glow(t) { if (!w.isConnected || !c.isConnected) return; var e = Math.min(1, Math.max(0, (t - e0) / 1500)); if (e > 0.3 && !up) { up = true; gift(); } draw(g, c, { p: 1, q: 1, br: 1 - e, t: (t - t0) / 1000, a: 0, b: 0, A: A, B: B, e: e || 0.001 }); if (e >= 1) c.remove(); else root.requestAnimationFrame(glow); })(t); return;
+          (function glow(t) { if (!w.isConnected || !c.isConnected) return; var e = Math.min(1, Math.max(0, (t - e0) / 1500)); if (e > 0.3 && !up) { up = true; if (!n) gift(); } draw(g, c, { p: 1, q: 1, br: 1 - e, t: (t - t0) / 1000, a: 0, b: 0, A: A, B: B, e: e || 0.001 }); if (e >= 1) c.remove(); else root.requestAnimationFrame(glow); })(t); return;
         } root.requestAnimationFrame(tick);
-      })(t0);
+      } tick(t0);
       function mid(x) { return [x.offsetLeft + x.offsetWidth / 2, x.offsetTop + x.offsetHeight / 2]; }
     }
     // 開いた玉から出る景色。前の回と同じ物は続けて出さない
