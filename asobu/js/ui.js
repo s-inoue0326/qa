@@ -1830,7 +1830,7 @@
     var missed = false, misses = 0, renNow = false, nok = false;                         // 前の攻撃が はずれた
     // ちからをためる（js/tameru.js）。ためた力は B.tame に残り、次に正解した攻撃で使う
     async function tame() {
-      var K = R.tame, k = boss ? K.boss : K.n; T.speed(1); cmd.innerHTML = '<div class="hd"><span class="grow">絵に合わせて、ゆっくり いきをしよう</span></div>'; Bgm.hush(true);
+      var K = R.tame, k = boss ? K.boss : K.n; T.speed(1); cmd.innerHTML = '<div class="hd"><span class="grow" style="font-size:clamp(20px,3.2vw,30px);text-align:center">絵に合わせて、ゆっくり いきをしよう</span></div>'; Bgm.hush(true);
       var r = await Tameru.run({ box: ar, T: T, n: k.breath, sec: K.in, out: K.out, pic: boss ? $('img', U.friend).src : HA.idle, live: function () { return me === scene; }, say: function (t) { if (s.opt.sound && Yomi.ok()) Yomi.say(t); }, play: Sound.play }); if (me !== scene) return; Bgm.hush(false); if (!r) return; Tsukau.kekka(s, 'tame', today(), true); tk().use('tame');
       B.tamed = 1; B.tame = k.hit; keep(); save(); U.hero.classList.add('tmd'); pose(U.hero, 'joy'); Sound.play('big'); num('hero', 'ちからが たまった！', 'up', '次の攻撃'); await T.wait(900); pose(U.hero, 'idle');
     }
@@ -1843,7 +1843,7 @@
         if (who === 'hero' && Tameru.can(B, R.tame)) { tb = Tameru.button(function () { Sound.unlock(); Sound.play('get'); $$('button', cmd).forEach(function (x) { x.disabled = true; }); fin('tame'); }, boss || missed || B.hero.hp < B.hero.s.hp * 0.4, naka().fu.tpic(U)); ar.appendChild(tb); }   // ふだんは小さい印だけ。ボス・はずれた後・HPが少ない時は大きく
         if (who === 'hero' && C.canRen(s, B)) { rb = naka().btn(U, !!fb); ar.appendChild(rb); rb.addEventListener('click', function () { Sound.unlock(); Sound.play('get'); $$('button', cmd).forEach(function (x) { x.disabled = true; }); fin('renkei'); }); }   // 連携わざ：ハートが全部たまって、おなかがすいていない時に1回
         // 見本（futari.js）：まだ使いこなせていない物を、1回の戦いに1つだけ。めったに出ない物から。「？」か長押しで、いつでも見直せる
-        naka().fu.narabe(ar, fb, tb, rb); var KS = [['gattai', fb], ['ren', rb], ['tame', tb]].filter(function (x) { return x[1]; }); function see(x) { return naka().fu.demo(ar, U, x[1], x[0], x[0] === 'gattai' && FP && Number.isInteger(ART.fuse.from[s.friend]) ? FP[0] : ''); }
+        naka().fu.narabe(ar, fb, tb, rb); var KS = [['gattai', fb], ['ren', rb], ['tame', tb]].filter(function (x) { return x[1] && x[1].offsetWidth; }); function see(x) { return naka().fu.demo(ar, U, x[1], x[0], x[0] === 'gattai' && FP && Number.isInteger(ART.fuse.from[s.friend]) ? FP[0] : ''); }
         KS.forEach(function (x) { naka().fu.help(x[1], function () { tk().off(); see(x); }, x[0] === 'tame'); }); var KM = first && !au() && !setsu && KS.filter(function (x) { return Tsukau.mada(s, x[0], today()); })[0];
         if (KM) { setsu = true; Tsukau.shown(s, KM[0], today()); save(); see(KM).then(function () { if (KM[1].isConnected && me === scene) tk().point(KM[0], KM[1]); }); }
         function kai(id, ok) { Tsukau.kekka(s, id, today(), ok); tk().use(id); save(); }
