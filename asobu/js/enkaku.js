@@ -33,7 +33,7 @@
   function apply(s, id, c, D) {
     if (has(s, id)) return { ok: 1, again: 1 }; if (!check(c)) return { ng: 'katachi' }; if (!s.friend || !Array.isArray(s.friends)) return { ng: 'mada' };
     if ('plan' in c && !('os' in c) && !Plan.can(s.small) || 'plan' in c && 'os' in c && c.os !== 'y5') return { ng: 'nenrei' };   // 5・6さい の冒険の子だけ
-    if (tama(c)) { if (Object.keys(c).length > 1) return { ng: 'katachi' }; if (!D.C.T.eggGet(s.hero, s.friends)) return { ng: 'ippai' }; (s.news = s.news || []).push({ k: 'egg', id: '' }); }
+    if (tama(c)) { if (Object.keys(c).length > 1) return { ng: 'katachi' }; if (!D.C.T.eggGet(s.hero, s.friends)) return { ng: 'ippai' }; if (D.C.kiro) D.C.kiro(s, D.C.kyou(), 'e', 'oya'); (s.news = s.news || []).push({ k: 'egg', id: '' }); }
     var L = (s.en = s.en || { log: [] }).log, w = {}; if (tama(c)) w = {}; else if ('undo' in c) {
       var t = has(s, c.undo), last = L.filter(function (x) { return !x.off && !x.c.undo && !once(x.c) && !tama(x.c); }).pop(); if (!t || t.off || t.c.undo || tama(t.c)) return { ng: 'nai' }; if (t !== last) return { ng: 'jun' };   // 新しい物から順に戻す
       back(s, t, D); t.off = 1;

@@ -11,11 +11,11 @@
   function group(n, f) { return '<span class="tf" style="--n:5">' + rep(n, f) + '</span>'; }
   var PIC = {
     frame: function (v) {                          // 10のわく。青・オレンジ・とった分（点線）・空き
-      var a = v.n[0], b = v.n[1] || 0, o;
-      if (v.cut) o = group(a, function (i) { return cell(i >= a - v.cut ? 'x' : ''); }) + (b ? group(b, function () { return cell(''); }) : '');
-      else if (a + b <= 10) o = group(10, function (i) { return cell(i < a ? '' : i < a + b ? 'b' : 'e'); });
-      else o = group(10, function (i) { return cell(i < a ? '' : 'e'); }) + group(b, function () { return cell('b'); });
-      return '<div class="dt hdt">' + o + '</div>';
+      var a = v.n[0], b = v.n[1] || 0, o, ce = v.e ? function (c) { return '<i class="' + c + '">' + (c === 'e' ? '' : eimg(v.e[c === 'b' ? 1 : 0], '')) + '</i>'; } : cell;
+      if (v.cut) o = group(a, function (i) { return ce(i >= a - v.cut ? 'x' : ''); }) + (b ? group(b, function () { return ce(''); }) : '');
+      else if (a + b <= 10) o = group(10, function (i) { return ce(i < a ? '' : i < a + b ? 'b' : 'e'); });
+      else o = group(10, function (i) { return ce(i < a ? '' : 'e'); }) + group(b, function () { return ce('b'); });
+      return '<div class="dt hdt' + (v.e ? ' mof' + (v.sw ? ' sw' : '') : '') + '">' + o + '</div>';
     },
     rods: function (v) {
       if (v.b) {                                   // ひき算：とる分を点線にする。つぶが足りなければ、棒を1本 つぶ10個にしておく
@@ -48,12 +48,12 @@
     // 問題文を分けて見せる
     yomu: function (v, KY) { return '<div class="ymu">' + (v.m ? PIC.mono({ l: v.m }, KY) : '') + (v.w.length ? '<div><small>' + KY('わかっている こと') + '</small>' + v.w.map(function (t) { return '<p>' + KY(t) + '</p>'; }).join('') + '</div>' : '') + '<div class="k"><small>' + KY('聞《き》かれている こと') + '</small><p>' + KY(v.k) + '</p></div></div>'; },
     // 物の数だけ、そのまま ならべる（5こごとに すき間）
+    sara: function (v) { return v.s ? '<div class="srs">' + rep(v.b, function () { return '<span class="sr1 srt">' + esc(v.s) + '</span>'; }) + '</div>' : '<div class="srs' + (v.n > 5 && v.b > 2 ? ' ooi' : '') + '">' + rep(v.b, function () { return '<span class="sr1" style="--n:' + Math.min(5, v.n) + '">' + rep(v.n, function () { return eimg(v.e, ''); }) + '</span>'; }) + '</div>'; },   // 入れ物ごとに、物を その数だけ
     mono: function (v, KY) { var M = Math.max.apply(null, v.l.map(function (r) { return r[0]; })); return '<div class="kmi mno" style="--n:' + (M + Math.floor((M - 1) / 5) * .4) + '">' + v.l.map(function (r, j) { return '<b>' + KY(r[1]) + '</b><span class="kmr k' + j % 2 + '">' + rep(r[0], function (i) { return '<i' + (i && i % 5 === 0 ? ' class="g5"' : '') + '></i>'; }) + '</span>'; }).join('') + '</div>'; },
     // 数を棒の長さで くらべる。10ごとに しるし
     bou: function (v) { var M = Math.max.apply(null, v.l); return '<div class="bou">' + v.l.map(function (n) { return '<b>' + n + '</b><span><i style="width:' + n / M * 100 + '%;--t:' + (n > 9 ? 1000 / n : 100) + '%"></i></span>'; }).join('') + '</div>'; },
     // しるしを数える：数える物だけ色を付け、5こごとに改行
     ten: function (v) { var k = 0; return '<div class="ten">' + v.s.split('').map(function (c) { var on = c === v.c; if (on) k++; return '<i class="' + (on ? 'on' : '') + '">' + c + '</i>' + (on && k % 5 === 0 ? '<br>' : ''); }).join('') + '</div>'; },
-    narabi: function (v, KY) { return '<div class="nrb">' + v.l.map(function (z) { return PIC[z.t](z, KY); }).join('') + '</div>'; },
     tape2: function (v, KY) { if (v.q && v.p[0][2]) { var L = Math.max(v.p[0][0], v.p[1][0]); return '<div class="tpe mot">' + v.p.map(function (p, i) { return '<div class="mon">' + eimg(p[2], 'tpi') + KY(p[3]) + '</div><div class="br"><span class="' + (p[0] < L ? 'b' : '') + '" style="flex:' + p[0] + ' 1 0">' + p[0] + '</span>' + (p[0] < L ? '<span class="q" style="flex:' + (L - p[0]) + ' 1 0">' + esc(v.q) + '</span>' : '') + '</div>'; }).join('') + '</div>'; } if (v.q) return '<div class="tpe">' + v.p.map(function (p, i) { return '<div class="br"><span class="' + (i ? 'b' : '') + '" style="flex:' + p[0] + ' 1 0">' + esc(p[1]) + '</span>' + (i ? '<span class="q" style="flex:' + (v.p[0][0] - p[0]) + ' 1 0">' + esc(v.q) + '</span>' : '') + '</div>'; }).join('') + '</div>'; var m = Math.max(v.p[0][0], v.p[1][0]); return '<div class="tpe">' + v.p.map(function (p, i) { return '<div class="br" style="width:' + p[0] / m * 100 + '%"><span class="' + (i ? 'b' : '') + '" style="flex:1">' + esc(p[1]) + '</span></div>'; }).join('') + '</div>'; },
     calc: function (v) { var n = Math.max(v.a.length, v.b.length), row = function (t, s) { t = ('      ' + t).slice(-n); return '<tr><th>' + s + '</th>' + t.split('').map(function (c, i) { return '<td class="' + (v.hot && i === n - 1 ? 'hot' : '') + '">' + (c === ' ' ? '' : c) + '</td>'; }).join('') + '</tr>'; }; return '<table class="hcl">' + row(v.a, '') + row(v.b, v.s) + '</table>'; },
     mark: function (v) { return '<div class="mrk">' + esc(v.pre || '') + '<b>' + esc(v.hot) + '</b>' + esc(v.post || '') + '</div>'; },
@@ -72,15 +72,15 @@
     open: function (o) {
       return new Promise(function (ok) {
         var d = document.createElement('div'), h = o.h, KY = function (t) { return o.KY(t).replace(/[\d.]+ [＋−×÷] [\d.]+(?: [＋−×÷] [\d.]+)*(?: は？)?/g, '<span class="nw">$&</span>'); },   // 式は、行の途中で切らない
-          R = { lv: o.lv || 0, m: o.m || 0, done: !!o.done }, at = o.at, max = o.max || 3, k = 0, said = 0, N = h.steps.length - 1, t1 = 0, lost = o.lost; d.className = 'ov mid hbx'; document.body.appendChild(d);
+          OFF = h.zu && !h.show1 && !h.max ? 1 : 0, R = { lv: o.lv || 0, m: o.m || 0, done: !!o.done }, at = o.at, max = o.max || 3, k = 0, said = 0, N = h.steps.length - 1, t1 = 0, lost = o.lost; d.className = 'ov mid hbx'; document.body.appendChild(d);
         function on(q, f) { Array.prototype.slice.call(d.querySelectorAll(q)).forEach(function (b) { b.addEventListener('click', function () { f(b); }); }); }
         function koe() { if (o.say && at < 3 && at !== said) o.say(at === 1 ? h.look : h.say); said = at; }
         function close() { o.tap(); d.remove(); ok(R); }
         function draw() {
           R.lv = Math.max(R.lv, at); if (at === 3 && (R.done || !N)) { k = N; R.done = true; } t1 = Date.now();
           var body = at === 1 ? (h.show1 ? '<div class="hpc h1">' + PIC[h.show1.t](h.show1, h.zu === 'yomu' ? function (t) { return Zu.color(t, h, KY); } : KY) + '</div>' : '') + '<div class="hlk">' + KY(h.look) + '</div>' : at === 2 ? '<div class="hpc">' + PIC[h.show.t](h.show, KY) + '</div><div class="hsy">' + KY(h.say) + '</div>' : steps(), last = at === 3 && k >= N;
-          d.innerHTML = '<div class="panel hp"><div class="hh"><b class="grow">' + (lost ? '<small>' + KY(lost) + '</small>' : '') + 'ヒント ' + at + '：' + (h.zu === 'yomu' ? at === 1 ? '問題を 分けて 読もう' : '考え方' : at === 2 && h.show.t === 'lines' ? '式で見てみよう' : Hint.NAME[at - 1]) + '</b>' + (h.max === 1 ? [] : h.max ? [1, 2] : [1, 2, 3]).map(function (n) { return '<i class="' + (n === at ? 'on' : n <= R.lv ? 'ok' : '') + '">' + n + '</i>'; }).join('') + '</div><div class="hq' + (o.x.q.length > 16 ? ' lg' : '') + '">' + (h.iro ? Zu.color(o.x.q, h, KY) : KY(o.x.q)) + '</div><div class="hb">' + body + '</div><div class="row c hf2">'
-            + (at > 1 ? '<button data-p>前へ</button>' : '') + '<button data-n' + (last || at >= max ? ' class="go"' : '') + '>' + (last ? '自分で答える' : '問題へもどる') + '</button>' + (at < max ? '<button class="go" data-h>' + (at === 1 ? h.zu === 'yomu' ? '考え方を見る' : o.kurai ? KY('絵《え》で 計算《けいさん》する') : '図を見る' : 'いっしょに解く') + '</button>' : '') + '</div></div>';
+          d.innerHTML = '<div class="panel hp"><div class="hh"><b class="grow">' + (lost ? '<small>' + KY(lost) + '</small>' : '') + 'ヒント ' + (at - OFF) + '：' + (h.zu === 'yomu' ? at === 1 ? '問題を 分けて 読もう' : '考え方' : at === 2 && h.show.t === 'lines' ? '式で見てみよう' : Hint.NAME[at - 1]) + '</b>' + (h.max === 1 ? [] : h.max ? [1, 2] : [1, 2, 3].slice(OFF)).map(function (n) { return '<i class="' + (n === at ? 'on' : n <= R.lv ? 'ok' : '') + '">' + (n - OFF) + '</i>'; }).join('') + '</div><div class="hq' + (o.x.q.length > 16 ? ' lg' : '') + '">' + (h.iro ? Zu.color(o.x.q, h, KY) : KY(o.x.q)) + '</div><div class="hb">' + body + '</div><div class="row c hf2">'
+            + (at > 1 + OFF ? '<button data-p>前へ</button>' : '') + '<button data-n' + (last || at >= max ? ' class="go"' : '') + '>' + (last ? '自分で答える' : '問題へもどる') + '</button>' + (at < max ? '<button class="go" data-h>' + (at === 1 ? h.zu === 'yomu' ? '考え方を見る' : o.kurai ? KY('絵《え》で 計算《けいさん》する') : '図を見る' : 'いっしょに解く') + '</button>' : '') + '</div></div>';
           on('[data-n]', close); on('[data-p]', function () { o.tap(); lost = ''; at--; draw(); koe(); }); on('[data-h]', function () { o.tap(); lost = ''; at++; if (o.kurai && at === 2) { R.lv = 2; d.remove(); return ok(Object.assign(R, { kurai: 1 })); } draw(); koe(); });
           on('[data-s]', function (b) {
             if (Date.now() - t1 < 300) return;   // 二度押しで、次の問いを押してしまわないように
@@ -90,8 +90,9 @@
         }
         function steps() {                         // ③：できた所を上に残し、今の1つだけを聞く
           var q = h.steps[k], o2 = h.steps.slice(0, k).map(function (s, i) { return '<div class="sdn"><span>' + KY(s.q) + '</span> <b>' + KY(s.a) + '</b>' + (s.n ? '<small>' + KY(s.n) + '</small>' : '') + '</div>'; }).join('');
-          if (k >= N) return o2 + '<div class="snw"><div class="sq">' + KY(h.steps[N].q) + '</div></div><div class="hlk sm2">あと少し！ もとの問題に答えよう。</div>';
-          return o2 + '<div class="snw"><div class="sq">' + KY(q.q) + '</div><div class="sc">' + Quiz.shuffle(q.c, Math.random).map(function (c) { return '<button data-s="' + esc(c) + '">' + KY(c) + '</button>'; }).join('') + '</div><div class="hno"></div></div>';
+          var fg = q.fig ? '<div class="hpc">' + PIC[q.fig.t](q.fig, KY) + '</div>' : '';   // 計算が2回の問題：今 考える計算の絵（zu.js の kasane）
+          if (k >= N) return o2 + '<div class="snw">' + fg + '<div class="sq">' + KY(h.steps[N].q) + '</div></div><div class="hlk sm2">あと少し！ もとの問題に答えよう。</div>';
+          return o2 + '<div class="snw">' + fg + '<div class="sq">' + KY(q.q) + '</div><div class="sc">' + Quiz.shuffle(q.c, Math.random).map(function (c) { return '<button data-s="' + esc(c) + '">' + KY(c) + '</button>'; }).join('') + '</div><div class="hno"></div></div>';
         }
         draw(); koe();
       });
