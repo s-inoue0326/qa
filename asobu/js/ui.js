@@ -299,7 +299,7 @@
     var nd = needPaper(); hw = !nd && hwLeft() && !himaGo(); L = (s.live || {}).k; var big = hw || !nd && (allDone() || s.km && s.km.d === today()) ? go : tr, sml = big === go ? tr : go;
     var kd = $('.fam', g); if (kd) kd.after(big); else g.prepend(big); big.classList.add('go'); $('.sb1', g).prepend(sml); sml.classList.remove('go'); go.classList.toggle('hw', hw);
     var dn = $('.dne', g); if (dn && !allDone()) dn.remove();   // 紙が端末から読める前は、残りがあっても「できた」に見える。読めた後に合わせる
-    var kn = $('.kmn', g); go.hidden = nd; if (kn) kn.remove(); if (nd) { var mk = Yomu.job() && Yomu.job().w === GameSave.id() ? Yomu.of('ng').filter(Yomu.matsu) : [], ml = mk.some(function (p) { return p.lim; }); big.after(el('<div class="kmn">' + (mk.length ? '撮った写真 ' + mk.length + 'まいは、とってあるよ。<br>' + (ml ? '明日 モンタマを開くと、読むよ。' : 'あとで、また読むね。') : '宿題や問題集の紙を食べさせると、<br>冒険が始まるよ！') + '</div>')); }
+    var kn = $('.kmn', g); go.hidden = nd; if (kn) kn.remove(); if (nd) { var mk = Yomu.job() && Yomu.job().w === GameSave.id() ? Yomu.of('ng').filter(Yomu.matsu) : [], ml = mk.some(function (p) { return p.lim; }); big.after(el('<div class="kmn' + (mk.length ? ' mada' : '') + '">' + (mk.length ? '撮った写真 ' + mk.length + 'まいは、とってあるよ。<br>' + (ml ? '明日 モンタマを開くと、読むよ。' : 'あとで、また読むね。') : '宿題や問題集の紙を食べさせると、<br>冒険が始まるよ！') + '</div>')); }
     $('span', go).textContent = !hw ? 'あそぶ' : L && L !== 'pk' && L !== 'battle' ? '続きから' : hwOld() ? '前の宿題の続き' : s.pack && s.ow && s.ow.d === today() && s.ow.n ? '宿題の続き' : '宿題を始める'; if (hw) { go.dataset.ic = '📝'; if ($('.bkn', go)) $('.bkn', go).remove(); } else if (!$('.bkn', go)) go.insertAdjacentHTML('afterbegin', boken()); if (!nd && himaGo()) $('span', go).appendChild(el('<small>' + mtFun() + '</small>'));
   }
   // 宿題が無い日に、記録から作った紙を子どもが自分で出す（dasu.js）。小学1〜3年だけ。宿題が残っている間と、夜は出さない
@@ -630,7 +630,7 @@
   }
   // 撮った紙が、点つなぎ・めいろだった時。宿題が無くなった切れ目に、同じ種類の遊びを始める（宿題を解いた子には、遊ぶかを聞く）。始めたら true。途中だった戦いは消さずに残し、終わったら続きから
   // 知らせ済みの紙（told。電波を待っている）は残して、つながったら読む
-  async function kamiOwari() { if (Yomu.of('ng').some(function (p) { return p.told && Yomu.matsu(p); })) Yomu.list().filter(function (p) { return !p.told && p.st !== 'wait' && !Yomu.matsu(p); }).forEach(Yomu.out); else await Yomu.end(); }
+  async function kamiOwari() { if (Yomu.list().some(function (p) { return p.st === 'wait' || Yomu.matsu(p); })) Yomu.list().filter(function (p) { return !p.told && p.st !== 'wait' && !Yomu.matsu(p); }).forEach(Yomu.out); else await Yomu.end(); }
   async function yubiKami() {
     var me = scene, J = mine(), pl = J && Yomu.of('play')[0], KP = s.live && s.live.k === 'battle' ? s.live : null, a; if (!pl) return false;
     if (eaten(J) && await ask('点つなぎや めいろの紙も、あるよ。', ['遊ぶ', '今日はおしまい']) !== 0) { if (me === scene) { await kamiOwari(); goatPut(true); } return me !== scene; } if (me !== scene) return true;
@@ -668,7 +668,7 @@
     if (KORA || !s || !mine() || Yomu.left() || Yomu.of('ok').some(function (p) { return !p.in; })) return false;
     var bad = Yomu.bad(), no = bad.filter(function (p) { return NOPE[p.st]; }), on1 = no.filter(function (p) { return p.st === 'same' && p.dp; }), ng = Yomu.of('ng').filter(function (p) { return !p.told; }), l = on1.length ? on1 : no.length ? no : ng.filter(function (p) { return p.dead; }); if (!l.length) l = ng.filter(function (p) { return p.re; }); if (!l.length) l = ng; if (!l.length && !Yomu.of('ok').length && !Yomu.of('play').length) l = Yomu.of('book').slice(0, 1);
     if (!l.length || !now && !(gapOk(true) || $('.arena') && nightOk(1500) && Date.now() - touched > 1500 && !T.paused)) return false;
-    KORA = true; var st0 = l.map(function (p) { return p.st; }), me = scene, pl = !!$('#fd'), h, p = l[0], r, go = false, tr = false; if (!pl) { T.pause(true); h = Bgm.hush(true); } try {
+    KORA = true; var st0 = l.map(function (p) { return p.st + (p.ver || 0); }), me = scene, pl = !!$('#fd'), h, p = l[0], r, go = false, tr = false; if (!pl) { T.pause(true); h = Bgm.hush(true); } try {
       if (on1.length) { r = await onaji(l); tr = r === 'toru'; r = r === 'pass'; if (r) go = await otona(); }
       else if (no.length) { r = await kora(l, 'わかった') === 'pass'; if (r) go = await otona(); }
       else if (p.st === 'book') await sorry(p, '「' + esc(p.bk.t) + '」の表紙を おぼえたよ！<div class="sub">今度は、中のページを 食べさせてね。</div>', ['わかった']);
@@ -678,7 +678,7 @@
       if (!pl && me === scene) { T.pause(false); Bgm.hush(h); } if (me !== scene) return true;
       if (go) { await Yomu.again(no.length > 0, l); return true; } if (r) return true;
       // 電波の失敗・1日に読める数の上限は、写真を残して、読めるようになった時に読む（yomikomi.js の soon）。前は上限の時に写真ごと消していた（お子さんの報告 2026-12-31）
-      var now0 = Yomu.list(); l.forEach(function (p, i) { if (now0.indexOf(p) < 0 || p.st !== st0[i]) return; if (Yomu.matsu(p)) p.told = 1; else Yomu.drop(p); });   // 知らせを出している間に読み直しが始まった紙・読めた紙は、そのまま
+      var now0 = Yomu.list(); l.forEach(function (p, i) { if (now0.indexOf(p) < 0 || p.st + (p.ver || 0) !== st0[i]) return; if (Yomu.matsu(p)) p.told = 1; else Yomu.drop(p); });   // 知らせを出している間に読み直しが始まった紙・読めた紙は、そのまま
       await Yomu.keep(); if (tr) { await save(); mtToru(); await new Promise(function () {}); } if (!Yomu.list().length) await Yomu.end(); if (me !== scene) return true; goatPut(true);
       // 最後の紙をあきらめた時は、宿題が無いのと同じ。戦いの途中でも、はじめの画面へ（戦いの続きは残す）。まだ知らせていない紙があれば、それを先に知らせる。めいろ・点つなぎの紙が残っていれば、それを始める
       if (needPaper() && !Yomu.bad().some(function (p) { return !p.told; })) { if (await yubiKami()) return true; var lv = s.live; title(); if (lv) { s.live = lv; save(); } }
@@ -707,7 +707,7 @@
         if (Yomu.left() || Yomu.of('ok').some(function (p) { return !p.in; }) || C.owNow(s, today()).length && !needPaper()) return false;   // 今日の紙がまだ1枚も入っていない日は、前の日の復習が残っていても、先に知らせる
         await miru(); if (me !== scene) return true;
         if (await chui(true)) { if (me !== scene) return true; continue; } if (KORA) return false;
-        if (await yubiKami()) return true; if (me !== scene) return true; if (!mine()) break; if (Yomu.of('ng').length) Yomu.list().forEach(function (p) { if (!p.told && p.st !== 'wait' && !Yomu.matsu(p)) Yomu.out(p); }); else await Yomu.end(); goatPut(true);
+        if (await yubiKami()) return true; if (me !== scene) return true; if (!mine()) break; await kamiOwari(); goatPut(true);
       } if (needPaper()) { title(); return true; }
     } var o = C.owDay(s, today()); if (o.end || o.left) return false; if (Pack.out(o.p)) { delete s.ow; fed(); await save(); return false; }   // 出すのをやめた紙（pack.js の OUT）は、解き終わったのではない
     await owEnd(); return true; }
