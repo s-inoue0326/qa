@@ -63,7 +63,8 @@
   function more(t) {
     var s = String(t), l = [], m; s.replace(/\d+(?:\.\d+)?/g, function (v, i) { l.push([v, i]); }); if (!l.length) return []; m = /あまり|\//.test(s) ? l[l.length > 2 ? 1 : 0] : l[l.length - 1];
     var v = m[0], p = (v.split('.')[1] || '').length, e = Math.pow(10, p), n = Math.round(+v * e), min = s.charAt(m[1] + v.length) === '分' && /時/.test(s), z = p ? 0 : /0*$/.exec(v)[0].length, u = min ? n % 10 ? 5 : 10 : Math.pow(10, Math.min(z, v.length - 1));
-    return [1, -1, 2, -2, 3, 4].map(function (k) { return n + k * u; }).filter(function (x) { return x > 0 && (!min || x < 60); }).map(function (x) { return s.slice(0, m[1]) + (p ? String(+(x / e).toFixed(p)) : x) + s.slice(m[1] + v.length); });
+    var ato = s.slice(m[1] + v.length);
+    return [1, -1, 2, -2, 3, 4].map(function (k) { return n + k * u; }).filter(function (x) { return x > 0 && (!min || x < 60); }).map(function (x) { return s.slice(0, m[1]) + (p ? String(+(x / e).toFixed(p)) : x) + (p ? ato : ato.replace(/^([ひびぴ]き|[ほぼぽ]ん)(?=ずつ|$)/, function (u) { return tan(u, n) === u ? tan(u, x) : u; })); });   // 6ぽん の近い数は 7ほん
   }
   function over(a, r) { var b = range(101 - a, 98, r); return r() < 0.5 ? calc(a + ' ＋ ' + b, a + b, HUN, column(a, b, 1), r) : calc((a + b) + ' − ' + b, a, TEN, column(a + b, b, -1), r); }
   function column(a, b, s) {                     // 筆算：一の位から。くり上がり・くり下がりも書く

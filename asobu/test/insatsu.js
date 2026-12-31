@@ -33,7 +33,7 @@ async function DAY(a) {
   else {
     var ans = function (b, st, x, bad) { var e = null; if (bad) e = Kiroku.ans(e, id, day, { b: b, st: st, x: x }, miss(x)); Kiroku.ans(e, id, day, { b: b, st: st, x: x }, null); };
     (few ? [3, 4, 3] : [3, 3, 4, 7, 7, 6, 5, 19, 31, 31, 13, 29, 24, 27]).forEach(function (st, i) { ans('ma', st, Quiz.make(st, r), i % 4 === 2); });
-    if (!few) { San.sets.forEach(function (S, i) { if (i < 7) ans('q3', S.id, San.make(S.id, i % 3, r), i === 2); }); ['kk11', 'kk22', 'ri01', 'sh12', 'en01'].forEach(function (b, i) { ans(b.slice(0, 2), b, QuizKyouka.make(b, r), i === 1); }); ans('pk', 'p1', { k: 'p1:0', q: '3この 2つ分は 何こ？', a: '6こ', c: ['6こ', '5こ', '8こ'], see: { t: 'how', lines: [''] } }, true);
+    if (!few) { San.sets.forEach(function (S, i) { if (i < 7) ans('q3', S.id, San.make(S.id, i % 3, r), i === 2); }); ['kk11', 'kk22', 'ri01', 'sh12', 'en01'].forEach(function (b, i) { ans(b.slice(0, 2), b, QuizKyouka.make(b, r), i === 1); }); ans('pk', 'p1', { k: 'p1:0', q: '3この 2つ分は 何こ？', a: '6こ', c: ['6こ', '5こ', '8こ'], see: { t: 'how', lines: [''] } }, true); ans('pk', 'p1', { k: 'p1:1', q: 'えんぴつの 数が いちばん 多いのは どれ？', a: '6ぽん', c: ['6ぽん', '3ぼん', '5ほん'], see: { t: 'how', lines: [''] } }, false);
       var J = Kanji.load(await (await fetch('data/kanji.json')).json()); [['山', 'good'], ['川', 'miss'], ['空', 'ok'], ['花', 'good'], ['学', 'ok'], ['校', 'miss'], ['町', 'ok']].forEach(function (g) { Kiroku.kanji(id, day, J[g[0]], { g: g[1] }, 0); });
       Kiroku.kana(id, day, { word: 'もも', pic: '🍑' }, { list: [{ k: 'も', g: 'good' }, { k: 'も', g: 'good' }] }); Kiroku.kana(id, day, { word: 'ねこ', pic: '🐱' }, { list: [{ k: 'ね', g: 'miss' }, { k: 'こ', g: 'good' }] }); }
   }
