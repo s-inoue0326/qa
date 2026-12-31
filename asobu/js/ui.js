@@ -696,7 +696,7 @@
     try {
       if (on1.length) { r = await onaji(l); tr = r === 'toru'; r = r === 'pass'; if (r) go = await otona(); }
       else if (no.length) { r = await kora(l, 'わかった') === 'pass'; if (r) go = await otona(); }
-      else if (p.st === 'book') await sorry(p, p.kae ? '食べた 紙を、「' + esc(p.bk.t) + '」の 本に かえたよ！' : '「' + esc(p.bk.t) + '」の表紙を おぼえたよ！<div class="sub">今度は、中のページを 食べさせてね。</div>', ['わかった']);
+      else if (p.st === 'book') await sorry(p, '「' + esc(p.bk.t) + '」の表紙を おぼえたよ！<div class="sub">今度は、中のページを 食べさせてね。</div>', ['わかった']);
       else if (p.dead) { var mn = Yomu.of('ng').filter(Yomu.matsu).length; await sorry(p, s.small ? (p.lim ? 'きょうは、もう かみを よめないよ。' : 'いまは、かみを よめないよ。') + '<div class="sub">しゃしん ' + mn + 'まいは、とってあるよ。<br>' + (p.lim ? 'あした ひらくと、よむよ。' : 'あとで、また よむね。') + '</div>' : (p.lim ? 'きょうは、もう 紙を読めないよ。' : 'いまは、紙を読めないよ。') + '<div class="sub">撮った写真 ' + mn + 'まいは、とってあるよ。<br>' + (p.lim ? '明日 モンタマを開くと、読むよ。' : 'あとで、また読むね。') + '</div>', ['わかった']); }
       else if (p.re) go = await sorry(p, s.small ? 'まだ かみを よめていないよ。<div class="sub">しゃしんは、のこっているよ。あとで、また よむね。</div>' : 'まだ 紙を読めていないよ。<div class="sub">撮った写真は、残っているよ。電波が つながったら、また読むね。</div>', [s.small ? 'もういちど たべさせる' : 'もう1回 食べさせる', 'わかった']) === 0;
       else go = await sorry(p, s.small ? (l.length > 1 ? l.length + 'まいの かみの' : 'この かみの') + ' じが、よめなかったよ。' : (l.length > 1 ? l.length + 'まいの紙の' : 'この紙の') + '字が、うまく読めなかったよ。', s.small ? ['もういちど たべさせる', 'この かみは やめる'] : ['もう1回 食べさせる', 'この紙は やめる']) === 0;

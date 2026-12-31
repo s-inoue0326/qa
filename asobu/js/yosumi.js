@@ -11,6 +11,7 @@
     + '#rvo{flex:2;min-width:0;min-height:0;display:flex;flex-direction:column;gap:4px;align-items:center}#rvo b{font-size:17px;line-height:1.3}#rvo div{flex:1;min-height:0;width:100%;position:relative}#rvi{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}'
     + '.rvh{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;padding:0;min-height:0;border-radius:50%;border:5px solid #fff;background:rgba(255,138,31,.55);box-shadow:0 0 0 3px #7a3600,0 2px 8px #000;touch-action:none;cursor:grab}.rvh::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #7a3600}.rvh.on{background:rgba(255,216,77,.35)}'
     + '#rvz{position:absolute;width:150px;height:150px;border-radius:50%;border:5px solid #ffd84d;box-shadow:0 2px 12px #000;pointer-events:none;background:#0b1826}#rvz[hidden]{display:none}'
+    + '#rvw{flex:none;width:auto;min-height:48px;margin:0;padding:4px 12px;font:inherit;font-size:16px;line-height:1.25;color:#12406b;background:#fff8d6;border:3px solid #ffd84d;border-radius:12px;word-break:keep-all}'
     + '#rvb{display:flex;gap:10px}#rvb button{flex:1;width:auto;min-height:64px;font:inherit;font-size:20px;line-height:1.25;color:#33291c;background:#fff;border:3px solid #4a3a28;border-radius:14px;padding:6px 8px;margin:0;word-break:keep-all;overflow-wrap:anywhere}#rvb #rvy{flex:1.5}#rvb button.go{color:#fff;background:#ff8a1f;text-shadow:0 1px 2px #7a3a00}#rvb button[hidden]{display:none}#rvb button:disabled{opacity:.5}'
     + '@media(orientation:portrait){#rvm{flex-direction:column}#rvo{flex:1.5}}@media(max-width:480px){#rvb{gap:6px}#rvb button{font-size:16px;padding:4px}#rvt{font-size:19px}.rvh{width:56px;height:56px;margin:-28px 0 0 -28px}}@media(max-height:480px){#rvt{font-size:17px}#rvb button{min-height:50px;font-size:17px}#rv{gap:5px;padding-top:6px}#rvz{width:120px;height:120px}}';
   function $(i) { return document.getElementById(i); }
@@ -42,11 +43,11 @@
   function make() {
     if (d) return; var hot = 0; ['pointerdown', 'pointerup', 'pointercancel', 'click'].forEach(function (k) { document.addEventListener(k, function () { hot = Date.now() + (k === 'pointerdown' ? 8000 : 500); }, true); });
     setInterval(function () { if (!now || now.g || document.hidden || Date.now() < hot) return; if (heal()) redo(); else again(); }, 2000); document.addEventListener('visibilitychange', function () { if (!document.hidden && now) { heal(); redo(); } }); var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); d = document.createElement('div'); d.id = 'rv'; d.hidden = true; d.setAttribute('role', 'dialog'); d.setAttribute('aria-labelledby', 'rvt');
-    d.innerHTML = '<p id="rvt"></p><div id="rvm"><div id="rvs"><img id="rvc" alt="" draggable="false"><svg aria-hidden="true"><path id="rvd" fill="rgba(5,12,22,.62)" fill-rule="evenodd"/><path id="rvk" fill="rgba(255,70,50,.6)"/><polygon id="rvp" fill="none" stroke="#ffd84d" stroke-width="4" stroke-linejoin="round"/></svg>' + ['左上', '右上', '右下', '左下'].map(function (t, i) { return '<button class="rvh" data-c="' + i + '" aria-label="' + t + 'の角"></button>'; }).join('') + '<canvas id="rvz" width="300" height="300" hidden></canvas></div><div id="rvo"><b id="rvl"></b><div><img id="rvi" alt="" draggable="false"></div></div></div><div id="rvb"><button id="rvn">📷 撮り直す</button><button id="rva"></button><button id="rvy">⭕ これで OK</button></div>';
+    d.innerHTML = '<p id="rvt"></p><div id="rvm"><div id="rvs"><img id="rvc" alt="" draggable="false"><svg aria-hidden="true"><path id="rvd" fill="rgba(5,12,22,.62)" fill-rule="evenodd"/><path id="rvk" fill="rgba(255,70,50,.6)"/><polygon id="rvp" fill="none" stroke="#ffd84d" stroke-width="4" stroke-linejoin="round"/></svg>' + ['左上', '右上', '右下', '左下'].map(function (t, i) { return '<button class="rvh" data-c="' + i + '" aria-label="' + t + 'の角"></button>'; }).join('') + '<canvas id="rvz" width="300" height="300" hidden></canvas></div><div id="rvo"><b id="rvl"></b><div><img id="rvi" alt="" draggable="false"></div><button id="rvw"></button></div></div><div id="rvb"><button id="rvn">📷 撮り直す</button><button id="rva"></button><button id="rvy">⭕ これで OK</button></div>';
     document.body.appendChild(d); var S = $('rvs'); if (root.ResizeObserver) new ResizeObserver(function () { var r = now && now.r; if (r && !now.g && S.clientHeight && (r.H !== S.clientHeight || r.W !== S.clientWidth)) { lay(); draw(); } }).observe(S);   // 下の絵や字が後から出て、置き場所が縮んだ時に、丸が欠けないように置き直す
     S.addEventListener('pointerdown', down); S.addEventListener('pointermove', move); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (k) { S.addEventListener(k, up); });
     S.addEventListener('keydown', function (e) { var i = e.target.dataset && e.target.dataset.c, v = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (i == null || !v || !now) return; e.preventDefault(); put(+i, now.q[i][0] + v[0] * 0.01, now.q[i][1] + v[1] * 0.01); after(); });
-    root.addEventListener('resize', function () { if (now) { drop(); lay(); draw(); } }); root.addEventListener('blur', drop); document.addEventListener('visibilitychange', function () { if (document.hidden) drop(); }); $('rvn').onclick = function () { end(null); }; $('rvy').onclick = function () { if (now) end({ q: full(now.q) ? null : copy(now.q), all: full(now.q) }); };
+    root.addEventListener('resize', function () { if (now) { drop(); lay(); draw(); } }); root.addEventListener('blur', drop); document.addEventListener('visibilitychange', function () { if (document.hidden) drop(); }); $('rvw').onclick = function () { if (!now || now.g) return; HIDARI = !HIDARI; try { localStorage.setItem('toru_te', HIDARI ? 'hidari' : 'migi'); } catch (e) {} teji(); mihon(); }; teji(); $('rvn').onclick = function () { end(null); }; $('rvy').onclick = function () { if (now) end({ q: full(now.q) ? null : copy(now.q), all: full(now.q) }); };
     $('rva').onclick = function () { if (!now) return; if (now.cv) return end({ no: 1 }); now.q = copy(full(now.q) && now.q0 ? now.q0 : FULL); draw(); after(); };
   }
   // 丸が画面のはしで欠けないように、写真のまわりを空けて置く
@@ -67,12 +68,23 @@
   function up(e) { if (now && now.g && now.g.id === e.pointerId) drop(); }
   // 動かすのを終える。指を置いたまま 画面を回した・ホームへ出た時も（次に触れなくなるのを防ぐ）
   function drop() { if (!now || !now.g) return; now.g = null; $('rvz').hidden = true; draw(); after(); }
-  // 動かしている角のまわりを大きく見せる。指でかくれないように、指と反対の側に出す
+  // 大きく見える丸の置き場所（左上の x, y）。手は、右利きなら指の右下にあるので、左上に出す。左利きは右上（本人 2027-01-01「右利きだと被って分かりにくい」）
+  //   場所が無い時：指の真上 → それも無い（上のはし）時は、横へ離す。どこでも、指の丸（半径40）には重ねない
+  var HIDARI = false; try { HIDARI = localStorage.getItem('toru_te') === 'hidari'; } catch (e) {}
+  function maruOki(x, y, n, W, H, left) {
+    var f = left ? W - x : x, a = f - n - 44, b = y - n * 0.75, l, t;   // f＝手の無い側の はしからの距離
+    if (a >= 4) { l = a; t = b; } else if (y - n - 48 >= 4) { l = Math.max(4, f - n * 0.8); t = y - n - 48; } else { l = f + 120; t = 4; }
+    l = Math.max(4, Math.min(W - n - 4, l)); return [left ? W - l - n : l, Math.max(4, Math.min(H - n - 4, t))];
+  }
+  function teji() { $('rvw').textContent = HIDARI ? '🔍 左手用（丸は 右がわ）' : '🔍 右手用（丸は 左がわ）'; }
+  // 動かしている角のまわりを大きく見せる
   function zoom(x, y) {
     var z = $('rvz'), g = z.getContext('2d'), p = now.q[now.g.i], c = now.c, R = now.r, s = 2.6 * R.w / c.width, k = z.width / 2, n; z.hidden = false; n = z.offsetWidth; s = s * z.width / n;
-    z.style.left = Math.max(4, Math.min(R.W - n - 4, x < R.W / 2 ? x + 70 : x - n - 70)) + 'px'; z.style.top = Math.max(4, Math.min(R.H - n - 4, y - n - 10 < 4 ? y + 40 : y - n - 10)) + 'px';
+    var o = maruOki(x, y, n, R.W, R.H, HIDARI); z.style.left = o[0] + 'px'; z.style.top = o[1] + 'px';
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#0b1826'; g.fillRect(0, 0, z.width, z.height); g.setTransform(s, 0, 0, s, k - p[0] * c.width * s, k - p[1] * c.height * s); g.drawImage(c, 0, 0); g.lineWidth = 5 / s; g.strokeStyle = '#ffd84d'; g.beginPath(); now.q.forEach(function (v, i) { g[i ? 'lineTo' : 'moveTo'](v[0] * c.width, v[1] * c.height); }); g.closePath(); g.stroke(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#ff5a1f'; g.beginPath(); g.arc(k, k, 7, 0, 7); g.fill();
   }
+  // 替えた時に、どこに出るかを1秒だけ見せる
+  function mihon() { var p = at(2), me = now; now.g = { id: -1, i: 2, dx: 0, dy: 0 }; zoom(p[0], p[1]); now.g = null; setTimeout(function () { if (now === me && !now.g) $('rvz').hidden = true; }, 1200); }
   // 切り取った後の絵を横に出し、ボタンの字を合わせる
   function after() { heal(); if (now.bad === 'boke') $('rvt').textContent = now.t + (now.out.length ? '　' + OUT : ''); else if (!now.bad) { $('rvt').textContent = now.out.length ? OUT : now.t; $('rvy').classList.toggle('go', !now.out.length); } var c = cut(now.c, now.c.width, now.c.height, now.q, 640, now.cv), i = $('rvi'); i.src = jpg(c); c.width = 0; $('rvl').textContent = full(now.q) ? '写真を ぜんぶ つかうよ' : '切り取ると こうなるよ'; if (now.cv) { $('rva').textContent = '✋ やめる'; $('rva').disabled = false; return; } $('rva').textContent = full(now.q) && now.q0 ? '🔲 四角に もどす' : '🖼️ ぜんぶ つかう'; $('rva').disabled = full(now.q) && !now.q0; }
   function end(v) { var o = now; if (!o) return; now = null; d.hidden = true; $('rvz').hidden = true; o.c.width = 0; $('rvc').removeAttribute('src'); $('rvi').removeAttribute('src'); o.ok(v); }
@@ -88,5 +100,5 @@
       draw(); if (!no) after(); if (o.say) o.say($('rvt').textContent);
     });
   }
-  root.Yosumi = { ask: ask, cut: cut, guess: guess, auto: auto, state: state, full: full, good: good, close: function (v) { end(v === undefined ? null : v); }, open: function () { return !!now; } };
+  root.Yosumi = { ask: ask, oki: maruOki, cut: cut, guess: guess, auto: auto, state: state, full: full, good: good, close: function (v) { end(v === undefined ? null : v); }, open: function () { return !!now; } };
 })(this);
