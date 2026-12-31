@@ -4,7 +4,7 @@ var fs = require('fs'), path = require('path'), http = require('http'), pw = req
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } if (/js\/ui\.js$/.test(f)) b = String(b).replace('/*END*/', 'window.__t = { save: function () { return s; }, put: save };/*END*/'); r.writeHead(200, { 'Content-Type': MT[path.extname(f)] || 'text/plain' }); r.end(b); }); });
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
-var D = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), PK = { v: 1, packs: [{ id: 'p261230z', d: D, g: 2, t: '数の しくみ', q: [['10が 8こと 1が 3こで、いくつ？', '83', '38', '11', '10が 8こで 80。']] }] };
+var D = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), PK = { v: 1, packs: [{ id: 'p261230z', d: D, g: 2, t: '数の しくみ', q: [process.env.HEYA ? ['10が 8こと 1が 2こで、いくつ？', '82', '28', '10', '10が 8こで 80。'] : ['10が 12こと 1が 3こで、いくつ？', '123', '132', '15', '10が 12こで 120。']] }] };
 var IRO = process.env.IRO; if (IRO) PK.packs[0].q = [['白・黄・茶・みどり・むらさきの つみ木が 1つずつ あるよ。1回ずつ つかった ものは どれ？', '茶白黄みどりむらさき', '白白黄みどりむらさき', '黄茶茶みどり', '同じ 色が 2回 出て いないかな。']];   // IRO=1：色の名前で選ぶ問題の、色の箱の付いたボタンだけを見る
 setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 100000);
 (async function () {
@@ -27,8 +27,16 @@ setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 100000
     var look0 = look; look = async function (k) { await look0(k); is(z + ' ' + k + ' ボタンが さわれる', await require('./ataru.js')(p, '.cmd'), []); };
     await L.run(function (c) { return c.q && (IRO ? c.l.length > 1 : c.ky); }); await look('問題');
     if (IRO) { is(z + ' 色の箱', await p.evaluate(function () { return [].map.call(document.querySelectorAll('.cmd .irs button'), function (b) { return b.querySelectorAll('.irt i').length; }).sort().join(); }), '4,5,5'); return p.close(); }
+    // HEYA=1：「10が 8こと 1が 2こ」は、位の部屋（kurai.js）で数える。「80」とまちがえたら、まちがえた 一の位の部屋だけが開き、終わると 答えの画面へもどる
+    if (process.env.HEYA) {
+      var ma = function () { return p.waitForFunction(function () { return !document.querySelector('.cmd.hold,.cmd.yom'); }); }, kazoe = async function (v) { await p.locator('.kri .krc [data-v="' + v + '"]').first().click(); await p.waitForTimeout(1900); }, na = async function (k) { if (OUT) await p.screenshot({ path: OUT + '/' + z + '_戦' + ++n + k + '.png' }); };
+      await ma(); await p.locator('.cmd .kzbt').tap(); await p.waitForSelector('.kri .krc [data-v]'); await p.waitForTimeout(400); await na('部屋'); is(z + ' 部屋の絵の数', await p.evaluate(function () { return document.querySelectorAll('.kri .krb u').length + ',' + document.querySelectorAll('.kri .krb i').length; }), '8,2');
+      await kazoe(2); await kazoe(8); await p.waitForTimeout(2500); await na('終わり'); await p.locator('.kri [data-e]').click(); await p.waitForSelector('.kri', { state: 'detached' });
+      await ma(); await L.key('80'); await p.waitForSelector('.kri .krc [data-v]'); await p.waitForTimeout(400); await na('80の後'); await kazoe(2); await p.waitForTimeout(2500); await na('80の後の終わり'); if (await p.locator('.kri [data-e]').count()) await p.locator('.kri [data-e]').click(); await p.waitForSelector('.kri', { state: 'detached' });
+      await ma(); await look('もどった後'); await L.key('82'); await p.waitForTimeout(600); is(z + ' 正解になる', await p.evaluate(function () { return !document.querySelector('.cmd .kyp [data-y]:not([disabled])'); }), true); return p.close();
+    }
     var free = function () { return p.waitForFunction(function () { return !document.querySelector('.cmd.hold,.cmd.yom'); }); }, osu = async function (k) { await free(); await p.locator('.cmd .kzbt').tap(); await p.waitForSelector('.hbx'); await look(k); await p.locator('.hbx [data-n]').tap(); await p.waitForSelector('.hbx', { state: 'detached' }); };
-    await osu('ヒント'); await L.key('38'); await p.waitForSelector('.cmd [data-b]'); await free(); await look('小さい問い'); await p.locator('.cmd [data-b="80"]').tap(); await p.waitForSelector('.cmd [data-y]'); await look('おしいの後'); await osu('おしいの後のヒント');
-    await free(); await L.key('83'); await p.waitForTimeout(600); is(z + ' 正解になる', await p.evaluate(function () { return !document.querySelector('.cmd .kyp [data-y]:not([disabled])'); }), true); await p.close();
+    await osu('ヒント'); await L.key('38'); await p.waitForSelector('.cmd [data-b]'); await free(); await look('小さい問い'); await p.locator('.cmd [data-b="120"]').tap(); await p.waitForSelector('.cmd [data-y]'); await look('おしいの後'); await osu('おしいの後のヒント');
+    await free(); await L.key('123'); await p.waitForTimeout(600); is(z + ' 正解になる', await p.evaluate(function () { return !document.querySelector('.cmd .kyp [data-y]:not([disabled])'); }), true); await p.close();
   }
 })().catch(function (e) { console.log('とまった', e.message.slice(0, 900)); process.exit(1); });
