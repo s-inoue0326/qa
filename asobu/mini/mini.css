@@ -388,3 +388,4 @@ body:has(>.ov.qd [data-z]) .mi :is(.mi-bk,.mi-ps,.mi-vo,.mi-as){visibility:hidde
 @media (max-width:620px) and (min-height:481px){.no-on .nh-h{bottom:calc(126px + var(--b))}}
 .bt-j.ry-j.so{top:25%}
 .bt-mo{width:56px;height:34px;display:block;margin:0 auto 2px}
+.to-km{position:absolute;right:8px;bottom:8px;width:52px;height:46px;transform:rotate(-6deg);filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}.to-km svg{width:100%!important;height:100%!important;max-width:none!important;margin:0!important;display:block}.to-p:has(.to-km)>img{filter:saturate(.55) brightness(.8)}
