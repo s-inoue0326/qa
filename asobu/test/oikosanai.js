@@ -8,10 +8,12 @@ var a = kid(3), b = kid(3); solve(a, 40); K.setLim(b, 8); solve(b, 40); is('相�
 var s = kid(5), c0 = s.coin, was; K.setLim(s, 6); solve(s, 200); is('並ぶまで上がり、追い越さない', s.hero.lv, 6); is('その分は、ごほうびのコイン', s.coin > c0 + 500, true); var p0 = C.bar(s).p; solve(s, 1); is('棒は動き続ける', [C.bar(s).gift, C.bar(s).p !== p0], [true, true]);
 var h = s.hero, e0 = h.exp; K.setLim(s, 7); solve(s, 20); is('相手が上がると、また上がる', h.lv, 7);
 s = kid(8); K.setLim(s, 5); solve(s, 100); is('もう超えていても、下げない・上げない', s.hero.lv, 8);
-is('止まっていても、解いた分でボスの扉は開く', C.door(s).open, true); s = kid(8); K.setLim(s, 5); solve(s, 5); is('少し解いただけでは開かない', C.door(s).open, false);
-s = kid(8); K.setLim(s, 5); solve(s, 100); T.bossWon(s.hero); is('ボスに勝っても、レベルは追い越さない', s.hero.lv, 8); is('次の扉は、また解いてから', C.door(s).open, false); is('強さは、解いた分だけ上がる', C.door(s).lv >= 10, true); K.setLim(s, 9); solve(s, 1); is('まとめて上がらない', s.hero.lv <= 9, true);
+is('止まっている間は、強さも扉も進まない（本人 2027-01-01）', [C.door(s).open, C.door(s).lv, C.door(s).wait], [false, 8, true]); K.setLim(s, 11); solve(s, 200); is('相手が章を越えたら、解いた分で開く', [s.hero.lv, C.door(s).open], [10, true]);
+s = kid(9); s.hero.pass = 0; K.setLim(s, 10); solve(s, 200); is('相手がまだボスに勝っていない間は開かない', [s.hero.lv, C.door(s).open, C.door(s).wait], [10, false, true]);
+s = kid(8); K.setLim(s, 5); s.hero.push = 600; var e1 = T.eff(s.hero); solve(s, 100); is('前に進んだ強さは下げない・増やさない', [e1 > 8, T.eff(s.hero)], [true, e1]); T.bossWon(s.hero); is('ボスに勝っても、レベルは追い越さない', s.hero.lv, 8); is('次の扉は、また解いてから', C.door(s).open, false); K.setLim(s, 9); solve(s, 1); is('まとめて上がらない', s.hero.lv <= 9, true);
 function road(lim) { var s = kid(5), o = []; s.hero.exp = 0; if (lim) K.setLim(s, lim); for (var i = 0; i < 4; i++) { s.hero.pass = s.hero.won; var n = 0; while (!C.door(s).open && n < 5000) { solve(s, 1); n++; } o.push(n); T.bossWon(s.hero); } return o; }
-is('扉までの問題数は、止まっていても同じ', road(5), road(0)); is('途中で追いついても同じ', road(12), road(0));
+is('相手がずっと先なら、扉までの問題数は同じ', road(900), road(0));
+s = kid(29); s.hero.won = s.hero.pass = 3; s.hero.exp = 261; s.hero.push = 1850; K.setLim(s, 30); var e2 = T.eff(s.hero), ls = 0, up = 0; for (var i = 30; i <= 40; i++) { K.setLim(s, i); solve(s, 60); if (T.eff(s.hero) < e2) ls++; if (T.eff(s.hero) > Math.max(e2, i)) up++; } is('先に進んだ分は、レベルが追いつくまで そのまま（下がらない・相手を越えて のびない）', [ls, up, s.hero.lv, C.door(s).open], [0, 0, 40, false]); K.setLim(s, 41); is('相手が次の章に入ると開く', C.door(s).open, true);
 s = kid(8); s.hero.bank = 900; s.hero.won = 1; K.setLim(s, 8); solve(s, 50); is('ためた経験値でも追い越さない', s.hero.lv, 8);
 s = kid(5); K.setLim(s, 5); solve(s, 100); K.setLim(s, null); solve(s, 30); is('決まりを外すと、いつもどおり', [s.hero.lv > 5, 'lim' in s.hero], [true, false]);
 s = kid(5); K.setLim(s, '9'); is('変な数字は入れない', 'lim' in s.hero, false);

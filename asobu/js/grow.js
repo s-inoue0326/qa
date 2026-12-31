@@ -88,21 +88,23 @@
     // g.lim＝きょうだいの今のレベル（中継から届く数字。enkaku.js）。ここまで来たら、並んだまま追い越さない。レベルは下げない。その間の経験値は g.over（1レベル分たまるとごほうびのコイン）と g.push（強さ・頼みごと・ボスの扉。T.eff）に数える
     T.gain = function (g, e) {
       if (g.zu && e > 0) { g.zf = (g.zf || 0) + e * g.zu; var zx = Math.floor(g.zf + 1e-9); g.zf -= zx; e += zx; }   // 早く寝た日（rules.json の neru.exp）。はしたは ためて、1になったら足す
-      if (T.held(g) && e > 0) { g.over = (g.over || 0) + e; g.push = (g.push || 0) + e; e = 0; }
+      if (T.held(g) && e > 0) { g.over = (g.over || 0) + e; e = 0; }                          // 止まっている間は、強さ・ボスも進めない（本人 2027-01-01「兄としての威厳」）。前に進んだ push は消さず、
+      if (g.push && e > 0) { g.push -= Math.min(g.push, e); if (!g.push) delete g.push; }       // レベルが上がる時に使う（強さは下がらず、レベルが追いつくまで そのまま）
       g.bank += e; var cap = T.cap(g);
       while (g.lv < cap) { var n = G.need(R, g.lv) - g.exp; if (g.lim && g.lv >= g.lim && g.bank >= n) break; if (g.bank < n) { g.exp += g.bank; g.bank = 0; break; } if (g.lv === cap - 1 && !T.passed(g)) break; g.bank -= n; g.exp = 0; g.lv++; }
       return g.lv;
     };
     T.keep = function (g) { return Math.min(g.bank, G.need(R, g.lv) * 3); };                  // 次の章へ持ちこすのは3レベル分まで（一気に上がりすぎないように）
     T.held = function (g) { return !!g.lim && g.lv >= g.lim && g.lv < T.cap(g); };             // 追い越さないように、レベルを止めているか
-    // 止まっている間も、解いた分だけ強くなり、物語も進む（相手が遊ばない日が続いても、話が止まらない）。画面のレベルは変えない
+    // push＝前の決まり（〜2026-12-31。止まっている間も、解いた分だけ強くなり物語も進む）で、レベルより先に進んだ分。今は足さない。画面のレベルは変えない
     T.eff = function (g) { var l = g.lv, cap = T.cap(g), p = g.exp + g.bank + (g.push || 0); if (!g.push) return l; while (l < cap && p >= G.need(R, l) && !(l === cap - 1 && !T.passed(g))) { p -= G.need(R, l); l++; } return l; };
     // 必要な経験値を変えた時（?v=118 までは 60＋8×レベル）に1度だけ：きょうだいの上限で止まっている子の、強さのレベルと扉がそのままになるように、ためた分（push）を新しい数え方へ直す
     T.pushFix = function (g) {
       if (g.nd) return; g.nd = 1; if (!g.push) return; var old = function (l) { return 60 + 8 * l; }, cap = T.cap(g), l = g.lv, p = (g.exp || 0) + (g.bank || 0) + g.push, v = 0;
       while (l < cap && p >= old(l) && !(l === cap - 1 && !T.passed(g))) { p -= old(l); v += G.need(R, l); l++; } g.push = Math.max(g.push, Math.ceil(v + p / old(l) * G.need(R, l)) - (g.exp || 0) - (g.bank || 0));
     };
-    T.door = function (g) { return g.won < LAST && T.eff(g) >= T.cap(g); };                         // ボスの扉が開いているか
+    T.wait = function (g) { return !!g.lim && g.lim <= T.cap(g) && T.cap(g) < R.level.max; };      // 相手が まだこの章のボスに勝っていない（レベルが章の上を越えていない）間は、扉を開けない
+    T.door = function (g) { return g.won < LAST && T.eff(g) >= T.cap(g) && !T.wait(g); };                         // ボスの扉が開いているか
     // ---- ボス＝テスト ----
     T.bossStart = function (g, B) { B.enemy.boss = true; var d = Math.min(R.boss.train.maxDown, g.train * R.boss.train.hpDown); B.enemy.hp = Math.round(B.enemy.hp * (1 - d)); B.lamp = { ok: 0, asked: 0, need: R.boss.need, max: R.boss.max }; return B; };
     T.bossSteps = function (g, rand) { var l = T.list(g), top = l.pop(), a = []; if (g.adv && l.length && !T.mastered(g, top)) top = l.pop();   // 始めたばかりの段は、テストに出さない
@@ -189,11 +191,13 @@
     };
     T.eggWarm = function (g, id) { var e = E(g); if (!e.wait || e.id) return false; e.wait--; e.id = id; e.n = 0; return true; };
     // ---- 進化（2回。いっしょに解いた数と日数。レベルは主人公と同じなので、レベルでは決めない） ----
-    // g.pal[id] = { n:いっしょに解いた数, d:日数, last:さいごの日, st:いまの姿 1〜3 }
+    // g.pal[id] = { n:育った分（いっしょに解いた数。12-31 までの分は1問＝1、今は考えた時間×倍率。T.palAdd）, d:日数, last:さいごの日, st:いまの姿 1〜3 }
     function evoOk(p, i) { var v = R.egg.evolve[i]; return !!v && p.n >= v.n && p.d >= v.days; }
     T.stage = function (g, id) { var p = (g.pal || {})[id]; return p && p.st || 1; };
+    // 1問で育つ分＝考えた時間（本人 2027-01-01「考えた時間で育つ形」）×お子さんごとの倍率 a.bai（core.js の C.bai。同じ日「解いた問題数での変数も」）。sec 秒で1つ分、min〜max。秒が無い時（紙の丸つけ）は1つ分。仲間の進化だけに使い、経験値・レベル・ボスの扉には かけない
+    T.palAdd = function (a) { var S = R.egg.sodachi; return (!S || !a.sec && (a.mt || a.sec == null) ? 1 : Math.min(S.max, Math.max(S.min, a.sec / S.sec))) * (a.bai > 0 ? a.bai : 1) * (a.men || 1); };
     T.palStep = function (g, id, a) {   if (a.noexp) return false;                                                         // true＝いま 進化した（1回に1段だけ。新しい姿は T.stage）
-      if (a.quit) return false; var P = g.pal || (g.pal = {}), p = P[id] || (P[id] = { n: 0, d: 0, last: '' }); p.st = T.stage(g, id); p.n++; if (p.last !== a.day) { p.last = a.day; p.d++; }
+      if (a.quit) return false; var P = g.pal || (g.pal = {}), p = P[id] || (P[id] = { n: 0, d: 0, last: '' }); p.st = T.stage(g, id); p.n = Math.round((p.n + T.palAdd(a)) * 100) / 100; if (p.last !== a.day) { p.last = a.day; p.d++; }
       if (!evoOk(p, p.st - 1)) return false; p.st++; return true;
     };
     T.fuseKid = function (g, id) { return T.stage(g, id) >= R.fuse.from; };                   // 合体できる姿か
