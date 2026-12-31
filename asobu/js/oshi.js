@@ -34,7 +34,8 @@
   }
   function diff(a, b) { var o = {}; Object.keys(Object.assign({}, a, b)).forEach(function (u) { var x = u in a ? a[u] : null, y = u in b ? b[u] : null; if (x !== y) o[u] = [x, y]; }); return o; }
   function cnt(s, d) { var D = s.quiz && s.quiz.days && s.quiz.days[d] || {}, o = { all: s.quiz && s.quiz.ok || 0 }; CNT.forEach(function (k) { o[k] = D[k] || 0; }); return o; }
-  function keyOf(r) { return String(r.k != null ? r.k : (r.list || []).map(function (a) { return a.k; }).join('')); }
+  // 元の計算の一部だけの小さい問題（bu）は、kiroku.js の kof と同じ番号（元の問題の印と まざらない）
+  function keyOf(r) { return String(r.bu ? r.k + ':b:' + r.like : r.k != null ? r.k : (r.list || []).map(function (a) { return a.k; }).join('')); }
 
   function make(C) {
     var O = { on: null }, cur = null, nm = null, deep = 0, note = null, chain = {};
