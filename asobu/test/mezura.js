@@ -11,6 +11,20 @@ let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stri
   const ko = {}; for (i = 0; i < 20000; i++) { const k = M.iro(); ko[k] = (ko[k] || 0) + 1; } is('金1・銀3・銅6', [Math.round(ko.kin / 2000), Math.round(ko.gin / 2000), Math.round(ko.dou / 2000)], [1, 3, 6]); is('半分', [M.ko('kin', true), M.ko('dou', true)], [9, 4]);
   for (i = 0; i < 20; i++) M.log(s, 'nige', '2027-01-' + String(i + 1).padStart(2, '0')); is('記録は14日分', Object.keys(s.mzs).length, 14);
 }
+(async () => {
+// 追わずに はなれた時：どの場面（うろうろ・休み・つかれた・帰り）でも 12秒で敵が出るようになり、その箱は「追いかけなかった」と1回だけ記録する。画面は偽物で、係（kakari）の本物の動きだけを回す
+const hanare = (async () => {
+  const M = require('../js/mezura.js'), el = () => ({ style: { setProperty() {} }, append() {}, remove() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }), offsetWidth: 100, offsetHeight: 40 }), D0 = global.document; global.document = { createElement: el };
+  const make = async (kind, yoko) => { const s = { mz: yoko ? { n: 5, y: 5, d: 0 } : { n: 0, y: -1, d: 0 } }, z = { far: 9 }, i0 = M.iro; M.iro = () => kind; const b = { see: 3.4, near: 2.8, toru: 1.45, far: () => z.far, ii: () => true, yoko: () => true, uro() {}, nige() {}, mv: () => false, act() {}, muku() {}, naka() {}, tick() {}, at: () => ({ x: 400, y: 300, y2: 320, me: [100, 100, 150] }), close() {} };
+    const k = M.kakari({ s: () => s, day: () => 'd', save() {}, can: () => true, toi: async () => ({ quit: 1 }), give() {}, sound() {}, say() {}, host: el, base: async () => b }); k.now(); k.tick(0.05, true); k.tick(0.05, true); for (let i = 0; i < 5; i++) await Promise.resolve(); await new Promise(r => setTimeout(r, 0)); M.iro = i0;
+    const go = (sec, f) => { for (let t = 0; t < sec; t += 0.05) { if (f && f(t)) return t; k.tick(0.05, true); } return sec; }; return { s, z, k, go, done: () => k.end() }; };
+  for (const kind of ['dou', 'gin', 'kin']) { const a = await make(kind); a.go(20, () => a.k.ko.st === 'aruku'); a.z.far = 2; a.go(9, () => a.k.ko.st === 'nige'); a.z.far = 9; const st = a.k.ko.st, t = a.go(60, () => !a.k.on()); is(kind + '：気づかれた後、追わずに はなれると 15秒までに敵が出る', [st, t > 10 && t < 15], ['nige', true]); a.k.end(); is(kind + '：追いかけなかった、と1回だけ記録', a.s.mzs.d.nogasu, 1); }
+  { const a = await make('gin'); a.go(20, () => a.k.ko.st === 'aruku'); a.go(80, () => a.k.ko.st === 'kaeru'); is('帰り始めたすぐ後に戦いになっても、記録が残る', [a.k.ko.st, a.k.on()], ['kaeru', false]); a.k.end(); a.k.end(); is('　1回だけ', [a.s.mzs.d.nogasu, a.s.mz.n >= 4], [1, true]); }
+  { const a = await make('kin'); a.go(20, () => a.k.ko.st === 'aruku'); a.z.far = 1.5; let on = true; a.go(18, () => { on = on && a.k.on(); return a.k.ko.st === 'tukare' && a.k.ko.t > 6; }); is('追っている間は、敵が出ない', on, true); a.k.end(); }
+  { const a = await make('dou', true); a.go(1); is('横切るだけの箱', a.k.ko.only, true); a.k.end(); is('画面を作り直しても、もう1回 横切らない', [M.deru(a.s), (a.s.mzs || {}).d], ['', undefined]); }
+  global.document = D0;
+})();
+await hanare;
 if (process.env.ONLY) { console.log(ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0); }
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png' }, D = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
 const Q = (id, q) => ({ id: 't' + D.slice(2).replace(/-/g, '') + '0000' + id, d: D, g: 2, t: '問題', q }), PK = [process.env.OW ? Q('a1', [['3 ＋ 5 は？', '8', '7', '9', 'はじめの 数から、5つ 先まで 数えよう。']]) : process.env.KEI ? Q('a1', Array.from({ length: 6 }, (_, i) => [(i + 3) + ' ＋ 5 は？', String(i + 8), String(i + 7), String(i + 9), 'はじめの 数から、5つ 先まで 数えよう。'])) : Q('a1', Array.from({ length: 6 }, (_, i) => ['1さらに りんごが 4こずつ のっています。同《おな》じ さらが ' + (i + 3) + 'さら あります。ぜんぶで いくつ？', String(4 * (i + 3)), String(i + 3), String(i + 7), '1さらに 4こずつ のって いる。同じ さらが 何さら あるかを 見て、かけ算で 出す。']))];
@@ -78,3 +92,4 @@ sv.once('listening', async () => {
   const L = process.env.LIST ? process.env.LIST.split(',').map(x => x.split('/')) : [['810x1080', 'chizu', 'kin'], ['1080x810', 'chizu', 'gin', 1], ['390x844', 'chizu', 'dou'], ['1080x810', 'shima', 'kin', 1]]   /* 3Dは5歳だけ（小学生の3Dは紙の時間だけになり、中では宝箱も問題も出ない） */;
   await Promise.all(L.map(x => one(x[0], x[1], x[2], x[3]))); await br.close(); sv.close(); console.log(ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0);
 });
+})();

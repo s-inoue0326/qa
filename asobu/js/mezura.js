@@ -43,7 +43,8 @@
     };
     k.on = function () { return !/^(aita|iu|kaeru|toi)$/.test(k.st); };
     k.tick = function (dt) {
-      k.t += dt; if (/aruku|nige|yasumu|tukare/.test(k.st)) k.all += dt; var far = b.far(); if (/aruku|tukare/.test(k.st)) k.ho += dt; else k.ho = 0;
+      k.t += dt; if (/aruku|nige|yasumu|tukare/.test(k.st)) k.all += dt; var far = b.far(); if (/aruku|yasumu|tukare/.test(k.st)) k.ho += dt; else if (k.st !== 'kaeru') k.ho = 0;   // 追われて逃げている時（nige）だけ 0 に戻る。にげた後の休み（yasumu）で はなれていれば、放っておいた秒に数える
+     
       if (k.st === 'yoko') { if (b.mv(dt, 7)) { if (only) { k.set('kaeru'); } else k.set('aruku'); } else if (k.t > 6) k.set(only ? 'kaeru' : 'aruku'); }
       else if (k.st === 'aruku') { if (b.mv(dt, 1.7) || k.t > 5) { k.t = 0; b.uro(); } if (far < b.see) k.set('nige'); else if (k.all > K().matsu) { k.why = 'nogasu'; k.set('kaeru'); } }
       else if (k.st === 'nige') { k.run += dt; if (b.mv(dt, 10.5) || k.t > 1.25) k.set(k.n >= K().nige[kind] || k.run > K().run ? 'tukare' : 'yasumu'); }
@@ -91,7 +92,7 @@
       W.style.left = w / 2 + Math.cos(a) * q + 'px'; W.style.top = Math.max(110, Math.min(H - 230, H / 2 + Math.sin(a) * q)) + 'px'; W.style.setProperty('--a', a + 'rad');
     }
     // 追いかけずに hanasu 秒たった＝取らない、と見て、敵が出るのを止めない（前は、放っておくと2分近く敵が出なかった。2026-12-31）
-    function hotte() { return !!k && !k.only && !k.done && /aruku|tukare/.test(k.st) && k.ho > (K().hanasu || 12); }
+    function hotte() { return !!k && !k.only && !k.done && (k.st === 'kaeru' || /aruku|yasumu|tukare/.test(k.st) && k.ho > (K().hanasu || 12)); }
     return X.ima = {   // X.ima＝今の係（点検が見る）
       // 毎コマ。free＝いま新しく出してよい場面か
       tick: function (dt, free) {
@@ -102,7 +103,7 @@
         if (ft > 0) ft -= dt; k.b.tick(dt, k); place();
       },
       on: function () { return !!k && !k.only && k.on() && !hotte(); }, tuka: function () { return !!k && /^(tukamari|toi)$/.test(k.st); }, get busy() { return busy; }, get ko() { return k; }, now: function () { need = 0; }, ex: function () { return k && k.b.ex ? k.b.ex(k) : []; },
-      end: function () { if (!off && hotte()) { X.log(o.s(), 'nogasu', o.day()); X.sunda(o.s(), 'nogasu'); o.save(); } off = true; drop(); }   // 放っておいて戦いになった時も「追いかけなかった」＝すぐには また来ない
+      end: function () { if (!off && hotte()) { X.log(o.s(), 'nogasu', o.day()); X.sunda(o.s(), 'nogasu'); o.save(); } else if (!off && k && k.only) { X.sunda(o.s(), 'yoko'); o.save(); } off = true; drop(); }   // 放っておいて戦いになった時も「追いかけなかった」＝すぐには また来ない
     };
   };
 
