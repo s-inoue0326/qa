@@ -18,7 +18,7 @@
     return r >= 3 && r / hi >= 0.55 || r >= 5 && r / lo >= 0.9 || n >= 3 && n / hi >= 0.8;
   }
   // 紙の中身の印（問いの字ぜんぶとページ番号）。これが同じなら同じ面。中身が短すぎて 見分けにならない紙（「めいろを しよう」だけ など）は ''
-  function men(src, pg) { var t = (src || []).map(function (x) { return String(x).normalize('NFKC').replace(/《[^》]*》/g, '').replace(/[\s、。,.・]/g, ''); }).filter(Boolean).join('|'); return t.length < 12 && !(t.match(/\d+/g) || [])[1] ? '' : hash(t) + t.length.toString(36) + (pg ? ':' + pg : ''); }
+  function men(src, pg) { var t = (src || []).map(function (x) { return String(x).normalize('NFKC').replace(/《[^》]*》/g, '').replace(/\s/g, ''); }).filter(Boolean).join('|'); return t.length < 12 && !(t.match(/\d+/g) || [])[1] ? '' : hash(t) + t.length.toString(36) + (pg ? ':' + pg : ''); }
   // 同じ紙と言い切れるか：2 言い切れる・1 似ている（止めずに通す）・0 ちがう。pa・pb＝印刷されたページ番号（無ければ空）。同じ式を並べかえた計算の紙を、前の紙とまちがえて注意しないため
   function wari(a, b) { var hi = Math.max((a || []).length, (b || []).length); return hi ? row(a, b) / hi : 0; }
   function tashika(a, b, pa, pb, ma, mb) { if (ma && ma === mb) return 2; if (!same(a, b)) return 0; var r = row(a, b), lo = Math.min(a.length, b.length), hi = Math.max(a.length, b.length); if (pa && pb) return String(pa) === String(pb) ? r / hi >= 0.55 ? 2 : 1 : r === hi && hi > 4 ? 1 : 0; return hi >= 3 && r / hi >= 0.8 || r >= 5 && r / lo >= 0.9 ? 2 : 1; }
