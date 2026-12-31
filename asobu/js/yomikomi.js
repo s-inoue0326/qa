@@ -67,7 +67,7 @@
   async function mae5(w) { return (await Pack.get('m5:' + w).catch(function () {}) || []).filter(function (x) { return Date.now() - x.at < 60 * 864e5; }).slice(-80); }
   // 比べる相手：p.mz＝中継が「ちがう紙」と答えた相手だけ（返事が届いた時に足す）。まだ比べていない相手が残っている間は、丸つけも時間も付けない（p.st は wait のまま。だめなら ng で、もう一度）
   // p.mzs＝受付番号 p.mzr で送った相手。同じ番号で送り直した時、中継は前の返事を返すので、相手も同じにする
-  function kouho(L, p, k, pg, src) { var f = Hantei.fp(src); return L.filter(function (y) { return y.kind === k && !(y.pg && pg && y.pg !== pg) && (p.mz || []).indexOf(y.id) < 0 && new Date(y.at).toDateString() === new Date().toDateString() && (f.length < 3 || (y.src || []).length < 3 || Hantei.nita(y.src, src)); }); }   // 説明の読み取りは1問ごとに ゆれるので、字が3割くらい重なれば、見くらべてもらう
+  function kouho(L, p, k, pg, src) { var f = Hantei.fp(src); return L.filter(function (y) { return y.kind === k && !(y.pg && pg && y.pg !== pg) && (p.mz || []).indexOf(y.id) < 0 && new Date(y.at).toDateString() === new Date().toDateString() && (f.length < 3 || (y.src || []).length < 3 || Hantei.fp(y.src).some(function (h) { return f.indexOf(h) >= 0; }) || Hantei.nita(y.src, src)); }); }   // 説明の読み取りは1問ごとに ゆれるので、1問でも同じか、字が3割くらい重なれば、見くらべてもらう
   async function read5(p, J, ph) {
     try {
       var L = await mae5(J.w), ML; if (p.mzr !== p.rid || !p.mzs) { ML = (p.r5 ? kouho(L, p, p.rk, p.rpg, p.rsrc) : L).slice(-12); p.mzs = ML.map(function (x) { return x.id; }); p.mzr = p.rid; await keep(); } else ML = L.filter(function (x) { return p.mzs.indexOf(x.id) >= 0; });
