@@ -31,13 +31,13 @@
   function wake(a, b) {
     var A = dg(a), L = [], S = [], R = [], row = function (j, lo, n, k) { var o = []; dg(n).forEach(function (d, i) { o[lo + i] = d; }); R.push(o); S.push({ j: j, lo: lo, k: k }); };
     dg(b).forEach(function (q, j) {
-      if (q < 2) row(j, j, q * a, q + ' × ' + a); A.forEach(function (p, i) { if (q > 1) row(j, i + j, q * p, q + ' × ' + p); L.push({ t: 'k', r: j, d: S.length - 1, i: i, q: q, p: p, c: i + j, v: q * p, end: true, w: dg(q * p), up: 0 }); });
+      if (q < 2) row(j, j, q * a, q + ' × ' + a); A.forEach(function (p, i) { if (q > 1) row(j, i + j, q * p, q + ' × ' + p); L.push({ t: 'k', r: j, d: S.length - 1, sita: L.length && L[L.length - 1].d !== S.length - 1, i: i, q: q, p: p, c: i + j, v: q * p, end: true, w: dg(q * p), up: 0 }); });
     }); L.sp = S; return tasu(L, R);
   }
   // 式・そえる1行・入れた後の1行・まちがえた時の助け
   function bun(s) {
     return { q: s.t === 'k' ? s.q + ' × ' + s.p : s.t === 'u' ? s.z + ' ＋ ' + s.u : s.l.join(' ＋ '),
-      sub: s.t === 'u' ? 'さっき くり上《あ》がった ' + s.u + 'を たそう。' : s.t === 's' ? s.c ? 'つぎの れつを、たてに たそう。' : (s.n > 2 ? 'ぜんぶの' : '2つの') + ' だんを、たてに たそう。' : s.i ? s.q + 'は、' + s.p + 'にも かけるよ。' + (s.d ? '下《した》の 行《ぎょう》に 書《か》くよ。' : '') : s.r ? 'つぎは ' + s.q + '。1つ 左《ひだり》から 書《か》くよ。' : 'やじるしの 2つを かけよう。',
+      sub: s.t === 'u' ? 'さっき くり上《あ》がった ' + s.u + 'を たそう。' : s.t === 's' ? s.c ? 'つぎの れつを、たてに たそう。' : (s.n > 2 ? 'ぜんぶの' : '2つの') + ' だんを、たてに たそう。' : s.i ? s.q + 'は、' + s.p + 'にも かけるよ。' + (s.sita ? '下《した》の 行《ぎょう》に 書《か》くよ。' : '') : s.r ? 'つぎは ' + s.q + '。1つ 左《ひだり》から 書《か》くよ。' : 'やじるしの 2つを かけよう。',
       did: !s.w.length ? '' : s.up ? s.w[0] + 'を 書《か》いて、' + s.up + 'は つぎの 位《くらい》へ くり上《あ》げるよ。' : s.v + 'を 書《か》いたよ。' };
   }
   function tasuke(s, m) {
@@ -107,13 +107,16 @@
   // 返すのは HTML（使えない問題では ''）。置いた後、自分で動き出す。さわると つぎの手。動きを止める設定では、書き終わった形
   var KK = 0;
   // どちらの形で見せるか。はじめは かけ算1つに1行。助けなしの1回目で3回合ったら、学校と同じ2段へ（本人 2026-12-31「行を分ける→慣れたら2段」）。計算メモを自分で「学校の形」に替えた子（s.mdan）も2段
-  var NARE = 3, AKE = 0;   // AKE＝この問題で助けの箱を開いた
+  var NARE = 3;
   function kata() { var s = E && E.s && E.s(); return s && (s.mdan === 2 || s.yj && s.yj.n >= NARE) ? 2 : 1; }
   // 1問の、はじめての答えの結果（ui.js の note1）。助けの箱を開いた問題は数えない。2段になった後に2回続けて外れたら、また行を分ける形から
-  function jibun(x, good) {
-    var y = root.Yajirushi.now && of(x), s = E && E.s && E.s(), z; if (!y || y.b < 10 || !s) return; z = s.yj = s.yj || { n: 0, x: 0 };
-    if (!good) { if (z.n >= NARE && ++z.x > 1) s.yj = { n: 1, x: 0 }; return; }
-    z.x = 0; if (!AKE && z.n < NARE) z.n++;
+  // z.q＝助けを開いた・まちがえた問題の印。もどって続きから解いても残るように控えに書き、その問題が解けた時に消す（Astra3 r1）
+  function sirusi(y) { var s = E && E.s && E.s(), z, k = y.a + '×' + y.b, o; if (!s || y.b < 10) return null; z = s.yj = s.yj || { n: 0, x: 0 }; z.q = z.q || {}; o = z.q[k]; z.q[k] = 1; k = Object.keys(z.q); if (k.length > 20) delete z.q[k[0]]; return o; }
+  function jibun(x, good, again) {
+    var y = root.Yajirushi.now && of(x), s = E && E.s && E.s(), z, k; if (!y || y.b < 10 || !s) return; k = y.a + '×' + y.b;
+    if (!good) { if (again || sirusi(y)) return; z = s.yj; if (z.n >= NARE && ++z.x > 1) { z.n = 1; z.x = 0; } return; }
+    z = s.yj = s.yj || { n: 0, x: 0 }; if (z.q && z.q[k]) { delete z.q[k]; return; }
+    if (again) return; z.x = 0; if (z.n < NARE) z.n++;
   }
   function sty() { if (!css) { css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css); } }
   function kaki(x) {
@@ -155,7 +158,7 @@
   function open(o) {
     return new Promise(function (fin) {
       var a = o.a, b = o.b, wa = b > 9 && root.Yajirushi.kata() < 2, L = steps(a, b, wa), id = a + 'x' + b + (wa ? 'w' : ''), R = KEEP[id] && !(o.lost && KEEP[id].n >= L.length) ? KEEP[id] : (KEEP[id] = { n: 0, did: false, m: 0 }), v = '', ms = 0, sj = E.s && E.s() && E.s().yj, lost = o.lost || (b > 9 && !wa && sj && sj.n >= NARE && !sj.t ? (sj.t = 1, '1人《ひとり》で できるように なったね。学校《がっこう》と 同《おな》じ 2だんで 書《か》いてみよう。') : ''), t1 = 0, d = document.createElement('div'), KY = E.KY, said = '';
-      sty(); AKE = 1;
+      sty(); sirusi(o); if (E.save) E.save();
       d.className = 'ov mid yjr novb' + (E.still() ? ' still' : ''); document.body.appendChild(d); document.dispatchEvent(new Event('tasuke'));   // くわしい記録の「たすけを出した」（osieta-matome）
       function koe(t) { if (t !== said) E.say(t); said = t; }
       function close() { E.tap(); d.remove(); E.quiet(); fin({ done: R.n >= L.length, m: R.m }); }
@@ -183,5 +186,5 @@
     });
   }
   // つぎの問題が出るたびに呼ぶ（ui.js の start）。前の回の続き・終わった形を残さない（残すと、同じ問題がまた出た時に答えが見える。Astra3 2026-12-30）
-  root.Yajirushi = { start: function (e) { E = e; }, reset: function () { KEEP = {}; AKE = 0; }, kata: kata, jibun: jibun, open: open, kaki: kaki, can: can, of: of, steps: steps, now: null };
+  root.Yajirushi = { start: function (e) { E = e; }, reset: function () { KEEP = {}; }, kata: kata, jibun: jibun, open: open, kaki: kaki, can: can, of: of, steps: steps, now: null };
 })(typeof window === 'undefined' ? globalThis : window);
