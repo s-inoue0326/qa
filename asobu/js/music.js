@@ -35,6 +35,7 @@
     }
     return { b: b, n: n };
   }
+  if (root.document && document.currentScript && document.currentScript.dataset.m === 'quiet') { root.Bgm = { quiet: quiet }; return; }   // ピアノのページ：大きさを書きかえる所だけ使う（曲は鳴らさない）
   function elGo() { if (!B.on || !want || !root.Sound.stuck()) return; if (E && E.src && E.paused && eName) { var p = E.play(); if (p && p.catch) p.catch(function () {}); } }   // さわる前は断られる。つぎにさわった時（touch）に、もう一度
   function elStop() { if (E && !E.paused) E.pause(); }
   function elTick() {
