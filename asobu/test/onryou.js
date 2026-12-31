@@ -14,6 +14,10 @@ async function measure(br, ROOT) {
   });
   await p.goto('http://127.0.0.1:' + srv.address().port + '/');
   var koe = KOE.map(function (d) { return mp3s(path.join(ROOT, 'asobu', d)).map(function (f) { return '/' + path.relative(ROOT, f); }); });
+  // 鳴っている間・止めている間に大きさを変えても、その声から すぐ変わり、同じ所から続くか（Astra3 12-31 の高）。読めない声は、大きい音で鳴らさず無音
+  if (koe[1].length && await p.evaluate(function () { return !!Sound.koeUse; })) { var P2 = await br.newPage(); await P2.goto('http://127.0.0.1:' + srv.address().port + '/'); var z = await P2.evaluate(async function (u) {
+    var w = function (m) { return new Promise(function (r) { setTimeout(r, m); }); }, A = new Audio(), o = []; A.muted = true; await new Promise(function (ok) { Sound.koe(A, u, ok); }); await A.play(); await w(700); var a = A.src, t = A.currentTime; Sound.low = true; Sound.setTiny(true); await w(500); o.push(A.src !== a, !A.paused, A.currentTime >= t && t > 0.2);
+    A.pause(); a = A.src; t = A.currentTime; Sound.setTiny(false); await w(500); o.push(A.src !== a, A.paused); await A.play(); await w(300); o.push(A.currentTime >= t); Sound.mute = true; await w(400); o.push(A.muted); var B = new Audio(), n = 0; await new Promise(function (ok) { Sound.koe(B, '/nai.mp3', ok); }); o.push(/^data:audio.wav/.test(B.src)); return o; }, koe[1].sort(function (x, y) { return fs.statSync(path.join(ROOT, y)).size - fs.statSync(path.join(ROOT, x)).size; })[0]); await P2.close(); is('鳴っている間・止めている間に変えても、同じ所から新しい大きさで続く ' + JSON.stringify(z), z.every(Boolean)); }
   var R = await p.evaluate(async function (koe) {
     var out = {}, sleep = function (m) { return new Promise(function (r) { setTimeout(r, m); }); };
     async function one(name, f, skip) { Bgm.on = false; Bgm.play('none'); Bgm.refresh(); Sound.renew(); await f(); var c = Sound.ctx(), b = await OfflineAudioContext.prototype.startRendering.call(c), x = b.getChannelData(0).subarray((skip || 0) * 44100), pk = 0, best = 0, w = 17640, s = 0, i; for (i = 0; i < x.length; i++) { pk = Math.max(pk, Math.abs(x[i])); s += x[i] * x[i]; if (i >= w) s -= x[i - w] * x[i - w]; best = Math.max(best, s / w); } out[name] = [20 * Math.log10(pk), 10 * Math.log10(best)]; }
