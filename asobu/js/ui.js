@@ -1241,10 +1241,23 @@
   var TK = null; function tk() { return TK = TK || Tsukau.make({ s: function () { return s; }, day: today, save: save, el: el, box: function () { return $('.fld') || document.body; }, pal: function () { if (!s.friend) return null; var a = friendArt(s.friend); return { src: a.idle, flip: a.flip }; }, still: function () { return T.still || s.opt.still; }, free: function (on) { return !T.paused && !AU && !(inEv && inEv()) && !document.querySelector('.ov,.talk,.ask') && (on || !(window.Yomi && Yomi.busy())); }, play: function (k) { Sound.play(k); } }); }
   // ごはん：戦って おなかが へった仲間がいて、まだ1回も あげていない時。1つも持っていなければ、はじめの1つ（おにぎり）を渡す（お子さん1人に1回だけ）
   // 道具のお知らせ（js/dougu.js）：太陽神の小さい顔が「使おう」「買っておこう」と言う。歩いている時は、前のお知らせから間をあける
-  var dgAt = 0;
+  var dgAt = 0, dgK = '', SHIRU = null;
+  // 行く所の印（地図の上）：地面の輪と、はずむ矢印。1分か、着いたら消える
+  function shiruEx() {
+    var e = SHIRU; if (!e) return []; if (Date.now() > e.t || Math.abs(e.x - s.pos[0]) + Math.abs(e.y - s.pos[1]) <= 1) { SHIRU = null; return []; }
+    return [{ x: e.x, y: e.y, draw: function (g, X, Y, B, time, still) { return function () {
+      var p = still ? 0.5 : (time * 0.8) % 1, y = Y - B * 1.8 - (still ? 0 : Math.abs(Math.sin(time * 3.2)) * B * 0.35), z = B * 0.42; g.save(); g.lineWidth = B * 0.1; g.strokeStyle = 'rgba(255,91,134,' + (1 - p).toFixed(2) + ')'; g.beginPath(); g.ellipse(X, Y, B * (0.5 + p), B * (0.25 + p * 0.5), 0, 0, 7); g.stroke();
+      g.fillStyle = '#ff5b86'; g.strokeStyle = '#fff'; g.lineWidth = B * 0.12; g.lineJoin = 'round'; g.beginPath(); g.moveTo(X - z * 0.45, y - z * 2); g.lineTo(X + z * 0.45, y - z * 2); g.lineTo(X + z * 0.45, y - z); g.lineTo(X + z, y - z); g.lineTo(X, y + z * 0.2); g.lineTo(X - z, y - z); g.lineTo(X - z * 0.45, y - z); g.closePath(); g.stroke(); g.fill(); g.restore();
+    }; } }];
+  }
+  // 行く所の絵と、今いる所からの向き（字が読めなくても、どっちへ行けばよいか分かるように）
+  function dgIc(id) {
+    var e = FM.F.ev.filter(function (x) { return x.id === id; })[0]; if (!e) return ''; var x = e.at[0] - s.pos[0], y = e.at[1] - s.pos[1]; SHIRU = { x: e.at[0], y: e.at[1], t: Date.now() + 6e4 };
+    return '<i class="dgi noruby" aria-hidden="true">' + (id === 'inn' ? '🛏️' : '<img src="' + (id === 'dougu' ? ART.item.pot : KANBAN.mise[2]) + '" alt="">') + (Math.abs(x) + Math.abs(y) > 1 ? '<b>' + (Math.abs(x) >= Math.abs(y) ? x > 0 ? '➡' : '⬅' : y > 0 ? '⬇' : '⬆') + '\uFE0E</b>' : '') + '</i>';
+  }
   function dgSoto(mati) {
-    if (AU || T.paused || !s.friend || document.querySelector('.toast') || mati && !dgMise() || tk().on() || Yomi.busy()) return; var w = Dougu.soto(C, R, s, mati, Date.now(), dgAt, today()); if (!w) return; dgAt = Date.now(); if (mati) Dougu.kau(s, today()); save();
-    var x = Dougu.bun(s, w, s.small); tk().tell({ box: $('.fld'), src: TY.obi(9), t: x.t, y: x.y, ic: mati ? ART.item.pot : '', b: w.k === 'aruku' ? $('#pt') : null });
+    if (AU || T.paused || !s.friend || document.querySelector('.toast') || mati && !dgMise() || tk().on() || Yomi.busy()) return; var w = Dougu.soto(C, R, s, mati, Date.now(), dgAt, today()); if (!w) return; dgAt = Date.now(); if (w.k !== 'aruku') Dougu.kazu(s, w.k, today()); dgK = w.k; save();
+    var x = Dougu.bun(s, w, s.small); tk().tell({ box: $('.fld'), src: TY.obi(9), t: x.t, y: x.y, ic: w.go ? dgIc(w.go) : '', b: w.k === 'aruku' ? $('#pt') : w.k === 'modoru' ? $('.abxy [data-k=x]') : null });
   }
   function dgMise() { return FM.F.ev.some(function (e) { return e.kind === 'shop' && e.who === 'dougu' && Math.abs(e.at[0] - s.pos[0]) + Math.abs(e.at[1] - s.pos[1]) <= 20; }); }   // 道具屋の近くにいるか
   // 強い相手の前：持っている薬の数を絵で見せる。少なければ「買ってからでもいいよ」
@@ -1350,7 +1363,7 @@
     var ready = Promise.all([load(us), scape(function () { return FieldArt.use(skin(), V); }).then(function (n) { if (FA0.skin !== n) { FA0.skin = n; PIC = {}; } })]).then(function () {
       if (me !== scene) return; var mite = 0, run = 0, soto = 0 /* 町を出てからの歩数 */, town = FM.safe(s.pos[0], s.pos[1]); inEv = function () { return run > 0; }; if (MZ) MZ.end(); var mzT = performance.now(); MZ = null;
       function act(f) { run++; Promise.resolve(f()).catch(function (x) { console.error(x); }).then(function () { run--; }); }
-      walk = Walk.start({ canvas: $('#fd'), map: FM, art: FA0, pos: s.pos, state: fieldState, hero: { img: img(h.idle), leg: h.leg, body: h.body }, friend: { img: img(fa.idle), flip: fa.flip, st: fa.st }, extras: function () { var l = home.concat(FM.F.town ? SMAP.extras() : [], window.Issho ? Issho.extras() : []), n = performance.now(); if (!MZ || !walk) return l; MZ.tick((n - mzT) / 1000, run === 0 && !FM.safe(s.pos[0], s.pos[1])); mzT = n; return l.concat(MZ.ex()); },
+      walk = Walk.start({ canvas: $('#fd'), map: FM, art: FA0, pos: s.pos, state: fieldState, hero: { img: img(h.idle), leg: h.leg, body: h.body }, friend: { img: img(fa.idle), flip: fa.flip, st: fa.st }, extras: function () { var l = home.concat(FM.F.town ? SMAP.extras() : [], window.Issho ? Issho.extras() : []), n = performance.now(); if (!MZ || !walk) return l.concat(shiruEx()); MZ.tick((n - mzT) / 1000, run === 0 && !FM.safe(s.pos[0], s.pos[1])); mzT = n; return l.concat(MZ.ex(), shiruEx()); },
         actor: function (e, hx) { return LOOK[e.kind](e, hx); }, onHero: function (x, y) { ['#hpx', '#bg'].forEach(function (q) { var b = $(q); if (!b) return; b.classList.toggle('thin', x + 26 > b.offsetLeft && x - 26 < b.offsetLeft + b.offsetWidth && y > b.offsetTop && y - 70 < b.offsetTop + b.offsetHeight); }); },   // 主人公が重なっている間は、板をすかす
         foot: function () { return document.documentElement.classList.contains('gp') ? 0 : 1; }, busy: function () { return run > 0 || T.paused || !!document.querySelector('.ov'); },
         onMove: function (p) {
@@ -1510,11 +1523,12 @@
     var g = FM.F.ev.filter(function (e) { return e.node != null && !isDone(e); }).sort(function (a, b) { return a.node - b.node || (a.i || 0) - (b.i || 0); })[0], w = g ? FM.path(s.pos, g.at, FM.solids(fieldState())) : [], q = w[w.length - 4]; if (q && !FM.safe(q[0], q[1])) s.back = { p: q.slice(), r: null };
   }
   function overview() {
+    var gm = dgK === 'modoru' && tk().on('dg');   // 「町へもどって休もう」から来た時は、「町へ行く」を光らせる
     var tw = FM.F.ev.filter(function (e) { return e.id === 'w2'; })[0], hm = FM.F.ev.filter(function (e) { return e.kind === 'tochi'; })[0], far = tw && Math.abs(tw.at[0] - s.pos[0]) + Math.abs(tw.at[1] - s.pos[1]) > 3;   // 町へは、石をまだ見つけていなくても、いつでも帰れる（12-27 本人「街に戻りがない」）。先へ進む道は、道をふさぐ敵と建てる所で決まるので、話の順番は変わらない
     var o = el('<div class="ov mid"><div class="panel mp"><div class="mapv"><div class="mapi"><canvas></canvas></div></div><div class="mpb">' + (far ? '<button class="go" data-t><img src="img/machi.webp" alt="">町へ行く</button>' : '') + (hm ? '<button class="go" data-h><img src="img/tochi.webp" alt="">家に帰る</button>' : '') + '<button data-x>もどる</button></div></div></div>'), g = FM.goal(fieldState()), m = homesOn().map(function (x) { return { img: homePic(x.id), x: x.p[0] + 0.5, y: x.p[1] + 1, size: 2.4 }; });
     var W = [], fly = async function (e) { if (!await sureFly(e, tw) || !o.isConnected) return; o.remove(); var me = scene; Sound.play('charge'); if (!T.still) await iris(); if (me !== scene) return; leap(e); Sound.play('dodge'); await save(); if (me === scene) field(); };
     FM.F.ev.forEach(function (e) { if (e.kind === 'warp') W.push(e); if (g === e && e.kind !== 'cave' || e.kind === 'chu') { var a = LOOK[e.kind](e, 0) || { img: propOf('spot'), pixel: true }; m.push({ img: a.img, x: e.at[0], y: e.at[1], size: a.pixel ? 2 : 3.6, goal: g === e }); } });
-    Walk.overview($('canvas', o), FM, FA0, m); $('[data-x]', o).addEventListener('click', function () { Sound.play('tap'); o.remove(); }); if (far) $('[data-t]', o).addEventListener('click', function () { fly(tw); }); if (hm) $('[data-h]', o).addEventListener('click', function () { o.remove(); Sound.play('tap'); EV.tochi(hm, { iri: 1, mi: 1 }); });
+    Walk.overview($('canvas', o), FM, FA0, m); $('[data-x]', o).addEventListener('click', function () { Sound.play('tap'); o.remove(); }); if (far) $('[data-t]', o).addEventListener('click', function () { if (gm) dgAt = 0; tk().off(); fly(tw); }); if (far && gm) setTimeout(function () { if (o.isConnected) tk().point('dg3', $('[data-t]', o)); }, 60); if (hm) $('[data-h]', o).addEventListener('click', function () { o.remove(); Sound.play('tap'); EV.tochi(hm, { iri: 1, mi: 1 }); });
     // 見つけたワープ石は、押すとすぐ飛べる。まだの石は影にして、歩いて見つけてもらう
     W.forEach(function (e) {
       var ok = s.warp[e.id] || e === tw, b = el('<button class="mpw' + (ok ? '' : ' no') + '" style="left:' + (e.at[0] + 0.5) / mapW() * 100 + '%;top:' + (e.at[1] + 0.5) / FM.h * 100 + '%"><span>' + (ok ? e.name : '？') + '</span></button>'), c = propOf(ok ? 'warp' : 'warpoff'), d = document.createElement('canvas');
@@ -2040,7 +2054,7 @@
           ['hero', 'friend'].forEach(function (k) { if (U.hero === U.friend && k === 'friend') return; if (t.rate && r[k][0]) num(k, '＋' + r[k][0], 'heal', '回復'); else if (t.mp && r[k][1]) num(k, '＋' + r[k][1], 'heal', 'MP'); else if (t.shield) num(k, '守り', 'heal', 'ダメージ軽減'); else if (t.up && k === 'hero') num(k, 'パワーアップ', 'up', '次の攻撃'); }); bars(B); kesu(); ok(choose(who, first));
         }, cmd);
         // 道具のお知らせ：使うとよい道具を持っている時だけ、太陽神が言って、道具のボタンが光る（ほかの説明が出ている時は出さない）
-        var DW = null; if (who === 'hero' && !au() && !tk().on() && !setsuNow() && $('#tl:not([disabled])', cmd) && (DW = Dougu.ima(C, R, s, B, boss || !!mid || !!rk))) { var dx = Dougu.bun(s, DW, s.small); Dougu.dasu(s, B, DW); keep(); save(); tk().tell({ box: ar, src: TY.obi(9), t: dx.t, y: dx.y, b: $('#tl', cmd), sec: 15 }); }
+        var DW = null; if (who === 'hero' && !au() && !tk().on() && !setsuNow() && (DW = Dougu.ima(C, R, s, B, boss || !!mid || !!rk))) { var dx = Dougu.bun(s, DW, s.small); Dougu.dasu(s, B, DW); keep(); save(); tk().tell({ box: ar, src: TY.obi(9), t: dx.t, y: dx.y, b: DW.id ? $('#tl', cmd) : null, sec: 15 }); }
         function setsuNow() { return !!$('.fu-v,.ko-d', ar); }
         on('[data-x]', function () { $$('button', cmd).forEach(function (x) { x.disabled = true; }); fin('run'); }, cmd);
       });
