@@ -76,7 +76,10 @@
     var f = left ? W - x : x, a = f - n - 44, b = y - n * 0.75, m = 4 - (up || 0), k = n / 2, l, t;   // f＝手の無い側の はしからの距離、m＝いちばん上
     if (a >= 4) { l = a; t = b; } else if (y - n - 48 >= m) { l = Math.max(4, f - n * 0.8); t = y - n - 48; } else { t = m; l = f - k + Math.sqrt(Math.max(0, Math.pow(k + 46, 2) - Math.pow(y - t - k, 2))); }
     l = Math.max(4, Math.min(W - n - 4, l)); t = Math.max(m, Math.min(H - n - 4, t)); var dx = l + k - f, r = k + 44; if (Math.hypot(dx, t + k - y) < r) { b = Math.sqrt(Math.max(0, r * r - dx * dx)); t = y - b - k >= m ? y - b - k : Math.min(H - n - 4, y + b - k); }   // せまい画面で、はしに収めたら指に近くなった時は、たてに離す
-    return [left ? W - l - n : l, t];
+    // それでも近い時（小さい横向きの画面）は、枠の四すみのうち、指からいちばん遠い所へ
+    var ki = function (o) { return Math.hypot(o[0] + k - f, o[1] + k - y); }, c = [l, t];
+    if (ki(c) < k + 40) [[4, m], [W - n - 4, m], [4, H - n - 4], [W - n - 4, H - n - 4]].forEach(function (o) { if (ki(o) > ki(c)) c = o; });
+    return [left ? W - c[0] - n : c[0], c[1]];
   }
   function teji() { var w = $('rvw'); w.innerHTML = '🔍 <i>右手</i><i>左手</i>'; w.children[HIDARI ? 1 : 0].className = 'on'; w.setAttribute('aria-label', '大きく 見える 丸を ' + (HIDARI ? '左手' : '右手') + 'に 合わせています。押すと かわります'); }
   // 動かしている角のまわりを大きく見せる
