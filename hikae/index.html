@@ -24,7 +24,7 @@ li button{margin:0;white-space:nowrap}.s{color:#54626f;font-size:15px}.ng{color:
 <section id="mk" hidden><h2>ほかの端末をつなぐ</h2><p class="s">勉強アプリをつないでいない端末（お子さん用のiPadなど）に使います。このQRコードとリンクでできるのは、控えを送ることと、ゲームの設定の変更を受け取ることだけで、記録は読めません。</p><button class="m" id="qb">QRコードを出す</button><button id="mb">つなぐリンクを作る</button>
 <div id="qw" hidden><ol><li>つなぎたいiPadの、ホーム画面の「カメラ」を開きます。</li><li>このQRコードを映し、出てきた黄色い文字を押します。</li><li>iPadに「つながりました」と出たら終わりです。</li></ol><canvas id="qr" role="img" aria-label="つなぐQRコード"></canvas><p class="s">家族以外には見せないでください。<button id="qx">QRコードを消す</button></p></div>
 <p id="mm" class="ng" hidden></p><textarea id="mt" readonly hidden aria-label="つなぐリンク"></textarea><button id="mc" hidden>コピー</button></section>
-</main><script src="hikae.js?v=217"></script><script src="../asobu/race/lib/qrcode.js" defer></script><script>
+</main><script src="hikae.js?v=218"></script><script src="../asobu/race/lib/qrcode.js" defer></script><script>
 (async()=>{const $=i=>document.getElementById(i),H=Hikae,f=t=>new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});let cur=null;
 async function state(m){const c=await H.cred(),l=await H.get('last'),q=(await H.status()).err;$('bf').hidden=!(await H.get('before'));$('now').hidden=!c;$('un').hidden=!!c;$('st').textContent=(m?m+' ':'')+(c?(l?'最後の控え：'+f(l.at):'つながっています。まだ控えはありません。'):'まだつながっていません。この端末の記録は、この端末の中だけにあります。')+(q&&!m?(l?'。':'')+'前回（'+f(q.at)+'）は送れませんでした：'+q.t+'。':'')}
 async function now(){$('now').disabled=true;$('st').textContent='送っています…';try{const r=await H.run(0);await state(r.no==='empty'?'この端末には、控える記録がまだありません。':r.no==='busy'?'別の画面で送っています。':'控えました。')}catch(e){await state('控えられませんでした（'+H.why(e)+'）。')}$('now').disabled=false;list()}
