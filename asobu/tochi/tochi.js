@@ -56,7 +56,7 @@
     function flush() { if (saveT) store(true); }
     function hid() { if (document.hidden && W) flush(); last = 0; P = {}; need = 2; }
 
-    // 冒険と同じ表示（レベル・HP・コイン・ヤギ）。歩いている時だけ出す。町のしるし（.tc-q）は、その右へよける
+    // 冒険と同じ表示（レベル・HP・コイン・太陽神）。歩いている時だけ出す。町のしるし（.tc-q）は、その右へよける
     function obi() { var o = opt.status && opt.status(el); if (!o) return; el.classList.add('tc-ob'); var f = function () { el.style.setProperty('--ob', o.box.offsetWidth + 8 + 'px'); }; f(); if (root.ResizeObserver) new ResizeObserver(f).observe(o.box); }
 
     // ---- 画面 ----

@@ -162,7 +162,7 @@
     function sotoPut(s, z, n) { s.zai = s.zai || {}; s.zai[z.k] = (s.zai[z.k] || 0) + n; return { k: z.k, n: n, name: z.name }; }
     // 自分の家のブロック。はじめて来た時に、もう置いてある分＋start こ。あとは1回目の正解1つで per こ ふえる（へらない）。「何こ いる？」に当てた時も同じ per こ
     C.bricks = function (s, used) { var t = s.tochi = s.tochi || {}, B = R.zai.brick; if (!t.br) t.br = { b: (used || 0) + B.start, t: s.tane || 0, s: null, v: 2 }; else if (!t.br.v) brickCut(s, used || 0); return t.br.b + (t.hako || 0) + Math.max(0, (s.tane || 0) - t.br.t) * B.per; };
-    C.hako = function (s) { var t = s.tochi = s.tochi || {}, n = R.aida.give; t.hako = (t.hako || 0) + n; return n; };   // 仲間が運んで来た宝箱（js/aida.js）の中身。家のブロックが いつも同じ数だけ ふえる（くじにしない）
+    C.hako = function (s, m) { var t = s.tochi = s.tochi || {}, n = m || R.aida.give; t.hako = (t.hako || 0) + n; return n; };   // 仲間が運んで来た宝箱（js/aida.js）の中身。家のブロックが いつも同じ数だけ ふえる（くじにしない）
     // はじめに 150こ 渡していた記録を、一度だけ直す（本人 2026-12-28「多すぎる。使っていない分は大幅に減らして」）。減らすのは、ただで渡した分の残りだけ。
     // 建てた物・正解で ふえた分・「何こ いる？」で もらった分は減らさない。もらった分が はっきりしない時（前の日の分）は、減らさない
     function brickCut(s, used) {
@@ -501,7 +501,7 @@
       if (C.kamiOn(s) && !r.hasty && !r.early) { var px = !r.like && (C.packs ? C.packs() : []).filter(function (x) { return x.id === a[0]; })[0]; FU.math(s, r.like || px && px.q[a[1]] && px.q[a[1]][0], r.right && !r.hint && !r.ezu && !r.quit, day); }   // 種類ごとの「できた」（fuku.js）
       d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right && !r.mita ? 1 : 0); d.sec += r.sec || 0; T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right, quit: r.quit }); KR.log(s, r, day, R.karuku); return e;
     };
-    // ---- 今日の分（ヤギのおなか） ---- 時間ではなく、解いた問題の数で終わる。ヤギは紙の問題を食べて、解けるたびに細くなり、0問で飛んでいく＝「今日はおしまい」
+    // ---- 今日の分（太陽神の火） ---- 時間ではなく、解いた問題の数で終わる。太陽神は紙の問題を食べて、解けるたびに火がともり、9つ全部で「今日はおしまい」
     // s.ow＝今日の分：d 日・k 'pk'（紙）か 'free'（紙が無い日）・p 食べた紙・N おなかの数・ok 自分で解けた数・dr 今日の分から外した数・ms {問題: まちがえた回数}・rt 出し直す問題・n 答えた数・x まちがえた数・end 終わった
     //   b＝いっしょに食べた、ほかの紙。go＝1なら終わった後もそのまま遊べる（おうちの方が決める）。f・w は宿題の戦い（ui.js の hunt）が使う
     // 紙の日は、おなかの数＝その紙の問題数（前の日に残した物があれば足す）。まちがえた問題は同じ日にもう一度出し、2回まちがえたら次の日へ回して、今日の分から外す
@@ -546,8 +546,8 @@
     C.owEat = function (s, day, id) { var o = C.owDay(s, day); if (s.small) return o; if (o.end || (id && o.p !== id)) owRound(s, day, id || C.owPaper(s, day), 0); return C.owDay(s, day); };
     // 食べている紙に、もう1枚足す（何ページも続けて撮った時。読めた順に入る）。おなかの数も、その分ふえる
     C.owJoin = function (s, day, id) { var o = C.owDay(s, day); if (o.k !== 'pk' || o.end) return C.owEat(s, day, id); if (o.p !== id) { o.b = o.b || []; if (o.b.indexOf(id) < 0) o.b.push(id); } return C.owDay(s, day); };
-    // ヤギの形 1（ぱんぱん）〜5（ぺらぺら）、0＝もういない
-    C.owLook = function (s, day) { var o = C.owDay(s, day); return !o.left || o.end ? 0 : o.left === 1 && o.N > 1 ? 5 : Math.max(1, Math.min(5, 1 + Math.floor((1 - o.left / o.N) * 5))); };
+    // 太陽神の火の数 0〜9：紙を食べた日は3つから、紙が無い日は0から、解いた割合でともる。1問でも残っていれば 8 まで（全部ともるのは、全部できた時だけ）
+    C.owHi = function (s, day) { var o = C.owDay(s, day); var b = o.k === 'pk' ? 3 : 0; return !o.left || o.end ? 9 : Math.max(b, Math.min(8, Math.floor(b + (1 - o.left / o.N) * (9 - b)))); };
     C.owOver = function (s, day) { var o = s.ow; return !!(o && o.end && o.d === day && !o.go); };
     // 「3問だけ」（san.js）の1問が終わった。3問そろったら、正解した数に関係なく同じコイン（取りかかって終わりまで来たことへのごほうび）
     C.sanDone = function (s, r, day) {

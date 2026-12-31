@@ -38,6 +38,6 @@ function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok
   await p.waitForSelector('.num.mou',{timeout:40000}); await p.waitForTimeout(330); await p.screenshot({path:OUT+'/03もう1かい.png'}); await R; is('相手のHPは減らない',await hp(),h0);
   await p.waitForTimeout(500); var W=await p.evaluate(function(){ return {w:__w.join('\n'),m:__m}; });
   is('いやな言葉が出ない',(W.w.match(/ハズレ|はずれ|外れ|ミス|しっぱい|ちがう|×(?=\s*(はずれ|できない))/g)||[]),[]);
-  is('「もう1かい！」は1回だけ',W.m.length,1); is('印が画面の中',W.m.length>0&&W.m.every(function(r){ return r[0]>=4&&r[1]>=4&&r[2]<=(+process.env.VW||390)-4; }),true); is('顔・ボタン・ヤギに重ならない',await p.evaluate(function(){ return window.__o; }),[]);
+  is('「もう1かい！」は1回だけ',W.m.length,1); is('印が画面の中',W.m.length>0&&W.m.every(function(r){ return r[0]>=4&&r[1]>=4&&r[2]<=(+process.env.VW||390)-4; }),true); is('顔・ボタン・太陽神に重ならない',await p.evaluate(function(){ return window.__o; }),[]);
   console.log(JSON.stringify(W.m)); await br.close(); srv.close(); console.log(bad?'NG '+bad:'OK'); process.exit(bad?1:0);
 })().catch(function(e){console.log(e.stack);process.exit(1)});

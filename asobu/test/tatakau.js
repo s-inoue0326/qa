@@ -1,4 +1,4 @@
-// 点検用：地図を歩いて敵に会い、ふだんの戦いを自動で進める（pack_play.js・yagi_look.js・yomu_play.js・bouken.js から使う）
+// 点検用：地図を歩いて敵に会い、ふだんの戦いを自動で進める（pack_play.js・taiyo_look.js・yomu_play.js・bouken.js から使う）
 //   ans(問い, 選べる物)＝選ぶ答え。戻り値＝分かっていることの記録
 module.exports = function (p, ans) {
   var K = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'], i = 0, L = { q: [], nobt: 0, write: 0, foes: 0, wide: 0 }, inB = false;

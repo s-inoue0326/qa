@@ -98,7 +98,7 @@
   M.fue = function (l, had) { return Math.max(0, M.full(l) - Math.max(M.sec(l), had || 0)); };
   // 1問90秒で渡していた時（v の無い記録）からの切りかえ。1回だけ。day＝今日（261231 の形）、of(番号)＝その紙の丸つけの一覧（もう端末に無ければ、直し終えた紙）。今日の紙だけ、足りない分を足す。返す物＝足した秒
   M.kae = function (s, day, of) {
-    var t = s && s.mt, add = 0; if (!t || t.v) return 0; t.v = 2; Object.keys(t.g).forEach(function (id) { var l = of(id), v = l ? M.sec(l) : M.MEN; if (id.slice(0, 7) === 't' + day) add += Math.max(0, v - t.g[id]); t.g[id] = Math.max(v, t.g[id]); }); t.left += add; if (add) delete t.end; return add;
+    var t = s && s.mt, add = 0; if (!t || t.v) return 0; t.v = 2; Object.keys(t.g).forEach(function (id) { var l = of(id), v = l ? M.sec(l) : M.MEN; if (id.slice(0, 7) === 't' + day) add += Math.max(0, v - t.g[id]); t.g[id] = Math.max(v, t.g[id]); }); t.left += add; if (add) { delete t.end; t.top = t.left; } return add;
   };
   // 問いの印：問いと正しい答え（字の紙は問いがどれも同じなので、答えも入れる）。数が2つ以上の問いは数の並びだけを見るので、「みかん5こ／みかんが5こ」のような読み取りのちがいに強い
   function shi(l, f) { var o = []; l.forEach(function (x) { if (!f(x)) return; var c = n(x.c), t = (typeof Hantei !== 'undefined' ? Hantei.key(x.q) : M.key(x.q)).replace(/[+\-−×÷]/g, '') + (n(x.q).match(/[+−\-–×x*÷\/](?=[\d□(])/g) || []).join('').replace(/[−–]/g, '-').replace(/[x*]/g, '×').replace(/\//g, '÷') + '=' + ((c.match(/\d+(?:\.\d+)?/g) || []).join(',') || c), h = 5381, i; for (i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; h = h.toString(36); if (o.indexOf(h) < 0) o.push(h); }); return o; }
@@ -117,10 +117,12 @@
       if (y) { o = y.o.concat(o.filter(function (h) { return y.o.indexOf(h) < 0; })); if (a.length < y.k.length) { v = wari(y.k.filter(function (h) { return o.indexOf(h) >= 0; }).length, y.k.length); a = y.k; } delete t.f[id]; }
       if (a.length * 2 >= toi(l, function () { return true; })) t.f[id] = { k: a, o: o.filter(function (h) { return a.indexOf(h) >= 0; }), p: x.p || y && y.p || '' }; k = Object.keys(t.f); if (k.length > 60) delete t.f[k[0]];
     }
-    add = Math.max(0, v - (t.g[id] || 0)); t.g[id] = Math.max(v, t.g[id] || 0); t.left += add; k = Object.keys(t.g); if (k.length > 400) { delete t.g[k[0]]; if (t.m) delete t.m[k[0]]; if (t.f) delete t.f[k[0]]; } return add;
+    add = Math.max(0, v - (t.g[id] || 0)); t.g[id] = Math.max(v, t.g[id] || 0); t.left += add; if (add) t.top = t.left; k = Object.keys(t.g); if (k.length > 400) { delete t.g[k[0]]; if (t.m) delete t.m[k[0]]; if (t.f) delete t.f[k[0]]; } return add;
   };
   M.left = function (s) { return s && s.mt && s.mt.left > 0 ? s.mt.left : 0; };
   M.use = function (s, sec) { if (!M.left(s)) return false; s.mt.left = Math.max(0, s.mt.left - sec); return s.mt.left === 0; };   // true＝今、終わった
+  // 太陽神の火の数 1〜9（残りの割合。top＝前に時間をもらった時の残り。無い記録では1面分）。時間がある間は、1つは残る
+  M.hi = function (s) { var l = M.left(s); return l ? Math.max(1, Math.min(9, Math.ceil(9 * l / Math.max(s.mt.top || M.MEN, l)))) : 0; };
   M.fun = function (sec) { var m = Math.floor(sec / 60), r = Math.round(sec % 60); return (m ? m + 'ぷん' : '').replace(/([2579]|[^1]0?0)ぷん/, function (a, d) { return /[2579]$/.test(d) ? d + 'ふん' : a; }) + (r || !m ? r + 'びょう' : ''); };
   M.ato1 = function (sec) { return sec < 60 ? 'すこし' : M.fun(Math.floor(sec / 60) * 60); };   // 残りは「あと 7ふん」（分だけ。丸つけで見せた時間より ふえて見えないように、切り捨て）
 
@@ -206,7 +208,7 @@
     M.kami = function (on) { return KAMI(on); };
     M.toi = function () { return '<svg viewBox="0 0 200 170" aria-hidden="true"><rect x="14" y="16" width="172" height="78" rx="14" fill="#23307a" stroke="#4a3a28" stroke-width="5"/><text x="100" y="68" text-anchor="middle" font-size="36" font-weight="900" fill="#fff">3＋4＝？</text>' + [0, 1, 2].map(function (i) { return '<rect x="' + (14 + i * 60) + '" y="108" width="52" height="48" rx="10" fill="#fff" stroke="#4a3a28" stroke-width="5"/><text x="' + (40 + i * 60) + '" y="144" text-anchor="middle" font-size="32" font-weight="900" fill="#2b2340">' + (6 + i) + '</text>'; }).join('') + '</svg>'; };
     M.iri = function (o) {
-      var R = Gakkou.ruby, e = Gakkou.page(Object.assign({ say: '紙《かみ》の 問題《もんだい》、ぜんぶ 解《と》けた？', voice: 'かみの もんだい、ぜんぶ とけた？ とけたら、しゃしんを とってね。まるつけを するよ。', face: 'joy', html: '<div class="gkc"><button class="gkw novb" data-k="1"><i>' + KAMI(1) + '</i><b>できた！</b><span>' + R('丸《まる》つけを して') + '<br>' + R('遊《あそ》ぶ 時間《じかん》を もらう') + '</span></button><button class="gkw novb" data-k="0"><i>' + KAMI(0) + '</i><b>まだ</b><span>' + R('ヤギに 食《た》べさせて') + '<br>' + R('ゲームで 解《と》く') + '</span></button></div>' }, o));
+      var R = Gakkou.ruby, e = Gakkou.page(Object.assign({ say: '紙《かみ》の 問題《もんだい》、ぜんぶ 解《と》けた？', voice: 'かみの もんだい、ぜんぶ とけた？ とけたら、しゃしんを とってね。まるつけを するよ。', face: 'joy', html: '<div class="gkc"><button class="gkw novb" data-k="1"><i>' + KAMI(1) + '</i><b>できた！</b><span>' + R('丸《まる》つけを して') + '<br>' + R('遊《あそ》ぶ 時間《じかん》を もらう') + '</span></button><button class="gkw novb" data-k="0"><i>' + KAMI(0) + '</i><b>まだ</b><span>' + R(Taiyo.r + 'に 食《た》べさせて') + '<br>' + R('ゲームで 解《と》く') + '</span></button></div>' }, o));
       e.querySelectorAll('.gkw').forEach(function (b) { b.onclick = function () { o.go(+b.dataset.k); }; }); return e;
     };
   }

@@ -47,7 +47,7 @@
     neru: '<path d="M82 12a24 24 0 1 0 20 34A20 20 0 0 1 82 12z" fill="#ffd84d" stroke="#3a2a18" stroke-width="5" stroke-linejoin="round"/><rect x="10" y="70" width="100" height="34" rx="10" fill="#8fa8ea" stroke="#3a2a18" stroke-width="5"/><rect x="16" y="54" width="36" height="24" rx="10" fill="#fff" stroke="#3a2a18" stroke-width="5"/>',
     ie: '<path d="M12 60 60 16l48 44" fill="none" stroke="#3a2a18" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 54v50h72V54L60 22z" fill="#ffd98a" stroke="#3a2a18" stroke-width="5" stroke-linejoin="round"/><rect x="48" y="70" width="24" height="34" fill="#a5673a" stroke="#3a2a18" stroke-width="5"/>'
   };
-  // 置き場所：ボタン・ヤギ・体力の板に重ならない所を選ぶ（場面で変わる）。いまの所が空いていれば動かさない
+  // 置き場所：ボタン・太陽神・体力の板に重ならない所を選ぶ（場面で変わる）。いまの所が空いていれば動かさない
   var HUD = 'h1,h2,button,input,select,a,.ygi,.ygp,.hpx,#hpx,.todo,.loot,#mm,.vs,.stat,.qz,.panel', SPOT = [[0.5, 4], [0.4, 4], [0.6, 4], [0.3, 4], [0.7, 4], [0.98, 4], [0.5, 80], [0.35, 80], [0.65, 80], [0.02, 120], [0.98, 120], [0.02, 200], [0.98, 200], [0.98, 280], [0.98, -4], [0.02, -4], [0.5, -4]], at = -1, seen = 0;
   function box1(e) { if (!/^H[12]$/.test(e.tagName)) return e.getBoundingClientRect(); var g = D.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }   // 見出しは、字のある所だけ
   function room() {
