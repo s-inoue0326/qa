@@ -107,9 +107,9 @@
       }
       // 「いくつ？」を2回まちがえた時：絵（部屋のどこでもよい）か 下のボタンを さわるたびに、1・2・3…が付く。数え終わったら 0〜9から入れる
       function kazoe(p) {
-        var l = [].slice.call(d.querySelectorAll('.hot .krb .kg>:not(.x)')), n = 0, pad = function () { kz = null; $('.krf').innerHTML = '<div class="kwq" role="status">' + FT(l.length ? 'ぜんぶで いくつ だった？' : 'なにも のこって いないね。いくつ？') + '</div><div class="krc kzp">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (v) { return bt(v, v, 'nu'); }).join('') + '</div>'; osuru(p); };
-        p.pad = l; if (!l.length) return pad(); $('.krf').innerHTML = '<div class="kwq" role="status">' + KY('1つずつ さわって、いっしょに 数《かぞ》えよう') + '</div><div class="krc"><button class="go" data-1>☝ ' + KY('数《かぞ》える') + '</button></div>'; d.classList.add('kzm'); l[0].classList.add('tugi');
-        kz = function (e) { var i = l.indexOf(e); if (i < 0 || e.dataset.n) i = l.findIndex(function (v) { return !v.dataset.n; }); if (i < 0) return; l.forEach(function (v) { v.classList.remove('tugi'); }); bango(l[i], ++n); o.tap(); var nx = l.filter(function (v) { return !v.dataset.n; })[0]; if (nx) nx.classList.add('tugi'); else { kz = null; d.classList.remove('kzm'); busy = true; yasumi(450).then(function () { busy = false; if (!dead) pad(); }); } }; $('[data-1]').onclick = function () { if (kz) kz(); };
+        var l = [].slice.call(d.querySelectorAll('.hot .krb .kg>:not(.x)')), n = 0, pad = function () { kz = null; $('.krf').innerHTML = '<div class="kwq" role="status">' + FT(l.length ? 'ぜんぶで いくつ だった？' : 'なにも のこって いないね。いくつ？') + '</div><div class="krc krpd">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (v) { return bt(v, v, 'nu'); }).join('') + '</div>'; osuru(p); };
+        p.pad = l; if (!l.length) return pad(); $('.krf').innerHTML = '<div class="kwq" role="status">' + KY('1つずつ さわって、いっしょに 数《かぞ》えよう') + '</div><div class="krc"><button class="go" data-1>☝ ' + KY('数《かぞ》える') + '</button></div>'; d.classList.add('krkz'); l[0].classList.add('tugi');
+        kz = function (e) { var i = l.indexOf(e); if (i < 0 || e.dataset.n) i = l.findIndex(function (v) { return !v.dataset.n; }); if (i < 0) return; l.forEach(function (v) { v.classList.remove('tugi'); }); bango(l[i], ++n); o.tap(); var nx = l.filter(function (v) { return !v.dataset.n; })[0]; if (nx) nx.classList.add('tugi'); else { kz = null; d.classList.remove('krkz'); busy = true; yasumi(450).then(function () { busy = false; if (!dead) pad(); }); } }; $('[data-1]').onclick = function () { if (kz) kz(); };
       }
       function osuru(p) { d.querySelectorAll('.krc [data-v]').forEach(function (b) { b.onclick = function () { osu(p, b.dataset.v, b); }; }); }
       function shita(p) {
@@ -126,7 +126,7 @@
         if (busy) return;
         if (p.t === 'ask' && (v === '1') !== p.a || p.t === 'kazu' && +v !== p.a) {
           m++; o.ng(); if (p.t === 'ask') return kurabe(p); d.classList.remove('hika'); void d.offsetWidth; d.classList.add('hika');
-          if (p.pad) { var w = p.pad.filter(function (e) { return +e.dataset.n === p.pad.length; })[0]; if (w) { w.classList.remove('sai'); void w.offsetWidth; w.classList.add('sai'); } $('.kwq').innerHTML = KY(p.pad.length ? 'さいごに 付《つ》いた 数《かず》を 見《み》よう' : '1つも ない 時《とき》の 数《かず》は？'); return; }
+          if (p.pad) { var w = p.pad.filter(function (e) { return +e.dataset.n === p.pad.length; })[0]; if (w) { w.classList.remove('sai'); void w.offsetWidth; w.classList.add('sai'); } $('.kwq').innerHTML = KY(p.pad.length ? 'さいごに ついた 数《かず》を 見《み》よう' : '1つも ない 時《とき》の 数《かず》は？'); return; }
           p.x = (p.x || 0) + 1; if (p.x > 1) return kazoe(p); p.c = near(p.a); $('.krf').innerHTML = shita(p); osuru(p); $('.kwq').insertAdjacentHTML('beforeend', ' <small>' + KY('絵《え》を 数《かぞ》えよう') + '</small>'); return;
         }
         busy = true; d.classList.remove('hika'); if (p.t === 'ask' || p.t === 'kazu') o.ok(); else o.tap();
