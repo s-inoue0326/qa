@@ -241,12 +241,39 @@ var d = p.e === q.e;   // 置きかえは1回だけ（物の名前が「オレ�
       a = +m[2]; b = +m[4]; if (!KAZOE.test(m[3]) || b < 2 || b > 6 || a > 30 || a % b || a / b !== z) return null; var w1 = e1(m[1]);
       return mk('wakeru', { max: 1, look: '1つずつ じゅんばんに、' + b + m[5] + 'の ' + m[6] + 'に 分《わ》けたよ。1' + m[5] + 'の ' + m[6] + 'の ' + m[1] + 'を 数《かぞ》えよう。', show1: { t: 'sara', n: z, b: b, e: w1 ? w1[1] : '' }, iro: a === b ? [] : [a, b] });
     }
+    if ((m = junban(t, z))) return mk('junban', m); if ((m = kurikaeshi(t, z))) return mk('kurikae', m);
     // 選ぶ物が全部、色の名前を つなげた言葉（赤青黄）：1つずつ 色の箱に して ならべる
     if ((l = iros(x.c))) return mk('irobako', { max: 1, look: '色《いろ》の とおりに ならべたよ。文《ぶん》と 1つずつ くらべよう。', show1: { t: 'irobako', l: l, n: x.c.slice() }, miss: function () { return '色《いろ》を 1つずつ たしかめよう。'; } });
     return null;
   }
+  // 「切りかぶが 横に4つ。いちばん右は ○○。はしが いい △△は 左から何番目？」：場所を ならべ、文に書いてある子だけを すわらせる。答えの場所は「あいている 所」のまま
+  // 文は、下の決まった形の時だけ（1文でも ちがえば null）。条件に合う場所が ちょうど1つで、それが答えと同じ時だけ出す
+  function junban(t, z) {
+    var L = t.replace(/[。？?]$/, '').split('。'), h = /^([^、。\d]{1,8})が、?(?:横|よこ)に、?(\d)(?:つ|こ|台|本|人)(?:あります|ならんでいます|ある)?$/.exec(L[0]), m, n, P = {}, end = '', q, d, w, i, C = [], NM = '([^、。「」\\d]{1,8}?)';
+    if (h) L.shift(); else { if (!(h = /^(\d)つの([^、。\d]{1,8})の、?(.+)$/.exec(L[0]))) return null; L[0] = h[3]; h = [0, h[2], h[1]]; } n = +h[2]; if (n < 3 || n > 6 || L.length < 1) return null; q = L.pop();
+    function at(s, k) { return s === '左' ? k : n + 1 - k; } function put(k, v) { if (k < 1 || k > n || P[k]) return false; P[k] = v; return true; }
+    for (i = 0; i < L.length; i++) {
+      if ((m = new RegExp('^(?:いちばん|一番)(右|左)(?:のはし)?は、?' + NM + '(?:です)?$').exec(L[i]))) { if (!put(at(m[1], 1), m[2])) return null; }
+      else if ((m = new RegExp('^' + NM + 'は、?「(?:いちばん|一番)(右|左)がいい」(?:と言いました)?$').exec(L[i]))) { if (end) return null; end = m[2]; }
+      else if ((m = new RegExp('^' + NM + 'は、?(右|左)から(\\d)番目(?:です)?$').exec(L[i]))) { if (!put(at(m[2], +m[3]), m[1])) return null; }
+      else if ((m = /^(右|左)から、?(\d(?:[・、とや]\d)+)番目に、?友だちが、?すわ(?:った|りました)$/.exec(L[i]))) { d = m[1]; if (!m[2].match(/\d/g).every(function (k) { return put(at(d, +k), '友だち'); })) return null; }
+      else return null;
+    }
+    if ((m = new RegExp('^(?:(はし|となり)がいい、?)?(?:' + NM + 'は、?)?(右|左)から(?:何|なん)番目(?:ですか)?$').exec(q))) { w = m[1] || ''; d = m[3]; } else if (/^(?:のこり|残り)は、?(?:(右|左)から)?(?:何|なん)番目(?:ですか)?$/.exec(q)) { w = 'のこり'; if (/右から/.test(q)) d = '右'; if (!d) return null; } else return null;
+    if (end && w || !end && !w) return null;
+    for (i = 1; i <= n; i++) if (!P[i] && (end ? i === at(end, 1) : w === 'はし' ? i === 1 || i === n : w === 'となり' ? P[i - 1] || P[i + 1] : true)) C.push(i);
+    if (C.length !== 1 || (d === '左' ? C[0] : n + 1 - C[0]) !== z) return null; var DK = d === '左' ? '左《ひだり》' : '右《みぎ》';
+    return { max: 1, look: DK + 'から 1、2、3…と 数《かぞ》えるよ。' + (end ? 'いちばん ' + (end === '左' ? '左《ひだり》' : '右《みぎ》') + 'は どこかな？' : w === 'はし' ? 'あいている はしは どこかな？' : w === 'となり' ? 'となりで、あいて いるのは どこかな？' : 'あいて いるのは どこかな？'), show1: { t: 'narabi', n: n, p: P, d: d }, miss: function () { return '絵《え》で、場所《ばしょ》を たしかめよう。'; } };
+  }
+  // 「下から、㋐は『もも・青・むらさき』、㋑は『青・もも』の くりかえし。7〜10番目で 同じ色に なるのは？」：1番目から じゅんに 色を ならべた 2つの列
+  function kurikaeshi(t, z) {
+    var m = /^(?:(?:下|上|左|右|はじめ)から、?)?([^、。「」\d]{1,4})は「([^」]+)」、?([^、。「」\d]{1,4})は「([^」]+)」の(?:くりかえし|繰り返し)(?:です)?。(\d+)[〜～~](\d+)番目で、?同じ色(?:になる|の)のは(?:(?:何|なん)番目)?(?:ですか)?[？?]?$/.exec(t); if (!m) return null;
+    var a = iro1(m[2]), b = iro1(m[4]), s = +m[5], e = +m[6], C = [], i; if (!a || !b || a.length < 2 || b.length < 2 || a.length > 5 || b.length > 5 || s < 1 || e <= s || e > 12) return null;
+    for (i = s; i <= e; i++) if (a[(i - 1) % a.length] === b[(i - 1) % b.length]) C.push(i); if (C.length !== 1 || C[0] !== z) return null; var R = function (l) { return Array.from({ length: e }, function (_, j) { return l[j % l.length]; }); };
+    return { max: 1, look: '1番目《ばんめ》から じゅんに 色《いろ》を ならべたよ。わくの 中《なか》で、上《うえ》と 下《した》が 同《おな》じ色《いろ》の ところは どこかな？', show1: { t: 'kurikae', l: [R(a), R(b)], n: [m[1], m[3]], s: s }, miss: function () { return '1番目《ばんめ》から じゅんに 色《いろ》を たしかめよう。'; } };
+  }
   // 「白茶黄みどり」→ 色の並び。色の名前だけで できていない時は null
-  var IRO = { '白': '#fff', 'しろ': '#fff', '黄色': '#ffd83d', '黄': '#ffd83d', 'きいろ': '#ffd83d', '茶色': '#8a5a34', '茶': '#8a5a34', 'ちゃいろ': '#8a5a34', '緑': '#2fa24a', 'みどり': '#2fa24a', '紫': '#8b4fc4', 'むらさき': '#8b4fc4', '赤': '#e53935', 'あか': '#e53935', '青': '#2f7fe0', 'あお': '#2f7fe0', '黒': '#222', 'くろ': '#222', 'ピンク': '#ff8fc0', 'もも色': '#ff8fc0', 'オレンジ': '#ff8a1f', 'だいだい': '#ff8a1f', '水色': '#8fd8ff', 'みずいろ': '#8fd8ff' }, IROK = Object.keys(IRO).sort(function (p, q) { return q.length - p.length; });
+  var IRO = { '白': '#fff', 'しろ': '#fff', '黄色': '#ffd83d', '黄': '#ffd83d', 'きいろ': '#ffd83d', '茶色': '#8a5a34', '茶': '#8a5a34', 'ちゃいろ': '#8a5a34', '緑': '#2fa24a', 'みどり': '#2fa24a', '紫': '#8b4fc4', 'むらさき': '#8b4fc4', '赤': '#e53935', 'あか': '#e53935', '青': '#2f7fe0', 'あお': '#2f7fe0', '黒': '#222', 'くろ': '#222', 'ピンク': '#ff8fc0', 'もも色': '#ff8fc0', 'もも': '#ff8fc0', 'オレンジ': '#ff8a1f', 'だいだい': '#ff8a1f', '水色': '#8fd8ff', 'みずいろ': '#8fd8ff' }, IROK = Object.keys(IRO).sort(function (p, q) { return q.length - p.length; });
   function iro1(c) { var t = plain(c).replace(/[・、,と]/g, ''), o = []; while (t) { var k = IROK.filter(function (v) { return t.indexOf(v) === 0; })[0]; if (!k) return null; o.push(IRO[k]); t = t.slice(k.length); } return o; }
   // 選ぶ物が全部 色の名前の つながりなら、色の並び。1つでも ちがえば null（戦いの箱の ボタンにも使う）
   function iros(c) { var l = c.map(iro1); return l.length > 1 && l.every(function (v) { return v && v.length > 1 && v.length < 9; }) ? l : null; }
