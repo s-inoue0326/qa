@@ -64,7 +64,7 @@
     var s = String(t), l = [], m; s.replace(/\d+(?:\.\d+)?/g, function (v, i) { l.push([v, i]); }); if (!l.length) return []; m = /あまり|\//.test(s) ? l[l.length > 2 ? 1 : 0] : l[l.length - 1];
     var v = m[0], p = (v.split('.')[1] || '').length, e = Math.pow(10, p), n = Math.round(+v * e), min = s.charAt(m[1] + v.length) === '分' && /時/.test(s), z = p ? 0 : /0*$/.exec(v)[0].length, u = min ? n % 10 ? 5 : 10 : Math.pow(10, Math.min(z, v.length - 1));
     var ato = s.slice(m[1] + v.length);
-    return [1, -1, 2, -2, 3, 4].map(function (k) { return n + k * u; }).filter(function (x) { return x > 0 && (!min || x < 60); }).map(function (x) { return s.slice(0, m[1]) + (p ? String(+(x / e).toFixed(p)) : x) + (p ? ato : ato.replace(/^([ひびぴ]き|[ほぼぽ]ん)(?=ずつ|$)/, function (u) { return tan(u, n) === u ? tan(u, x) : u; })); });   // 6ぽん の近い数は 7ほん
+    return [1, -1, 2, -2, 3, 4].map(function (k) { return n + k * u; }).filter(function (x) { return x > 0 && (!min || x < 60); }).map(function (x) { return s.slice(0, m[1]) + (p ? String(+(x / e).toFixed(p)) : x) + (p ? ato : ato.replace(/^(\s*)([ひびぴ]き|[ほぼぽ]ん)(?=\s*(?:ずつ|$))/, function (_, b, u) { return b + (tan(u, n) === u ? tan(u, x) : u); })); });   // 6ぽん の近い数は 7ほん
   }
   function over(a, r) { var b = range(101 - a, 98, r); return r() < 0.5 ? calc(a + ' ＋ ' + b, a + b, HUN, column(a, b, 1), r) : calc((a + b) + ' − ' + b, a, TEN, column(a + b, b, -1), r); }
   function column(a, b, s) {                     // 筆算：一の位から。くり上がり・くり下がりも書く
@@ -146,7 +146,7 @@
   function ichi(q) { return /いちばん|いち番|一番|一ばん|1番|1ばん|もっとも|最も/.test(flat(q).replace(/\s/g, '')); }
   // 日付を聞く問い（答えの 1/2 は、分数ではない）
   function hizuke(q) { q = bare(q).replace(/\s/g, ''); return /(何|なん)(月|がつ)(何|なん)(日|にち)/.test(q) || !/全体|何分の|なん分の|なんぶんの|分数/.test(q) && /何月|なんがつ|なんにち|なん月|何日|なん日|日づけ|日付|日は(どれ|何|なん)?(です|でしょう)?か?[？?。]?$|いつ(です|でしょう|かな|[？?。]|$)/.test(q); }
-  function form(x) { if (many(x.q) || hard(x)) return null; var f = function (t) { return bare(t).split(NUM); }, yk = function (l) { return l.map(function (u) { return u.replace(/^([ひびぴ]き|[ほぼぽ]ん)(?=ずつ|$)/, function (w) { return tan(w, 2); }); }).join('#'); }, a = f(x.a), k = yk(a); if (a.length < 2 || a.length > 3 || !x.c.every(function (c) { return yk(f(c)) === k; }) || /^[\-−]/.test(k)) return null; return a; }
+  function form(x) { if (many(x.q) || hard(x)) return null; var f = function (t) { return bare(t).split(NUM); }, yk = function (l) { return l.map(function (u) { return u.replace(/^(\s*)([ひびぴ]き|[ほぼぽ]ん)(?=\s*(?:ずつ|$))/, function (_, b, w) { return b + tan(w, 2); }); }).join('#'); }, a = f(x.a), k = yk(a); if (a.length < 2 || a.length > 3 || !x.c.every(function (c) { return yk(f(c)) === k; }) || /^[\-−]/.test(k)) return null; return a; }
   // 紙の問題用。選ぶ物の単位の書き方がちがう時（11ぴき・12ひき）も、答えが「数＋単位」なら数字で答えられる
   // 選ぶ物を見ないと答えられない問い（「いちばん大きい数はどれ？」で、数が問いの中に無い）は、選ぶ形のまま
   // 「男の子が 12人、女の子が 9人。どちらが なん人 おおい？」（答え「男の子が 3人」）は、どちらかをさわって、数を入れる（本人 2026-12-29「なぜ三択に」）。who＝選ぶ名前（答えの、数より前の字）、nm＝札の字、at＝さわった札（無ければ -1）

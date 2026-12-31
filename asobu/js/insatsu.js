@@ -6,11 +6,14 @@
   'use strict';
   var A4 = root.A4, K4 = A4.kit, L = K4.L, IW = K4.IW, SUB = K4.SUB, INK = K4.INK, LINE = K4.LINE, GO = K4.GO, half = (IW - 24) / 2, KANA = { ten: 'おなじ かたちを かこう', musubi: 'おなじ かずと せんで つなごう', meiro: '🐤から ごはんまで せんを かこう' }, KIND = ['ten', 'musubi', 'meiro'];
 
+  // 札（選ぶ物）を印刷するか。画面で札が出る問題（紙の問題は Quiz.formK、ほかは Quiz.form が無い時。名前の札をさわる形も）は、必ず印刷する。
+  // 「いちばん 多い」のように くらべる問いと、「どれ」「えらぶ」は、画面が数字の入力でも印刷する（札が無いと答えられない）
+  function fuda(q, Q) { if (!q.c || q.c.length < 2) return true; var x = { q: q.q, a: q.a, c: q.c, fg: q.fg }, f = q.b === 'pk' ? Q.formK(x) : Q.form(x); return !f || !!f.who || !Q.form(x) || Q.ichi(q.q) || Q.kura(q.q) || /どれ|どちら|どっち|えら[びぶんべ]|選/.test(String(q.q).replace(/\s/g, '')); }
   // ---- 記録 → 紙にのせる問題 ---- 同じ問題は1つにまとめる。star＝1回でもまちがえた
   function items(list, o) {
     var S = root.Kiroku.sum(list.map(function (e) { return e.os ? Object.assign({}, e, { os: 0 }) : e; }), o.unit, true), at = {}, sm = [], qs = [], kj = [], kn = [], n = 0, one = function (to, k, v, bad) { var p = at[k]; if (!p) { p = at[k] = v; to.push(v); } if (bad) p.star = 1; };
     S.sm.forEach(function (e) { one(sm, 's' + e.st + e.x.key, { t: 's', st: e.st, x: e.x }, !e.ok); });
-    S.qs.forEach(function (q) { one(qs, 'q' + q.b + q.q + '|' + q.a + (q.fg || ''), { t: 'q', b: q.b, q: q.q, a: q.a, c: q.c, fg: q.fg, pick: q.b !== 'ma' && !(q.c && q.c.length > 1 && o.Quiz.form(q) && !o.Quiz.kura(q.q) && !/どれ|どちら|どっち/.test(q.q)) }, q.w.length); });
+    S.qs.forEach(function (q) { one(qs, 'q' + q.b + q.q + '|' + q.a + (q.fg || ''), { t: 'q', b: q.b, q: q.q, a: q.a, c: q.c, fg: q.fg, pick: q.b !== 'ma' && fuda(q, o.Quiz) }, q.w.length); });
     S.kj.forEach(function (j) { one(kj, 'k' + j.k, { t: 'k', a: j.k, pre: j.pre || '', yomi: j.yomi || '', post: j.post || '' }, list.some(function (e) { return e.b === 'kj' && e.k === j.k && (e.g === 'miss' || e.ms); })); });
     S.kn.forEach(function (w) { one(kn, 'n' + w.w, { t: 'n', a: w.w, pic: w.pic, n: w.l.length }, w.l.some(function (a) { return a.g === 'miss' || a.ms; })); });
     // 紙を減らすため、算数と宿題のほかの教科は1つの見出しにまとめる。絵のある問題は、並びのうしろへ
