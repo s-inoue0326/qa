@@ -44,7 +44,7 @@
   function koeMu(el) { if (S.mute) el.muted = el.koeMu = true; else if (el.koeMu) el.muted = el.koeMu = false; }
   function koeLook() {
     var k = S.koeVol() + '/' + S.mute; if (k === KV) return; KV = k; LV.forEach(function (el) {
-      koeMu(el); if (el.koe || !el.koeNow || !el.getAttribute('src') || el.ended) return; var t = el.currentTime, on = !el.paused, u = el.koeNow(); if (!u || u === el.src) return;
+      koeMu(el); if (el.koe || !el.koeNow || !el.src || el.ended) return; var t = el.currentTime, on = !el.paused, u = el.koeNow(); if (!u || u === el.src) return;
       el.src = u; if (t) el.addEventListener('loadedmetadata', function () { if (el.src === u) el.currentTime = t; }, { once: true }); if (on) { var p = el.play(); if (p && p.catch) p.catch(function () {}); }
     });
   }
