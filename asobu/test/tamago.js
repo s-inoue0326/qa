@@ -43,4 +43,9 @@ P0();C.subDone(s,pk({right:true}),D1);C.subDone(s,pk({right:true}),D1);ok('「�
 // 4回目：残りが同じ1問だけでも、「できた」まで終わって新しく出た分は、毎回数える
 P0();for(i=0;i<5;i++){C.subDone(s,pk({right:true}),D1);C.eggFin(s)}ok('同じ1問が続けて出ても、出た数だけ数える',q0()===5);P0();cl();C.subDone(s,pk({same:1,cnt:1}),D1);C.eggFin(s);for(i=0;i<39;i++){C.subDone(s,pk({same:1,right:true}),D1);C.eggFin(s)}ok('宿題の後、今日まちがえた1問だけが家の外で出続けても数える（40問で2個と、残り10）',q0()===10&&s.news.filter(function(x){return x.k==='egg'||x.k==='tano'}).length===2);ok('かえるまでの数を、親のリモコンへ渡す',(s.news=[],C.upgrade(s),E(s).m===R.egg.hatch));
 for(i=0;i<40;i++){C.pend(s,pk({k:'t1:'+i}),D1);C.settle(s)}ok('残す印は20まで',Object.keys(E(s).o).length===20);
+// tamagomon r1（12-31、小2の子「6問が減らない」）：まちがえて閉じ、開き直して解けた1問でも、両方の数が1つ減る
+var KO=C.kamiOn,EG=function(){P0();s.hero.egg={all:20,wait:0,rev:0,day:D1,id:'k001',n:0,q:0,dd:D1,dn:0}};C.kamiOn=function(){return true};EG();cl();var h0=E(s).n,q9=q0();C.subDone(s,pk({cnt:1}),D1);ok('閉じて続き：次のたまごも あたためているたまごも1つ '+[q0()-q9,E(s).n-h0],q0()-q9===1&&E(s).n-h0===1);C.subDone(s,pk({cnt:1}),D1);ok('2回は数えない',q0()-q9===1&&E(s).n-h0===1);
+EG();C.subDone(s,pk({right:true}),D1);ok('ふつうに解いても両方1つ',q0()===1&&E(s).n===1);C.kamiOn=KO;
+P0();C.pend(s,pk({like:'9−4'}),D1);C.settle(s);C.subDone(s,pk({cnt:1}),D1);ok('数字を変えた形でやめ、元の形で解いても1問',q0()===1);C.subDone(s,pk({cnt:1,like:'9−4'}),D1);ok('その後の続きは足さない',q0()===1);
+var UI=require('fs').readFileSync(d+'/js/ui.js','utf8').split('\n').filter(function(l){return /C\.eggSoon\(|eggAto\(\)|g\.soon/.test(l)&&!/function eggAto/.test(l)});ok('「あと○問」を出す所は、どれも eggShow() で決める（問題の出ない間は出さない）'+UI.length,UI.length>=4&&UI.every(function(l){return /eggShow\(\)/.test(l)||/\$\('\.lk', o\)|var e = C\.egg\(s\), n = eggAto/.test(l)}));
 console.log(n+'件中 NG '+ng);process.exit(ng?1:0);
