@@ -35,7 +35,7 @@
       var D = o.sum(days[d], function () { return ''; }), day = {};
       var put = function (b, id, k, label, good) { var x = b + '|' + id + '|' + k, y = day[x] = day[x] || { b: b, id: id, k: k, label: label, bad: 0, good: 0 }; if (good) y.good = 1; else { y.bad = 1; y.good = 0; } };
       D.qs.forEach(function (q) { put(q.b, q.st, q.k, K.plain(q.q), q.mark === 'o'); });
-      days[d].forEach(function (e) { if (e.os) return; if (e.b === 'kj' && !e.fs) put('kj', '', e.k, e.k, e.g !== 'miss' && !e.pk); if (e.b === 'kn') (e.l || []).forEach(function (a) { if (!a.fs) put('kn', '', a.k, a.k, a.g !== 'miss' && a.od && !a.pk); }); });
+      days[d].forEach(function (e) { if (e.os) return; if (e.b === 'kj' && !e.fs) put('kj', '', e.k, e.k, e.g !== 'miss' && !e.pk); if (e.b === 'kn') (e.l || []).forEach(function (a) { if (!a.fs) put('kn', '', a.k, a.k, a.g !== 'miss' && !a.pk); }); });
       Object.keys(day).forEach(function (x) { var y = day[x]; see(y.b, y.id, y.k, y.label, y.bad, y.good && !y.bad, d); });
     });
     var r3 = s.san && s.san.r || {}; Object.keys(r3).forEach(function (id) { (r3[id].h || []).forEach(function (x) { see('sn3', id, '', name('sn', id), x[1] < 3, x[1] >= 3, x[0]); }); });
@@ -59,7 +59,7 @@
     var then = seen.map(function (n) { var x = h.st[n]; return x.old || x.n - (x.sm || 0) < 20 || x.first.length < 10 || x.last.length < 10 ? null : { name: name('ma', n), short: EX[n - 1], was: sum(x.first), now: sum(x.last), n: x.n, top: n === top }; }).filter(Boolean).sort(function (a, b) { return b.now - b.was - (a.now - a.was) || b.n - a.n; });
 
     // 取り組んだ量（伸びとは別）
-    var amt = function (a, b) { var r = { day: 0, q: 0, w: 0, min: 0, os: 0 }; for (var i = a; i <= b; i++) { var d = Q[iso(i)]; if (!d) continue; var q = (d.n || 0) + (d.sn || 0), w = (d.kn || 0) + (d.hn || 0); if (q || w) r.day++; r.q += q; r.w += w; r.os += d.os || 0; r.min += (d.play || 0) / 60; } r.min = Math.round(r.min); return r; };
+    var amt = function (a, b) { var r = { day: 0, q: 0, w: 0, min: 0, os: 0 }; for (var i = a; i <= b; i++) { var d = Q[iso(i)]; if (!d) continue; var q = (d.n || 0) + (d.sn || 0), w = (d.kn || 0) + (d.hn || 0); if (q || w) r.day++; r.q += q; r.w += w; r.os += Math.min(q, !(days[iso(i)] || []).length ? d.os || 0 : days[iso(i)].filter(function (e) { return e.os && !e.sk && e.b !== 'kj' && e.b !== 'kn'; }).length); r.min += (d.play || 0) / 60; } r.min = Math.round(r.min); return r; };
     var cal = []; for (var i = 27; i >= 0; i--) { var d = Q[iso(t - i)], q = d ? (d.n || 0) + (d.sn || 0) + (d.kn || 0) + (d.hn || 0) : 0; cal.push({ d: iso(t - i), n: q }); }
     var first = Object.keys(Q).filter(function (k) { return Q[k].n || Q[k].sn || Q[k].kn || Q[k].hn; }).sort()[0] || '', steps = [], from = first ? Math.max(no(first), t - 83) : t; for (i = from; i <= t; i++) steps.push({ d: iso(i), n: G.filter(function (g) { return !g.day || no(g.day) <= i; }).length });
 
@@ -70,6 +70,7 @@
       week: [0, 1].map(function (w) { return { unit: cnt(unit, w), sn: cnt(sn, w), kanji: cnt(function (g) { return g.b === 'kj'; }, w), kana: cnt(function (g) { return g.b === 'kn'; }, w), back: back.filter(function (x) { return x.w === w; }).length, amt: amt(t - 6 - w * 7, t - w * 7) }; }),
       all: { unit: cnt(unit), sn: cnt(sn), kanji: cnt(function (g) { return g.b === 'kj'; }), kana: cnt(function (g) { return g.b === 'kn'; }), back: back.length }, kana: kn, wrote: Object.keys(h.kan || {}).length,
       weak: sg.weak.map(function (x) { var id = x.b === 'ma' ? +x.id : x.id, u = state(x.b, id); u.of = x.of; u.bad = x.of - x.ok; return u; }), probe: { ok: sg.ok, yet: sg.yet, n: sg.n },
+      osu: o.teach && s.osu ? o.teach(days, s.osu, function (q) { return C.fk ? C.fk.kata(q) : ''; }).map(function (u) { var a = u.k.split(':'), D = root.Dasu; u.name = a[0] === 'ma' ? R.learn.steps[a[1] - 1] ? name('ma', +a[1]) : '' : a[1] ? K.name[a[1]] ? name(a[0], a[1]) : '' : D && D.T[u.k] ? D.T[u.k].n : ''; return u; }).filter(function (u) { return u.name; }) : [],   // 「教わりながら」の単元（oshi.js）
       dips: groups.reduce(function (a, g) { return a.concat(g.l.filter(function (u) { return u.dip; })); }, []), last: Object.keys(Q).sort().pop() || ''
     };
   }
