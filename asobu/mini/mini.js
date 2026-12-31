@@ -327,7 +327,7 @@
     X.near = function (n, d) { var c = [n]; d.slice().sort(function () { return Math.random() - 0.5; }).concat([1, -1, 2, -2, 3]).forEach(function (x) { if (c.length < 4 && n + x >= 0 && c.indexOf(n + x) < 0) c.push(n + x); }); return c.sort(function () { return Math.random() - 0.5; }).map(String); };
     // 終わりの「N問のうちM問」。2人のときは分けて書く（コインは1人目の分だけなので）
     X.score = function (log, two) {
-      var km = log.filter(function (x) { return x.q.kami; }).length; var hm = log.filter(function (x) { return x.q.hm; }).length; log = log.filter(function (x) { return !x.q.kami; }); if (hm && hm === km && !log.length) return ''; if (km && !log.length) return '紙《かみ》の問題《もんだい》を ' + km + '問《もん》 といた！';   // 紙の分の 正解とコインは、紙の側が知らせている
+      var km = log.filter(function (x) { return x.q.kami; }).length; var hm = log.filter(function (x) { return x.q.hm; }).length; log = log.filter(function (x) { return !x.q.kami; }); km -= hm; if (hm && !km && !log.length) return ''; if (km && !log.length) return '紙《かみ》の問題《もんだい》を ' + km + '問《もん》 といた！';   // 紙の分の 正解とコインは、紙の側が知らせている
       function part(w) { var l = log.filter(function (x) { return !!x.q.two === w; }); return l.length + '問《もん》のうち ' + l.filter(function (x) { return x.ok; }).length + '問《もん》'; }
       return two ? '1回目《かいめ》で正解《せいかい》：1人《ひとり》目《め》 ' + part(false) + '、2人《ふたり》目《め》 ' + part(true) + '<br>（コインは 1人《ひとり》目《め》の分《ぶん》）' : '問題《もんだい》 ' + part(false) + '正解《せいかい》';
     };
