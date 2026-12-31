@@ -3,7 +3,7 @@
 // ・主人公と ねている仲間の「ひとやすみ」（shizu.js の X.rest）。3秒で「つづきから」のボタンが出て、押すと、していた所の続きから。続けてたたいている間はボタンが出ない（10秒たてば必ず出る。出た後は、いつ押しても開く）
 // ・前は黒い画面に月だけで、こわれたように見えた（本人 2026-12-30「バグなのか分からない」）。shizu.js が読めない時だけ、前の月
 // ・すぐ戻したら（楽しくて振った時など）、しばらく出さない。動きの値は残さない
-// ・記録は s.kimo：{ t 時刻, p していた所, m 開いてからの分, w きっかけ, d 止まっていた秒, a くわしい場所（ui.js の dokoAsobi）, q 最後の答えからの遊んだ秒, o 1＝同じ「しずめる」の開き直し, u＝玉の画面で [左の指を端末に取り上げられた回数, 右の回数, 片手だけで進めた, 止まって出し直した], g 親が「おちつけた」を押すまでの秒 }。w の oya＝親がリモコンで「しずめる」を押した（途中でやめた時の分析にも使う。本人 2026-12-30）。新しい120回だけ（おうちの方へ）。前の形の物（n 息・k 気持ち）も混ざる
+// ・記録は s.kimo：{ t 時刻, p していた所, m 開いてからの分, w きっかけ, d 止まっていた秒, a くわしい場所（ui.js の dokoAsobi）, q 最後の答えからの遊んだ秒, o 1＝同じ「しずめる」の開き直し, u＝玉の画面で [左の指を端末に取り上げられた回数, 右の回数, 片手だけで進めた, 止まって出し直した, 左をさわった, 右をさわった, 画面が切りかわって指を忘れた回数], g 親が「おちつけた」を押すまでの秒 }。w の oya＝親がリモコンで「しずめる」を押した（途中でやめた時の分析にも使う。本人 2026-12-30）。新しい120回だけ（おうちの方へ）。前の形の物（n 息・k 気持ち）も混ざる
 (function (root) {
   'use strict';
   var KEEP = 120, WAIT = 3000, GAP = 1000, LONG = 10000, QUICK = 8000;   // 記録の数、月が出るまで、前にさわってから空ける間、たたき続けていてもボタンを出すまで、「すぐ戻した」とみなす長さ
@@ -38,14 +38,14 @@
     + '.oc.oy{animation:ocj 2.6s}@keyframes ocj{from{background:transparent}}@media print{.oc{display:none!important}}';
   function el(h) { var d = D.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
   function open(why, till, old) {   // till＝親のリモコン（rimocon.js）から止めた時、この時刻までは月を出さない（さわっても開かない）。old＝開き直した後か
-    if (till) hold = till; if (box || !O || !till && !O.save()) return; var off = null, t0 = Date.now(), last = 0, p = O.place(), m = O.mins(), back = O.stop(), rs = null, sh = false, ev = { t: t0, p: p, m: m, w: why, d: 0 }, mo = O.more && O.more(), o = box = el('<div class="ov oc novb noruby" role="button" aria-label="つづける">' + MOON + '</div>'); at = t0; function tree() { if (!root.Ki) return; o.classList.add('ki'); root.Ki.lay(o, function () { return (Date.now() - t0) / Math.max(60000, till - t0); }); } if (till && !root.Shizu) tree(); var tt = t0; if (mo) { ev.a = mo.a; ev.q = mo.q; } if (old) ev.o = 1; if (O.save()) { add(O.save(), ev); O.put(); }
+    if (till) hold = till; if (box || !O || !till && !O.save()) return; var off = null, t0 = Date.now(), last = 0, p = O.place(), m = O.mins(), back = O.stop(), rs = null, sh = false, ev = { t: t0, p: p, m: m, w: why, d: 0 }, mo = O.more && O.more(), o = box = el('<div class="ov oc novb noruby" role="button" aria-label="つづける">' + MOON + '</div>'); at = t0; function tree() { if (!root.Ki) return; o.classList.add('ki'); root.Ki.lay(o, function () { return (Date.now() - t0) / Math.max(60000, till - t0); }); } if (till && !root.Shizu) tree(); var tt = t0, up = 0; if (mo) { ev.a = mo.a; ev.q = mo.q; } if (old) ev.o = 1; if (O.save()) { add(O.save(), ev); O.put(); }
     var look = setInterval(function () { if (!o.isConnected) return fin(); if (till && Date.now() - tt > 60000 && root.Yoru && root.Yoru.touch) { tt = Date.now(); root.Yoru.touch(); } var n1 = Date.now(); if (rs) { sh = n1 - at >= WAIT && (sh || show(at, last, n1)); rs.on(sh); } o.classList.toggle('ok', rs ? sh : n1 - at >= WAIT && n1 >= hold); }, 250);   // ほかの画面に消された時も、後始末をする
     function fin() { if (box !== o) return; box = shut = null; hold = 0; clearInterval(look); if (off) off(); if (rs) rs.end(); var n = Date.now(); ev.d = Math.round((n - t0) / 1000); if (!till) calm(MZ, n, n - t0 < QUICK); o.remove(); if (O.save()) O.put(); back(); } shut = fin;
     // 指を付けた時に決めて、離した時（click）に開く。下のボタンに当たらないように
     var ok = false; o.addEventListener('pointerdown', function () { var n = Date.now(); ok = !rs && n >= hold && may(at, last, n); last = n; }, true); o.addEventListener('click', function (e) { e.stopPropagation(); if (ok) fin(); });
     o.addEventListener('touchmove', function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false }); D.body.appendChild(o); if (!till && root.Shizu && root.Shizu.rest) { o.classList.add('oy'); o.removeAttribute('role'); o.setAttribute('aria-label', 'ひとやすみ'); rs = root.Shizu.rest(o, fin); }
     // 親のリモコンから：先に「気持ちをしずめる画面」（shizu.js）。開き直した時は、その続きから（たまったパワーも残る。休みの木の画面も shizu.js が出す）
-    if (till && root.Shizu) { if (!old) o.classList.add('oy'); off = root.Shizu.lay(o, { id: till, old: old, blue: function () { ev.z = 1; }, note: function (u) { ev.u = [u.l, u.r, u.e, u.s]; }, go: function () { if (root.Rimocon && root.Rimocon.go) root.Rimocon.go(); fin(); } }); }
+    if (till && root.Shizu) { if (!old) o.classList.add('oy'); off = root.Shizu.lay(o, { id: till, old: old, blue: function () { ev.z = 1; }, note: function (u, z) { ev.u = [u.l, u.r, u.e, u.s, u.dl, u.dr, u.lo]; if (O.save() && (z || Date.now() - up > 10000)) { up = Date.now(); O.put(); } }, go: function () { if (root.Rimocon && root.Rimocon.go) root.Rimocon.go(); fin(); } }); }
   }
   X.open = open; X.close = function () { if (shut) shut(); }; X.on = function () { return !!box; };
   // 大人向け：この14日の一覧
