@@ -14,7 +14,7 @@ sv.once('listening', async () => {
   const load = p => p.evaluate(() => GameSave.load());
   const left = (p, n) => p.evaluate(async n => { for (let i = 0; i < 60 && !window.__s; i++) await new Promise(r => setTimeout(r, 100)); __s.mt.left = n; }, n);
   const part = async (n, o, f) => {
-    if (ONLY && !n.includes(ONLY)) return;
+    if (ONLY && !ONLY.split(',').some(x => n.includes(x))) return;
     const cx = await br.newContext({ viewport: { width: +process.env.W || 1024, height: +process.env.H || 748 }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await cx.newPage(); p.setDefaultTimeout(25000); p.on('pageerror', e => { ng++; console.log('ERR', n, e.message, (e.stack || '').split('\n').slice(1, 4).join(' ')); });
     await p.addInitScript(ids => { try { localStorage.setItem('densetsu', JSON.stringify(Object.fromEntries(ids.map(k => [k, 1])))); } catch (e) {} let M; Object.defineProperty(window, 'Matomete', { configurable: true, get: () => M, set: v => { const l = v.left; v.left = x => { window.__s = x; return l(x); }; M = v; } }); }, Object.keys(require('../js/densetsu.js').all)); await cx.route('https://raw.githubusercontent.com/**', r => r.fulfill({ json: { v: 1, packs: [PK] }, headers: { 'Access-Control-Allow-Origin': '*' } }));
     try {
@@ -59,6 +59,17 @@ sv.once('listening', async () => {
     await left(p, 1); await p.waitForSelector('.mt-na'); await shot(p, '島_切れた'); await p.waitForTimeout(1500); is('切れても すぐは終わらない', (await see(p)).mini, 'kusa'); await p.evaluate(() => { window.__t = setInterval(() => { Clock.active += 2.5; }, 900); }); await p.waitForFunction(() => Mini.now && !Mini.now.id, null, { timeout: 200000 }); await p.evaluate(() => clearInterval(window.__t)); await p.waitForTimeout(500); await shot(p, '島_外へ'); is('長くても5分で とびらの一覧へ', (await see(p)).q, false);
     await p.evaluate(() => { const k = document.querySelector('.su-k [data-bk]'); if (k) k.click(); }); await p.waitForTimeout(400); await p.evaluate(() => { Mini.now.tobira('kusa'); [...document.querySelectorAll('[data-g="kusa"]')].find(b => b.offsetParent).click(); }); await p.waitForSelector('.mt-3'); is('入り直しは できない（続きからでも）', (await see(p)).mini, 'hub'); await p.click('[data-m3=""]');
     await left(p, 600); await p.evaluate(() => { [...document.querySelectorAll('[data-g="kusa"]')].find(b => b.offsetParent).click(); }); await p.waitForSelector('[data-new]'); is('紙を解いたら：つづきから できる', true, true);
+  });
+  // 入口の後（選ぶ画面・読みこみ）で切れても、次の1回は始められない（Astra3 12-31）。島の中では 宝箱も 終わりのクイズも 出ない
+  const isl = async (p, id, ok) => { await goto_(p, 'mini'); await p.waitForSelector('.mi-hub'); await p.waitForTimeout(600); await p.evaluate(id => { Mini.now.tobira(id); [...document.querySelectorAll('[data-g="' + id + '"]')].find(b => b.offsetParent).click(); }, id); for (let i = 0; i < 50; i++) { if (await p.evaluate(ok)) return; await p.evaluate(() => { const o = document.querySelector('.mi-ov:not(.um-m)'), b = o && !o.querySelector('.um-m') && (o.querySelector('.nx') || o.querySelector('.go') || o.querySelector('button.on')); if (b) b.click(); }); await p.waitForTimeout(400); } throw new Error('始まらない ' + id); };
+  await part('海の地図で切れる', { left: 900 }, async p => {
+    await isl(p, 'umi', () => !!document.querySelector('.um-m')); is('海：コースを選ぶ画面まで来た', (await see(p)).mini, 'umi'); await left(p, 1); await p.waitForSelector('.mt-3', { timeout: 8000 }); await p.waitForTimeout(400); await shot(p, '海_地図で切れた'); is('海：選ぶ画面で切れたら 泳げない', [(await see(p)).mini, await p.evaluate(() => !!document.querySelector('.um-m'))], ['hub', false]);
+  });
+  await part('次の1回', { left: 900 }, async p => {
+    await isl(p, 'umi', () => !!document.querySelector('.um-m')); await p.evaluate(() => document.querySelector('.um-m [data-c]:not([disabled])').click()); await p.waitForFunction(() => Mini.now.yaru()); await p.waitForTimeout(1200); await left(p, 1); await p.waitForSelector('.mt-na'); await p.waitForTimeout(1500); is('海：泳いでいる途中は 続けられる', (await see(p)).mini, 'umi'); await p.evaluate(() => Mini.now.begin({ n: 1 }, 0)); await p.waitForFunction(() => Mini.now && !Mini.now.id, null, { timeout: 5000 }); is('海：次の1回に入ったら 外へ', (await see(p)).mini, 'hub'); await p.waitForTimeout(800); is('もう渡した分の「続きから」は 残らない', !((await load(p)).live || {}).sn || !((await load(p)).live.sn || {}).id, true);
+  });
+  await part('宝箱なし', { left: 900 }, async p => {
+    await isl(p, 'kusa', () => !!(Mini.now.id && Mini.now.yaru() && Mini.now.G.W)); const r = await p.evaluate(async () => { const G = Mini.now.G, q = G.W.q; q.l.slice(0, 6).forEach(o => { G.W.found[o.r] = 1; }); G.om.got(3); const tk = !!(q.tk && q.tk.go), z = await Promise.race([G.om.quiz(), new Promise(r => setTimeout(() => r('出た'), 1500))]); return [tk, z]; }); is('植物の島：宝箱も クイズも 出ない', r, [false, { ok: 0, n: 0 }]);
   });
   await br.close(); sv.close(); console.log(ng ? 'NG ' + ng : 'すべてok'); process.exit(ng ? 1 : 0);
 });
