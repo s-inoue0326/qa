@@ -133,6 +133,25 @@
     });
   }
   function maru(p, P, org) { var l = mk(p) && P ? Matomete.list(p.raw, P, org, Pack.calc) : null; if (l) hikitsugu(p, l); if (l) p.mt = l; else delete p.mt; }
+  // 紙の上に線・丸で答える紙（めいろ・点つなぎ・記号に丸など）：toMake は字の答えしか返さないので、丸つけの一覧ができず、解いてあっても時間が付かなかった（2027-01-01、小2の子「紙が なくなった」）。
+  //   書いた答えが1つも見つからない時だけ、線を見る toMaru5 にもう1回見てもらい、できた数を p.kl に残す（0＝何も書いていない）。時間を渡すのは ui.js の mtKaki
+  //   めいろ等（kind の紙）は judge を通らないので、同じ紙かは前の面の覚え（m5:記録の番号）と比べる。1枚ずつ見る（同じ回の2枚も比べられるように）
+  function kaita(p, J, kind) { return !J.w || J.all || J.hon || J.chi || p.m5 || p.kl !== undefined || !mk(p) || (p.raw.mk || []).some(function (m) { return m && m[0]; }) ? Promise.resolve() : gateK = gateK.catch(function () {}).then(function () { return kaita1(p, J, kind); }); }
+  var gateK = Promise.resolve();
+  async function kaita1(p, J, kind) {
+    if (p.st !== 'wait') return; var L = kind ? await mae5(J.w) : [], ph = await photo(p), R, l, x, y0, sv; if (!ph) return;
+    p.kr = p.kr || 'to' + hex(8);
+    try { R = await call('toMaru5', [{ img: [b64(ph.b)], mae: L.slice(-12).map(function (y) { return { id: y.id, kind: y.kind, pg: y.pg, src: y.src }; }) }], p.kr); } catch (e) {
+      if (lostIt(e) || NET.test(e.message)) throw e; console.error(e); p.kl = [{ i: 0, st: 1 }]; return;   // 見てもらえなかった時（上限・こわれた返事）：紙は食べたので、1面分にする
+    }
+    if (p.st !== 'wait') return; l = R && R.kaki ? Matomete.list5(R) : null;
+    if (kind && l) {
+      x = p.pass ? null : L.filter(function (y) { return y.id === R.dup && !(y.pg && R.pg && y.pg !== R.pg); })[0]; sv = await Yomu.kid(J.w);
+      if (x) { y0 = J.p.filter(function (y) { return y !== p && y.id === x.id && y.st !== 'off'; })[0]; var had = Math.max(y0 && y0.kl ? Matomete.sec(y0.kl) : -1, sv && sv.mt && sv.mt.g && sv.mt.g[x.id] != null ? sv.mt.g[x.id] : -1); if (had >= Matomete.sec(l)) { p.dp = y0 ? { id: x.id, rid: y0.rid0, kai: 1 } : { id: x.id }; p.st = 'same'; return; } p.id = x.id; }   // 直して撮り直した紙（前より できている）は、ふえた分だけ足す
+      L = (await mae5(J.w)).filter(function (y) { return y.id !== p.id; }); L.push({ id: p.id, kind: p.raw.kind, pg: R.pg, src: R.src, at: Date.now() }); await Pack.put('m5:' + J.w, L.slice(-80)); await mame(p);
+    }
+    p.kl = l ? l.map(function (o) { return { i: o.i, st: o.st }; }) : 0; await keep();
+  }
   // 1枚を、できるところまで進める。どこで止まっても、残した様子（raw など）から続けられる
   var gate5 = Promise.resolve(), now5 = ''; function work(p, J) { if (!p.r5) return work1(p, J); var r = gate5.then(function () { if (p.st !== 'wait') return; now5 = p.rid0; return work1(p, J); }); gate5 = r.catch(function () {}); return r; }
   async function work1(p, J) {
@@ -140,8 +159,8 @@
     try {
       if (!p.raw) { var ph = await photo(p); if (!ph) throw Object.assign(new Error('写真を読めませんでした。もう一度撮ってください。'), { lost: 1 }); if (!p.m5 || !await read5(p, J, ph)) p.raw = await call('toMake', [{ img: [b64(ph.b)], g: J.g || 1, same: !!J.same && !p.sk, sk: p.sk ? 1 : 0, mk: mk(p) ? 1 : 0, books: (await Pack.books()).map(function (b) { return { id: b.id, t: b.t }; }) }], p.rid); if (!p.m5) { await dasu(p, J); if (!Array.isArray(p.raw.mk)) p.mk = 0; } await keep(); }   // 書いた答えを返さない古い中継：今までの紙と同じに扱う（丸つけを待って、問題を出さないままにしない）
       if (p.st !== 'wait') return; if (p.m5) return await maru5(p, J); if (J.w && mk(p)) await nload(J.w); if (J.chi) return await chii(p); if (p.raw.kind === 'cover') { p.bk = await Pack.addBook(Object.assign({}, p.raw.book, { id: p.raw.bk || 'b' + hex(4) })); p.st = p.bk ? 'book' : 'ng'; if (p.bk) { await cover(p).catch(function (e) { console.error(e); }); await after(p, J); } if (!p.bk) p.why = '表紙を読めませんでした。中のページを撮ってください。'; return; }
-      if (p.raw.kind && !(p.raw.q || []).length) { p.st = J.all ? 'ng' : Hantei.easy(J.g, p.raw.grade || 1) && !p.pass ? 'easy' : 'play'; if (J.all) p.why = '点つなぎ・めいろの紙は、iPadの「宿題を食べさせる」で撮ると遊べます。'; return; }
-      var no = p.pass ? '' : await one(function () { return judge(p, J); }); if (no) { p.st = no; return; } if (p.st !== 'wait') return; await make(p, J);
+      if (p.raw.kind && !(p.raw.q || []).length) { if (!Hantei.easy(J.g, p.raw.grade || 1) || p.pass) await kaita(p, J, true); if (p.st !== 'wait') return; p.st = J.all ? 'ng' : Hantei.easy(J.g, p.raw.grade || 1) && !p.pass ? 'easy' : 'play'; if (J.all) p.why = '点つなぎ・めいろの紙は、iPadの「宿題を食べさせる」で撮ると遊べます。'; return; }
+      var no = p.pass ? '' : await one(function () { return judge(p, J); }); if (no) { p.st = no; return; } if (p.st !== 'wait') return; await kaita(p, J); if (p.st !== 'wait') return; await make(p, J);
     } catch (e) {
       console.error(e); if (p.st !== 'wait') return; var t = String(e && e.message || e), cut = lostIt(e), net = cut || NET.test(t), dead = DEAD.test(t); if (!cut) p.rid = 'to' + hex(8);   // 中継は、だめだった返事も覚えているので、次は新しい番号で送る。返事が届かなかった時は同じ番号（作り終わっていれば、それをもらう）
       var k = net ? 'tr' : 'tb'; p[k] = (p[k] || 0) + 1; if (!dead && !e.lost && p[k] <= (net ? J.all ? 2 : WAIT.length : 1)) { if (!net) p.raw = null; p.nx = Date.now() + (net ? WAIT[p.tr - 1] : 500); return; }   // 写真は残っているので、だまってやり直す（電波・混み合いは だんだん間をあけて、読めない時は1回）

@@ -564,7 +564,7 @@
   async function mtKami(p, P, naosu) {
     if (p.m5) return mtKami5(p, P);
     var id = p.id, l = p.mt, pk = Pack.all().filter(function (k) { return k.id === id; })[0], me = scene, u, im = null, i, o, r, add, full;
-    if (!l || !pk) { p.md = 1; Yomu.keep(); if (l || p.raw && !Array.isArray(p.raw.mk)) return true; await ask('紙に 書いた 答えが、見つからなかったよ。<br>ゲームで 解こう！', ['わかった']); return me === scene; }
+    if (!l || !pk) { p.md = 1; Yomu.keep(); if (l || p.kl || p.raw && !Array.isArray(p.raw.mk)) return true; await ask('紙に 書いた 答えが、見つからなかったよ。<br>ゲームで 解こう！', ['わかった']); return me === scene; }
     u = await Yomu.img(p).catch(function () { return ''; }); if (u) { im = new Image(); im.src = u; await im.decode().catch(function () { im = null; }); } if (me !== scene) return false; full = Matomete.full(l);
     var photo = function (h, side) { me = P.show(mtBox(h, (im ? '<div class="mt-p"><div class="mt-i"></div></div>' : '') + (side || ''))); if (im) { $('.mt-i').appendChild(im); Matomete.fit($('.mt-p'), im); } return me; }, mark = function (o, now) { var e = im && Matomete.mark(o, now); if (e) $('.mt-i').appendChild(e); };
     var fin = function (v) { if (u) URL.revokeObjectURL(u); return v; };
@@ -624,9 +624,16 @@
   // 遊んだ秒だけ減らす（1秒ごと）。はじめの画面・丸つけ・問題を解いている間・もともと問題をする所では減らさない
   var MTE = false;
   function mtKae() { if (!s || !s.mt || s.mt.v || HOLD || s.small) return; var a = Matomete.kae(s, today().slice(2).replace(/-/g, ''), function (id) { var p = (mine() ? Yomu.list() : []).concat(Yomu.nokoL(GameSave.id())).filter(function (x) { return x.id === id && x.mt; })[0]; return p && p.mt; }); if (a && s.mt.d === today()) { toast('紙の 時間が ふえたよ！'); mtSay('かみの じかんが ふえたよ。'); goatPut(true); } save(); }   // 1面10分への切りかえ（1回だけ）
+  // 線や丸で答える紙（p.kl＝できた数の一覧。yomikomi.js の kaita）の時間。丸つけの画面は出さず、食べた後に そのまま足す。1枚に1回だけ（p.ky）
+  function mtKaki() {
+    if (!window.Matomete || !s || HOLD || s.small || !s.friend || !mine()) return; var a = 0, w = 0, k = 0;
+    Yomu.list().forEach(function (p) { if (!p.kl || p.ky || !(p.st === 'play' || p.st === 'ok' && p.in)) return; var n = Matomete.give(s, p.id, p.kl, ''); p.ky = 1; k++; a += n; w += p.st === 'play' ? Matomete.ato(p.kl).length : 0; log('kaki', p.kl.length, 'ok' + Matomete.ok(p.kl) + ' ' + n); s.mt.d = today(); if (!p.in) { p.in = 1; (s.ate = (s.ate || []).slice(-59)).push(p.id); } });
+    if (!k) return; fed(); if (a) delete s.mt.end; Yomu.keep(); save(); var t = w ? 'まだの 所を 直して、もう一度 撮ると、ふえるよ' : '';
+    toast(a ? '紙の 時間が ' + Matomete.fun(a) + ' ふえたよ！' + (t ? '<br>' + t : '') : t); mtSay((a ? 'かみの じかんが ふえたよ！' : '') + (t ? 'まだの ところを なおして、もういちど とると、ふえるよ。' : '')); goatPut(true);
+  }
   function mtFuru() { if (s.mt && s.mt.end && s.mt.d !== today()) { delete s.mt.end; save(); } }   // 前の日の「時間が終わった」は、次の日には持ちこさない
   function mtTick(d) {
-    if (!window.Matomete || !s) return; mtKae(); if (hima()) {
+    if (!window.Matomete || !s) return; mtKae(); mtKaki(); if (hima()) {
       KT = 0; askedAt = T.active; var a = s.mt.left; if ($('.title,.mt-s,.mtf,.tbd') || document.querySelector('.jgo,.ov.qd,.kgi') || s.live && /^(kyo|san|train)$/.test(s.live.k)) return;
       if (Matomete.use(s, d)) { s.mt.end = 1; KT = in3() && !yomi3() || s.live && (s.live.k === 'mini' || s.small && s.live.k === 'tochi') || dun && $('.cvt') ? KTL : 0; KTW = GameSave.id(); save(); if ($('#hpx')) hud(); if (in3()) obi3('紙が なくなったよ。きりの いい 所まで 遊べるよ'); toast('紙が なくなったよ。いまの ' + (s.live && s.live.k === 'battle' ? '戦い' : '遊び') + 'は さいごまで 遊べるよ'); mtSay('かみが なくなったよ。'); } else if (a > 60 && s.mt.left <= 60) { toast('あと 1ぷん 遊べるよ'); mtSay('あと 1ぷん あそべるよ。'); }
       if (Matomete.ato1(a) !== Matomete.ato1(s.mt.left)) { goatPut(true); save(); } return;
@@ -656,7 +663,7 @@
   // 知らせ済みの紙（told。電波を待っている）は残して、つながったら読む
   async function kamiOwari() { if (Yomu.list().some(function (p) { return p.st === 'wait' || Yomu.matsu(p); })) Yomu.list().filter(function (p) { return !p.told && p.st !== 'wait' && !Yomu.matsu(p); }).forEach(Yomu.out); else await Yomu.end(); }
   async function yubiKami() {
-    var me = scene, J = mine(), pl = J && Yomu.of('play')[0], KP = s.live && s.live.k === 'battle' ? s.live : null, a; if (!pl) return false;
+    var me = scene, J = mine(), pl = J && Yomu.of('play').filter(function (p) { return !p.kl; })[0], KP = s.live && s.live.k === 'battle' ? s.live : null, a; if (!pl) return false;
     if (eaten(J) && await ask('点つなぎや めいろの紙も、あるよ。', ['遊ぶ', '今日はおしまい']) !== 0) { if (me === scene) { await kamiOwari(); goatPut(true); } return me !== scene; } if (me !== scene) return true;
     a = { k: pl.raw.kind, lv: pl.raw.lv == null ? null : Math.min(Yubi.LV[pl.raw.kind] - 1, +pl.raw.lv) }; if (J.ate) a.ate = 1;
     await kamiOwari(); if (me !== scene) return true;
@@ -729,7 +736,7 @@
     });
   }
   // 今日の分が終わっていれば、太陽神が空へのぼる終わりの画面を出して true。戦いの途中では呼ばない（勝ってから）
-  async function owDone() { if (!s || !s.friend) return false; if (mtNext() && !KORA) { await matomeru(); return true; } if (hima()) return false; mtFuru(); if (s.mt && s.mt.end && await mtOwatta()) return true; if (mine()) {
+  async function owDone() { if (!s || !s.friend) return false; mtKaki(); if (mtNext() && !KORA) { await matomeru(); return true; } if (hima()) return false; mtFuru(); if (s.mt && s.mt.end && await mtOwatta()) return true; if (mine()) {
       if (!advOk() || KORA) return false; var me = scene; await soak(); if (me !== scene) return true;
       while (mine()) {                           // 宿題の残りが無くなってから、食べられなかった紙の知らせ・点つなぎの紙・おしまい の順
         if (Yomu.left() || Yomu.of('ok').some(function (p) { return !p.in; }) || C.owNow(s, today()).length && !needPaper()) return false;   // 今日の紙がまだ1枚も入っていない日は、前の日の復習が残っていても、先に知らせる
@@ -1322,7 +1329,7 @@
   function canEat() { return typeof gohan === 'function'; }
   function field() {
     KT = 0; C.haraDay(s, today());
-    if (needPaper() && !(mine() && Yomu.bad().some(function (p) { return !p.told; }))) return mine() && Yomu.of('play').length ? yubiKami() : s.ow && s.ow.d === today() && s.ow.k === 'pk' && s.ow.n && !s.ow.end ? owEnd() : title();   // 前の日の残りを今解き終わった時は、「できた！」を見せてから
+    if (needPaper() && !(mine() && Yomu.bad().some(function (p) { return !p.told; }))) return mine() && Yomu.of('play').some(function (p) { return !p.kl; }) ? yubiKami() : s.ow && s.ow.d === today() && s.ow.k === 'pk' && s.ow.n && !s.ow.end ? owEnd() : title();   // 前の日の残りを今解き終わった時は、「できた！」を見せてから
     if (SOTO) { var so = SOTO, te = FM.F.ev.filter(function (x) { return x.kind === 'tochi'; })[0]; if (te) { var sm = show('<div class="scr" style="background:url(' + scenery('kusa') + ') center/cover"></div>'); if (s.news && s.news.length || C.T.eggChoice(s.hero, s.friends).length) return tellAll(sm).then(function (ok) { if (ok && sm === scene) { SOTO = null; EV.tochi(te, so); } }); SOTO = null; return EV.tochi(te, so); } SOTO = null; }   // 落とした たまご・かえった子は、家へもどる前に見せる（家には たまごを見せる所が無いので、出ていないように見えた。本人 12-28）
     clearTimeout(ZN); ZN = setTimeout(zaiNews, 1100);
     if (s.opt.noauto) AU = null;
@@ -3219,7 +3226,7 @@
       shown: function (c) {                        // 今の画面を、変わった記録で描き直す
         if (Enkaku.once(c)) { if (!AU) return; var b = $('#am') || $('#ax'); if (b) b.click(); AU = null; if (spot() === 'f') toast('自分で歩けるよ！'); return; }   // 「自分でやる」を押したのと同じ
         if (c.ne) { if (spot() === 't') title(); if (!/u$/.test(c.ne)) { if (spot() === 'f') hud(); neTell(); } return; } if (c.undo && Enkaku.has(s, c.undo) && Enkaku.has(s, c.undo).c.ne) { if (spot() === 't') title(); if (spot() === 'f') hud(); toast('コインが もとに もどったよ。'); return; } if (c.os || c.undo) nameFit(c.os && 'calmset' in c ? c.calmset : null);
-        if (Enkaku.tama(c)) { if (spot() === 't') return title(); if (spot() === 'f') { AU = null; field(); } return; }   // 地図に着くと tellAll が「たまごを見つけた！」と、あたためるたまごを出す
+        if (Enkaku.tama(c)) { if (/^j/.test(c.friend)) { goatPut(true); toast('紙の 時間が ふえたよ！'); } if (spot() === 't') return title(); if (spot() === 'f') { AU = null; field(); } return; }   // 地図に着くと tellAll が「たまごを見つけた！」と、あたためるたまごを出す
         apply(); soon = false; var k = spot(), a = c.austop || s.opt.noauto ? null : AU, only = c.austop || c.o_noauto && Object.keys(c).length === 1, m = only ? AU ? '自分で歩けるよ！' : '' : c.first && s.friend === c.first || c.friend ? C.nameOf(s, s.friend) + 'が、いっしょに行くよ！' : c.coin > 0 ? 'コイン ＋' + c.coin + ' が、とどいた！' : '遊び方が、少し変わったよ！';
         if (k === 't') return title(); if (k === 'f' || k === 's') { AU = a; field(); if (m) toast(esc(m)); }
       } });
