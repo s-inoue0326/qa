@@ -906,21 +906,24 @@
     function toolAdd(s, id, n) { if (id === 'pot') s.pot += n; else { s.tool = s.tool || {}; s.tool[id] = (s.tool[id] || 0) + n; } }
     C.toolRoom = function (s, id) { var t = C.tool(id); return Math.max(0, Math.min(t.max - C.toolN(s, id), Math.floor(s.coin / t.coin))); };   // いま買える数
     C.buyTool = function (s, id, n) { n = n || 1; if (n < 1 || n > C.toolRoom(s, id)) return false; s.coin -= C.tool(id).coin * n; toolAdd(s, id, n); return true; };
-    // 戦いの中で使えるか。だめな時は理由（none＝無い、full＝使わなくてよい、max＝この戦いではもう使えない）。手番も問題もランプも変えない
-    C.toolWhy = function (s, B, id) {
-      var t = C.tool(id), l = [B.hero, B.friend]; if (!C.toolN(s, id)) return 'none'; B.tools = B.tools || []; if (B.tools.length >= R.tools.battle || t.mp && B.tools.some(function (x) { return C.tool(x).mp; })) return 'max';
-      return (t.rate ? l.some(function (u) { return u.hp > 0 && u.hp < u.s.hp; }) : t.mp ? l.some(function (u) { return u.mp < (u.s.mp || 0); }) : t.shield ? !B.shield || B.shield.rate > t.shield : (B.up || 1) < t.up) ? '' : 'full';
+    // 戦いの中で使えるか。だめな時は理由（none＝無い、full＝使わなくてよい・もう効いている）。数の上限は無い。手番も問題もランプも変えない
+    // 回復する道具（rate・mp）は1こで1人だけ（本人 2027-01-01）。k＝'hero'|'friend' を渡すと、その1人に使えるか
+    function lack(t, u) { return t.rate ? u.hp > 0 && u.hp < u.s.hp : u.mp < (u.s.mp || 0); }
+    C.toolWhy = function (s, B, id, k) {
+      var t = C.tool(id), l = k ? [B[k]] : [B.hero, B.friend]; if (!C.toolN(s, id)) return 'none';
+      return (t.rate || t.mp ? l.some(function (u) { return lack(t, u); }) : t.shield ? !B.shield || B.shield.rate > t.shield : (B.up || 1) < t.up) ? '' : 'full';
     };
-    C.toolUse = function (s, B, id) {
-      if (C.toolWhy(s, B, id)) return null; var t = C.tool(id), o = {}; toolAdd(s, id, -1); B.tools.push(id);
-      ['hero', 'friend'].forEach(function (k) { var u = B[k], h = u.hp, m = u.mp; if (t.rate && u.hp > 0) u.hp = Math.min(u.s.hp, u.hp + Math.round(u.s.hp * t.rate)); if (t.mp) G.mpAdd(u, Math.round((u.s.mp || 0) * t.mp)); o[k] = [u.hp - h, u.mp - m]; });
+    C.toolUse = function (s, B, id, k) {
+      var t = C.tool(id), o = {}; if (!k && (t.rate || t.mp)) k = ['hero', 'friend'].filter(function (x) { return lack(t, B[x]); }).sort(function (a, b) { return t.rate ? B[a].hp / B[a].s.hp - B[b].hp / B[b].s.hp : B[a].mp / B[a].s.mp - B[b].mp / B[b].s.mp; })[0];   // 相手を言わなければ、割合の低い方
+      if (C.toolWhy(s, B, id, t.rate || t.mp ? k : '')) return null; toolAdd(s, id, -1); (B.tools = B.tools || []).push(id);
+      ['hero', 'friend'].forEach(function (x) { var u = B[x], h = u.hp, m = u.mp; if (x === k && t.rate) u.hp = Math.min(u.s.hp, u.hp + Math.round(u.s.hp * t.rate)); if (x === k && t.mp) G.mpAdd(u, Math.round((u.s.mp || 0) * t.mp)); o[x] = [u.hp - h, u.mp - m]; });
       if (t.shield) B.shield = { rate: t.shield, left: 1 }; if (t.up) B.up = t.up; return o;
     };
-    // 歩いている時に使う（HP・MPをもどす物だけ）
-    C.canTool = function (s, id) { var t = C.tool(id); return C.toolN(s, id) > 0 && ['hero', s.friend].some(function (k) { return t.rate ? C.hpOf(s, k) < C.maxHp(s, k) : t.mp ? C.mpOf(s, k) < C.maxMp(s, k) : false; }); };
-    C.takeTool = function (s, id) {
-      if (!C.canTool(s, id)) return false; var t = C.tool(id); toolAdd(s, id, -1);
-      ['hero', s.friend].forEach(function (k) { if (t.rate) s.hurt[k] = Math.max(0, C.maxHp(s, k) - C.hpOf(s, k) - Math.round(C.maxHp(s, k) * t.rate)); if (t.mp) s.tire[k] = Math.max(0, C.maxMp(s, k) - C.mpOf(s, k) - Math.round(C.maxMp(s, k) * t.mp)); }); return true;
+    // 歩いている時に使う（HP・MPをもどす物だけ）。k＝'hero' か仲間の番号。1こで1人
+    C.canTool = function (s, id, k) { var t = C.tool(id); return C.toolN(s, id) > 0 && (k ? [k] : ['hero', s.friend]).some(function (k) { return t.rate ? C.hpOf(s, k) < C.maxHp(s, k) : t.mp ? C.mpOf(s, k) < C.maxMp(s, k) : false; }); };
+    C.takeTool = function (s, id, k) {
+      var t = C.tool(id), wari = function (k) { return t.rate ? C.hpOf(s, k) / C.maxHp(s, k) : C.mpOf(s, k) / C.maxMp(s, k); }; k = k || (wari(s.friend) < wari('hero') ? s.friend : 'hero'); if (!C.canTool(s, id, k)) return false; toolAdd(s, id, -1);
+      if (t.rate) s.hurt[k] = Math.max(0, C.maxHp(s, k) - C.hpOf(s, k) - Math.round(C.maxHp(s, k) * t.rate)); if (t.mp) s.tire[k] = Math.max(0, C.maxMp(s, k) - C.mpOf(s, k) - Math.round(C.maxMp(s, k) * t.mp)); return true;
     };
     // ---- モンスターのごはん（rules.json の food） ---- s.naka[仲間] = { like 好物を見つけたか, n 点, b おなか（無ければ belly.start） }、s.gohan = { 番号: 持っている数 }、s.haraD＝おなかが へった日
     var FD = R.food, BL = FD.belly; function nk(s, id) { s.naka = s.naka || {}; return s.naka[id] = s.naka[id] || { n: 0 }; }

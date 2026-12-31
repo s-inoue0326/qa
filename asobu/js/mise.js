@@ -151,13 +151,32 @@
       var u = $('.msi.best') || $('.msi.use'); if (u && u.offsetTop > $('.scr').clientHeight * 0.7) $('.scr').scrollTop = u.offsetTop - $('.scr').clientHeight * 0.4;
     }
     // 道具を選ぶ（戦いの中・歩いている時）。l＝[{ id, off 使えない理由の短い言葉 }]。選んだ id か null
+    // 戦いで「道具」を1つも持っていない時に、わけを絵と声で見せる（本人 2027-01-01「買ってるのに ないと いってます」）
+    function dame() {
+      var s = E.s(), sm = !!s.small, im = function (x) { return '<span class="dmi"><img src="' + x + '" alt=""></span>'; };
+      return new Promise(function (ok) {
+        var o = el('<div class="ov mid"><div class="panel dam"><h2>' + (sm ? 'どうぐを もって いないよ' : '道具を 持っていないよ') + '</h2><p>' + (sm ? 'まちの どうぐやさんで かえるよ' : '町の道具屋さんで買えるよ') + '</p><div class="dml">' + (E.ART.people && E.ART.people.mise ? im(E.ART.people.mise.idle) : '') + im(pic(C.tool('pot'))) + '</div><div class="row c"><button id="bk" class="go">' + (sm ? 'わかった' : '分かった') + '</button></div></div></div>');
+        document.body.appendChild(o); if (Yomi.ok() && s.opt.sound) Yomi.say('どうぐを 1つも もって いないよ。まちの どうぐやさんで かえるよ。'); on('#bk', function () { o.remove(); ok(); }, o);
+      });
+    }
+    // 回復の道具 id を、だれに使うか選ぶ。l＝[{ k, n 名前, src 絵, fl 向き, v 今, max }]。満タンの人は押せない、少ない方が光る。棒の うすい所＝使った後
+    function dare(id, l) {
+      var s = E.s(), sm = !!s.small, t = C.tool(id), q = t.rate || t.mp, nm = t.mp ? 'MP' : 'HP', can = l.filter(function (u) { return u.v < u.max; }).sort(function (a, b) { return a.v / a.max - b.v / b.max; }), top = can[0] && can[0].k;
+      return new Promise(function (ok) {
+        var o = el('<div class="ov mid"><div class="panel dam dar"><h2><img src="' + pic(t) + '" alt="">' + (sm ? 'だれに つかう？' : 'だれに使う？') + '</h2><div class="drl">' + l.map(function (u) {
+          var full = u.v >= u.max, a = Math.min(u.max, u.v + Math.round(u.max * q)), p = function (v) { return Math.round(v / u.max * 100) + '%'; };
+          return '<button class="drb' + (u.k === top ? ' best' : '') + '" data-u="' + u.k + '"' + (full ? ' disabled' : '') + '><img src="' + u.src + '" alt=""' + (u.fl ? ' class="fl"' : '') + '><b>' + E.esc(u.n) + '</b><span class="drh' + (t.mp ? ' mp' : '') + (u.v / u.max < .3 ? ' lo' : '') + '"><i class="af" style="width:' + p(a) + '"></i><i style="width:' + p(u.v) + '"></i></span><small>' + (full ? (sm ? 'まんタン' : '満タン') : nm + ' ' + u.v + '→' + a) + '</small></button>';
+        }).join('') + '</div><div class="row c">' + BACK + '</div></div></div>');
+        document.body.appendChild(o); if (Yomi.ok() && s.opt.sound) Yomi.say('だれに つかう？'); function fin(v) { o.remove(); ok(v); } on('#bk', function () { fin(null); }, o); on('[data-u]', function (b) { fin(b.dataset.u); }, o);
+      });
+    }
     function pick(l) {
       return new Promise(function (ok) {
         var o = el('<div class="ov mid"><div class="panel pck"><h2>道具を使う</h2><div class="mss">' + l.map(function (x) { var t = C.tool(x.id); return '<button class="msi" data-g="' + t.id + '"' + (x.off ? ' disabled' : '') + '><img src="' + pic(t) + '" alt=""><span class="nm2">' + t.name + '</span><span class="mft">' + (x.off || t.txt) + '</span><i class="bd">' + C.toolN(E.s(), t.id) + '</i></button>'; }).join('') + '</div><div class="row c">' + BACK + '</div></div></div>');
         document.body.appendChild(o); function fin(v) { o.remove(); ok(v); } on('#bk', function () { fin(null); }, o); on('[data-g]', function (b) { fin(b.dataset.g); }, o);
       });
     }
-    return { shop: shop, pick: pick, pay: pay, hearts: E.gohan.row5 };
+    return { shop: shop, pick: pick, dame: dame, dare: dare, pay: pay, hearts: E.gohan.row5 };
   }
   // まとめ買いの数。買える数 m に合わせて 1・3・5・10（3に足りない時は 1・2）
   var api = { make: make, Kai: Kai, kosu: function (m) { return m < 3 ? [1, 2].slice(0, m) : [1, 3, 5, 10].filter(function (x) { return x <= m; }); } }, Mise = api;
