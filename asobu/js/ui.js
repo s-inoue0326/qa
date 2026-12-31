@@ -1003,7 +1003,7 @@
   // 話す人ごとに分かれた話（town.json の tale の end・first）。by＝boss・rec 伝説の本・sensei・pal 最初の仲間・空は地の文
   // 天使の話の文。小さい子は ss、{maou} は大魔王の名前
   function maou() { var n = C.mon(R.boss.order[9]).name; return C.adv(s) ? n.replace('大魔王', 'だいまおう') : n; }
-  function tenSay(e) { return e.map(function (x) { return Object.assign({}, x, { say: (C.adv(s) ? x.ss : x.say).map(function (l) { return l.replace('{maou}', maou()); }) }); }); }
+  function tenSay(e) { return e.filter(function (x) { return C.kamiOk(s, x); }).map(function (x) { return Object.assign({}, x, { say: (C.adv(s) ? x.ss : x.say).map(function (l) { return l.replace('{maou}', maou()); }) }); }); }
   // 1回に1話だけ。印は見終わってから付けるので、途中で閉じたら、次に地図へ来た時にもう一度出る
   async function tenshi(me) { var x = C.tenDue(s)[0]; if (!x) return true; await ehon(tenSay(x.e)); if (me !== scene) return false; (s.ten = s.ten || {})[x.w] = 1; save(); return true; }
   async function scenes(list, boss) {
