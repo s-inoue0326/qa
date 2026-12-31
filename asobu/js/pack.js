@@ -30,7 +30,7 @@
   function clean(j) {
     var seen = {}; if (!j || j.v !== 1 || !Array.isArray(j.packs)) return null;
     return j.packs.filter(function (p) { var ok = p && OUT.indexOf(p.id) < 0 && /^(p\d{6}[a-z]|t\d{6}[0-9a-f]{6})$/.test(p.id) && !seen[p.id] && /^\d{4}-\d\d-\d\d$/.test(p.d) && p.g >= 1 && p.g <= 6 && typeof p.t === 'string' && p.t && !/[<>]/.test(p.t) && Array.isArray(p.q); if (ok) seen[p.id] = 1; return ok; })
-      .map(function (p) { var o = { id: p.id, d: p.d, g: p.g, t: p.t, w: !!p.w, n: +p.n || 0, q: p.q.map(function (x) { if (why(x)) return null; x = naosu(x); return why(x) ? null : x; }) }, b = book(p.bk), g = page(p.pg); if (Array.isArray(p.e) && p.e.length === p.q.length) o.e = p.e.map(function (t) { return typeof t === 'string' && !/[<>]/.test(t) && len(t) <= LONG.a ? han(t.trim()) : ''; }); if (b) o.bk = b; if (g) o.pg = g; kz(o, p.z); if (Array.isArray(p.fam)) o.fam = p.fam.filter(function (t) { return typeof t === 'string' && t.length < 40; }).slice(0, 140); if (KA.indexOf(p.ka) >= 0) o.ka = p.ka; if (TAN.indexOf(p.tan) >= 0) o.tan = p.tan; if (Array.isArray(p.m) && p.m.length === p.q.length) o.m = p.m.map(function (t) { return typeof t === 'string' ? t.replace(/[<>]/g, '').slice(0, 12) : ''; }); return o; }).filter(function (p) { return p.q.some(Boolean); });
+      .map(function (p) { var o = { id: p.id, d: p.d, g: p.g, t: p.t, w: !!p.w, n: +p.n || 0, q: p.q.map(function (x) { if (why(x)) return null; x = naosu(x); return why(x) ? null : x; }) }, b = book(p.bk), g = page(p.pg); if (Array.isArray(p.e) && p.e.length === p.q.length) o.e = p.e.map(function (t) { return typeof t === 'string' && !/[<>]/.test(t) && len(t) <= LONG.a ? han(t.trim()) : ''; }); if (b) o.bk = b; if (g) o.pg = g; kz(o, p.z); if (Array.isArray(p.zu) && p.zu.length === p.q.length) o.zu = p.zu.map(function (t) { return typeof t === 'string' && /^[\d@+\-*\/;]{3,40}$/.test(t) ? t : ''; }); if (Array.isArray(p.fam)) o.fam = p.fam.filter(function (t) { return typeof t === 'string' && t.length < 40; }).slice(0, 140); if (KA.indexOf(p.ka) >= 0) o.ka = p.ka; if (TAN.indexOf(p.tan) >= 0) o.tan = p.tan; if (Array.isArray(p.m) && p.m.length === p.q.length) o.m = p.m.map(function (t) { return typeof t === 'string' ? t.replace(/[<>]/g, '').slice(0, 12) : ''; }); return o; }).filter(function (p) { return p.q.some(Boolean); });
   }
   // 答えが問題の文に書いてある問題を、最後は計算で終わる形に替える（quiz.js の kaite）。替えた印は o.z[番号]。替えられない物は使わない（null）。前に替えた物をもう一度通す時は、付いていた印を引きつぐ
   function kz(o, old) {
@@ -77,7 +77,7 @@
   function make(p, i, r, only3) {
     var x = p && p.q[i], K; if (!x) return null;
     if (!only3 && p.fam && (K = Gk())) { x = x.slice(); x[4] = K.how(x, fams(p)); }
-    var e = only3 ? '' : four(p, i); x = hide(e ? x.concat(e) : x); var c = x.slice(1, 4); if (e) c.push(x[5]); for (var n = c.length - 1; n > 0; n--) { var j = Math.floor(r() * (n + 1)), t = c[n]; c[n] = c[j]; c[j] = t; } var o = { k: p.id + ':' + i, q: x[0], a: x[1], c: c, see: { t: 'how', lines: [x[4]] } }; if (p.z && p.z[i]) o.kz = Object.assign({ kiku: 'zenbu' }, p.z[i]); return o; }
+    var e = only3 ? '' : four(p, i); x = hide(e ? x.concat(e) : x); var c = x.slice(1, 4); if (e) c.push(x[5]); for (var n = c.length - 1; n > 0; n--) { var j = Math.floor(r() * (n + 1)), t = c[n]; c[n] = c[j]; c[j] = t; } var o = { k: p.id + ':' + i, q: x[0], a: x[1], c: c, see: { t: 'how', lines: [x[4]] } }; if (p.zu && p.zu[i]) o.zu = p.zu[i]; if (p.z && p.z[i]) o.kz = Object.assign({ kiku: 'zenbu' }, p.z[i]); return o; }
 
   // 類題：「37 ＋ 48 は？」の形なら、けた数・くり上がりやくり下がり・あまりの有る無しをそろえて、数だけ変える。作れない形は null（同じ問題をもう一度出す）。記録は、もとの問題の番号に付く
   // 1つの計算を、たし算・ひき算、かけ算・わり算の「組」にする（6×7・7×6・42÷7 は同じ組）。学校の宿題（gakkou.js）で、紙に出た組を出さないため
@@ -120,13 +120,19 @@
     });
   }
   function take(t) { var l = null; try { l = clean(JSON.parse(t)); } catch (e) {} if (!l) return false; G = l; raw = t; mix(); return true; }
-  function mix() { L = G.concat(M); }
+  // 小さい子に届いた紙（親のリモコンから。yomikomi.js の chii）：字の問題は持たず、「どの種類の、どの段か」だけ。題が chi5:種類:段。宿題の並び（L）には絶対に入れない＝どの子にも字の問題として出ない
+  var CH = [], CHI = /^chi5:(ten|musubi|meiro|kazu|onaji|kotoba):(\d)$/;
+  // 1冊を少しずつ届けた紙（toru/hon.js）：日付の所に「9・1日のページ数・本の番号2けた-ページ4けた」を入れて送る（中継を変えずに、順番と1日の量を運ぶため）。ここで、ふつうの日付（番号の年月日）と hon＝{ b 本, n 1日のページ数, i 何ページ目 } に直す
+  var HON = /^9([1-9])(\d\d)-(\d\d)-(\d\d)$/;
+  function hon(p) { var m = HON.exec(p.d); return m ? Object.assign({}, p, { d: '20' + p.id.slice(1, 7).replace(/(..)(..)(..)/, '$1-$2-$3'), hon: { b: m[2], n: +m[1], i: +(m[3] + m[4]) } }) : p; }
+  function mix() { var l = G.concat(M).map(hon); L = l.filter(function (p) { return !/^chi\d/.test(p.t); }); CH = l.filter(function (p) { return CHI.test(p.t); }).map(function (p) { var m = CHI.exec(p.t); return { id: p.id, d: p.d, k: m[1], lv: +m[2], i: p.hon ? p.hon.i : 0 }; }).sort(function (a, b) { return a.i || b.i ? a.i - b.i : a.d !== b.d ? (a.d < b.d ? 1 : -1) : a.id < b.id ? 1 : -1; }); }
   // ---- 取り込みページで作った分。mine＝{ v: 1, packs, sent: { 番号: 1 } }（sent＝ドライブに送ってある、またはそこから来た） ----
   function rd(k) { return db('readonly', function (s) { return s.get(k); }); }
   function wr(k, v) { return db('readwrite', function (s) { return s.put(v, k); }); }
-  function own() { return rd('mine').then(function (o) { o = o && o.v === 1 ? o : { v: 1, packs: [], sent: {} }; M = clean(o) || []; mix(); return o; }); }
+  var REV = '';                                    // 前に確かめた物と同じなら、確かめ直さない（20秒ごとに来るので、紙が何百枚もあると古い iPad で引っかかる）
+  function own() { return rd('mine').then(function (o) { o = o && o.v === 1 ? o : { v: 1, packs: [], sent: {} }; var r = o.rev ? o.rev + o.packs.length : ''; if (r && r === REV) return o; REV = r; M = clean(o) || []; mix(); return o; }); }
   function put(f) {                                // 読んで→変えて→書く、を1つの取引でする（2つの画面が同時に書いても消えない）
-    var out; return db('readwrite', function (s) { var q = s.get('mine'); q.onsuccess = function () { var o = q.result && q.result.v === 1 ? q.result : { v: 1, packs: [], sent: {} }, d = new Date(Date.now() - KEEP * 864e5).toISOString().slice(0, 10); f(o); o.packs = o.packs.filter(function (p) { return p.d >= d; }); s.put(o, 'mine'); out = o; }; return q; }).then(function () { M = clean(out) || []; mix(); return out; });
+    var out; return db('readwrite', function (s) { var q = s.get('mine'); q.onsuccess = function () { var o = q.result && q.result.v === 1 ? q.result : { v: 1, packs: [], sent: {} }, d = new Date(Date.now() - KEEP * 864e5).toISOString().slice(0, 10); f(o); o.packs = o.packs.filter(function (p) { return HON.test(p.d) ? Date.parse(hon(p).d) > Date.now() - 300 * 864e5 : p.d >= d; }); o.rev = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); s.put(o, 'mine'); out = o; }; return q; }).then(function () { REV = out.rev + out.packs.length; M = clean(out) || []; mix(); return out; });
   }
   function add(l, sent) { return put(function (o) { [].concat(l).forEach(function (p) { if (!o.packs.some(function (x) { return x.id === p.id; })) o.packs.push(p); if (sent) o.sent[p.id] = 1; }); }); }
   // 知っている本。表紙を撮った物（books）と、届いたまとまりに付いている物。新しく使った順
@@ -151,6 +157,6 @@
     return own().then(function (o) { if (o.packs.length) tell(); }).catch(function () {}).then(function () { return raw ? 0 : rd('main').then(function (t) { if (t && !raw && take(t)) tell(); }).catch(function () {}); }).then(function () { return fetch(URL, { cache: 'no-cache' }); })
       .then(function (r) { if (!r.ok) throw new Error('packs ' + r.status); return r.text(); }).then(function (t) { if (t !== raw && take(t)) { tell(); return wr('main', t); } }).catch(function () { at = 0; });
   }
-  var Pack = { out: function (id) { return OUT.indexOf(id) >= 0; }, load: load, clean: clean, why: why, make: make, like: like, hit: hit, fams: fams, kumi: kumi, easy: easy, hissan: hissan, hide: hide, all: function () { return L; }, set: function (j) { G = clean(j) || []; mix(); }, len: len, LONG: LONG, calc: calc, add: add, book: book, page: page, SORT: SORT, books: books, addBook: addBook, setBook: setBook, sync: sync, own: own, get: rd, put: wr, del: function (k) { return db('readwrite', function (s) { return s.delete(k); }); } };
+  var Pack = { out: function (id) { return OUT.indexOf(id) >= 0; }, load: load, clean: clean, why: why, make: make, like: like, hit: hit, fams: fams, kumi: kumi, easy: easy, hissan: hissan, hide: hide, all: function () { return L; }, chi: function () { return CH; }, set: function (j) { G = clean(j) || []; mix(); }, len: len, LONG: LONG, calc: calc, add: add, book: book, page: page, SORT: SORT, books: books, addBook: addBook, setBook: setBook, sync: sync, own: own, get: rd, put: wr, mod: function (k, f) { var out; return db('readwrite', function (s) { var q = s.get(k); q.onsuccess = function () { out = f(q.result); s.put(out, k); }; return q; }).then(function () { return out; }); }, del: function (k) { return db('readwrite', function (s) { return s.delete(k); }); } };
   if (typeof module !== 'undefined') module.exports = Pack; else root.Pack = Pack;
 })(this);

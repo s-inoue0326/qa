@@ -102,7 +102,7 @@
     // 後ろに構えた物が身がわりになる
     function save(k, s, o) { if (!k.trail || Math.abs(gap(k.s - R.hold, s)) > 1.7 || Math.abs(k.o - o) > 1.7) return false; var it = k.item; drop(k); say('block', { k: k.k }); say('break', { s: k.s - R.hold, o: k.o, item: it }); return true; }
     // ---- 加速の門：走る前に正解した数だけ光る。光っている門は、どこを くぐっても加速する。1つの門は1回だけ（もどって くぐり直しても加速しない） ----
-    g.lits = []; function lit(k, G) { var n = Math.floor((k.s - G.s) / T.len) + 1; return n >= 0 && n < g.laps && !!g.lits[k.k][n * g.gates.length + G.k]; }   // k が次に くぐるときに 光っているか
+    g.lits = []; function lit(k, G) { var n = Math.floor((k.s - G.s) / T.len) + 1; return n >= 0 && n < g.laps && !!(g.lits[k.k] || [])[n * g.gates.length + G.k]; }   // k が次に くぐるときに 光っているか
     function gates(k, s0) {
       g.gates.forEach(function (G) {
         if (!passed(k, s0, G.s)) return; if (!k.me) { if (rnd() < L.right) boost(k, 1.1); return; }
@@ -159,7 +159,9 @@
         else { k.charge += dt * (0.8 + 0.4 * st * k.drift); var lv = 0; R.drift.forEach(function (c, i) { if (k.charge > c && (i < 2 || !as)) lv = i + 1; }); if (lv > k.lv) { k.lv = lv; say('charge', { lv: lv, k: k.k }); } }   // 3つ目は、ハンドルが「じぶんで」のときだけ
       }
       var yaw = k.drift ? k.drift * 0.95 + st * 0.75 : st, w = -yaw * R.turn * clamp(k.v / 14, -0.5, 1) * (k.air ? 0.4 : 1), al = wrap(q.h - k.h);
-      if (as === 2) { w += q.cur * k.v * (k.drift ? 0.55 : 0.92); if (!k.drift) w += clamp(al, -0.8, 0.8) * (3.2 * (1 - 0.55 * Math.abs(st))); if (Math.abs(st) < 0.15 && Math.abs(k.o) > W - 1.6 && !k.drift) w += (k.o > 0 ? 1 : -1) * 0.5; if (k.drift && Math.abs(k.o) > W - 2 && k.o * k.drift > 0) w += k.drift * 0.9; }
+      // おまかせで ドリフト中は、道にそって走り続け、曲がる方へ少しだけ よる（前は内がわの かべに必ず当たって、火花が出る前に切れていた。2026-12-30）
+      if (as === 2 && k.drift) w = q.cur * k.v * 0.92 + clamp(al, -0.8, 0.8) * 3.2 - k.drift * 0.5 * clamp((W - 2.4 - k.o * k.drift) / 3, -0.6, 1);
+      else if (as === 2) { w += q.cur * k.v * (k.drift ? 0.55 : 0.92); if (!k.drift) w += clamp(al, -0.8, 0.8) * (3.2 * (1 - 0.55 * Math.abs(st))); if (Math.abs(st) < 0.15 && Math.abs(k.o) > W - 1.6 && !k.drift) w += (k.o > 0 ? 1 : -1) * 0.5; if (k.drift && Math.abs(k.o) > W - 2 && k.o * k.drift > 0) w += k.drift * 0.9; }
       else {
         if (Math.abs(al) > 1.5) w += al * 2;                                      // ぎゃくむきには しない
         if (as && k.v > 3) {                                                // おたすけ：このままだと道から出るときだけ、道のほうへ もどす

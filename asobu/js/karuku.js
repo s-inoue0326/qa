@@ -22,11 +22,29 @@
   }
   // 敵が弱るか（かばった回数 saved）。弱る時は true で、1日の回数に数える
   function tired(s, B, day, K) { if (!K || B.tired || B.lamp || B.over || (B.saved || 0) < K.saved) return false; var o = of(s, day); if (o.n >= K.day) return false; o.n++; B.tired = 1; B.enemy.hp = Math.max(1, Math.ceil(B.enemy.hp * K.foe)); return true; }
-  var api = { log: log, on: on, rei: rei, tired: tired };
+  // ---- 重い問題の次は、軽い1問（2026-12-30 本人OK） ---- 1問に K.sec 秒以上かかったら、次の1問だけ、今日の残りの中でいちばん軽い物を先に出す。順番を入れかえるだけで、問題の数も中身も変えない。軽い物が残っていなければ、いつもの順
+  // 紙の問題の重さ（目安）。かけ算（×1けた）はくり上がり、たし算・ひき算はけた数とくり上がり・くり下がりで数える。読み・漢字・言葉は1。決められない物（文章題など）は null
+  function omosa(q, a) {
+    var t = String(q).replace(/《[^》]*》/g, ''), m = t.match(/^(?:筆算で?|計算)?\s*(\d+)\s*([＋−×÷])\s*(\d+)\s*(?:は？|＝\s*[□？]|を\s*(?:ひっ算|筆算))/), A, B, w = 0, c = 0, g, h, v, z;
+    if (!m) return /\d/.test(String(a).replace(/《[^》]*》/g, '').normalize('NFKC')) || /[＋−×÷]/.test(t) ? null : 1; A = +m[1]; B = +m[3];
+    if (m[2] === '×') { if (A < 10) { z = A; A = B; B = z; } if (B > 9) return null; for (; A; A = Math.floor(A / 10)) { g = A % 10; v = g * B + c; w += g ? 1 : 0.5; if (g > 5 && B > 5) w += 0.5; if (c) w += 0.5; if (c && (g * B) % 10 + c > 9) w += 1; c = Math.floor(v / 10); if (c) w += 1; } return w; }
+    if (m[2] === '÷') return A < 100 && B < 10 ? 2 : null;
+    for (; A || B || c; A = Math.floor(A / 10), B = Math.floor(B / 10)) { g = A % 10; h = B % 10; w += g && h ? 1 : 0.5; if (c) w += 0.5; if (!A && !B) break; c = m[2] === '＋' ? (g + h + c > 9 ? 1 : 0) : (g - h - c < 0 ? 1 : 0); w += c; } return w;
+  }
+  // 1問終わるごと。x＝[問い, 答え]。s.omo＝{ d 日, k 重かった問題, w その重さ }（次の1問が終わると消える）。途中でやめた物では変えない
+  function omoi(s, r, x, day, K, g) { if (!K || r.quit) return; delete s.omo; if (x && K.g.indexOf(g) >= 0 && r.sec >= K.sec) s.omo = { d: day, k: r.k, w: omosa(x[0], x[1]) }; }
+  // l の中でいちばん軽い1つを先頭にした並び。of(z)＝{ k, x:[問い, 答え] }、not＝動かさない問題（後回しにした物）
+  function karui(s, l, day, K, of, not) {
+    var o = s.omo, b = -1, top = 1e9; if (!K || !o || o.d !== day || l.length < 2) return l;
+    l.forEach(function (z, i) { var y = of(z), w; if (!y || !y.x || y.k === o.k || y.k === not) return; w = omosa(y.x[0], y.x[1]); if (w == null || w > K.max || o.w != null && w > o.w - 1) return; if (w < top) { top = w; b = i; } });
+    return b < 1 ? l : [l[b]].concat(l.slice(0, b), l.slice(b + 1));
+  }
+  var api = { log: log, on: on, rei: rei, tired: tired, omosa: omosa, omoi: omoi, karui: karui };
   // れいの画面。cmd＝問題の箱、z＝rei の返り値、KY＝ふりがなを付ける
   api.show = function (cmd, z, KY, bk) {   // bk＝「もどる」のボタン（HTML）。押すと false
+    var ya = root.Yajirushi && Yajirushi.kaki ? Yajirushi.kaki(z) : '';   // 2けた×2けたは、書きこまれた筆算で見せる
     return new Promise(function (ok) {
-      cmd.innerHTML = '<div class="hd"><span class="grow">れいを 見てみよう</span>' + (bk || '') + '</div><div class="qz' + (z.q.length > 16 ? ' lg' : '') + '">' + KY(z.q) + '</div><div class="qz" style="color:#ffd84d">' + KY(z.a) + '</div>' + (z.how ? '<div class="sub" style="color:#d9cff2">' + KY(z.how) + '</div>' : '') + '<button class="big" data-krn>つぎは 自分で</button>';
+      cmd.innerHTML = '<div class="hd"><span class="grow">れいを 見てみよう</span>' + (bk || '') + '</div><div class="qz' + (z.q.length > 16 ? ' lg' : '') + '">' + KY(z.q) + '</div>' + (ya || '<div class="qz" style="color:#ffd84d">' + KY(z.a) + '</div>') + (z.how && !ya ? '<div class="sub" style="color:#d9cff2">' + KY(z.how) + '</div>' : '') + '<button class="big" data-krn>つぎは 自分で</button>';
       cmd.querySelector('[data-krn]').addEventListener('click', function () { ok(); }); if (bk) cmd.querySelector('[data-z]').addEventListener('click', function () { ok(false); });
     });
   };

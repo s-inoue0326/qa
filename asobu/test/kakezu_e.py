@@ -78,7 +78,12 @@ def blk():
     m=mat((.10,.62,.86)); box((0,0,-.08),(1.15,1.15,.9),m,.09,(0,0,32)); R=math.radians(32)
     for x,y in ((-.28,-.28),(.28,-.28),(-.28,.28),(.28,.28)): cyl((x*math.cos(R)-y*math.sin(R),x*math.sin(R)+y*math.cos(R),.44),.18,.18,m,None,.04)
 def hito(): cone((0,0,-.38),.46,.26,.80,mat(BL),None,.08); sph((0,0,.36),.44,mat((1,.74,.54))); sph((0,.06,.46),.47,mat((.08,.05,.05)),(1,1,.86)); [sph((x,-.43,.34),.05,mat((.02,.02,.02))) for x in (-.15,.15)]
+# 色だけ替えて使う部品：玉（tama_色）と、サイコロ形の箱（hako_色）。物の名前との対応は js/kakezu.js の IRO
+IRO=dict(aka=(.80,.04,.05),daidai=(1,.27,.02),ki=(1,.60,.04),midori=(.16,.52,.08),mizu=(.22,.66,.90),murasaki=(.30,.08,.46),pink=(1,.30,.44),cha=(.36,.14,.045),shiro=(.93,.90,.84),kuro=(.06,.055,.06))
+def tama(c): sph((0,0,0),.80,mat(c,.35))
+def kaku(c): box((0,0,0),(1.16,1.16,1.16),mat(c,.4),.13,(0,0,34))
 ITEM=dict(ame=ame,ichigo=ichigo,mikan=mikan,ringo=ringo,cake=cake,cookie=cookie,donguri=donguri,onigiri=onigiri,choco=choco,hana=hana,enpitsu=enpitsu,ball=ball,blk=blk,hito=hito)
+for k,c in IRO.items(): ITEM['tama_'+k]=lambda c=c:tama(c); ITEM['hako_'+k]=lambda c=c:kaku(c)
 def lathe(pts,m,seg=72):
     V=[];F=[];n=len(pts)
     for i in range(seg):

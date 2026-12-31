@@ -152,7 +152,10 @@
     X.turn = function (x, y, z) {
       var p = X.root(x, y, z), b = X.info(p[0], p[1], p[2]), r = X.rot(p[0], p[1], p[2]), i0 = at(p[0], p[1], p[2]); if (!b || !b.s || b.nat) return { ok: false, why: 'none' };
       if (!b.long) return act([[i0, a[i0], b.id * 4 + (r + 1 & 3)]]);
-      var o = other(p[0], p[1], p[2], b, r); for (var i = 1; i < 4; i++) { var q = other(p[0], p[1], p[2], b, r + i & 3); if (room(q[0], q[1], q[2])) return act([[i0, a[i0], b.id * 4 + (r + i & 3)], [at(o[0], o[1], o[2]), FILL * 4, 0], [at(q[0], q[1], q[2]), code(q[0], q[1], q[2]), FILL * 4]]); } return { ok: false, why: 'space' };
+      // 奥へ2マスの物：次の向きから順に、①もとのマスを軸に ②もう1つのマスを軸に ③今のマスの どちらかに かかる所へ1マスずらす、で入る所をさがす。反対向き（頭と足を入れかえる）は 場所がいらないので、必ずどれかに回る
+      var o = other(p[0], p[1], p[2], b, r), mine2 = function (c) { return c[1] === p[1] && (c[0] === p[0] && c[2] === p[2] || c[0] === o[0] && c[2] === o[2]); };
+      for (var i = 1; i < 4; i++) { var nr = r + i & 3, d = DIR[nr], l = [p, [o[0] + d[0], o[1], o[2] + d[2]], o, [p[0] + d[0], p[1], p[2] + d[2]]]; if (i === 2) l = [o]; for (var k = 0; k < l.length; k++) { var h = l[k], q = other(h[0], h[1], h[2], b, nr); if (![h, q].every(function (c) { return mine2(c) || room(c[0], c[1], c[2]); })) continue; var m = {}, op = []; [[p, 0], [o, 0], [h, b.id * 4 + nr], [q, FILL * 4]].forEach(function (e) { m[at(e[0][0], e[0][1], e[0][2])] = e[1]; }); Object.keys(m).forEach(function (n) { op.push([+n, a[n], m[n]]); }); return act(op); } }
+      return { ok: false, why: 'space' };
     };
     // けずる：同じ材料の、ほかの形にする（数は変わらない）。向きは、アーチなら となりのアーチの方（いっしょに 1つの門になる）、無ければ いまの向きのまま
     X.kezu = function (x, y, z, k, r) {

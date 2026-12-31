@@ -247,7 +247,7 @@
   }
   // ---- 答えが、問題の文に そのまま書いてある問題（本人 2026-12-30「お皿に4個乗ってて、答えもお皿に4個乗ってるって、もう文章に書いてる」） ----
   // 「おさらが 3まい。どの おさらにも いちごが 4こ。1まいに 何こずつ？」のように、写すだけで答えになる物は、そのまま1問では出さない。x＝[問い, 答え, ちがう答え, ちがう答え, 考え方]
-  //   かけ算の「1つ分」「いくつ分」を聞く物 → { x: 全部の数を聞く問題, e: 4つめの選択肢, z: { ireru 入れ物, mono 中の物（人だけ書く。ほかは空＝絵はブロック。文から読んだ名前で、ちがう物の絵を出さないため）, hitotsu, ikutsu, tani 数え方, kazoe 入れ物の数え方 } }。画面は z を見て、1つ分→いくつ分→全部 の順に聞く（kzSteps）
+  //   かけ算の「1つ分」「いくつ分」を聞く物 → { x: 全部の数を聞く問題, e: 4つめの選択肢, z: { ireru 入れ物, mono 中の物（人だけ書く。ほかは空＝絵はブロック。文から読んだ名前で、ちがう物の絵を出さないため）, hitotsu, ikutsu, tani 数え方, kazoe 入れ物の数え方 } }。画面は z を見て、はじめに絵を指で作る（ui.js の kzAsk）
   //   ほかの物 → { drop: 1 }（使わない）／写すだけではない物 → null
   var KZ = '(まい|枚|つ|はこ|箱|ふくろ|袋|さら|皿|人|本|ほん|台|だい|れつ|列|くみ|組|かご|こ|個)', IRE = [['さら', /さら|皿/], ['はこ', /はこ|箱/], ['ふくろ', /ふくろ|袋/], ['かご', /かご/]];
   function kaite(x) {
@@ -270,15 +270,10 @@
     if ((r === 'hitotsu' ? P : G) !== N) return null; if (P < 1 || P > 12 || G < 2 || G > 9 || !/^[^\d\s]{1,3}$/.test(tani)) return { drop: 1 };
     var ire = (IRE.filter(function (o) { return o[1].test(bb); })[0] || [''])[0], sub = function (s) { return (s.match(/[^\s、。「」（）\d＋]{1,9}?(?=[がをは](?:\s|、|$|\d))/g) || []).filter(function (w) { return !/さら|皿|はこ|箱|ふくろ|袋|かご|どの|同じ|おなじ|中の|数|かず|つ分|ぜんぶ/.test(w); })[0] || ''; }, mono = sub(bb.replace(new RegExp('[^\\s、。]+が\\s*' + G + '\\s*' + kazo), '')) || sub(bare(q.slice(cut + 1))), T = P * G, iru = /^(人|にん|ひき|びき|ぴき|匹|わ|羽|とう|頭)$/.test(tani) ? 'いますか' : 'ありますか';
     var end = 'ぜんぶで 何《なん》' + tani, full = body + (mono ? mono + 'は ' : '') + end + ' ' + iru + '？', w = [P + G, T + P, T - P, T + 1, T + 10].filter(function (v, i, y) { return v > 0 && v !== T && y.indexOf(v) === i; }); if (bare(full).length > 70) full = body + end + '？'; if (bare(full).length > 70) return { drop: 1 };
-    return { x: [full, T + tani, w[0] + tani, w[1] + tani, P + tani + 'ずつの ' + G + 'つ分《ぶん》で、' + Array(G + 1).join('＋' + P).slice(1) + '＝' + T + '。' + P + '×' + G + '＝' + T + '。'], e: w[2] + tani, z: { ireru: ire, mono: tani === '人' ? '人' : '', hitotsu: P, ikutsu: G, tani: tani, kazoe: kazo } };
+    return { x: [full, T + tani, w[0] + tani, w[1] + tani, P + tani + 'ずつ、' + (ire === 'さら' ? 'おさら' : ire || 'まとまり') + 'が ' + G + (kazo || 'つ') + 'で、' + Array(G + 1).join('＋' + P).slice(1) + '＝' + T + '。' + P + '×' + G + '＝' + T + '。'], e: w[2] + tani, z: { ireru: ire, mono: tani === '人' ? '人' : '', hitotsu: P, ikutsu: G, tani: tani, kazoe: kazo } };
   }
-  // 全部の数を聞く前に、順に聞く2つ。a 正しい札・c 札・n できた時の文・h(選んだ札) まちがえた時の一言
-  function kzSteps(z) {
-    var P = z.hitotsu, G = z.ikutsu, t = z.tani, one1 = '1' + (z.kazoe && z.kazoe !== 'つ' ? z.kazoe : z.ireru || 'つ'), ie = z.ireru === 'さら' ? 'おさら' : z.ireru || 'まとまり', c = function (v, l, f) { return [v].concat(l.filter(function (n, i) { return n > 0 && n !== v && l.indexOf(n) === i; })).slice(0, 4).map(f); }, f1 = function (n) { return n + t + 'ずつ'; }, f2 = function (n) { return n < 10 ? n + 'つ分《ぶん》' : n + 'こ分《ぶん》'; };
-    return [{ kiku: 'hitotsu', q: one1 + 'に 何《なん》' + t + 'ずつ ありますか？', a: f1(P), c: c(P, [G, P * G, P + G, P + 1, P + 2, P + 3], f1), n: '1つ分《ぶん》は ' + P + t, h: function (v) { return (v === f1(G) && G !== P ? G + 'は、' + ie + 'の 数《かず》だよ。' : v === f1(P * G) ? P * G + 'は、ぜんぶの 数《かず》だよ。' : '') + one1 + 'の 中《なか》だけを 見《み》よう。'; } },
-      { kiku: 'ikutsu', q: P + t + 'ずつが、いくつ分《ぶん》 ありますか？', a: f2(G), c: c(G, [P, P + G, G + 1, G + 2, G + 3], f2), n: P + t + 'ずつが ' + G + 'つ分《ぶん》', h: function () { return ie + 'が いくつ あるかを 見《み》よう。'; } }];
-  }
-  function kzNote(z, miss) { var P = z.hitotsu, G = z.ikutsu; return miss ? P + z.tani + 'ずつが ' + G + 'つ分《ぶん》だから、' + P + 'を ' + G + '回《かい》 たすよ。' : P + z.tani + 'ずつが ' + G + 'つ分《ぶん》。ぜんぶの 数《かず》を 計算《けいさん》しよう。'; }
-  var Q = { kaite: kaite, kzSteps: kzSteps, kzNote: kzNote, vary: vary, form: form, many: many, dochi: dochi, formK: formK, kaku: kaku, typed: typed, same: same, pick: pick, kura: kura, ichi: ichi, han: han, MAX: SETS.length, more: more, similar: similar, kind: kind, shuffle: shuffle, again: again, make: function (lv, r) { var x = SETS[Math.max(1, Math.min(SETS.length, lv)) - 1](r); x.c = shuffle(x.c, r); return x; } };
+  // 絵を作った後と、まちがえた時の一言。「1つ分」「いくつ分」とは言わず、物で言う
+  function kzNote(z, miss) { var P = z.hitotsu, G = z.ikutsu, k = P + z.tani + 'ずつ、' + (z.ireru === 'さら' ? 'おさら' : z.ireru || 'まとまり') + 'が ' + G + (z.kazoe || 'つ') + '。'; return k + (miss ? P + 'を ' + G + '回《かい》 たすよ。' : 'ぜんぶで いくつかな？'); }
+  var Q = { hizuke: hizuke, kaite: kaite, kzNote: kzNote, vary: vary, form: form, many: many, dochi: dochi, formK: formK, kaku: kaku, typed: typed, same: same, pick: pick, kura: kura, ichi: ichi, han: han, MAX: SETS.length, more: more, similar: similar, kind: kind, shuffle: shuffle, again: again, make: function (lv, r) { var x = SETS[Math.max(1, Math.min(SETS.length, lv)) - 1](r); x.c = shuffle(x.c, r); return x; } };
   if (typeof module !== 'undefined') module.exports = Q; else root.Quiz = Q;
 })(this);

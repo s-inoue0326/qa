@@ -27,10 +27,12 @@
   $('na').addEventListener('click', function (e) { if (e.target.closest('[data-fix]')) { fixing = true; form(); } });
   $('na').addEventListener('submit', function (e) { e.preventDefault(); [].forEach.call($('na').querySelectorAll('input'), function (i) { i.blur(); Na.set(i.dataset.d, i.dataset.w, i.value, true); Onaji.put([i.dataset.d], { na: Na.clean(i.value) }); }); fixing = false; form(); $('fm').innerHTML = ''; Rimo.draw(); });
   var PL = { t: 'はじめの画面', f: '地図', b: '戦い', q: '問題', r: 'レース', m: '世界のとびら', h: '自分の家', d: 'ダンジョン', k: 'みんなでバトル', yoru: '夜の画面', waku: '遊べる時間の外' };
+  function sigs(a, b) { var o = Object.assign({}, a, b); if (a && a.os && b && b.os) { o.os = Object.assign({}, a.os); Object.keys(b.os).forEach(function (k) { if (!(Math.abs(o.os[k]) > Math.abs(b.os[k]))) o.os[k] = b.os[k]; }); } return o; }   // 「教えた」の印（os）は、問題ごとに新しい方を残す
+  function osOnly(s) { return Object.keys(s).every(function (k) { return k === 'os'; }); }
   function kids() {
     var t = Date.now(); return KIDS.map(function (x) {
-      var q = Q[x.dev], g = q ? Object.assign({}, x.g, q.sig) : x.g, base = Na.dev(x.dev, x.who) || grade(x);
-      return { key: x.dev, label: base, on: t - x.seen < 75000, place: PL[x.st] || '', st: x.st, sig: g, seq: q ? q.n || x.g.n + 1 : x.g.n, ack: q && !q.n ? x.n - 1 : x.n, at: q ? q.at : x.g.at || 0 };
+      var q = Q[x.dev], g = q ? sigs(x.g, q.sig) : x.g, base = Na.dev(x.dev, x.who) || grade(x);
+      return { key: x.dev, label: base, on: t - x.seen < 75000, place: PL[x.st] || '', st: x.st, os: x.os && x.os.w === x.who && Array.isArray(x.os.l) ? x.os.l.map(function (e) { return [x.who + ':' + e[0]].concat(e); }) : [], sig: g, seq: q ? q.n || x.g.n + 1 : x.g.n, ack: q && !q.n ? x.n - 1 : x.n, at: q && !osOnly(q.sig) ? q.at : x.g.at || 0, sent: q ? q.at : Object.keys(x.g.os || {}).reduce(function (a, k) { return Math.max(a, Math.abs(x.g.os[k])); }, x.g.at || 0) };
     });
   }
   async function look() {
@@ -38,7 +40,7 @@
   }
   var chain = Promise.resolve();
   function send(l) {                               // 押した順に送る。先に画面へ出し、失敗したら戻す
-    var t = Date.now(), id = 'r' + t.toString(36) + Math.random().toString(36).slice(2, 7); l.forEach(function (x) { Q[x.key] = { sig: Object.assign({}, (Q[x.key] || {}).sig, x.sig), at: t, id: id }; });
+    var t = Date.now(), id = 'r' + t.toString(36) + Math.random().toString(36).slice(2, 7); l.forEach(function (x) { Q[x.key] = { sig: sigs((Q[x.key] || {}).sig, x.sig), at: t, id: id }; });
     chain = chain.then(async function () {
       gap++; try { var a = [{ id: id, l: l.map(function (x) { return { dev: x.key, sig: x.sig }; }) }], r; try { r = await call('enSend', a); } catch (e) { if (/KEY_NG|使えない|違います/.test(e.message)) throw e; r = await call('enSend', a); }   // 電波のせいなら、1回だけ送り直す（同じ番号なので2回は入らない）
         if (/^[0-9a-z]{24,60}$/.test(bell)) fetch('https://ntfy.sh/mb' + bell, { method: 'POST', body: '1' }).catch(function () { });   // 呼び鈴。中身は「1」だけ
@@ -50,9 +52,9 @@
     Rimo.put(d, o); if (o.k) Kami.put(d, o.k); if ('na' in o && o.na !== (Na.has(d) ? Na.dev(d) : '')) Na.tag(d, o.na);
   } });
   var on = false, fast = 0, neka = false;   // neka＝しせいの画面（neka.js）が公開されているか。無い間は、押しても何も出ないので、ボタンを出さない
-  function start() { if (on) return; on = true; $('rm').innerHTML = ''; fetch('../asobu/js/neka.js', { method: 'HEAD' }).then(function (r) { neka = r.ok; Rimo.draw(); }, function () { }); Rimo.start($('rm'), { kids: kids, send: send, say: tell, shi: function () { return neka; }, keep: Onaji.put, habit: ShuOya.tiles, press: function (k) { ShuOya.press(k); Rimo.draw(); }, town: ShuOya.ok, hday: ShuOya.day, who: ShuOya.pick, menu: menu, fix: function (go) { var b = document.querySelector('[data-fix]'); if (go && b) { b.click(); $('na').scrollIntoView({ block: 'nearest' }); } return !!b; } }); Kami.start($('km'), { say: tell, mark: function (d, k) { Onaji.put([d], { k: k }); }, kids: function () { return KIDS.map(function (x) { return { key: x.dev, label: Na.dev(x.dev, x.who) || grade(x), g: x.small ? 0 : x.sch }; }); } }); ShuOya.start($('sh'), { call: call, say: tell, kids: kids }); Osu.start($('osb'), $('osx'), { call: call, kids: kids, api: function () { return (full ? H.full() : mine()).api; } }); setInterval(Kami.draw, 3000); }
+  function start() { if (on) return; on = true; $('rm').innerHTML = ''; fetch('../asobu/js/neka.js', { method: 'HEAD' }).then(function (r) { neka = r.ok; Rimo.draw(); }, function () { }); Rimo.start($('rm'), { kids: kids, send: send, say: tell, shi: function () { return neka; }, keep: Onaji.put, habit: ShuOya.tiles, press: function (k) { ShuOya.press(k); Rimo.draw(); }, town: ShuOya.ok, hday: ShuOya.day, who: ShuOya.pick, menu: menu, fix: function (go) { var b = document.querySelector('[data-fix]'); if (go && b) { b.click(); $('na').scrollIntoView({ block: 'nearest' }); } return !!b; } }); Kami.start($('km'), { say: tell, mark: function (d, k) { Onaji.put([d], { k: k }); }, kids: function () { return KIDS.map(function (x) { return { key: x.dev, label: Na.dev(x.dev, x.who) || grade(x), g: x.small ? 0 : x.sch }; }); } }); PdfOya.start($('kd'), { say: tell, kids: function () { return KIDS.filter(function (x) { return x.small ? x.small >= 5 : x.sch >= 1 && x.sch <= 6; }).map(function (x) { return { key: x.dev, label: Na.dev(x.dev, x.who) || grade(x), g: x.sch, y: x.small || 0 }; }); } }); ShuOya.start($('sh'), { call: call, say: tell, kids: kids }); Osu.start($('osb'), $('osx'), { call: call, kids: kids, api: function () { return (full ? H.full() : mine()).api; } }); setInterval(function () { Kami.draw(); PdfOya.draw(); }, 3000); if (full) TamaOya.start($('tmo'), { load: function () { return Na.load(H); }, kids: function () { return KIDS.map(function (x) { return { key: x.dev, who: x.who, label: String(Na.dev(x.dev, x.who) || grade(x)).replace(/[<>&"]/g, '') }; }); } }); }
   // 下の列の「宿題」「習慣」。押した時だけ出す
-  function menu(m) { var a = { km: 'km', sh: 'shw' }, r = null; Object.keys(a).forEach(function (k) { var b = $(a[k]), v = k !== m; if (b.classList.contains('shut') !== v) { b.classList.toggle('shut', v); if (!v && k === 'sh') ShuOya.draw(); } if (!v) r = b; }); return r; }
+  function menu(m) { var a = { km: 'kmw', sh: 'shw' }, r = null; Object.keys(a).forEach(function (k) { var b = $(a[k]), v = k !== m; if (b.classList.contains('shut') !== v) { b.classList.toggle('shut', v); if (!v && k === 'sh') ShuOya.draw(); } if (!v) r = b; }); return r; }
   $('hp').addEventListener('click', function () { var d = $('hd'), I = RimoE.I; d.innerHTML = '<ul>' + RimoE.HELP.map(function (h) { return '<li><i class="k_' + h[0] + '">' + (h[0] === '5' ? RimoE.pie(5) : h[0] === 'star' ? '<span class="em">🪥</span>' : I[h[0]]) + '</i><span><b>' + h[1] + '</b>' + h[2] + '</span></li>'; }).join('') + '</ul><button autofocus>とじる</button>'; d.showModal(); d.scrollTop = 0; });
   $('hd').addEventListener('click', function (e) { if (e.target === this || e.target.closest('button')) this.close(); });
   function show(k) { $('top').hidden = k; $('old').hidden = !k; scrollTo(0, 0); if (k) Kuwashii.load(true); else look(); }
