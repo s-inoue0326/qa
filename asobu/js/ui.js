@@ -468,7 +468,7 @@
   function tome3() { return kami3() && !hima(); }
   // 入ってよければ true。だめなら、紙を解くと入れる事を絵で見せる。返す物：false もどる・'kami' 紙へ・'bouken' 冒険へ
   function mon3(pic, mini) {
-    if (!tome3()) return Promise.resolve(true); KT = 0;
+    if (!tome3()) return Promise.resolve(true); KT = 0; $$('.mt-na', document.body).forEach(function (x) { x.remove(); });   // 「きりの いい 所まで」の帯は、もう入れない画面では消す
     if (!window.Matomete) return new Promise(function (ok) { var o = el('<div class="ov mid mt-3"><div class="panel"><p>まだ 読みこめていないよ。<br>少し まってから、もう一度 おしてね。</p><div class="cmd"><button class="go" data-m3="">もどる</button></div></div></div>'); document.body.appendChild(o); $('button', o).onclick = function () { o.remove(); ok(false); }; });   // 紙の部品が無い時は、紙の時間も無い
     Matomete.css(); var nao = !!(mtNext() || mtNaosu() || mtMada());
     return new Promise(function (ok) {
