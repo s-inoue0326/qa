@@ -149,7 +149,7 @@
     var un = root.Ki ? root.Ki.lay(o, function () { return (Date.now() - t0) / Math.max(MIN, next - t0); }) : null; R.appendChild(o); return function () { if (un) un(); o.remove(); };   // 声は yoru.js が言う
   };
   // ---- 受け取る ----
-  function state() { if (PIPE) return view(G, Date.now()).stop ? 'stop' : pin ? 'piano' : 'o'; return night() ? (Yoru.why && Yoru.why() === 'waku' ? 'waku' : 'yoru') : box ? 'end' : root.Ochi && Ochi.on() ? 'stop' : O.place(); }
+  function state() { if (PIPE) return view(G, Date.now()).stop ? 'stop' : pin ? 'piano' : 'o'; return night() ? (Yoru.why && Yoru.why() === 'waku' ? 'waku' : 'yoru') : box ? 'end' : root.Ochi && Ochi.on() ? 'stop' : root.Tsurai && O.save && Tsurai.near(O.save(), Date.now()) ? 'tasuke' : O.place(); }
   function report() { next = 0; setTimeout(ask, 50); }
   // 音・しせい・時刻の設定の印。「おしまい」のまま これが変わった合図は、終わりの時刻を引きつぐ。変わっていない「おしまい」は、もう一度押した物なので、新しく数える
   function aux() { return JSON.stringify([G.vol, G.vt, G.volAt, G.yAt, G.shiAt, G.waku, G.os]); }

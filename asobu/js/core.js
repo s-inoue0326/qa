@@ -10,6 +10,7 @@
     C.T = T; C.W = W;                                                // W＝どの子が いつ出るか（rules.json の wild）
     function mon(id) { return G.find(R.monsters, id) || G.find(A.starters, id); }
     function nextSeed(s) { s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0; return s.seed; }
+    var TS = typeof module !== 'undefined' ? require('./tsurai.js') : root.Tsurai; if (TS) TS.K = R.tsurai;   // つらい合図と、やさしい助け手
     var KR = typeof module !== 'undefined' ? require('./karuku.js') : root.Karuku;   // 手前で軽くする
     C.TYPES = TYPES; C.mon = mon; C.nextSeed = nextSeed; C.Kyouka = K; C.sg = (typeof module !== 'undefined' ? require('./sagashi.js') : root.Sagashi).make(R, C, T, dayNo);   // sg＝宿題の合間の苦手さがし
     var FK = typeof module !== 'undefined' ? require('./fuku.js') : root.Fuku, FU = C.fk = FK.make(R, C), GK = C.gk = typeof module !== 'undefined' ? require('./gakkou.js') : root.Gakkou || { of: function () { return null; }, add: function () {}, end: function () { return null; }, count: function () { return null; }, mark: function () {}, red: function () { return false; }, rest: function () { return []; } };   // 学校の宿題（読めなかった時は、ふつうの紙だけで動く）
