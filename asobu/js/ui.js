@@ -1004,7 +1004,7 @@
     chika: function (e) { return talk([['近道の門だ。', e.won ? '城のボスに勝つと開く。' : '橋の番人に勝つと開く。']]); },
     sakai: async function (e) {   // 国ざかい（sekai.js の見本）。となりの土地へ歩いて出る。画面は、進む向きへ すべって つながる
       if (!isDone(e)) return talk(s.hero.won < (e.won || 0) ? [['国ざかいの門だ。', '向こうは「' + e.name + '」。'], [FM.F.id === 'kusa' ? '城のボスに勝つと' : 'ピラミッドのボスに勝つと', '開くらしい。']] : [['この先は「' + e.name + '」。', '道を作っているところだ。']]);
-      var c = $('#fd'), d = document.createElement('canvas'); d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); SLIDE = { c: d, b: walk.cell(), f: e.face, name: Sekai.F[e.to].name }; delete s.back; delete s.fl; quiet = 0; s.land = e.to; s.pos = e.in.slice(); s.rest = e.rest || s.rest; await save(); field();
+      var c = $('#fd'), d = document.createElement('canvas'); d.width = c.width; d.height = c.height; walk.photo(); d.getContext('2d').drawImage(c, 0, 0); SLIDE = { c: d, b: walk.cell(), f: e.face, name: Sekai.F[e.to].name }; delete s.back; delete s.fl; quiet = 0; s.land = e.to; s.pos = e.in.slice(); s.rest = e.rest || s.rest; await save(); field();
     },
     shu: async function (e) {   // 家族の街。何の建物か・だれが住んでいるか・どうすると育つか
       var o = e.o, t = FM.F.town, N = ShuMap.NAME, a; if (!o) return talk([['かぞくの まちだよ。', '今は「' + ShuMap.RANK[t.r][1] + '」。'], ['すんでいる 人は ' + t.pop + '人。', '「できた」が 集まると、ふえるよ。']], ART.people.daiku.idle);
@@ -1216,7 +1216,7 @@
     var ready = Promise.all([load(us), scape(function () { return FieldArt.use(skin(), V, Sekai.on ? ['sakai'].concat(FM.F.toku || []) : null); }).then(function (n) { if (FA0.skin !== n) { FA0.skin = n; PIC = {}; } })]).then(function () {
       if (me !== scene) return; var mite = 0, run = 0, soto = 0 /* 町を出てからの歩数 */, town = FM.safe(s.pos[0], s.pos[1]); inEv = function () { return run > 0; };
       function act(f) { run++; Promise.resolve(f()).catch(function (x) { console.error(x); }).then(function () { run--; }); }
-      walk = Walk.start({ canvas: $('#fd'), map: FM, art: FA0, pos: s.pos, state: fieldState, hero: { img: img(h.idle), leg: h.leg, body: h.body }, friend: { img: img(fa.idle), flip: fa.flip, st: fa.st }, extras: function () { return home.concat(FM.F.town ? SMAP.extras() : [], window.Issho && Sekai.of(s) === 'kusa' ? Issho.extras() : []); },
+      walk = Walk.start({ from: SLIDE && SLIDE.f, canvas: $('#fd'), map: FM, art: FA0, pos: s.pos, state: fieldState, hero: { img: img(h.idle), leg: h.leg, body: h.body }, friend: { img: img(fa.idle), flip: fa.flip, st: fa.st }, extras: function () { return home.concat(FM.F.town ? SMAP.extras() : [], window.Issho && Sekai.of(s) === 'kusa' ? Issho.extras() : []); },
         actor: function (e, hx) { return LOOK[e.kind](e, hx); }, onHero: function (x, y) { ['#hpx', '#bg'].forEach(function (q) { var b = $(q); if (!b) return; b.classList.toggle('thin', x + 26 > b.offsetLeft && x - 26 < b.offsetLeft + b.offsetWidth && y > b.offsetTop && y - 70 < b.offsetTop + b.offsetHeight); }); },   // 主人公が重なっている間は、板をすかす
         foot: function () { return document.documentElement.classList.contains('gp') ? 0 : 1; }, busy: function () { return run > 0 || T.paused || !!document.querySelector('.ov'); },
         onMove: function (p) {

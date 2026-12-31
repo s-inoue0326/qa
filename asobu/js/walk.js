@@ -22,7 +22,8 @@
   function start(o) {
     var side = 0;
     var c = o.canvas, g = c.getContext('2d'), M = o.map, U = o.art.U, on = true, last = 0, st = o.state(), sol = M.solids(st), W = {}, T = root.Clock;
-    var x = o.pos[0], y = o.pos[1], fx = x, fy = y, t = 1, face = false, walked = 0, held = null, since = 0, used = true, tap = null, slow = 1, route = [], want = null, tail = [x, y], tf = [x, y], tface = false, hint = [], look = 'down', fast = 1, dpr = 1, k = 3, cam = [0, 0], boxes = [], pid = null, moved = false, time = 0, dirty = true, at = 0;
+    var x = o.pos[0], y = o.pos[1], fx = x, fy = y, t = 1, face = false, walked = 0, held = null, since = 0, used = true, tap = null, slow = 1, route = [], want = null, tail = [x, y], tf = [x, y], tface = false, hint = [], look = 'down', nohero = false, fast = 1, dpr = 1, k = 3, cam = [0, 0], boxes = [], pid = null, moved = false, time = 0, dirty = true, at = 0;
+    if (o.from) { var fd = { left: 1, right: -1 }[o.from] || 0, ud = { up: 1, down: -1 }[o.from] || 0; tail = [x + fd, y + ud]; tf = tail; face = tface = o.from === 'left'; }   // 国ざかいを渡った時は、仲間も後ろに付いて来る
     function size() { dpr = Math.min(2, window.devicePixelRatio || 1); var w = c.clientWidth, h = c.clientHeight; k = Math.max(2, Math.round(Math.max(46, Math.min(84, Math.min(w, h * 1.15) / 8.2)) * dpr / U)); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); dirty = true; }
     function guide() { var e = M.goal(st); hint = []; if (e && !o.noGuide) { var b = M.blocksOf(e, st), p = b[b.length - 1]; hint = M.path([x, y], e.block ? e.at : p, sol); } W.goal = e; }
     W.refresh = function () { dirty = true; st = o.state(); sol = M.solids(st); guide(); };
@@ -61,6 +62,7 @@
       var p = M.blocksOf(e, st)[0]; if (p[0] !== x) face = p[0] < x; fire(e); return true;
     };
     function tileAt(ev) { var r = c.getBoundingClientRect(), z = c.clientWidth / (r.width || 1), px = (ev.clientX - r.left) * z * dpr + cam[0], py = (ev.clientY - r.top) * z * dpr + cam[1]; return [Math.floor(px / (U * k)), Math.floor(py / (U * k)), px, py]; }
+    W.photo = function () { nohero = true; draw(); nohero = false; };   // 国ざかいを渡る時、前の土地の写しに主人公と仲間を残さない
     W.cell = function () { return U * k; };   // 1マスの大きさ（絵の点）
     W.screen = function (tx, ty) { var r = c.getBoundingClientRect(); return [((tx + 0.5) * U * k - cam[0]) / dpr + r.left, ((ty + 0.5) * U * k - cam[1]) / dpr + r.top, r]; };
     function aim(ev, first) {
@@ -112,6 +114,7 @@
       M.F.ev.forEach(function (ev, i) { var a = o.actor(ev, hx / B); if (!a) return; var p = M.where(ev, st); L.push({ y: p[1], x: p[0], a: a, e: ev, n: i }); if (a.gate && !st.done(ev)) (ev.block || []).forEach(function (q) { L.push({ y: q[1], x: q[0], a: a.gate, e: ev, n: i }); }); });
       (o.extras ? o.extras() : []).forEach(function (a) { L.push({ y: a.y, x: a.x, a: a, n: 0 }); });
       var fr = o.friend, te = e; if (fr) L.push({ me: 2, y: Math.min(tf[1] + (tail[1] - tf[1]) * te, fr.st > 1 ? fy + (y - fy) * e - 0.01 : 1e9), at: tf[1] + (tail[1] - tf[1]) * te }); L.push({ me: 1, y: fy + (y - fy) * e });
+      if (nohero) L = L.filter(function (m) { return !m.me; });
       L.sort(function (a, b) { return a.y - b.y || (b.me || 0) - (a.me || 0); }); var j = 0, r0 = cy0, r1 = cy1 + 7;
       function put(m) {
         g.imageSmoothingEnabled = true;

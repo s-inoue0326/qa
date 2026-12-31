@@ -38,7 +38,8 @@
       if (e.arch) A.put(g, A.now, e.arch, X, Y, B); var f = B * 0.3, d = e.face, s = d === 'left' ? '◀ ' + e.name : d === 'right' ? e.name + ' ▶' : '▲ ' + e.name;
       return function () {
         if (Date.now() < S.quiet) return;   // 渡っている間は、前の画面の行き先の札だけ
-        g.font = '800 ' + f + 'px "Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif'; var w = g.measureText(s).width + f, h = f * 1.6, x = d === 'left' ? X - B * 0.4 : d === 'right' ? X + B * 0.4 - w : X - w / 2, y = e.arch ? Y - 2.78 * B : Y + 0.35 * B, b = still || !goal ? 0 : Math.abs(Math.sin(t * 3)) * B * 0.12;
+        g.font = '800 ' + f + 'px "Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif'; var w = g.measureText(s).width + f, h = f * 1.6, x = d === 'left' ? X - B * 0.4 : d === 'right' ? X + B * 0.4 - w : X - w / 2, y = e.arch ? Y - 2.78 * B : Y + 0.35 * B, /* 画面の右や左の外へは出さない */ W0 = g.canvas.width, b = still || !goal ? 0 : Math.abs(Math.sin(t * 3)) * B * 0.12;
+        if (X > -2 * B && X < W0 + 2 * B) x = Math.max(6, Math.min(W0 - w - 6, x));
         g.fillStyle = '#5a3216'; g.fillRect(x - 3, y - b - 3, w + 6, h + 6); g.fillStyle = goal ? '#ffe14d' : '#fff8e6'; g.fillRect(x, y - b, w, h); g.fillStyle = '#33291c'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x + w / 2, y - b + h * 0.53);
       };
     } };
