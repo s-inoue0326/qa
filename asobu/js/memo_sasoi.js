@@ -177,7 +177,7 @@
   function ue(v) { if (!fuda) return; var G = cur && !cur.demo && cur.G, on = !!G && (v.y > G.Y.a + G.c * .2 || v.x > G.x + G.c); fuda.classList.toggle('on', on); if (on) fuda.textContent = cur.p.a + ' ' + cur.p.op + ' ' + cur.p.b; }
   function paint() {                             // いまの問題のマス
     if (!cur || cur.demo) return; var z = size(), p = cur.p, k = p && E.classList.contains('op') && z ? [cur.k, cur.st, z.w, z.h, z.tl, kata()].join() : 'no'; if (k === shape) return; shape = k; kt.textContent = ''; cur.G = null; if (fuda) fuda.classList.remove('on');
-    if (k !== 'no' && cur.st < 2 && '＋−×'.indexOf(p.op) >= 0) { cur.G = cells(p, cur.st === 0); note(cur.G); if (!cur.st && !cur.M.l.length) here(true); }
+    if (k !== 'no' && (cur.st < 2 || cur.f2) && '＋−×'.indexOf(p.op) >= 0) { cur.G = cells(p, cur.st === 0 || cur.f2); note(cur.G); if (!cur.st && !cur.M.l.length) here(true); }
     if (Memo.dan) Memo.dan(cur.G && cur.G.two && cur.G.both ? cur.G.k : 0); if (Memo.tasuke) Memo.tasuke(!!(root.Yajirushi && Yajirushi.now) && cur.M.k.indexOf(Yajirushi.now.k) >= 0);
     if (cur.M.l.length && Memo.tint) Memo.tint();
   }
@@ -186,9 +186,9 @@
   function look(el, M, b) {
     if (!H || !H.s()) return; if (!M) { stop(); cur = null; shape = ''; return; } dress(el); B = b;
     if (!cur || cur.M !== M) {
-      stop(); shape = ''; var R = H.R(), q = H.on() ? read(M.k) : null, z = q && H.box(shu(q)), st = z ? show(z, R) : 3, p = st > 2 ? null : q, was = auto, tl = el.classList.contains('tl'); auto = false;
-      cur = { M: M, k: M.k, q: q, p: p, st: st, done: false };                              // q＝数える問題（もう出さない子でも数え、続けて外れたら戻す）、p＝さそう問題
-      el.classList.toggle('sas', !!p); el.classList.toggle('sst', H.still()); el.classList.remove('eka'); el.querySelector('.sayb').textContent = el.classList.contains('mkt') ? '👈' : el.classList.contains('mbar') ? '👇' : tl ? '👈' : '👉'; el.style.setProperty('--sx', tl ? '10px' : '-10px');
+      stop(); shape = ''; var R = H.R(), q = H.on() ? read(M.k) : null, z = q && H.box(shu(q)), st = z ? show(z, R) : 3, f2 = !!q && shu(q) === '××', p = st > 2 && !f2 ? null : q, was = auto, tl = el.classList.contains('tl'); auto = false;
+      cur = { M: M, k: M.k, q: q, p: p, st: st, f2: f2, done: false };                              // q＝数える問題（もう出さない子でも数え、続けて外れたら戻す）、p＝さそう問題、f2＝2けたをかける計算。慣れた後も、紙を開けば いつも式とますを出す（本人 2026-12-31「式だけマスに書いて出す」。前は4問書いて合うと式が、その後 ますも消え、ボス戦の 85×13 で白い紙になった）
+      el.classList.toggle('sas', !!p && st < 3); el.classList.toggle('sst', H.still()); el.classList.remove('eka'); el.querySelector('.sayb').textContent = el.classList.contains('mkt') ? '👈' : el.classList.contains('mbar') ? '👇' : tl ? '👈' : '👉'; el.style.setProperty('--sx', tl ? '10px' : '-10px');
       if (was && M.o && !M.l.length && st > 0) Memo.open(false);                            // さそいで開いた紙は、要らない問題では閉じる
       if (p && st === 0 && !seen[M.k] && (b.matches('.cmd') || b.closest('.qd')) && z.c < R.shut && !M.l.length) { seen[M.k] = 1; auto = true; if (!M.o) Memo.open(true); if (z.d < R.demo && (z.t || 0) < R.demo * 2 && EX[p.op] && !cur.demo) demo(p); }
       else if (was && M.o) auto = true;
@@ -199,7 +199,7 @@
   // 自分で鉛筆を押した時：紙を閉じる子には、続けて2回で、もう勝手に開かない
   function tap(open) {
     if (cur && cur.e) { if (open) H.box('絵').c = 0; else { stop(); if (auto && !Memo.now.l.length) H.box('絵').c++; } auto = false; H.save(); return; }
-    if (!cur || !cur.p) return; if (open) H.box(shu(cur.p)).c = 0; else { stop(); if (auto && !Memo.now.l.length) H.box(shu(cur.p)).c++; } auto = false; H.save(); }
+    if (!cur || !cur.p) return; if (cur.st > 2) return void (auto = false); if (open) H.box(shu(cur.p)).c = 0; else { stop(); if (auto && !Memo.now.l.length) H.box(shu(cur.p)).c++; } auto = false; H.save(); }
   // ui.js の note1 から：1問の はじめての答え
   // 「絵で ヒント」（kakezu.js）が出ている問題では、紙を自分から開かない。まちがえた後は、そちらの絵が先に出る
   function ezu() { return !!document.querySelector('.cmd [data-kz],.cmd .kzin'); }
