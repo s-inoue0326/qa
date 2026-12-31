@@ -3,7 +3,7 @@
 (function (g) {
   'use strict';
   // ALL＝えらべる子（お子さんが選んだ9人、本人 12-31「選んだ9人の中から選びたい」）。CO＝声と物語も ある子。話ができたら CO へ足す。RS＝ライブの群舞の絵（idol/r_子_*.webp）が ある子
-  var CO = ['yura', 'sena', 'kurea'], ALL = CO.concat(['hibari', 'fuka', 'ruru', 'suzu', 'beni', 'kotori']), RS = CO.concat(['hibari', 'fuka']), N = { hibari: 'ヒバリ', fuka: 'フウカ', ruru: 'ルル', suzu: 'スズ', beni: 'アヤメ', kotori: 'コトリ',  sena: 'セナ', kurea: 'ムギ', yura: 'ユラ', jin: 'ジン', tsukino: 'ツキノ', ema: 'エマ' }, C = { hibari: '#ee7d20', fuka: '#8a63c9', ruru: '#f2d257', suzu: '#e0482a', beni: '#b8693a', kotori: '#bf2c5f', sena: '#f2cf2f', kurea: '#ecd08a', yura: '#f0707c', jin: '#b79ade', tsukino: '#8b93b8', ema: '#b5d81f' };
+  var CO = ['yura', 'sena', 'kurea'], ALL = CO.concat(['hibari', 'fuka', 'ruru', 'suzu', 'beni', 'kotori']), RS = ALL, N = { hibari: 'ヒバリ', fuka: 'フウカ', ruru: 'ルル', suzu: 'スズ', beni: 'アヤメ', kotori: 'コトリ',  sena: 'セナ', kurea: 'ムギ', yura: 'ユラ', jin: 'ジン', tsukino: 'ツキノ', ema: 'エマ' }, C = { hibari: '#ee7d20', fuka: '#8a63c9', ruru: '#f2d257', suzu: '#e0482a', beni: '#b8693a', kotori: '#bf2c5f', sena: '#f2cf2f', kurea: '#ecd08a', yura: '#f0707c', jin: '#b79ade', tsukino: '#8b93b8', ema: '#b5d81f' };
   // その子と弾いた秒が ここまで来ると、1つ育って話が1つひらく。減らない・期限も連続日数も無い。1人につき1日1話（1度に見終わらず、次も弾きたくなるように）
   var NEED = [20, 80, 160, 260, 380], GIFT = ['新しい おどり', 'ステージ', '新しい おどり', 'ステージの ふく', 'さいごの お話'];
   function max(c) { return CO.indexOf(c) >= 0 ? NEED.length : 3; }   // 話が まだの子は、おどりが そろう3つまで。後で話ができたら、その分の話は もう ひらいている
