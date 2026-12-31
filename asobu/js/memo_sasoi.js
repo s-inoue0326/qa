@@ -19,8 +19,9 @@
   function read(t) {
     t = String(t).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); });
     var m = /^[^0-9]*(\d+)\s*([＋+−－\-×÷])\s*(\d+)\s*(?:は|＝|=)?\s*[□？?]?\s*$/.exec(t), a, b, op;
-    if (m) { op = { '+': '＋', '-': '−', '－': '−' }[m[2]] || m[2]; a = +m[1]; b = +m[3]; if (len(a) > 4 || len(b) > 4 || !need(a, op, b)) return null; return { op: op, a: a, b: b }; }
+    if (/□\s*\d/.test(t)) m = null; if (m) { op = { '+': '＋', '-': '−', '－': '−' }[m[2]] || m[2]; a = +m[1]; b = +m[3]; if (len(a) > 4 || len(b) > 4 || !need(a, op, b)) return null; return { op: op, a: a, b: b }; }
     if (m = /^(\d+)から\s*(\d+)を\s*(?:引|ひ)くと\s*(?:いくつ|何)/.exec(t)) return len(m[1]) < 5 && need(+m[1], '−', +m[2]) ? { op: '−', a: +m[1], b: +m[2] } : null;
+    if ((m = root.Yajirushi && Yajirushi.shiki1(t)) && +m[2] > 9) return need(+m[1], '×', +m[2]) ? { op: '×', a: +m[1], b: +m[2] } : null;   // 「85×13を 計算しよう。」。2けたをかける時だけ（×1けたは今までどおり）
     if (/[＋×÷＝□.／\/]|\d\s*[−\-]\s*\d|時|読|漢字|画|年|月/.test(t) || !/(何|なん|いくつ|いくら|どれだけ)/.test(t)) return null;
     m = t.match(/\d+/g) || []; if (m.length !== 2 || len(m[0]) > 4 || len(m[1]) > 4) return null; a = Math.max(+m[0], +m[1]); b = Math.min(+m[0], +m[1]); 
     op = /ずつ|倍/.test(t) ? (/分け|わけ/.test(t) ? '÷' : '×') : /引|ひく|のこ|残|ちがい|(いくつ|いくら)(たす|足す)/.test(t) ? '−' : /合わせ|あわせ|全部|ぜんぶ|みんなで|ふえ/.test(t) ? '＋' : '';   // 何算かは、書くと楽な問題かを見分けるためだけに使う（子どもには教えない）
@@ -177,7 +178,7 @@
   function ue(v) { if (!fuda) return; var G = cur && !cur.demo && cur.G, on = !!G && (v.y > G.Y.a + G.c * .2 || v.x > G.x + G.c); fuda.classList.toggle('on', on); if (on) fuda.textContent = cur.p.a + ' ' + cur.p.op + ' ' + cur.p.b; }
   function paint() {                             // いまの問題のマス
     if (!cur || cur.demo) return; var z = size(), p = cur.p, k = p && E.classList.contains('op') && z ? [cur.k, cur.st, z.w, z.h, z.tl, kata()].join() : 'no'; if (k === shape) return; shape = k; kt.textContent = ''; cur.G = null; if (fuda) fuda.classList.remove('on');
-    if (k !== 'no' && cur.st < 2 && '＋−×'.indexOf(p.op) >= 0) { cur.G = cells(p, cur.st === 0); note(cur.G); if (!cur.st && !cur.M.l.length) here(true); }
+    if (k !== 'no' && (cur.st < 2 || cur.f2) && '＋−×'.indexOf(p.op) >= 0) { cur.G = cells(p, cur.st === 0 || cur.f2); note(cur.G); if (!cur.st && !cur.M.l.length) here(true); }
     if (Memo.dan) Memo.dan(cur.G && cur.G.two && cur.G.both ? cur.G.k : 0); if (Memo.tasuke) Memo.tasuke(!!(root.Yajirushi && Yajirushi.now) && cur.M.k.indexOf(Yajirushi.now.k) >= 0);
     if (cur.M.l.length && Memo.tint) Memo.tint();
   }
@@ -186,9 +187,9 @@
   function look(el, M, b) {
     if (!H || !H.s()) return; if (!M) { stop(); cur = null; shape = ''; return; } dress(el); B = b;
     if (!cur || cur.M !== M) {
-      stop(); shape = ''; var R = H.R(), q = H.on() ? read(M.k) : null, z = q && H.box(shu(q)), st = z ? show(z, R) : 3, p = st > 2 ? null : q, was = auto, tl = el.classList.contains('tl'); auto = false;
-      cur = { M: M, k: M.k, q: q, p: p, st: st, done: false };                              // q＝数える問題（もう出さない子でも数え、続けて外れたら戻す）、p＝さそう問題
-      el.classList.toggle('sas', !!p); el.classList.toggle('sst', H.still()); el.classList.remove('eka'); el.querySelector('.sayb').textContent = el.classList.contains('mkt') ? '👈' : el.classList.contains('mbar') ? '👇' : tl ? '👈' : '👉'; el.style.setProperty('--sx', tl ? '10px' : '-10px');
+      stop(); shape = ''; var R = H.R(), q = H.on() ? read(M.k) : null, z = q && H.box(shu(q)), st = z ? show(z, R) : 3, k2 = !q && H.on() && root.Yajirushi && Yajirushi.shiki1(M.k), f2 = !!q && shu(q) === '××' || !!k2 && +k2[2] > 9, p = st > 2 && !f2 ? null : q || { op: '×', a: +k2[1], b: +k2[2] }, was = auto, tl = el.classList.contains('tl'); auto = false;
+      cur = { M: M, k: M.k, q: q, p: p, st: st, f2: f2, done: false };                              // q＝数える問題（もう出さない子でも数え、続けて外れたら戻す）、p＝さそう問題、f2＝2けたをかける計算（20 × 30 のように 書かなくてよい物も。数えず、さそわない）。慣れた後も、紙を開けば いつも式とますを出す（本人 2026-12-31「式だけマスに書いて出す」。前は4問書いて合うと式が、その後 ますも消え、ボス戦の 85×13 で白い紙になった）
+      el.classList.toggle('sas', !!p && st < 3); el.classList.toggle('sst', H.still()); el.classList.remove('eka'); el.querySelector('.sayb').textContent = el.classList.contains('mkt') ? '👈' : el.classList.contains('mbar') ? '👇' : tl ? '👈' : '👉'; el.style.setProperty('--sx', tl ? '10px' : '-10px');
       if (was && M.o && !M.l.length && st > 0) Memo.open(false);                            // さそいで開いた紙は、要らない問題では閉じる
       if (p && st === 0 && !seen[M.k] && (b.matches('.cmd') || b.closest('.qd')) && z.c < R.shut && !M.l.length) { seen[M.k] = 1; auto = true; if (!M.o) Memo.open(true); if (z.d < R.demo && (z.t || 0) < R.demo * 2 && EX[p.op] && !cur.demo) demo(p); }
       else if (was && M.o) auto = true;
@@ -199,7 +200,7 @@
   // 自分で鉛筆を押した時：紙を閉じる子には、続けて2回で、もう勝手に開かない
   function tap(open) {
     if (cur && cur.e) { if (open) H.box('絵').c = 0; else { stop(); if (auto && !Memo.now.l.length) H.box('絵').c++; } auto = false; H.save(); return; }
-    if (!cur || !cur.p) return; if (open) H.box(shu(cur.p)).c = 0; else { stop(); if (auto && !Memo.now.l.length) H.box(shu(cur.p)).c++; } auto = false; H.save(); }
+    if (!cur || !cur.p) return; if (cur.st > 2) return void (auto = false); if (open) H.box(shu(cur.p)).c = 0; else { stop(); if (auto && !Memo.now.l.length) H.box(shu(cur.p)).c++; } auto = false; H.save(); }
   // ui.js の note1 から：1問の はじめての答え
   // 「絵で ヒント」（kakezu.js）が出ている問題では、紙を自分から開かない。まちがえた後は、そちらの絵が先に出る
   function ezu() { return !!document.querySelector('.cmd [data-kz],.cmd .kzin'); }

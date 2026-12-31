@@ -12,6 +12,7 @@ is('半分', R.pie(0.5), 'M50 50V10A40 40 0 0 0 50.00 90.00z'); is('0', R.pie(0)
 // 親の側
 var k = { sig: { until: t + 10 * M, from: t } }; is('時刻で', P.clock('09:10', t), t + 10 * M); is('過ぎた時刻', P.clock('08:59', t), null); is('＋5分', P.sig({ p: '5' }, k, t), { until: t + 15 * M, from: t }); is('−5分で過ぎない', P.sig({ p: '-5' }, { sig: { until: t + 2 * M, from: t } }, t).until, t + M);
 is('今日だけ', P.sig({ y: 'ytoday', val: '1110' }, k, t), { ytoday: '2026-12-28/1110' }); is('毎日', P.sig({ y: 'yend', val: '1080' }, k, t), { yend: 1080 }); is('届いていない', P.state({ seq: 2, ack: 1, at: t, on: 1 }, t + 31000).c, 'ng'); is('続ける', P.sig({ x: 'go' }, { sig: { stop: t + M, until: t + M } }, t), { stop: 0 }); is('終わった後の続ける', P.sig({ x: 'go' }, { sig: { stop: t + M, until: t } }, t), { stop: 0, end: 0, until: 0 });
+is('音：とても小さいは「小さい」＋印（印を知らない前の版の iPad は「小さい」になる）', ['tiny', 'low', 'norm', 'off'].map(function (v) { return P.sig({ v: v }, k, t); }), [{ vol: 'low', vt: 1 }, { vol: 'low', vt: 0 }, { vol: 'norm' }, { vol: 'off' }]);
 // 前の日の終わりは、朝4時で無かった事になる（全体レビュー12-29の8番）
 var A4 = new Date(2026, 11, 29, 4, 0).getTime(), FE = function (sig, at, now, on) { var f = P.fresh({ key: 'a', sig: sig, at: at, on: on, st: 'end' }, now); return [f.sig.end || 0, f.sig.until || 0, f.st, !!f.old]; };
 is('おしまい：夜中は残る', FE({ end: 1, until: 0 }, t, A4 - 1), [1, 0, 'end', false]); is('おしまい：朝4時で消える', FE({ end: 1, until: 0 }, t, A4), [0, 0, '', true]);
