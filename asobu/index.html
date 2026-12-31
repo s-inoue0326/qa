@@ -285,6 +285,8 @@ table.ad{width:100%;border-collapse:collapse;font-size:15px;font-weight:400}tabl
 /* 段は つぶさない：高さが足りない時に1行目が縮んで、ボタンの上に問題文が乗っていた（iPad を横にして Safari の帯が出ている時） */
 .cmd.cmd>.hd,.cmd.cmd>.qz,.cmd.cmd>.q0{flex-shrink:0}
 @media (max-height:480px){.cmd.cmd.cmd .hd>.qn.qn.qn:not(.sim){font-size:16px;line-height:1.35}}
+/* メモを横に開いた細い問題の箱：「絵で ヒント」などのボタンが並ぶと、見出しがたて1文字になり「もどる」が切れた。見出しは上の行へ（低い画面では出さない）、もどるは矢印だけ */
+.mm-on.mm-f .cmd .hd:has(.kzbt):has(.osb){flex-wrap:wrap!important}.mm-on.mm-f .cmd .hd:has(.kzbt):has(.osb) .grow{flex-basis:100%}.mm-on.mm-f .cmd .hd:has(.kzbt):has(.osb) .zbk:has(svg){font-size:0;gap:0;padding:4px 10px}@media(max-height:600px) and (orientation:landscape){.mm-on .cmd .hd:has(.kzbt):has(.osb) .grow{display:none}}
 /* 位の部屋で1手ずつ進める全画面の絵（kurai.js）。100＝青い板、10＝緑の棒、1＝だいだいの玉。--u＝棒の太さ（板の辺＝棒10本） */
 .ov.kri{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;background:#fff8e8;color:#2b2340;padding:max(6px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom));gap:6px;overflow:hidden;--c2:#1f6fd0;--c1:#1d8a3c;--c0:#d9480f;box-sizing:border-box}
 .krh{display:flex;align-items:center;gap:8px;flex:none;padding-left:66px;min-height:52px}.krh b{flex:1;text-align:center;font-size:30px;line-height:1.2;white-space:nowrap}.krh button{min-height:46px;font-size:17px;padding:2px 12px}
