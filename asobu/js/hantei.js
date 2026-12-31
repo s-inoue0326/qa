@@ -22,6 +22,8 @@
   // 同じ紙と言い切れるか：2 言い切れる・1 似ている（止めずに通す）・0 ちがう。pa・pb＝印刷されたページ番号（無ければ空）。同じ式を並べかえた計算の紙を、前の紙とまちがえて注意しないため
   function wari(a, b) { var hi = Math.max((a || []).length, (b || []).length); return hi ? row(a, b) / hi : 0; }
   function tashika(a, b, pa, pb, ma, mb) { if (ma && ma === mb) return 2; if (!same(a, b)) return 0; var r = row(a, b), lo = Math.min(a.length, b.length), hi = Math.max(a.length, b.length); if (pa && pb) return String(pa) === String(pb) ? r / hi >= 0.55 ? 2 : 1 : r === hi && hi > 4 ? 1 : 0; return hi >= 3 && r / hi >= 0.8 || r >= 5 && r / lo >= 0.9 ? 2 : 1; }
+  // 字の重なり（2字ずつ）が3割以上か。5歳の紙を、中継に見くらべてもらうかどうかだけに使う（ゆるい）
+  function nita(a, b) { var g = function (l) { var t = (l || []).join('').normalize('NFKC').replace(/[\s、。.,]/g, ''), o = [], i; for (i = 0; i < t.length - 1; i++) if (o.indexOf(t.slice(i, i + 2)) < 0) o.push(t.slice(i, i + 2)); return o; }, x = g(a), y = g(b); return x.filter(function (k) { return y.indexOf(k) >= 0; }).length >= 0.3 * Math.min(x.length, y.length); }
   function easy(kid, paper) { return !!kid && !!paper && paper <= kid - LOW; }   // kid＝学校の学年（0＝小学生でない・まだ聞いていない）、paper＝紙の学年（0＝分からない）
   // 前に使った紙の中から、同じ物の番号を返す。used＝[番号]（その子が食べた紙）、all＝{ 番号: fp }
   function find(f, used, all) { return used.filter(function (i) { return all[i] && same(all[i], f); }).pop() || ''; }
@@ -39,6 +41,6 @@
   function eq(t) { var m = /^\s*(?:[(\[]\d{1,2}[)\]]|[①-⑳]|\d{1,2}[.、:](?!\d))?\s*(\d+)\s*([+\-−–x×*÷\/])\s*(\d+)\s*(?:[=]\s*[□_]?|は)?\s*\??\s*$/i.exec(String(t).replace(/^\s*[①-⑳]/, '').normalize('NFKC')); return m ? +m[1] + ({ '+': '＋', '-': '−', '−': '−', '–': '−', 'x': '×', 'X': '×', '*': '×', '×': '×', '÷': '÷', '/': '÷' })[m[2]] + +m[3] : ''; }
   // ゲームが印刷した紙（dasu.js の「問題を出す」）か。list＝[{ t, l: [[型, 役, 問い, 答え…]] }]、src＝写真に印刷されていた問題。式の6割以上（4つ以上）が同じなら、その紙を返す。答えまで残っている紙だけ
   function mine(list, src) { var f = (src || []).map(eq).filter(Boolean); return (list || []).filter(function (p) { if (!p.l[0] || p.l[0].length < 7) return false; var k = p.l.map(function (x) { return eq(x[2]); }).filter(Boolean), n = k.filter(function (x) { return f.indexOf(x) >= 0; }).length; return n >= 4 && n / k.length >= 0.6 && n / f.length >= 0.6; }).pop() || null; }
-  var Hantei = { men: men, tashika: tashika, wari: wari, past: past, verdict: verdict, fp: fp, same: same, easy: easy, find: find, key: key, eq: eq, mine: mine, LOW: LOW };
+  var Hantei = { nita: nita, men: men, tashika: tashika, wari: wari, past: past, verdict: verdict, fp: fp, same: same, easy: easy, find: find, key: key, eq: eq, mine: mine, LOW: LOW };
   if (typeof module !== 'undefined') module.exports = Hantei; else root.Hantei = Hantei;
 })(this);
