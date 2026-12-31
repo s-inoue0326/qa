@@ -3,6 +3,8 @@
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], Q = require('../js/quiz.js'), P = require('../js/pack.js');
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }, D = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
 let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); }, bare = t => t.replace(/《[^》]*》/g, '');
+// 数え方の読みは、数に合わせる（3びき×2 の正解が「6びき」になっていた、2026-12-31）。札の読みがちがっても、数字のボタンで答えられる
+[['おりが 2つ あります。どの おりにも ねこが 3びき います。1つの おりに ねこは 何びきずつ いますか？', '3びきずつ', '6ぴき'], ['はこが 3つ あります。どの はこにも えんぴつが 2ほん はいっています。1はこに 何ぼんずつ ありますか？', '2ほんずつ', '6ぽん'], ['はこが 3つ あります。どの はこにも えんぴつが 2本 はいっています。1はこに 何本ずつ ありますか？', '2本ずつ', '6本']].forEach(z => { const k = Q.kaite([z[0], z[1], '5', '7', '']), x = k.x, f = Q.form({ k: 't|1', q: x[0], a: x[1], c: [x[1], x[2], x[3], k.e] }); is('読み ' + z[2], [x[1], !!f, f && Q.typed(f, ['6'])], [z[2], true, z[2]]); });
 const kz = (q, a) => { const k = Q.kaite([q, a, '1こ', '2こ', 'h']); return !k ? '' : k.drop ? 'drop' : [k.z.hitotsu, k.z.ikutsu, k.z.tani, k.z.mono, k.x[1]].join(); };
 // ---- 見分け ----
 [['はこが 4はこ あります。どの はこにも ももが 6こ 入っています。ももは 1はこに 何《なん》こずつ ありますか？', '6こずつ', '6,4,こ,,24こ'], ['かごが 3つ あります。中の くりは、5こと 5こと 5こです。くりは 1かごに 何こずつ ありますか？', '5こずつ', '5,3,こ,,15こ'],

@@ -48,13 +48,14 @@
   function load(o) { if (!document.getElementById('jujcss')) { var c = document.createElement('style'); c.id = 'jujcss'; c.textContent = CSS; document.head.appendChild(c); } if (KU) return Promise.resolve(); if (root.DOJO_IN) { KU = root.DOJO_IN['ju.json']; return Promise.resolve(); } return fetch(url(o, 'ju.json')).then(function (r) { return r.json(); }).then(function (j) { KU = j; }); }
   function text(no) { for (var i = 0; i < KU.say.length; i++) if (KU.say[i][0] === no) return KU.say[i][1]; return ''; }
   function frame(o, html) { var W = document.createElement('div'); W.className = 'juj'; W.style.backgroundImage = 'url("' + url(o, 'img/haikei.webp') + '")'; W.innerHTML = html + '<div class="juj-cr">VOICEVOX:九州そら</div>'; o.box.innerHTML = ''; o.box.appendChild(W); return W; }
+  function koe(u, go) { if (root.Sound && root.Sound.koe && !root.DOJO_IN) root.Sound.koe(AU, u, go); else { AU.src = u; go(); } }   // ゲームの中では、全体の音量に合わせた大きさで鳴らす（clock.js）
   // 声。終わるまで待てる。音が出ない端末でも12秒で進む
   function voice(o) {
     AU = AU || new Audio(); var stop = false, cut = null;
     return { say: function (no) { if (stop) return Promise.resolve(); if (cut) cut(); return new Promise(function (ok) {
-      var t, wa = false, f = function () { clearTimeout(t); if (cut === f) { cut = null; AU.cut = 0; } AU.onended = AU.onerror = null; AU.pause(); ok(); }, late = function () { if (held()) { wa = true; t = setTimeout(late, 300); } else if (wa) { wa = false; t = setTimeout(late, root.DJT || 12000); } else f(); };
-      cut = f; AU.cut = f; AU.src = url(o, 'koe_ju/' + no + '.mp3'); AU.onended = f; AU.onerror = function () { clearTimeout(t); t = setTimeout(late, root.DJT || 1500); }; t = setTimeout(late, root.DJT || 12000); if (root.DJT) AU.muted = true; if (held()) return;
-      var p = AU.play(); if (p && p.catch) p.catch(function (e) { if (e.name !== 'AbortError' && cut === f) AU.onerror(); }); }); }, end: function () { stop = true; if (cut) cut(); AU.pause(); } };
+      var t, wa = false, f = function () { clearTimeout(t); if (cut === f) { cut = null; AU.cut = 0; } AU.koe = AU.onended = AU.onerror = null; AU.pause(); ok(); }, late = function () { if (held()) { wa = true; t = setTimeout(late, 300); } else if (wa) { wa = false; t = setTimeout(late, root.DJT || 12000); } else f(); };
+      cut = f; AU.cut = f; t = setTimeout(late, root.DJT || 12000); if (root.DJT) AU.muted = true; koe(url(o, 'koe_ju/' + no + '.mp3'), function () { AU.onended = f; AU.onerror = function () { clearTimeout(t); t = setTimeout(late, root.DJT || 1500); }; if (held()) return;
+      var p = AU.play(); if (p && p.catch) p.catch(function (e) { if (e.name !== 'AbortError' && cut === f) AU.onerror(); }); }); }); }, end: function () { stop = true; if (cut) cut(); AU.pause(); } };
   }
 
   function home(o) {

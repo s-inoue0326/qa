@@ -237,7 +237,8 @@
   var PIV = { armR: [-0.135, 0.455], armL: [0.135, 0.455], legR: [-0.101, 0.25], legL: [0.101, 0.25] };
   function hito(T3, parts, mat, o) {
     o = o || {}; var H = { root: new T3.Group(), n: new T3.Group(), joy: 0, wave: 0 }, q = {}, ph = 0, t = 0, SC = o.scale || 1.8; H.n.scale.setScalar(SC); H.root.add(H.n);
-    ['body', 'armR', 'armL', 'legR', 'legL'].forEach(function (k) { if (!parts[k]) return; var m = new T3.Mesh(parts[k].g, mat), g = new T3.Group(), v = PIV[k]; m.applyMatrix4(parts[k].m); g.add(m); if (v) g.position.set(v[0], v[1], 0); H.n.add(g); q[k] = g; }); H.q = q;
+    // wear＝体の部品を着せる（読むのが おそい時は parts を {} で作り、あとから着せる）
+    H.wear = function (parts) { ['body', 'armR', 'armL', 'legR', 'legL'].forEach(function (k) { if (!parts[k] || q[k]) return; var m = new T3.Mesh(parts[k].g, mat), g = new T3.Group(), v = PIV[k]; m.applyMatrix4(parts[k].m); g.add(m); if (v) g.position.set(v[0], v[1], 0); H.n.add(g); q[k] = g; }); }; H.wear(parts); H.q = q;
     // still＝動きをひかえめに
     H.tick = function (p, dt, still) {
       t += dt; var r = clamp(p.speed / B.run, 0, 1.2), fast = clamp((p.speed / B.run - 1.05) / 0.28, 0, 1), air = !p.on && p.airT > 0.06; ph += p.speed * dt * 2.35; H.joy = Math.max(0, H.joy - dt); var sw = air ? 0 : Math.sin(ph) * r, k = 1 - Math.exp(-dt * 18), leg = air ? (p.vy > 0 ? 0.55 : 0.2) : 0, up = H.joy > 0 ? 2.7 : air ? (p.vy > 0 ? 2.3 : 1.7) : 0;
