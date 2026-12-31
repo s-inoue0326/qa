@@ -16,6 +16,8 @@
     run: { t: '押したまま/歩くと 速い！', k: 'おしたまま/あるくと はやい！', y: 'ここを おしたまま あるくと、はやく はしれるよ。', ok: ['速い！', 'はやい！'], hold: 1 },
     eat: { t: 'おなかが すいた！/ごはんを あげよう', k: 'おなかが すいた！/ごはんを あげよう', y: 'おなかが すいたみたい。ここを おして、ごはんを あげよう。', y1: 'おなかが すいたみたい。おにぎりを 1つ もらったよ。ここを おして、あげてみよう。' },
     ren: { y: 'ふたりで いっしょに こうげき！ ここを おしてみよう。' },   // 戦いの「2人で こうげき！」。見本は futari.js の demo
+    gattai: { y: 'なかまと がったいして、つよく なるよ。ここを おしてみよう。' },
+    tame: { y: 'いきを ゆっくり すって、ちからを ためるよ。つぎの こうげきが つよく なるよ。' },   // どちらも見本は futari.js の demo
     eat2: { y: 'これを おすと、たべるよ。' }
   };
   function plus(day, n) { return new Date(Date.parse(day + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10); }
@@ -25,7 +27,8 @@
   Tsukau.shown = function (s, id, day) { var r = Tsukau.rec(s, id); r.sh = (r.sh || 0) + 1; r.d = day; r.nx = plus(day, r.sh > 1 ? Tsukau.REST : 1); };
   // 何度も出す物（戦いのボタン）：続けて OK 回できるまで、出るたびに見本を出す。できた後も WASURE 日 使わなければ、また出す（本人 2026-12-31「都度出すなり」）
   Tsukau.OK = 3; Tsukau.WASURE = 14;
-  Tsukau.mada = function (s, id, day) { var r = (s.tk || {})[id]; return !r || (r.c || 0) < Tsukau.OK || plus(r.u, Tsukau.WASURE) <= day; };
+  Tsukau.MAINICHI = { tame: 1 };   // いつでも出ているボタンは、見本を1日に1回だけ（戦いのたびに出ると、じゃまになる）
+  Tsukau.mada = function (s, id, day) { var r = (s.tk || {})[id]; if (r && Tsukau.MAINICHI[id] && r.d === day) return false; return !r || (r.c || 0) < Tsukau.OK || plus(r.u, Tsukau.WASURE) <= day; };
   Tsukau.kekka = function (s, id, day, ok) { var r = Tsukau.rec(s, id); if (ok) { r.c = (r.c || 0) + 1; r.u = day; } else if ((r.c || 0) < Tsukau.OK) r.c = 0; };   // できるようになった後は、まちがえても見本にもどさない
   root.Tsukau = Tsukau; if (typeof module !== 'undefined') module.exports = Tsukau; if (!root.document) return;
 
