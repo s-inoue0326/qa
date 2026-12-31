@@ -2982,7 +2982,7 @@
     s.opt.bgm = s.opt.bgm !== false; s.opt.ruby = s.opt.ruby !== false; C.advFix(s); s.hero.kind = s.hero.kind || 'boy'; [['wear', Dress.OUTFITS, Dress.FIRST.o], ['hair', Dress.HAIRS, Dress.FIRST.h]].forEach(function (x) { if (!x[1].some(function (y) { return y.id === s.hero[x[0]]; })) s.hero[x[0]] = x[2]; }); Object.keys(s.run).forEach(function (n) { if (n < s.clear) delete s.run[n]; });
     if (!s.pos) { var e = FM.F.ev.filter(function (x) { return x.node === s.clear - 1; }).pop(), sol = FM.solids({ done: function (x) { return x.node < s.clear; } }), l = e ? [[0, 0], [0, 1], [-1, 0], [1, 0], [0, -1]].map(function (d) { return [e.at[0] + d[0], e.at[1] + d[1]]; }).filter(function (p) { return FM.free(p[0], p[1], sol); }) : []; s.pos = l[0] || FM.F.start.slice(); }
   }
-  function apply() { Pad.map = s.opt.pad = s.opt.pad || {}; Pad.onMap = function () { save(); }; Sound.on = s.opt.sound; if (!s.opt.low) delete s.opt.tiny; Sound.low = Bgm.small = !!s.opt.low; Sound.setTiny(s.opt.tiny); Sound.mute = !!s.rmv && !s.opt.bgm && !s.opt.sound; try { localStorage.setItem('kids_vol', !s.opt.bgm && !s.opt.sound ? 'off' : s.opt.tiny ? 'tiny' : s.opt.low ? 'low' : 'norm'); } catch (e) {}   /* ピアノのページ（piano/oto.js）が読む */
+  function apply() { Pad.map = s.opt.pad = s.opt.pad || {}; Pad.onMap = function () { save(); }; Sound.on = s.opt.sound; if (!s.opt.low) delete s.opt.tiny; Sound.low = Bgm.small = !!s.opt.low; Sound.setTiny(s.opt.tiny); Sound.mute = !!(s.rmv || s.rmk) && !s.opt.bgm && !s.opt.sound; try { localStorage.setItem('kids_vol', !s.opt.bgm && !s.opt.sound ? 'off' : s.opt.tiny ? 'tiny' : s.opt.low ? 'low' : 'norm'); } catch (e) {}   /* ピアノのページ（piano/oto.js）が読む */
     Bgm.level(); Bgm.on = s.opt.bgm; Sound.session(); Bgm.refresh(); T.still = s.opt.still; Ruby.on = s.opt.ruby; Yomi.auto = !!s.opt.yomi; }
 
   // ---- 開いたままの画面を、新しい版に替える（見に行く・開き直すのは koushin.js）---- 替えるのは、はじめの画面・終わりの画面・地図で止まっている時・小さい子の入口だけ
@@ -3043,7 +3043,7 @@
       pal: function () { if (!s || !s.friend) return null; var a = friendArt(s.friend), t = ART.starters[s.friend]; return { n: s.friend, idle: a.idle, joy: a.joy || a.idle, sleep: C.stage(s, s.friend) < 2 && t && (t.sleep || t.nemu) || '', flip: a.flip }; },
       good: function (t) { if (s && Ochi.good(s, t)) save(); },   // 「しずめる」の記録に、おちつけたまでの秒を足す（ochi.js）
       heart: function (d) { var r = s && C.homeru(s, d), a = r && friendArt(s.friend); if (!r) return null; keepAll(); return Object.assign(r, { pic: a.joy || a.idle, flip: a.flip }); },
-      vol: function (v, tiny) { var o = s.opt; if (v === 'off') { if (o.bgm || o.sound) s.rmv = { b: !!o.bgm, s: !!o.sound }; o.bgm = o.sound = false; } else { if (!o.bgm && !o.sound) { var w = s.rmv || { b: true, s: true }; o.bgm = w.b; o.sound = w.s; } delete s.rmv; o.low = v === 'low'; o.tiny = o.low && !!tiny; } apply(); save(); } });
+      vol: function (v, tiny) { var o = s.opt; if (v === 'off') s.rmk = 1; else delete s.rmk; if (v === 'off') { if (o.bgm || o.sound) s.rmv = { b: !!o.bgm, s: !!o.sound }; o.bgm = o.sound = false; } else { if (!o.bgm && !o.sound) { var w = s.rmv || { b: true, s: true }; o.bgm = w.b; o.sound = w.s; } delete s.rmv; o.low = v === 'low'; o.tiny = o.low && !!tiny; } apply(); save(); } });
   }
   // ---- 困った事を声で知らせる（js/houkoku.js）---- どの画面でも。止め方は「しずかに止める」と同じ
   function shiraseru() {

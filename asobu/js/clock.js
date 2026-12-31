@@ -24,7 +24,7 @@
   // tiny＝「とても小さい」（本人 12-31「小さいにしていても、iPad を最大にされるとうるさい」）。「小さい」の上に、さらに TINY（-10dB、耳で「小さい」の半分）をかける。音楽・効果音・声の全部に、この1か所で効く
   // duck＝だれかがピアノのページを開いている間（本人 12-31、rimocon.js が決める）。設定は変えずに「とても小さい」と同じ大きさまで下げる。もう「とても小さい」なら、そのまま。音なしは、音なしのまま
   S.duck = false; S.mul = function () { return S.tiny ? S.TINY : S.duck ? S.TINY * (S.low ? 1 : S.LOW) : 1; }; S.all = function () { return S.ALL * S.mul(); };
-  function turn(k, v) { v = !!v; if (S[k] === v) return; S[k] = v; if (knob) knob.value = S.all(); }
+  function turn(k, v) { S[k] = !!v; var a = S.all(); if (knob && Math.abs(knob.value - a) > 1e-4) knob.value = a; }   // ピアノの間に「小さい」だけが変わった時も、ここで合わせ直す
   S.setTiny = function (v) { turn('tiny', v); }; S.setDuck = function (v) { turn('duck', v); };
   function gate(G) { var m = G.createGain(); m.gain.value = S.all(); knob = m.gain; m.connect(G.destination); Object.defineProperty(G, 'destination', { configurable: true, value: m }); }
   // 声は音の口を通らない（端末が読む）ので、話す所で下げる。0（鳴らさない）や、先に小さくした声も、その割合のまま下がる
@@ -40,7 +40,7 @@
   };
   // S.koeUse(部品, 今の大きさの場所を返す物)＝src を入れて、覚えておく。鳴っている間や止めている間に大きさが変わったら（koeLook）、入れ直して同じ所から続ける。mute＝親がリモコンで「消す」にしている間
   var LV = [], KV = ''; S.mute = false;
-  S.koeUse = function (el, f) { if (LV.indexOf(el) < 0) LV.push(el); el.koeNow = f; el.src = f(); koeMu(el); };
+  S.koeUse = function (el, f) { LV = LV.filter(function (e) { return e !== el && e.src; }); LV.push(el); el.koeNow = f; el.src = f(); koeMu(el); };
   function koeMu(el) { if (S.mute) el.muted = el.koeMu = true; else if (el.koeMu) el.muted = el.koeMu = false; }
   function koeLook() {
     var k = S.koeVol() + '/' + S.mute; if (k === KV) return; KV = k; LV.forEach(function (el) {
