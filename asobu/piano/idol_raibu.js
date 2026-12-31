@@ -18,6 +18,9 @@
   // 届いている歌の作り（音の強さを8拍ごとに調べた物）。0＝2回目のサビの頭
   var UTA = { sec: 151.2, b0: 107.8, bt: 0.4508, plan: [[-999, 'V', 0, 'P0'], [-232, 'V', 0, 'P1'], [-228, 'V', 0, 'P2']].concat(S(-224, 'V', 'D', 'D', 1), M(-216, 'line', 'D'), uta(-208, 1), M(-144, 'V', 'H'), sabi(-136), uta(-72, 1), S(-8, 'V', 'H', 'P1'), sabi(0).slice(0, -3), M(56, 'V', 'D'), S(64, 'V', 'E', 'E'), M(72, 'line', 'G'), M(80, 'V', 'F').slice(0, 2), [[86, 'V', 0, 'P2'], [88, 'V', 0, 'P1']]) };
   function loop(n) { var p = [[-999, 'V', 0, 'P0']], i; for (i = 0; i < n; i++) p = p.concat(sabi(i * 64)); return p; }   // 歌が無い時：弾ける曲で、サビの振りをくり返す
+  // ステージの明かり（同じ形で 明かりだけ ちがう4枚、st0 暗い〜st3 全部）。[拍, 段]。音が進むと ともっていき、サビで全部つく
+  var HI = [[-999, 0], [-236, 1], [-208, 2], [-136, 3], [-72, 2], [-40, 1], [-8, 2], [0, 3]], HI0 = [[-999, 0], [1, 1], [8, 2], [16, 3]];
+  function akari(L, b) { var i = L.length - 1; while (i > 0 && b < L[i][0]) i--; var q = L[Math.max(0, i - 1)][1], p = i ? ez((b - L[i][0]) / 4) : 1; return [q, L[i][1], p]; }   // 前の段・今の段・かわり具合
   function ez(p) { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); }
   // キレ：1拍の前半で次の形まで一気に動き、後ろは形を止める
   function koma(b) { var n = Math.floor(b), q = 1 - Math.pow(1 - Math.min(1, (b - n) / 0.62), 2.4); return ((n * 6 + Math.floor(q * 5.99) + 10) % 12 + 12) % 12; }
@@ -30,26 +33,27 @@
     else f = koma(b - (s[4] || 0) * 0.5 * ZURE[k]);
     return { k: k, img: img, f: f, X: G[0] + dx * p, Z: G[1] + (F[1] - G[1]) * p };
   }
-  // o＝{ cv, ids（先頭が まん中）, dir, bg, sec, bt, clock, end }。返す物の stop() で必ず止める
+  // o＝{ cv, ids（先頭が まん中）, dir, sec, bt, clock, end }。返す物の stop() で必ず止める
   function start(o) {
     var U = o.sec && Math.abs(o.sec - UTA.sec) < 1 ? UTA : { b0: 0, bt: o.bt || 0.5, plan: loop(8) }, cv = o.cv, x = cv.getContext('2d'), I = {}, raf = 0, on = true, run = false, dpr = Math.min(1.5, g.devicePixelRatio || 1), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
     var c0 = -1, n0 = 0, T = [], last = 0, w = 0, h = 0;
     // 帯は開くと大きい（1本 約5MB）ので、先に全部 読みに行って端末に置いてもらい（warm）、開くのは 今の振りと この先5拍（約2秒）に使う分だけ。使い終わった帯は手放す
-    var Z = {}, bn = null, t1 = 0, told = false; function warm(f) { if (!Z[f]) { Z[f] = 1; fetch(o.dir + f).then(function (r) { return r.blob(); }).catch(function () { delete Z[f]; }); } }
+    var LT = U === UTA ? HI : HI0, Z = {}, bn = null, t1 = 0, told = false; function warm(f) { if (!Z[f]) { Z[f] = 1; fetch(o.dir + f).then(function (r) { return r.blob(); }).catch(function () { delete Z[f]; }); } }
     function im(k, f) { if (I[k]) return; var e = I[k] = new Image(); e.onerror = function () { if (I[k] === e) delete I[k]; }; e.src = o.dir + f; if (e.decode) e.decode().catch(function () {}); }
     function file(id, k) { return k === 'D' ? 'b_' + id + '_dance_D.webp' : 'r_' + id + '_' + k + '.webp'; }
     function need(b) {
-      var n = Math.floor(b), y = { bg: 1 }; if (n === bn) return; bn = n;
+      var n = Math.floor(b), y = {}, l = LT.length - 1; if (n === bn) return; bn = n;
       o.ids.forEach(function (id, k) { y[id + 'P'] = 1; im(id + 'P', file(id, 'P')); if (!still) for (var d = -1; d <= 5; d += 0.5) { var a = pose(U.plan, b + d, k, 5).img; y[id + a] = 1; im(id + a, file(id, a)); } });
+      while (l > 0 && b < LT[l][0]) l--; [l - 1, l, l + 1].forEach(function (i) { var r = LT[i]; if (!r || i < l && b > LT[l][0] + 5 || i > l && b < r[0] - 8) return; y['st' + r[1]] = 1; im('st' + r[1], 'st' + r[1] + '.webp'); });
       for (var k in I) if (!y[k]) { I[k].onerror = null; I[k].src = ''; delete I[k]; }
     }
-    im('bg', o.bg); need(-U.b0 / U.bt); if (!still) o.ids.forEach(function (id) { 'DEFGHIJK'.split('').forEach(function (k) { warm(file(id, k)); }); });
+    need(-U.b0 / U.bt); if (!still) o.ids.forEach(function (id) { 'DEFGHIJK'.split('').forEach(function (k) { warm(file(id, k)); }); }); [1, 2, 3].forEach(function (i) { warm('st' + i + '.webp'); });
     function ok(e) { return e && e.complete && e.naturalWidth; }
     function size() { var r = cv.getBoundingClientRect(); w = r.width; h = r.height; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     function draw(b) {
-      var u = Math.min(w * 0.56, h * 0.54), hw = Math.min(w * 0.325, u * 1.15), y0 = h - (w > h ? (h < 500 ? 16 : 108) : Math.max(150, h * 0.165)), z = still ? 1 : 1 + 0.05 * (b < -999 ? 0 : 0.5 - 0.5 * Math.cos(b / 16 * Math.PI)), e = I.bg, r;
+      var u = Math.min(w * 0.56, h * 0.54), hw = Math.min(w * 0.325, u * 1.15), y0 = h - (w > h ? (h < 500 ? 16 : 108) : Math.max(150, h * 0.165)), z = still ? 1 : 1 + 0.05 * (b < -999 ? 0 : 0.5 - 0.5 * Math.cos(b / 16 * Math.PI)), m = akari(LT, b), r;
       x.setTransform(dpr, 0, 0, dpr, 0, 0); x.translate(w / 2, y0); x.scale(z, z); x.translate(-w / 2, -y0);
-      if (ok(e)) { r = Math.max(w / e.naturalWidth, h / e.naturalHeight); x.drawImage(e, (w - e.naturalWidth * r) / 2, (h - e.naturalHeight * r) / 2, e.naturalWidth * r, e.naturalHeight * r); }
+      [[m[0], 1], [m[1], m[2]]].forEach(function (l) { var e = I['st' + l[0]]; if (!ok(e) || !l[1]) return; r = Math.max(w, h); x.globalAlpha = l[1]; x.drawImage(e, (w - r) / 2, (h - r) / 2, r, r); }); x.globalAlpha = 1;
       if (!o.ids.every(function (id) { return ok(I[id + 'P']); }) && performance.now() - t1 < 4000) return;   // 1人ずつ ばらばらに出さない
       o.ids.map(function (id, k) { var a = still ? { k: k, img: 'P', f: b > 0 ? 1 : 0, X: FORM.V[k][0], Z: FORM.V[k][1] } : pose(U.plan, b, k, hw / (u * 0.9 * 77 / 512)); if (!ok(I[id + a.img])) { a.img = 'P'; a.f = 0; } a.id = id; return a; }).sort(function (a, c) { return c.Z - a.Z; }).forEach(function (a) {
         var t = I[a.id + a.img]; if (!ok(t)) return; var s = u * (1 - 0.24 * a.Z), cx = w / 2 + a.X * hw * (1 - 0.1 * a.Z), fy = y0 - h * (w > h ? 0.05 : 0.065) * a.Z, m = t.naturalWidth / COL[a.img], q = s * 0.3, l;

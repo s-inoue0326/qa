@@ -158,7 +158,7 @@
     // clock＝音の今の位置（秒。止まったら null）。k＝{ sec 歌の長さ, bt 1拍の秒 }
     function odoru(clock, k) {
       off(); var ids = trio(O()), box = q('#ma'); if (!g.Raibu) { q('#l').hidden = false; return; }
-      RB = g.Raibu.start({ cv: q('#rb'), ids: ids, dir: P, bg: 'bg_stage.webp', sec: k.sec, bt: k.bt, clock: clock, play: function () { box.classList.add('on'); q('#l').hidden = true; }, end: function (n) { box.classList.remove('on'); q('#l').hidden = false; if (n) { n.at = Date.now(); c.D().raibu = n; c.save(); } } });
+      RB = g.Raibu.start({ cv: q('#rb'), ids: ids, dir: P, sec: k.sec, bt: k.bt, clock: clock, play: function () { box.classList.add('on'); q('#l').hidden = true; }, end: function (n) { box.classList.remove('on'); q('#l').hidden = false; if (n) { n.at = Date.now(); c.D().raibu = n; c.save(); } } });
     }
     // 端末だけに届いた歌（js/uta.js の Uta。無ければ index.html の live() が、弾ける曲で鳴らす）。さわった時に開けた A で鳴らす
     function song(u) { draw('stg', hallin(u.name) + '<p class="cr">' + u.credit + '</p>'); var url = URL.createObjectURL(u.blob), go = function () { hush(); A.src = url; A.play().catch(function () {}); }; go(); odoru(function () { return A.paused || A.ended ? null : A.currentTime; }, { sec: u.sec }); on('#l', go); on('#e', function () { hush(); URL.revokeObjectURL(url); road(); }); }
