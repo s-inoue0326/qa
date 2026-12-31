@@ -20,17 +20,42 @@
   function kazu(v) { return v.split('/').map(Number); }
   // 1つの答えを [数, 単位, 数, 単位 …] に分ける。数で始まらない物・単位の所に記号がある物は null
   function wake(t) { var F = /(\d+(?:\.\d+)?(?:\/\d+)?)([^\d.|+\-×÷=:\/~<>*]*)/g, l = [], m, at = 0; while ((m = F.exec(t))) { if (m.index !== at) return null; at = F.lastIndex; l.push([kazu(m[1]), m[2]]); } return l.length && at === t.length ? l : null; }
-  // 式と答えを書く問題（正しい答えが「5×3=15」の形）：式の数・記号の順番と答えが全部同じなら、書き方のちがいは同じにする。5×3=15こ・5×3、15・しき 5×3 答え 15こ・5|3|15（□に1つずつ書いた時）
-  //   しない物：3×5=15（順番がちがう）・5×3 だけ（答えが無い）・15 だけ（式が無い）・5+3=15。分けて書いた数だけの時（5|3|15）は、□が3つの紙なので記号は紙に印刷されている
-  function siki(t) {
-    t = n(t).replace(/[−–‐ー]/g, '-').replace(/[xX✕✖*]/g, '×').replace(/[\/]/g, '÷'); var m = t.match(/^(\d+)([×+\-÷])(\d+)=(\d+)$/); return m ? m.slice(1) : null;
+  // 式と答えを書く問題（正しい答えが「5×3=15」「5×3=15こ」の形）：式の数・記号の順番と答えが全部同じなら、書き方のちがいは同じにする
+  //   書いた物を | で区切り、下の決まった並びのどれかと、ぴったり同じ時だけ正解（余分な数が1つでもあれば ちがう）。E＝5×3、R＝15（単位つきでもよい）、a＝5、b＝3
+  //     E=R／E R／a b R（□が3つの紙。記号は印刷）／それぞれの後に、答えの R をもう1度書いてもよい／前に「1つ分・いくつ分」の a b が付いてもよい
+  //   しない物：3×5=15（順番がちがう）・5×3 だけ（答えが無い）・15 だけ（式が無い）・5+3=15・5×3=15本（正しい答えが 15こ の時）
+  function kigo(t) { return n(t).replace(/[−–‐]/g, '-').replace(/(\d)ー(?=\d)/g, '$1-').replace(/[xX✕✖*]/g, '×').replace(/[\/]/g, '÷'); }
+  function siki(t) { var m = kigo(t).match(/^(\d+)([^\d|=×+\-÷]*)([×+\-÷])(\d+)([^\d|=×+\-÷]*)=(\d+)([^\d|=×+\-÷]*)$/); return m ? { a: m[1], ua: m[2], o: m[3], b: m[4], ub: m[5], r: m[6], u: m[7] } : null; }
+  //   ＝ は、1つの所に1つまで・後ろは答えの数だけ（5=3=15 は ちがう）
+  function onaji(k, c, mae, q, yuru) {   // yuru＝単位が決められない物も通す（M.mayou）。mae＝前に付く a・b の並び（書く所がいくつもある紙。分かっている時は、その順だけ）。無ければ a b の順。q＝問い（単位を確かめる）
+    var f = siki(c), l, G = '[^\\d|=×+\\-÷]*', T0; if (!f) return false; T0 = kigo(k).replace(/しき|式|こたえ|答え|[:：]/g, '|').split(/[、,|]+/).filter(Boolean);
+    var num = function (t, v, u) { var m = new RegExp('^(\\d+)(' + G + ')$').exec(t || ''); return !!m && m[1] === v && tan(m[2], u); }, R = function (t) { return num(t, f.r, f.u) && (!!f.u || (yuru ? toiTan(q, t.replace(/^\d+/, '')) > 0 : toiTan(q, t.replace(/^\d+/, '')) === 1)); }, A = function (t) { return num(t, f.a, f.ua); }, B = function (t) { return num(t, f.b, f.ub); };
+    if (T0.some(function (t) { var y = t.split('='); return y.length > 2 || y.length === 2 && !!y[1] && !R(y[1]); })) return false; l = T0.join('|').replace(/=/g, '|').replace(/\|+/g, '|').replace(/^\||\|$/g, '').split('|');
+    var E = function (t) { var i = (t || '').search(/[×+\-÷]/); return i > 0 && t.charAt(i) === f.o && A(t.slice(0, i)) && B(t.slice(i + 1)); }, moto = function (v) { var w = E(v[0]) ? v.slice(1) : A(v[0]) && B(v[1]) ? v.slice(2) : null; return !!w && (w.length === 1 || w.length === 2) && w.every(R); };
+    return moto(l) || l.length > 3 && (mae ? num(l[0], mae[0], '') && num(l[1], mae[1], '') : A(l[0]) && B(l[1])) && moto(l.slice(2));
   }
-  function onaji(k, c) {
-    var f = siki(c), t, m; if (!f) return false; t = n(k).replace(/[−–‐]/g, '-').replace(/[xX✕✖*]/g, '×').replace(/しき|式|こたえ|答え|[:：]/g, '|').replace(/[、,|=]+/g, '|').replace(/^\||\|$/g, '').replace(/\|(\d+)\|\1(?!\d)/, '|$1');
-    m = t.match(/^(\d+)([×+\-÷|])(\d+)\|(\d+)([^\d|×+\-÷]*)$/); return !!m && m[1] === f[0] && (m[2] === f[1] || m[2] === '|') && m[3] === f[2] && m[4] === f[3] && (!m[5] || TANI.some(function (r) { return r.indexOf(m[5]) >= 0; }));
+  // 正しい答えに単位が無い時：書いてある単位を、最後の文（問いの文）の「なん○・何○・いくら」だけで決める。返事 1 合う・0 ちがう・2 決められない（本人に聞く）
+  //   前の文と、問いに出てくる数の単位（5こずつ の こ）は見ない＝別の物の単位を丸にしてしまうため（Astra3 r8〜r10）
+  //   決められない物：聞く単位が無い・2種類ある・「いくつ」（本・ひき・さい の事もある）・「何こか 買い」「何回も」（聞いていない形）・「なんばい」（倍 か 杯）
+  function toiTan(q, u) {
+    if (!u) return 1; var b = n(q).split(/[。.?!！]+/).filter(function (t) { return t.replace(/式|しき|答え|こたえ|[()（）\[\]「」□_:：=・、,]/g, ''); }).pop() || '', l = [], F = /(?:何|なん)([^\d]{1,8})|(いくつ(?!分|ぶん|め|目))|(いくら)/g, m, g, z;
+    while ((m = F.exec(b))) {
+      F.lastIndex = m.index + 2; if (m[2]) return 2; if (m[3]) g = '円'; else { g = ''; TANI.forEach(function (r) { r.forEach(function (w) { if (w.length > g.length && m[1].indexOf(w) === 0) g = w; }); }); if (!g) continue; z = b.slice(m.index).replace(/^(?:何|なん)/, '').slice(g.length); if (/^も(?!ら|っ|ち|とめ)/.test(z) || /^か/.test(z) && !/^か(?:$|な|を|答|こた|求|もと|かり|かる)/.test(z)) return 2; }
+      if (!l.some(function (w) { return tani(w, g); })) l.push(g);
+    }
+    if (l.length !== 1) return 2; g = l[0]; return g === 'ばい' && u !== g ? 2 : tani(g, u) || /^[つこ個コケヶ箇]$/.test(g) && /^[つこ個コケヶ箇]$/.test(u) ? 1 : 0;
   }
-  M.same = function (a, b, q) {
-    var a0 = a, b0 = b; a = kata(a); b = kata(b); if (!a || !b) return false; if (a === b || onaji(a0, b0)) return true; var x = a.split('|'), y = b.split('|'), hi = !!(q && root.Quiz && Quiz.hizuke && Quiz.hizuke(q));
+  function tan(u, v) { return u === v || !!u && (v ? tani(u, v) : TANI.some(function (r) { return r.indexOf(u) >= 0; })) || !u; }   // 単位は、書いてなくてもよい。書いてあれば、正しい答えと同じ物（正しい答えに無ければ、表にある物）
+  function kz1(t) { var m = /^(\d+)([^\d|=×+\-÷]*)$/.exec(t); return m && tan(m[2], '') ? m[1] : ''; }   // 「3皿」の 3
+  // 書く所がいくつもある紙で、読んだAIの答えが「いくつ分・1つ分・式・答え」の順など、a b の順でない前置きを持つ時の、その前置き。式の順番がちがう物は使わない
+  function maeOf(m1, c) { var f = siki(c), l; if (!f) return null; l = kigo(m1).split(/[、,|=]+/).filter(Boolean); return l.length > 3 && kz1(l[0]) === f.b && kz1(l[1]) === f.a && onaji(l.slice(2).join('|'), tasu(c, m1), null, '', true) ? [f.b, f.a] : null; }
+  // w＝前置きの順（maeOf）。初めの丸つけも、本人に聞いた後も、必ずこの1つで決める。式と答えの問題は onaji だけで決める
+  // 式だけの正しい答え（5×3=15）に、読んだAIの答えの欄の単位（15こ）を付ける。数がちがう・表に無い単位は付けない
+  function tasu(c, m1) { var f = siki(c), m; if (!f || f.u || !m1) return c; m = kigo(m1).split(/[、,|=]+/).filter(Boolean).pop().match(/^(\d+)([^\d|=×+\-÷]+)$/); return m && m[1] === f.r && TANI.some(function (r) { return r.indexOf(m[2]) >= 0; }) ? c + m[2] : c; }
+  // 数も式も合っていて、書いてある単位だけが決められない。自動で丸にせず、本人に「なんて 書いた？」と聞く。同じ字だと答えたら、数で丸にする
+  M.mayou = function (a, b, q, w) { return !M.same(a, b, q, w) && !!siki(b) && onaji(a, b, w, q, true); };
+  M.same = function (a, b, q, w) {
+    var a0 = a, b0 = b; a = kata(a); b = kata(b); if (!a || !b) return false; if (siki(b0)) return onaji(a0, b0, w, q); if (a === b) return true; var x = a.split('|'), y = b.split('|'), hi = !!(q && root.Quiz && Quiz.hizuke && Quiz.hizuke(q));
     return x.length === y.length && x.every(function (t, i) {
       if (t === y[i]) return true; var p = wake(t), r = wake(y[i]); if (!p || !r || p.length !== r.length) return false;
       return p.every(function (u, k) {
@@ -46,15 +71,15 @@
     P.q.forEach(function (x, i) { var q = org ? org[i] : x && x[0]; if (x && q != null && at[M.key(q)] == null) at[M.key(q)] = i; });
     Q.forEach(function (x, j) {
       var m = mk[j], i = Array.isArray(x) ? at[M.key(x[0])] : null, y, c, w; if (!Array.isArray(m) || i == null) return; y = P.q[i];   // 答えを確かめられなかった問題（まとまりに無い物）は、丸も青い丸も付けない
-      c = calc && calc(y) === true || !m[1] || amari(m[1]).split('|').length < 2 || siki(y[1]) ? y[1] : m[1], w = siki(y[1]) && m[1] && amari(m[1]).split('|').length > 1 && (n(m[1]).match(/(\d+)\D*$/) || [])[1] === siki(y[1])[3] ? String(m[1]) : '';   // w＝式と答えの問題で、書く所がいくつもある紙の答え（1つ分・いくつ分・式・答え の順など。答えの数が合う時だけ、これも正解）。正しい答え：2回目に解いて確かめた物。答える所がいくつもある問題だけ、読んだAIの答え
+      c = calc && calc(y) === true || !m[1] || amari(m[1]).split('|').length < 2 || siki(y[1]) ? tasu(y[1], m[1]) : m[1], w = m[1] ? maeOf(m[1], y[1]) : null;   // 正しい答え：2回目に解いて確かめた物。答える所がいくつもある問題だけ、読んだAIの答え
       var o = { q: x[0], i: i, k: String(m[0] || ''), c: String(c), b: M.box(m[4]) }; if (m[3] && !kara(m[3])) o.alt = String(m[3]);
-      o.st = kara(o.k) ? (o.alt ? 2 : -1) : !m[2] ? 2 : M.same(o.k, o.c, o.q) || w && M.same(o.k, w, o.q) ? 1 : 0; l.push(o);   // はっきり読めない字は、1番目の読み方が正しい答えでも、本人に聞く（2）
+      o.st = kara(o.k) ? (o.alt ? 2 : -1) : !m[2] ? 2 : M.same(o.k, o.c, o.q, w) ? 1 : M.mayou(o.k, o.c, o.q, w) ? 2 : 0; if (w) o.w = w; l.push(o);   // はっきり読めない字は、1番目の読み方が正しい答えでも、本人に聞く（2）
     });
     return l.length && l.some(function (o) { return o.st !== -1; }) ? l : null;
   };
   M.box = function (b) { return Array.isArray(b) && b.length === 4 && b.every(function (v) { return typeof v === 'number' && v >= 0 && v <= 1; }) && b[2] > 0.004 && b[3] > 0.004 && b[0] + b[2] < 1.001 && b[1] + b[3] < 1.001 ? b.slice() : null; };
   // 読めない字に、本人が答えた。v＝選んだ読み方（どれもちがう時は null）
-  M.kiita = function (o, v) { if (v == null) { o.st = 0; delete o.k; } else { o.k = v; o.st = M.same(v, o.c, o.q) ? 1 : 0; } delete o.alt; };
+  M.kiita = function (o, v) { if (v == null) { o.st = 0; delete o.k; } else { o.k = v; o.st = M.same(v, o.c, o.q, o.w) || M.mayou(v, o.c, o.q, o.w) ? 1 : 0; } delete o.alt; };
   M.ok = function (l) { return l.filter(function (o) { return o.st === 1; }).length; };
   // 時間は、一覧から毎回 数え直す：同じ問い（i）が紙に2つあっても1問分。丸か、直した印が1つでもあれば、その問いは できた
   function toi(l, f) { var t = {}; l.forEach(function (o) { if (f(o)) t[o.i] = 1; }); return Object.keys(t).length; }
@@ -83,6 +108,14 @@
   M.fun = function (sec) { var m = Math.floor(sec / 60), r = Math.round(sec % 60); return (m ? m + 'ぷん' : '').replace(/([2579]|[^1]0?0)ぷん/, function (a, d) { return /[2579]$/.test(d) ? d + 'ふん' : a; }) + (r || !m ? r + 'びょう' : ''); };
   M.ato1 = function (sec) { return sec < 60 ? 'すこし' : M.fun(Math.floor(sec / 60) * 60); };   // 残りは「あと 7ふん」（分だけ。丸つけで見せた時間より ふえて見えないように、切り捨て）
 
+  //   han＝切る所 [左,上,右,下]。横に並んだ答えがあれば その間まで、上は前の答えの下まで（いちばん上の問題は、紙の上から）
+  M.han = function (o, l) {
+    var b = o.b, x0 = b[0], x1 = b[0] + b[2], y0 = b[1], y1 = b[1] + b[3], L = 0, R = 1, T = 0, B = 1, cy = (y0 + y1) / 2; l = (l || []).filter(function (p) { return p !== o && p.b; }).map(function (p) { return [p.b[0], p.b[1], p.b[0] + p.b[2], p.b[1] + p.b[3]]; });
+    l.forEach(function (p) { if (Math.min(p[3], y1) - Math.max(p[1], y0) < 0.4 * Math.min(p[3] - p[1], y1 - y0)) return; if (p[2] <= x0 + 0.01) L = Math.max(L, p[2]); if (p[0] >= x1 - 0.01) R = Math.min(R, x1 + (p[0] - x1) * 0.35); });
+    l.forEach(function (p) { if (p[2] < L || p[0] > R) return; if (p[3] <= cy && p[3] > T) T = p[3]; if (p[1] >= cy && p[1] < B) B = p[1]; });
+    T = Math.max(T, y0 - 0.34); B = Math.min(1, y1 + Math.min(0.03, Math.max(0.008, (B - y1) * 0.4))); if (y0 - T < 0.02) T = Math.max(0, y0 - 0.02); L = Math.max(0, L - 0.005); if (R - L < 0.3) { L = Math.max(0, x1 - 0.3); R = Math.min(1, L + 0.34); } var X = Math.max(0.012, b[2] * 0.12), Y = Math.max(0.006, b[3] * 0.2); return [Math.max(0, Math.min(L, x0 - X)), Math.max(0, Math.min(T, y0 - Y)), Math.min(1, Math.max(R, x1 + X)), Math.min(1, Math.max(B, y1 + Y))];   // となりの枠と重なっていても、聞く字は切らない
+  };
+
   // ---- 画面の部品 ----
   if (typeof document !== 'undefined') {
     var MARU = '<svg viewBox="0 0 104 46" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M54 4C20 3 5 14 6 25s25 18 52 17 41-10 40-21S76 4 46 6"/></svg>';
@@ -96,12 +129,14 @@
       + '.mt-s .mt-b{display:block;width:100%;min-height:64px;font:inherit;font-size:26px;border:4px solid #4a3a28;border-radius:18px;background:#d96a00;color:#fff;box-shadow:0 5px 0 rgba(40,30,20,.5);padding:6px 12px;text-shadow:none}.mt-s .mt-b.s{background:#fff;color:#2b2340;font-size:19px;min-height:52px}.mt-s button:active{transform:translateY(3px)}'
       + '.mt-l{display:flex;gap:6px 14px;flex-wrap:wrap;justify-content:center;font-size:18px}.mt-l span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.mt-l i{width:26px;height:20px;border:4px solid #e2322b;border-radius:50%;box-sizing:border-box}.mt-l .no i{border:3px dashed #0b57b0}.mt-l .ka i{border:3px dashed #c98a00;background:rgba(255,216,77,.35)}'
       + '.mt-k{display:block;max-width:100%;max-height:34vh;margin:0 auto;border:3px solid #ff8a1f;border-radius:12px;background:#fff}.mt-o{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}.mt-s .mt-o .mt-b{font-size:38px;min-height:84px;background:#fff;color:#2b2340}.mt-s .mt-o .mt-b.s{font-size:20px}'
-      + '.mt-ko{position:relative;height:min(19vh,130px);aspect-ratio:1;margin:0 auto}.mt-ko svg{position:absolute;inset:0;width:100%;height:100%!important;max-width:none!important;margin:0!important}.mt-ko>i{position:absolute;inset:0;opacity:.22}.mt-2 i{font-style:normal}.mt-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mt-s .mt-2 .mt-b{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;background:#fff;color:#2b2340;font-size:23px;line-height:1.3;padding:10px 8px}.mt-2 .mt-b i{display:flex;justify-content:center;height:min(17vh,120px);width:100%}.mt-2 .mt-b i svg{height:100%!important;width:auto;margin:0!important}.mt-c.one{flex:0 1 auto;max-width:640px;margin:auto;width:100%;box-sizing:border-box}.mt-y{display:block;width:min(46vw,34vh,260px);margin:0 auto;object-fit:contain}'
+      + '.mt-ko{position:relative;height:min(19vh,130px);aspect-ratio:1;margin:0 auto}.mt-ko svg{position:absolute;inset:0;width:100%;height:100%!important;max-width:none!important;margin:0!important}.mt-ko>i{position:absolute;inset:0;opacity:.22}.mt-2 i{font-style:normal}.mt-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mt-s .mt-2 .mt-b{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;background:#fff;color:#2b2340;font-size:23px;line-height:1.3;padding:10px 8px}.mt-2 .mt-b i{display:flex;justify-content:center;height:min(17vh,120px);width:100%}.mt-2 .mt-b i svg{height:100%!important;width:auto;margin:0!important}.mt-hi{display:flex;align-items:center;justify-content:center;gap:10px;min-height:0}.mt-hw{display:block;min-width:0;flex:0 1 auto;max-width:calc(100% - 100px);max-height:36vh;object-fit:contain;border:3px solid #4a3a28;border-radius:10px;background:#fff}.mt-hm{display:block;flex:none;max-width:88px;max-height:130px;border:2px solid #b9a88c;border-radius:6px;background:#fff}.mt-s .mt-c.kiku{max-width:780px}.mt-c.kiku>p:first-child{color:#6d6480}.mt-c.kiku>p>small{font-size:16px;background:#e9e2d0;border-radius:8px;padding:2px 8px;margin-right:10px;vertical-align:2px}.mt-nq{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 14px}.mt-na{display:block;height:min(9vh,76px);min-height:44px;width:auto;max-width:100%;object-fit:contain;border:4px solid #ff6a00;border-radius:8px;background:#fff}.mt-s .mt-o.lg .mt-b:not(.s){white-space:nowrap;font-size:clamp(20px,4.6vw,32px);padding:6px 4px}.mt-c.kiku>p:first-child{font-size:24px}.mt-f .mt-hw{max-height:18vh;max-width:min(44vw,460px)}.mt-f .mt-hm{max-height:15vh;max-width:64px}.mt-c.one{flex:0 1 auto;max-width:640px;margin:auto;width:100%;box-sizing:border-box}.mt-y{display:block;width:min(46vw,34vh,260px);margin:0 auto;object-fit:contain}'
       + '.mt-f{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:16px;padding:8px 14px}.mt-f>div{background:#fff8e6;border:4px solid #4a3a28;border-radius:18px;padding:8px 14px;color:#2b2340;font-weight:800;font-size:18px;text-align:center;min-width:0}.mt-f .mt-k{max-height:16vh;max-width:36vw}.mt-f .mt-g{min-width:min(46vw,300px)}.mt-f .mt-t{font-size:38px}.mt-f .mt-t small{font-size:18px}'
       + '@media(orientation:portrait){.one .mt-r{flex-wrap:wrap;justify-content:center}.one .mt-r .mt-g{flex:1 1 100%!important}.mt-m{flex-direction:column}.mt-c{flex:none;max-width:none;max-height:52%;gap:8px;padding:10px 12px}.mt-c.one{max-height:none}.mt-r{display:flex;align-items:center;gap:14px}.mt-r .mt-g{flex:1}.mt-f{flex-direction:column;gap:8px}.mt-f>div{display:flex;align-items:center;gap:12px}.mt-f .mt-k{max-width:44vw;max-height:12vh}.mt-f>div:last-child{flex-wrap:wrap;justify-content:center;gap:4px 12px}.mt-f>div:last-child .mt-g{flex:1 1 190px}}'
       + '@media(max-width:560px){.mt-i path{stroke-width:2.5}.mt-i .nao em{font-size:14px;padding:2px 6px;border-width:2px}.one .mt-r{flex-wrap:wrap;justify-content:center;gap:2px 14px}.one .mt-r .mt-g{flex:1 1 100%}.mt-h{font-size:20px;min-height:48px;margin-left:calc(66px + env(safe-area-inset-left));padding:2px 10px}.mt-c{font-size:17px}.mt-t{font-size:46px}.mt-t small{font-size:20px}.mt-g strong{font-size:17px}.mt-clk{width:32px;height:32px}.mt-s .mt-b{font-size:22px;min-height:54px}.mt-s .mt-b.s{font-size:17px;min-height:46px}.mt-l{font-size:15px}}'
       + '@media(max-height:480px) and (orientation:landscape){.mt-i path{stroke-width:2}.mt-i .nao em{font-size:11px;padding:1px 5px;border-width:2px}.mt-tk{height:36px}html:has(.mt-s) #otob{top:auto;bottom:6px;left:6px;max-width:92px;padding:3px 6px;font-size:13px}.mt-s{gap:6px;padding-top:6px;padding-bottom:8px}.mt-h{min-height:40px;font-size:18px;padding:0 12px}.mt-c{font-size:15px;gap:5px;padding:6px 10px}.mt-t{font-size:34px}.mt-t small{font-size:16px}.mt-g{gap:5px}.mt-g strong{font-size:14px}.mt-clk{width:22px;height:22px}.mt-g u{height:18px;min-width:14px}.mt-s .mt-b{font-size:19px;min-height:46px;padding:2px 10px}.mt-s .mt-b.s{font-size:15px;min-height:44px}.mt-l{font-size:13px;gap:2px 8px}.mt-y{width:min(26vh,120px)}.mt-r{display:flex;align-items:center;gap:8px}.mt-r .mt-g{flex:1;min-width:0}.mt-s .mt-o .mt-b{font-size:26px;min-height:52px}.mt-f{padding:4px 8px}.mt-f>div{padding:3px 8px;font-size:14px}.mt-f .mt-t{font-size:24px}}'
+      + '@media(max-height:480px) and (orientation:landscape){.mt-hw{max-height:32vh}.mt-hm{max-height:30vh;max-width:70px}.mt-c.kiku>p:first-child{font-size:17px}.mt-f .mt-hw{max-height:20vh}}@media(max-width:560px){.mt-hw{max-width:calc(100% - 70px)}.mt-hm{max-width:58px;max-height:90px}.mt-c.kiku>p:first-child{font-size:20px}}'
       + '@media(max-width:600px) and (orientation:landscape){.mt-r .mt-g u{display:none}}'
+      + '.ov.mt-3{padding:0;background:none}.mt-3e{display:flex;align-items:center;justify-content:center;gap:14px}.mt-3e i{height:min(20vh,140px);display:flex}.mt-3e i svg{height:100%!important;width:auto;margin:0!important}.mt-3e b{font-size:34px;color:#d96a00}.mt-3e img{height:min(22vh,150px);max-width:46%;object-fit:contain;border-radius:14px}.mt-2 .mt-b i img{height:100%;width:auto;max-width:100%;object-fit:contain}.mt-cam{font-size:min(13vh,92px);line-height:1.2}.mt-na{position:fixed;z-index:60;left:50%;top:calc(66px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:min(86vw,560px);width:max-content;background:#fff8e6;border:4px solid #4a3a28;border-radius:18px;padding:6px 16px;color:#2b2340;font-weight:800;font-size:20px;line-height:1.4;pointer-events:none;box-sizing:border-box;word-break:keep-all}.mt-na.s{top:auto;bottom:calc(10px + env(safe-area-inset-bottom))}.mt-na svg{height:46px!important;width:54px!important;max-width:none!important;flex:none;margin:0!important}'
       + '.still .mt-i path{animation:none}';
     M.css = function () { if (document.getElementById('mtcss')) return; var c = document.createElement('style'); c.id = 'mtcss'; c.textContent = CSS; document.head.appendChild(c); };
     M.gauge = function (sec, full) { return '<div class="mt-g">' + CLK + '<u><i style="width:' + Math.min(100, 100 * sec / Math.max(1, full)) + '%"></i></u><strong>' + M.fun(sec) + '</strong></div>'; };
@@ -119,6 +154,25 @@
     M.crop = function (im, b, wide) {
       if (!im || !b) return ''; var W = im.naturalWidth, H = im.naturalHeight, l = Math.max(0, b[0] - (wide ? Math.max(0.2, b[2]) : b[2] * 0.22)), t = Math.max(0, b[1] - b[3] * 0.7), r = Math.min(1, b[0] + b[2] * 1.4 + 0.01), d = Math.min(1, b[1] + b[3] * 1.7), c = document.createElement('canvas'), w = (r - l) * W, h = (d - t) * H, k = Math.min(3, 640 / w, 300 / h);
       c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k)); c.getContext('2d').drawImage(im, l * W, t * H, w, h, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.85);
+    };
+    // 左右の白い所を落とす（紙の横いっぱいのままだと、スマホの縦で字が小さくて読めない）。字のある所は残し、答えのまわりは必ず入れる。影などで分からない時は そのまま
+    M.shiro = function (im, h, b) {
+      try {
+        var W = im.naturalWidth, H = im.naturalHeight, w = 240, y = Math.max(12, Math.min(200, Math.round(w * (h[3] - h[1]) * H / ((h[2] - h[0]) * W)))), c = document.createElement('canvas'), x, d, i, j, a, m, q, L = w, R = -1; c.width = w; c.height = y; x = c.getContext('2d'); x.drawImage(im, h[0] * W, h[1] * H, (h[2] - h[0]) * W, (h[3] - h[1]) * H, 0, 0, w, y); d = x.getImageData(0, 0, w, y).data;
+        for (i = 0; i < w; i++) { a = 0; m = 255; for (j = 0; j < y; j++) { q = d[(j * w + i) * 4 + 1]; a = Math.max(a, q); m = Math.min(m, q); } if (a - m > 28) { L = Math.min(L, i); R = i; } }
+        if (R < 0) return h; q = h[2] - h[0]; var l = Math.min(h[0] + q * L / w, b[0]) - 0.025, r = Math.max(h[0] + q * (R + 1) / w, b[0] + b[2]) + 0.025; return [Math.max(h[0], l), h[1], Math.min(h[2], r), h[3]];
+      } catch (e) { return h; }
+    };
+    // 聞いている字だけを大きく（広い写真の枠と同じ所）
+    M.naka = function (im, b) {
+      if (!im || !b) return ''; var W = im.naturalWidth, H = im.naturalHeight, px = Math.max(0.006, Math.min(0.012, b[2] * 0.1)), py = Math.max(0.006, b[3] * 0.18), l = Math.max(0, b[0] - px), t = Math.max(0, b[1] - py), w = (Math.min(1, b[0] + b[2] + px) - l) * W, h = (Math.min(1, b[1] + b[3] + py) - t) * H, k = Math.min(3, 700 / w, 240 / h), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k)); c.getContext('2d').drawImage(im, l * W, t * H, w, h, 0, 0, c.width, c.height); return '<img class="mt-na" src="' + c.toDataURL('image/jpeg', 0.88) + '" alt="書いた 字">';
+    };
+    // 聞く時に見せる写真：その問題のまわりを広く（問いの文から答えまで。となりの問題の答えの手前まで）切り、聞いている字を枠で囲む。横に、紙ぜんぶの中の どこかも出す（本人 2026-12-31「何の問題で何と書いたかが分からない。画面だけで完結するといい」）
+    M.hiro = function (im, o, l) {
+      if (!im || !o.b) return ''; var W = im.naturalWidth, H = im.naturalHeight, h = M.shiro(im, M.han(o, l), o.b), b = o.b, w = (h[2] - h[0]) * W, t = (h[3] - h[1]) * H, k = Math.min(2.5, 1100 / w, 700 / t), c = document.createElement('canvas'), x = c.getContext('2d'), px = Math.max(0.006, Math.min(0.012, b[2] * 0.1)), py = Math.max(0.006, b[3] * 0.18), waku = function (l, t, w, h, s) { [['#fff', s * 2], ['#ff6a00', s]].forEach(function (v) { x.strokeStyle = v[0]; x.lineWidth = v[1]; x.lineJoin = 'round'; x.strokeRect(l, t, w, h); }); }, a, d;
+      c.width = Math.round(w * k); c.height = Math.round(t * k); x.drawImage(im, h[0] * W, h[1] * H, w, t, 0, 0, c.width, c.height); waku((b[0] - px - h[0]) * W * k, (b[1] - py - h[1]) * H * k, (b[2] + px * 2) * W * k, (b[3] + py * 2) * H * k, Math.max(4, c.width / 130)); a = c.toDataURL('image/jpeg', 0.86); d = c.width / c.height;
+      k = 260 / Math.max(W, H); c.width = Math.round(W * k); c.height = Math.round(H * k); x.drawImage(im, 0, 0, c.width, c.height); x.fillStyle = 'rgba(30,25,50,.42)'; x.beginPath(); x.rect(0, 0, c.width, c.height); x.rect(h[0] * c.width, h[1] * c.height, (h[2] - h[0]) * c.width, (h[3] - h[1]) * c.height); x.fill('evenodd'); waku(h[0] * c.width + 3, h[1] * c.height + 3, (h[2] - h[0]) * c.width - 6, (h[3] - h[1]) * c.height - 6, 5);
+      return '<div class="mt-hi"><img class="mt-hw" style="aspect-ratio:' + d.toFixed(3) + '" src="' + a + '" alt="書いた 答え"><img class="mt-hm" src="' + c.toDataURL('image/jpeg', 0.8) + '" alt="紙の この場所"></div>';
     };
     M.legend = function (l) { var has = function (f) { return l.some(f); }; return '<div class="mt-l">' + (has(function (o) { return o.st === 1 || o.f; }) ? '<span><i></i>できた</span>' : '') + (has(function (o) { return o.st === 0 && !o.f; }) ? '<span class="no"><i></i>もう1かい</span>' : '') + (has(function (o) { return o.st === -1 && !o.f; }) ? '<span class="ka"><i></i>まだの ところ</span>' : '') + '</div>'; };
     // 撮る前の入口：紙をぜんぶ解いたか。go(1 できた＝丸つけ／0 まだ＝ゲームで解く)。台は gakkou.js の page

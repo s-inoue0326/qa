@@ -27,10 +27,11 @@ function ng(t) { bad++; console.log('NG', t); }
     };
     var free = async function () { var y = p.locator('.tcmd.yom .wkr'); if (await y.count()) { await y.first().tap(); await p.waitForTimeout(450); } return p.waitForFunction(function () { var c = document.querySelector('.tcmd'); return c && !c.classList.contains('hold') && !c.classList.contains('yom'); }, null, { timeout: 25000 }); };
     var kzx = async function () {   // かけ算の文章題は、絵がはじめから開く：絵があるか見て、とじる
-      if (!await p.locator('.tcmd [data-kz]').count() || !await p.waitForSelector('.kzo', { timeout: 1200 }).catch(function () {})) return;
+      if (!await p.locator('.tcmd [data-kz]').count() || !await p.waitForSelector('.kzo,.kkp', { timeout: 1200 }).catch(function () {})) return;
+      if (await p.locator('.kkp').count()) { if (!await p.locator('.kkp img').count()) ng(z + ' ' + x.k + ' ' + ba + ' 紙の形に絵が無い'); cnt++; return 1; }   // 紙のプリントと同じ形（kakekami.js）：絵は始めから全部見えている
       if (!await p.locator('.kzo .kzc,.kzo img').count()) ng(z + ' ' + x.k + ' ' + ba + ' はじめから開く絵が無い'); cnt++; await p.locator('.kzo [data-kz=end]').tap(); await p.waitForSelector('.kzo', { state: 'detached' });
     };
-    await kzx();
+    if (await kzx()) return p.evaluate(function () { document.querySelectorAll('.kkp').forEach(function (e) { (e.closest('.ov') || e).remove(); }); });
     if (ba === '教えた') { await p.waitForSelector('.tcmd .osb'); await p.locator('.tcmd .osb').tap(); await p.waitForTimeout(80); }
     if (/後$/.test(ba)) {
       await free(); if (await p.locator('.tcmd [data-y]').count()) { if (await p.locator('.tcmd [data-w]').count()) await p.locator('.tcmd [data-w]').first().tap(); for (var i = 0; i < 6; i++) { await p.locator('.tcmd [data-y="' + (/9/.test(x.a) ? 1 : 9) + '"]').tap(); await p.waitForTimeout(110); if (await p.locator('.tcmd .hsn').count() && i < 2) continue; var g = p.locator('.tcmd [data-y="決定"]'); if (await g.isDisabled()) continue; var nx = await g.getAttribute('data-nx'); await g.tap(); await p.waitForTimeout(110); if (!nx) break; } }

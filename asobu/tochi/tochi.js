@@ -164,10 +164,10 @@
       if (r.photo) { if (!await ask('問題《もんだい》の 紙《かみ》が 無《な》いよ。<br>宿題《しゅくだい》の 紙《かみ》を 撮《と》ると、<br>材料《ざいりょう》を 集《あつ》められるよ。', [['cam', '紙《かみ》を 撮《と》る'], ['l', 'あとで']]) && !dead) { flush(); opt.toru(); } return null; }
       if (opt.pool) RULE.pool = opt.pool(W.used()); marks(); return { ok: r.ok, n: Math.max(0, W.rest() - b) };
     }
-    var going = false;
+    var going = false, yaP = null;
     async function gather() {
       if (going || !opt.toi) return; going = true; var all = 0, r;
-      try { while ((r = await toi())) { all += r.n; snd(r.n ? 'get' : 'tap'); if (await ask((r.n ? 'ブロックが ' + r.n + 'こ ふえた！' : r.ok ? 'できたね！<br>同《おな》じ問題《もんだい》では、ふえないよ。' : '1回目《いっかいめ》で 合《あ》うと、' + opt.per + 'こ ふえるよ。') + '<br>いま ' + W.rest() + 'こ。', [['atsu', 'もう1問《いちもん》'], ['ok', 'おわり']], r.n ? prize({ k: C.BY[10].k, n: r.n }) : null) || dead) break; } } finally { going = false; } if (dead) return; if (all && mate) mate.joy = 2; need = 2;
+      try { while ((r = await toi({ atsu: 1 }))) { all += r.n; snd(r.n ? 'get' : 'tap'); if (await ask((r.n ? 'ブロックが ' + r.n + 'こ ふえた！' : r.ok ? 'できたね！<br>同《おな》じ問題《もんだい》では、ふえないよ。' : '1回目《いっかいめ》で 合《あ》うと、' + opt.per + 'こ ふえるよ。') + '<br>いま ' + W.rest() + 'こ。', [['atsu', 'もう1問《いちもん》'], ['ok', 'おわり']], r.n ? prize({ k: C.BY[10].k, n: r.n }) : null) || dead) break; } } finally { going = false; } if (dead) return; if (all && mate) mate.joy = 2; need = 2;
     }
     function out() { ask('ブロックを 全部《ぜんぶ》 使《つか》ったよ。<br>問題《もんだい》を 1つ 解《と》くと、' + (opt.per || '') + 'こ ふえるよ。', [['atsu', '集《あつ》める'], ['ok', 'とじる']]).then(function (i) { if (!dead && !i) gather(); }); }
     // 問題を出してよい区切りか。建てている時も出す（本人 12-29 のカード「手が止まった時に1問」。12-28 の「建てる時は出さない」は終わり）：指がはなれていて、最後にさわって4秒（問題の間の calm 秒を ふくむ）
@@ -499,7 +499,7 @@
       } finally { busy = false; }
     }
     async function open1(t) {
-      if (opt.toi) { if (await ask('宝箱《たからばこ》だ！<br>問題《もんだい》を 1つ 解《と》くと 開《あ》くよ。', [['atsu', '問題《もんだい》を 解《と》く'], ['l', 'あとで']]) || dead) return; if (!await toi()) return; }
+      if (opt.toi && opt.free && opt.free()) await toi(); else if (opt.toi) { if (await ask('宝箱《たからばこ》だ！<br>問題《もんだい》を 1つ 解《と》くと 開《あ》くよ。', [['atsu', '問題《もんだい》を 解《と》く'], ['l', 'あとで']]) || dead) return; if (!await toi()) return; }
       var g = opt.soto.open(t.k); if (!g) return; snd('win'); if (opt.have) opt.have[g.k] = (opt.have[g.k] || 0) + g.n; grp = 'zai'; pick = C.KEY[g.k].id; tool = 'put'; pal(); marks(); if (mate) mate.joy = 2; spotT = null; $('.tc-act').hidden = true; await ask('宝箱《たからばこ》を 見《み》つけた！<br>' + C.KEY[g.k].n + 'を ' + g.n + 'こ もらったよ。', [['ok', 'やった！']], prize(g));
     }
     // 地図：上が北。いまの場所・家・宝箱
@@ -639,7 +639,7 @@
     function close() { if (dead) return; flush(); dead = true; if (AI) AI.end(); if (UM) UM.quit(); if (root.TochiChiri && root.TochiChiri.ask.now) root.TochiChiri.ask.now.close(); shut3(); if (GO) GO.close(); if (A) A.close(); cancelAnimationFrame(raf); clearTimeout(msgT); root.removeEventListener('resize', size); document.removeEventListener('visibilitychange', hid); root.removeEventListener('pagehide', flush); if (V) V.free(); if (ren) { ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); } el.remove(); if (root.Pad) root.Pad.field = field0; if (BGM && song0) BGM.play(song0); root.Tochi.now = null; finish(result); }
 
     var over = new Promise(function (ok) { finish = ok; });
-    root.Tochi.now = { close: close, flush: flush, el: el, step: step, touch: touch, K: K, walk: function () { return A; }, get W() { return W; }, get V() { return V; }, get cam() { return cam; }, get soto() { return SO; }, get umi() { return UM; }, get ie() { return UI; }, dive: function () { dive2(); }, rise: function () { rise(); }, naka: function () { return NK; }, gates: function () { return gates(); }, get mt() { return MT; }, get deep() { return deep; }, tabi: function (id, o) { return tabi(id, o); }, get yuku() { return YK; }, get dan() { return DN; }, get zoom() { return ZM.v; }, get busy() { return busy; }, inn: function () { inn(); }, dig: function () { return dig1(); }, face: function () { return face(); }, toi: function (f) { opt.toi = f; }, draw: function () { need = 2; step(0.001); } };
+    root.Tochi.now = { yasumi: function () { var q = A && A.player, m = !!q && !!yaP && Math.hypot(q.x - yaP[0], q.z - yaP[1]) > 0.2; yaP = q ? [q.x, q.z] : null; return rest1() && !MT && !m && !(SO && q && !deep && SO.hit(q)); },   /* 手も足も止まっているか（1秒ごとに見る。ui.js の soto3） */ close: close, flush: flush, el: el, step: step, touch: touch, K: K, walk: function () { return A; }, get W() { return W; }, get V() { return V; }, get cam() { return cam; }, get soto() { return SO; }, get umi() { return UM; }, get ie() { return UI; }, dive: function () { dive2(); }, rise: function () { rise(); }, naka: function () { return NK; }, gates: function () { return gates(); }, get mt() { return MT; }, get deep() { return deep; }, tabi: function (id, o) { return tabi(id, o); }, get yuku() { return YK; }, get dan() { return DN; }, get zoom() { return ZM.v; }, get busy() { return busy; }, inn: function () { inn(); }, dig: function () { return dig1(); }, face: function () { return face(); }, toi: function (f) { opt.toi = f; }, draw: function () { need = 2; step(0.001); } };
     return parts().then(function () {
       if (dead) return over; C = root.TochiCore; T3 = root.GM_THREE.THREE; RULE.all = function (w) { return [w === CAVE || w === SEA ? LAND || w : w].concat(CAVE || [], SEA || []); }; if (opt.chika && opt.chika.d) {   /* chika.js が読めなかった時も、置いてある数だけは数える */  CAVE = cave(opt.chika.d); if (CAVE.broken) { CAVE = null; opt.chika.day = ''; if (opt.chika.onBad && root.TochiChika) opt.chika.onBad(); } } if (opt.umi && opt.umi.ie && opt.umi.ie.d) { SEA = sea1(opt.umi.ie.d); if (SEA.broken) { SEA = null; if (root.TochiUmiie) opt.umi.ie.onBad(); } } W = C.make(opt.data || null, RULE);
       if (W.broken) { var er = new Error('土地の記録が読めない'); er.broken = true; throw er; } if (!opt.data) { var w = W; W = C.make(); W.stamp(C.start()); W = C.make(W.pack(), RULE); w = null; } LAND = W; if (opt.pool) { RULE.pool = opt.pool(W.used()); }   // はじめの土地は「もどす」の対象にしない
