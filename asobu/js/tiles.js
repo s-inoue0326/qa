@@ -48,11 +48,11 @@
       (F.plots || []).forEach(function (p) { if (p[0] + 2 >= x0 && p[0] <= x1 && p[1] + 2 >= y0 && p[1] <= y1) put(g, now, 'plot', (p[0] + 1 - x0) * B, (p[1] + 2 - y0) * B, B); });
       for (y = y0; y <= y1 + 1; y++) for (x = x0 - 1; x <= x1 + 1; x++) { c = cell(x, y); c.over.forEach(function (k) { put(g, now, k, (x + 0.5 - x0) * B, (y + 0.62 - y0) * B, B); }); }
       g.globalAlpha = 0.6; for (y = y0; y <= y1 + UP; y++) for (x = x0 - UP; x <= x1 + 1; x++) if ((q = cell(x, y).tall) && q[4]) put(g, now, q[0] + '~', (x + 0.5 + q[1] - x0) * B, (y + q[2] - y0) * B, B, q[3]);   // 影は右上へ のびる
-      objs(y0 - 1, y1 + 8, function (o, k, X, Y) { put(g, now, k + '~', (X - x0) * B, (Y - y0) * B, B); }); if (F.town) root.ShuMap.shade(F.town, g, B, x0, y0, x1, y1); g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0);
+      objs(y0 - 1, y1 + 8, function (o, k, X, Y) { put(g, now, k + '~', (X - x0) * B, (Y - y0) * B, B); if (o.flat) { g.globalAlpha = 1; put(g, now, k, (X - x0) * B, (Y - y0) * B, B); g.globalAlpha = 0.6; } }); if (F.town) root.ShuMap.shade(F.town, g, B, x0, y0, x1, y1); g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0);
     };
     // y 行目に立つ物。画面の (ox,oy) が地図の左上
     A.row = function (g, B, y, x0, x1, ox, oy) {
-      var x, q; if (!now) return; F.objects.forEach(function (o) { if (o.y + o.h - 1 === y) put(g, now, K[o.kind] ? K[o.kind](o) : o.kind, (o.x + o.w / 2) * B + ox, (o.y + o.h - 0.05) * B + oy, B); });
+      var x, q; if (!now) return; F.objects.forEach(function (o) { if (!o.flat && o.y + o.h - 1 === y) put(g, now, K[o.kind] ? K[o.kind](o) : o.kind, (o.x + o.w / 2) * B + ox, (o.y + o.h - 0.05) * B + oy, B); });
       for (x = x0 - 1; x <= x1 + 1; x++) if ((q = cell(x, y).tall)) { if (q[0][0] === 'r') { var s = now.s[q[0]], hh = s[5] * B / now.px; g.drawImage(now.img, s[0], s[1], s[2], s[3], Math.round(x * B + ox) - 0.5, (y + 1) * B + oy - hh, B + 1, s[3] * B / now.px); } else put(g, now, q[0], (x + 0.5 + q[1]) * B + ox, (y + q[2]) * B + oy, B, q[3]); }
     };
     return A;

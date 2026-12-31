@@ -31,7 +31,7 @@
       var o = [], p = best; while (p) { o.unshift(p); p = prev[key(p[0], p[1])]; } o.shift(); return o;
     };
     M.safe = function (x, y) { return (F.safe || []).some(function (r) { return x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]; }); };   // モンスターの出ない所
-    M.zone = function (y) { return (F.zones || []).filter(function (z) { return y >= z.y[0] && y <= z.y[1]; })[0] || null; };
+    M.zone = function (y, x) { return (F.zones || []).filter(function (z) { return y >= z.y[0] && y <= z.y[1] && (!z.x || x == null || x >= z.x[0] && x <= z.x[1]); })[0] || null; };   // z.x がある地図は、横の場所でも分ける
     M.goal = function (st) { var g = st.aim && st.aim(); if (g !== undefined && st.aim) return g; return F.ev.filter(function (e) { return e.node != null && !st.done(e); }).sort(function (a, b) { return a.node - b.node || (a.i || 0) - (b.i || 0); })[0] || null; };
     return M;
   }

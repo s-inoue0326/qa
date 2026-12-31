@@ -77,7 +77,7 @@
  "safe": [[28, 14, 42, 28]],
  "zones": [{"y": [0, 13], "bgm": "castle", "nodes": [4, 6]}, {"y": [14, 24], "bgm": "field", "nodes": [2, 4]}, {"y": [25, 39], "bgm": "rock", "nodes": [2, 6]}],
  "ev": [
-  {"id": "sk1", "kind": "sakai", "at": [0, 16], "to": "kusa", "in": [29, 7], "face": "left", "name": "草原"},
+  {"id": "sk1", "kind": "sakai", "at": [0, 16], "to": "kusa", "in": [58, 14], "face": "left", "rest": "w6", "name": "草原"},
   {"id": "sk3", "kind": "sakai", "at": [39, 3], "to": "aki", "won": 2, "arch": "mon1", "block": [[39, 4]], "name": "もみじの山"},
   {"id": "sb8", "kind": "battle", "show": 1, "node": 7, "i": 0, "at": [52, 11], "after": [49, 11], "talk": [["太陽を、返すよ。", "また勝負しよう！"]]},
   {"id": "h_guest", "kind": "guest", "at": [36, 25]},
