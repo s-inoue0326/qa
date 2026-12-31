@@ -67,4 +67,9 @@ s=sv(31);s.news=[];for(i=0;i<FREE-1;i++)C.eggAsk(s,OK,D1);ok('あと1問では �
 s=sv(32);s.news=[];for(i=0;i<60;i++){C.eggAsk(s,OK,D1);if(i%10===9)C.eggDrop(s,'e01',D1)}ok('戦っている子には、勝った時だけ',s.news.every(function(x){return x.id==='drop'}));
 s=sv(33);s.playSec=9000;T.eggNeed(s.hero,D1);E(s).q=90;C.eggDrop(s,'e01',D1);s.playSec=100;ok('遊んだ時間が前の控えに戻っても止まらない',C.eggDrop(s,'e01',D1)==='k');
 s=sv(34);T.eggNeed(s.hero,D1);E(s).q=90;C.eggDrop(s,'e01',D1);E(s).wait=0;ok('その日の2つ目は40分待つ',C.eggDrop(s,'e01',D1)==='');ok('次の日の1つ目は待たない',C.eggDrop(s,'e01',D2)==='k');
+// Astra3 r3
+s=sv(35,5);s.news=[];s.hero.egg={all:20,wait:0,rev:0,day:D1,id:'',n:0,q:0,dd:D1,dn:1,ps:0};s.playSec=9000;for(i=0;i<FREE;i++)C.eggAsk(s,OK,D1);ok('5さいの2個目も、勝たずに20問で出る。数は負にならない',s.news.length===1&&E(s).q===0);
+s=sv(36);s.hero.egg={all:20,wait:0,rev:0,day:D1,id:'',n:0,q:99,dd:D1,dn:3,yo:['review']};ok('4個目は、予約があっても おたのしみ。予約は残る',C.eggDrop(s,'e01',D1)==='t'&&E(s).yo.length===1);s.playSec+=9000;ok('5個目で予約の分',C.eggDrop(s,'e01',D1)==='k'&&!E(s).yo);
+s=sv(37);s.pack={g:2,st:{}};s.ow={d:D1,k:'x',n:0,l:[]};s.hero.egg={all:9,wait:0,rev:4,day:'',id:'k001',n:0,q:0};var K2=C.kamiOn;C.kamiOn=function(){return true};var e37=JSON.stringify(s.hero.egg);C.subDone(s,pk({right:true,mt:1}),D1);ok('紙の丸つけは、次の たまごを予約しない（あたためている分は進む）'+JSON.stringify(E(s)),!E(s).yo&&E(s).n===1);s.hero.egg=JSON.parse(e37);C.subDone(s,pk({right:true,k:'t1:1'}),D1);ok('ふつうに解けば予約する',!!E(s).yo);C.kamiOn=K2;
+s=sv(38);s.clear=0;s.news=[];for(i=0;i<FREE-1;i++)C.eggAsk(s,OK,D1);C.eggDrop(s,C.bossId(s),D1);C.eggAsk(s,OK,D1);ok('ボスに勝った後の1問では出ない',!s.news.length);
 console.log(n+'件中 NG '+ng);process.exit(ng?1:0);
