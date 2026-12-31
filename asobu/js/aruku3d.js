@@ -191,7 +191,7 @@
     function wheel(e) { var c = cam2(); if (!c) return; e.preventDefault(); if (on()) c.zoomTo(c.zoom() * (1 + e.deltaY * 0.001)); }
     function down(e) {
       if (!on()) return; e.preventDefault(); z1(e); if (root.Sound && root.Sound.unlock) root.Sound.unlock(); P.used = true; var cr = over(S, e, 26), k = over(C, e, J.offsetWidth ? 8 : 26) ? 'a' : over(J, e, 26) ? 'j' : cr ? 's' : 'c'; f[e.pointerId] = { k: k, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: Date.now() };
-      if (k === 's') { if (sid != null && f[sid]) f[sid].k = 'x'; sid = e.pointerId; press(e); } if (k === 'a' || k === 'j') qk[k] = true; lit(); try { d.setPointerCapture(e.pointerId); } catch (x) {}
+      if (k === 's') { if (sid != null && f[sid]) f[sid].k = 'x'; sid = e.pointerId; press(e); } if (k === 'a' || k === 'j') qk[k] = { t: Date.now(), at: null }; lit(); try { d.setPointerCapture(e.pointerId); } catch (x) {}
     }
     function move(e) { if (z2(e)) return; var q = f[e.pointerId]; if (!q) return; if (q.k === 's') press(e); else if (q.k === 'c' && on()) { if (o.turn && Math.hypot(e.clientX - q.x0, e.clientY - q.y0) > 6) { o.turn(e.clientX - q.x, e.clientY - q.y); looked(Math.abs(e.clientX - q.x)); } } q.x = e.clientX; q.y = e.clientY; }
     // k＝'x' は 台を先に押していた指。新しい指を はなしたら、また効く
@@ -212,9 +212,11 @@
     }
     var K = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u', ArrowDown: 'd', s: 'd', ' ': 'j', z: 'j', Enter: 'j', x: 'a', q: 'cl', e: 'cr', c: 'c' };
     function kb(e) { var k = K[e.key]; if (!k || e.ctrlKey || e.metaKey || e.altKey) return; if (e.type === 'keyup') { key[k] = false; return; } if (!on() || e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; key[k] = true; e.preventDefault(); }
-    // qk＝すばやく押して、次のコマより前に はなした分。重い端末で「押したのに 動かない」にならないように、次の1コマは 押した事にする（1コマに tick を何回か呼ぶ遊びもあるので、消すのは そのコマの後）
-    var qk = { a: false, j: false }; function quick(k) { if (!qk[k]) return false; setTimeout(function () { qk[k] = false; }, 0); return true; }
-    function drop() { qk.a = qk.j = false; F = {}; g2 = null; f = {}; key = {}; rest(); lit(); }
+    // qk＝すばやく押して、次のコマより前に はなした分。重い端末で「押したのに 動かない」にならないように、次の1コマだけ 押した事にする（1コマに tick を何回か呼ぶ遊びもあるので、同じコマの間は ずっと真）。
+    //  押してから 0.4秒 見られなかった分（問題が出ていた間など）は 捨てる
+    var qk = { a: null, j: null }; function koma() { var t = document.timeline && document.timeline.currentTime; return t == null ? performance.now() : t; }
+    function quick(k) { var q = qk[k], n; if (!q) return false; n = koma(); if (q.at == null && Date.now() - q.t < 400) q.at = n; if (q.at === n) return true; qk[k] = null; return false; }
+    function drop() { qk.a = qk.j = null; F = {}; g2 = null; f = {}; key = {}; rest(); lit(); }
     d.addEventListener('pointerdown', down); d.addEventListener('pointermove', move); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up); if (o.zoom) d.addEventListener('wheel', wheel, { passive: false }); d.addEventListener('touchstart', no, { passive: false }); d.addEventListener('touchmove', no, { passive: false }); root.addEventListener('keydown', kb, true); root.addEventListener('keyup', kb, true); root.addEventListener('blur', drop); rest();
     // 毎コマ：指・キー・コントローラーを合わせて x（右＋）y（下＋）jump act にする
     P.tick = function (dt) {

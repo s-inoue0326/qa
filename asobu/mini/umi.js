@@ -186,7 +186,8 @@
     // ---------------- 1コマ ----------------
     function anims(dt) { for (var i = 0; i < an.length; i++) { var o = an[i]; o.u = Math.min(1, o.u + dt / o.s); if (o.w === W) o.f(o.u); if (o.u >= 1) { an.splice(i--, 1); if (o.end && o.w === W) o.end(); } } }
     var keepT = 0; function tick(dt) {
-      if (AI && mode === 'play' && W && AI.tick(dt, free(), asking || HY.open || !!X.$('.mi-ov'), !an.length && !W.hako.wait && inv <= 0)) return; if (asking || HY.open || !W) return; t += dt; anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) { X.tip(''); tipS = ''; } if (mode !== 'play' && mode !== 'end') return; inv = Math.max(0, inv - dt); pad.tick(dt);
+      if (AI && mode === 'play' && W && AI.tick(dt, free(), asking || HY.open || !!X.$('.mi-ov'), !an.length && !W.hako.wait && inv <= 0)) { atT = 0; return; } if (asking || HY.open || !W) { atT = 0; return; } t += dt;   // atT＝次に たたけるまでの秒。問題などで止まった後は、すぐ たたける
+      anims(dt); if (tipT > 0 && (tipT -= dt) <= 0) { X.tip(''); tipS = ''; } if (mode !== 'play' && mode !== 'end') return; inv = Math.max(0, inv - dt); pad.tick(dt);
       if (mode === 'play') { var d = cm.dir(pad.x, pad.y); if (cm.aim) cm.off = 0; strike(dt); swim(dt, d, pad.jump); foes(dt); bossTick(dt); } else { p.speed *= Math.exp(-dt * 3); if (Math.random() < dt * 5 && !X.still) X.burst(p.x + (Math.random() - 0.5) * 6, p.y + 2, p.z + (Math.random() - 0.5) * 6, 5, 3); }
       far(); pose(dt); swing(dt); W.sh.tick(); if (mode === 'play') { aim(dt); cm.tick(dt, pad.x); HY.tick(dt, t); things(dt); if (mode === 'play') helper(dt); keepT += dt; if (keepT > 4) { keepT = 0; save(); } } else cm.tick(dt, 0);
     }
