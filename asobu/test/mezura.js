@@ -75,6 +75,6 @@ sv.once('listening', async () => {
       await p.evaluate(() => clearInterval(__iv)); await p.waitForFunction(() => !Mezura.ima.ko, null, { timeout: 20000 }); await p.waitForTimeout(300); is(t + ' 片づいている', await p.locator('.mz-f,.mz-w').count(), 0); await snap('終わり'); if (where !== 'chizu') console.log('  ' + t, '1コマの計算', await p.evaluate(() => { const a = __ms.slice().sort((x, y) => x - y); return a[a.length >> 1].toFixed(1) + 'ms'; }));
     } catch (e) { ng++; console.log('NG', t, (e.stack || '').split('\n').slice(0, 5).join(' ')); await snap('_NG').catch(() => {}); } await cx.close();
   };
-  const L = process.env.LIST ? process.env.LIST.split(',').map(x => x.split('/')) : [['810x1080', 'chizu', 'kin'], ['1080x810', 'chizu', 'gin', 1], ['390x844', 'chizu', 'dou'], ['1080x810', 'shima', 'kin']];
+  const L = process.env.LIST ? process.env.LIST.split(',').map(x => x.split('/')) : [['810x1080', 'chizu', 'kin'], ['1080x810', 'chizu', 'gin', 1], ['390x844', 'chizu', 'dou'], ['1080x810', 'shima', 'kin', 1]]   /* 3Dは5歳だけ（小学生の3Dは紙の時間だけになり、中では宝箱も問題も出ない） */;
   await Promise.all(L.map(x => one(x[0], x[1], x[2], x[3]))); await br.close(); sv.close(); console.log(ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0);
 });
