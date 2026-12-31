@@ -19,7 +19,7 @@
   function read(t) {
     t = String(t).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); });
     var m = /^[^0-9]*(\d+)\s*([＋+−－\-×÷])\s*(\d+)\s*(?:は|＝|=)?\s*[□？?]?\s*$/.exec(t), a, b, op;
-    if (m) { op = { '+': '＋', '-': '−', '－': '−' }[m[2]] || m[2]; a = +m[1]; b = +m[3]; if (len(a) > 4 || len(b) > 4 || !need(a, op, b)) return null; return { op: op, a: a, b: b }; }
+    if (/□\s*\d/.test(t)) m = null; if (m) { op = { '+': '＋', '-': '−', '－': '−' }[m[2]] || m[2]; a = +m[1]; b = +m[3]; if (len(a) > 4 || len(b) > 4 || !need(a, op, b)) return null; return { op: op, a: a, b: b }; }
     if (m = /^(\d+)から\s*(\d+)を\s*(?:引|ひ)くと\s*(?:いくつ|何)/.exec(t)) return len(m[1]) < 5 && need(+m[1], '−', +m[2]) ? { op: '−', a: +m[1], b: +m[2] } : null;
     if ((m = root.Yajirushi && Yajirushi.shiki1(t)) && +m[2] > 9) return need(+m[1], '×', +m[2]) ? { op: '×', a: +m[1], b: +m[2] } : null;   // 「85×13を 計算しよう。」。2けたをかける時だけ（×1けたは今までどおり）
     if (/[＋×÷＝□.／\/]|\d\s*[−\-]\s*\d|時|読|漢字|画|年|月/.test(t) || !/(何|なん|いくつ|いくら|どれだけ)/.test(t)) return null;
