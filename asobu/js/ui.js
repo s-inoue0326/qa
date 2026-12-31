@@ -473,9 +473,9 @@
   // 戦いの外で、紙で解いた問題を燃やす場面（めずらしい宝箱・ミニゲームの始め。本人 2026-12-31「宝箱」「ミニゲームもお願いします」）。pic＝光が入る物の絵（主人公・宝箱）。燃やす問題が無い時は、何も出さずに通す。さわると早送り
   async function moyaPop(pic, big) {
     var q = tokiQ(), me = scene, o, b, p, w, h; if (!q) return me === scene;
-    o = el('<div class="ov moy novb" style="background:rgba(24,20,52,.86)"><div class="moyb" style="position:absolute;inset:0"><img src="' + pic + '" alt="" style="position:absolute;left:50%;bottom:' + (big ? 13 : 17) + '%;height:' + (big ? 'min(46%,72vw)' : 'min(30%,46vw)') + ';transform:translateX(-50%)"><div style="position:absolute;left:0;right:0;bottom:6%;text-align:center;color:#fff;font-weight:900;font-size:clamp(20px,3.4vmin,30px)">紙で といた 問題だ！</div></div></div>');
-    document.body.appendChild(o); b = $('.moyb', o); p = $('img', b); on('.moyb', function () { T.speed(3); }, o); w = b.clientWidth; h = b.clientHeight; if (Yomi.ok() && (s.small || Yomi.auto)) Yomi.say('紙で といた 問題だ！');
-    try { await TY.moyasu({ box: b, z: w < h * 0.8 ? Math.min(w * 0.5, h * 0.36) : 0, sita: w < h * 0.8, q: KY(q[0]), a: KY(q[1]), kao: function () {}, load: load, me: function () { return me === scene && o.isConnected; }, snd: function (k) { Sound.unlock(); Sound.play(s.opt.calm && k === 'charge' ? 'put' : k); }, from: [w * 0.86, h * 0.62], to: [[w / 2, h * 0.68]], hit: function () { p.style.transform = 'none'; p.style.left = Math.round((w - p.offsetWidth) / 2) + 'px'; T.anim(p, [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'translateY(-14%) scale(1.06)', filter: 'brightness(1.7)', offset: 0.4 }, { transform: 'none', filter: 'brightness(1)' }], 600); } }); } catch (x) { console.error(x); } finally { T.speed(1); o.remove(); } return me === scene;
+    o = el('<div class="ov moy novb" style="background:rgba(24,20,52,.86)"><div class="moyb" style="position:absolute;inset:0"><img class="moyk" src="' + TY.obi(hiN()) + '" alt="" style="position:absolute"><img class="moyp" src="' + pic + '" alt="" style="position:absolute;left:50%;bottom:' + (big ? 13 : 17) + '%;height:' + (big ? 'min(46%,72vw)' : 'min(30%,46vw)') + ';transform:translateX(-50%)"><div style="position:absolute;left:0;right:0;bottom:6%;text-align:center;color:#fff;font-weight:900;font-size:clamp(20px,3.4vmin,30px)" class="moyt">紙で といた 問題だ！</div></div></div>');
+    document.body.appendChild(o); b = $('.moyb', o); p = $('.moyp', b); var yg = $$('.ygi'); yg.forEach(function (g) { g.style.visibility = 'hidden'; }); on('.moyb', function () { T.speed(3); }, o); w = b.clientWidth; h = b.clientHeight; var z = Math.min(h * 0.4, w * (w < h ? 0.62 : 0.42)), k = $('.moyk', b); k.style.cssText += ';width:' + z * 0.5 + 'px;height:' + z * 0.5 + 'px;object-fit:contain;left:' + (w / 2 - z * 0.72) + 'px;top:' + (w < h ? Math.max(84, h * 0.12) : h * 0.06) + 'px'; if (Yomi.ok() && (s.small || Yomi.auto)) Yomi.say('紙で といた 問題だ！');
+    try { await TY.moyasu({ box: b, z: z, q: KY(q[0]), a: KY(q[1]), kao: k, moe: function () { $('.moyt', b).textContent = TY.kae; }, load: load, me: function () { return me === scene && o.isConnected; }, snd: function (k) { Sound.unlock(); Sound.play(s.opt.calm && k === 'charge' ? 'put' : k); }, from: [w * 0.86, h * 0.62], to: [[w / 2, h * 0.68]], hit: function () { p.style.transform = 'none'; p.style.left = Math.round((w - p.offsetWidth) / 2) + 'px'; T.anim(p, [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'translateY(-14%) scale(1.06)', filter: 'brightness(1.7)', offset: 0.4 }, { transform: 'none', filter: 'brightness(1)' }], 600); } }); } catch (x) { console.error(x); } finally { T.speed(1); o.remove(); yg.forEach(function (g) { g.style.visibility = ''; }); } return me === scene;
   }
   // 今日 紙で解いて合っていた問題の文を、1つ（同じ物が続かないように、順番に）。無ければ null
   function tokiL() {
@@ -1657,27 +1657,6 @@
     };
     A0.now = function () { return Promise.resolve(null); }; A0.end = function () { if (m3) m3.end(); e1.call(A0); }; A0.mz = m3; return A0;
   }
-  function mezura(base, host, can, toi) {
-    if (!window.Mezura || !R.mezura) return null; Mezura.K = R.mezura;
-    return Mezura.kakari({ s: function () { return s; }, day: today, save: save, can: function () { return mezuCan() && can(); }, toi: toi || mezuToi, give: function (n) { C.hako(s, n); if (toi && toi.moratta) toi.moratta(n); }, sound: function (k) { Sound.unlock(); Sound.play(k); }, say: function (t) { if (Yomi.ok() && (s.small || Yomi.auto)) Yomi.say(t); }, host: host, base: base });
-  }
-  // 遊び id の「問題の間」を見る物。s.aida＝{ 日: { id: [遊んだ秒, 答えた数, いちばん長い間, もどった回数, { 問題の番号: もどった回数 }] } }、3日分（前と後を比べるため）。4つ目と5つ目は、もどった時だけ付く
-  function modoLog(id, nm) { var a = s.aida = s.aida || {}, d = today(), x, v = s.small ? null : Tochu.get(nm), k = v && v.mk; a[d] = a[d] || {}; x = a[d][id] = a[d][id] || [0, 0, 0]; x[3] = (x[3] || 0) + 1; x[4] = x[4] || {}; if (k && (x[4][k] || Object.keys(x[4]).length < 20)) x[4][k] = (x[4][k] || 0) + 1; save(); }
-  function aida(id) {
-    if (!window.Aida || !R.aida || !s || !s.friend) return null;
-    var osu = id === 'sora', A0 = Aida.make({ id: id, osu: osu, K: R.aida, still: T.still, ago: function () { return T.active - askedAt; }, can: function () { return !himaA() && (!!s.small || !!(osu ? AIZ = kamiKaru() : kamiAny(true))); }, nige: function () { var e = s.log.filter(function (x) { return x.k === 'nige' && x.n === 'hako' && Date.now() - x.t < 36e5; }).pop(); if (e) e.x = (e.x || 1) + 1; else log('nige', 'hako', 1); save(); },   /* 箱にさわらなかった */ ask: async function (h) { var r = await aidaPop(h, osu); if (r && r.quit) modoLog(id, osu ? 'aida' : 'kami'); return r; }, sound: function (k) { Sound.unlock(); Sound.play(k); }, say: function (t) { if (Yomi.ok() && (s.small || Yomi.auto)) Yomi.say(t); },
-      hako: HAKO, yubi: 'img/shizu/yubi.webp', aku: 'img/hako/aku.webp', zai: 'img/hako/buro.webp', give: function () { var n = C.hako(s); save(); return n; }, dasu: function (from, n) { setTimeout(function () { if (!from.isConnected) return; Loot.play([{ img: 'img/hako/buro.webp', n: n, name: 'ブロック', use: KY('家《いえ》を 建《た》てる'), snd: 'item' }], { from: from.offsetWidth ? from : null, box: window.Tochi && Tochi.now && Tochi.now.el || null, still: T.still }); }, T.still ? 0 : 250); }   /* ふたが開いてから */, glb: 'img/hako/ko.glb',
-      stat: function (k, t, n, g) {
-        var a = s.aida = s.aida || {}, d = today(), x; Object.keys(a).sort().slice(0, -2).forEach(function (z) { if (z !== d) delete a[z]; });
-        a[d] = a[d] || {}; x = a[d][k] = a[d][k] || [0, 0, 0]; x[0] += Math.round(t); x[1] += n; x[2] = Math.max(x[2], Math.round(g)); save();
-      } });
-    // めずらしい宝箱：自分の家では出さない（建てるじゃまになる）。出ている間は、いつもの宝箱の子を呼ばない（逆も同じ）
-    if (id === 'ie' || !window.Mezura) return A0;
-    var on1 = false, glb = null, fr = false, m3 = mezura(function (k) { return (glb ? Promise.resolve(glb) : HakoKo.load('img/hako/ko.glb')).then(function (g) { glb = g; return A0.basho ? Mezura.rittai(k, A0.basho, g) : null; }); }, function () { return document.body; }, function () { return fr && !A0.on && !document.querySelector('.hkb'); }, function (k) { on1 = true; return mezuToi(k).then(function (r) { on1 = false; return r; }, function (e) { on1 = false; throw e; }); }), t1 = A0.tick, e1 = A0.end, n1 = A0.now;
-    if (!m3) return A0;
-    A0.tick = function (dt, free, kakusu, te) { if (on1) return true; fr = !!free; if (!A0.on && !kakusu) m3.tick(dt, fr && !!A0.basho); return on1 || t1.call(A0, dt, free && !m3.on(), kakusu, te); };
-    A0.now = function () { return on1 ? Promise.resolve(null) : n1.call(A0); }; A0.end = function () { m3.end(); e1.call(A0); }; A0.mz = m3; return A0;
-  }
   async function mae(name, any) {
     if (hima()) return moyaPop(heroArt().idle, true);   // 紙の時間は、問題なし。紙で解いた問題を1つ燃やして始まる
     var me = scene, N = R.owari.mae, i, z, o, cmd, r, n, tk = any ? 'mini' : 'mae', v = Tochu.get(tk) || { n: 0 }, wait = function () { return !!mine() && Yomu.left() > 0; };
@@ -2023,8 +2002,8 @@
     // 宿題がある間の戦い：この戦いの問題は、攻撃も受ける時も紙から出す。途中で全部終わったら、問題を足さず、次の攻撃で必ず倒せる
     // 紙で解いてある問題を1つ、太陽神が燃やして力にする。1回の戦いで1回だけ（はじめの攻撃）。記録には数えない
     async function moyasu() {
-      var q = B.mo ? null : tokiQ(); if (!q) return; B.mo = 1; busy = true; cmd.innerHTML = '<div class="hd" style="font-size:1.4em"><span class="grow">紙で といた 問題だ！</span></div>'; var g = $('.ygi', ar), l = ['hero', 'friend'].filter(function (k) { return B[k].hp > 0; }); 
-      try { await TY.moyasu({ box: ar, q: KY(q[0]), a: KY(q[1]), kao: function (on) { if (g) g.style.visibility = on ? '' : 'hidden'; }, load: load, me: function () { return me === scene; }, snd: function (k) { Sound.play(s.opt.calm && k === 'charge' ? 'put' : k); }, from: center(U.enemy), to: l.map(function (k) { var c = center(U[k]); return [c[0], c[1], c[2]]; }), hit: function (i) { var u = U[l[i]]; pose(u, 'joy'); T.anim(u, [{ filter: 'brightness(1)' }, { filter: 'brightness(1.7)', offset: 0.3 }, { filter: 'brightness(1)' }], 700); } }); } finally { if (g) g.style.visibility = ''; } if (me === scene) l.forEach(function (k) { pose(U[k], 'idle'); });
+      var q = B.mo || !$('.ygi img', ar) ? null : tokiQ(); if (!q) return; B.mo = 1; busy = true; cmd.innerHTML = '<div class="hd" style="font-size:1.4em"><span class="grow">紙で といた 問題だ！</span></div>'; var g = $('.ygi', ar), l = ['hero', 'friend'].filter(function (k) { return B[k].hp > 0; }); 
+      try { await TY.moyasu({ box: ar, q: KY(q[0]), a: KY(q[1]), kao: $('img', g), moe: function () { var x = $('.hd .grow', cmd); if (x) x.textContent = TY.kae; }, load: load, me: function () { return me === scene; }, snd: function (k) { Sound.play(s.opt.calm && k === 'charge' ? 'put' : k); }, from: center(U.enemy), to: l.map(function (k) { var c = center(U[k]); return [c[0], c[1], c[2]]; }), hit: function (i) { var u = U[l[i]]; pose(u, 'joy'); T.anim(u, [{ filter: 'brightness(1)' }, { filter: 'brightness(1.7)', offset: 0.3 }, { filter: 'brightness(1)' }], 700); } }); } catch (x) { console.error(x); } if (me === scene) l.forEach(function (k) { pose(U[k], 'idle'); });
     }
     function himaB() { return hima() || !!B.hm || !!mtNext(); }   // 戦いの間に できた紙が読めたら、その紙の問題は ここでは出さず、戦いの後の丸つけへ。B.hm＝遊べる時間のうちに始めた戦い。時間が終わっても、この戦いは問題なしで最後まで
     function hwq() { return !himaB() && !boss && advOk() && hwOn() && C.owNow(s, today()).length ? packAsk(true) : null; }
