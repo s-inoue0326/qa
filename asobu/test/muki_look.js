@@ -27,6 +27,7 @@ var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIC
         // 置いてある本だなをさわると、置かずに「回す」が そちらへ
         await tap([14.5, y + 1, 15.5]); var z2 = await ST([14, y, 15]); ck(na + ' 置いた家具をさわっても、数は増えない', z2.n === s0.n, z2); b = await BT(); await p.locator('.tc-mw').click(); await p.waitForTimeout(400); var z3 = await ST([14, y, 15]); ck(na + ' さわった本だなが回る', z3.k === 'tana' && z3.r === (z2.r + 1 & 3), [z2.r, z3.r]); await shot(na + '_本だな');
         await pick('tana'); await tap([13.5, y, 17.5]); var z4 = await ST([13, y, 17]); ck(na + ' 次に置く同じ物も 同じ向き', z4.k === 'tana' && z4.r === z3.r, [z3.r, z4]);
+        await pick('lamp'); var c0 = z4.n; await tap([13.5, y + 1, 17.5]); var c1 = await ST([13, y + 1, 17]); ck(na + ' 選んだ本だなの上には、1回で置ける', c1.k === 'lamp' && c1.n === c0 + 1, c1); ck(na + ' そばに置いている間は 選んだまま', !!await BT()); await shot(na + '_上にランプ');
         await p.locator('.tc-tool [data-t=cut]').click(); await p.waitForTimeout(200); ck(na + ' こわす にすると 消える', !await BT()); await p.locator('.tc-tool [data-t=put]').click(); await pick('ueki'); await tap([18.5, y, 18.5]); ck(na + ' うえ木（どちらから見ても同じ）には出ない', !await BT());
       };
       await T(function () { var W = Tochi.now.W; for (var x = 8; x < 24; x++) for (var z = 8; z < 26; z++) for (var y = 9; y >= 2; y--) if (W.id(x, y, z)) W.cut(x, y, z); var A = Tochi.now.walk(); A.player.put(-0.5, 0.03, 4); A.cam.snap(0); }); await p.waitForTimeout(900);
