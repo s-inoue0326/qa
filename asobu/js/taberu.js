@@ -1,6 +1,7 @@
 // モンスターが宿題の紙を食べる絵。あそぶページ（ui.js の homework）と取り込みページ（toru/）の両方で使う。記録・音には触らない。
 // t.bite(v)＝ガブッとかみつく（v まで食べる）、t.jaws()＝大きな口が画面を包む、t.power()＝力がわく
 // var t = Taberu.put(置く所, { idle, open, flip, wd, mouth, still, img }); t.eat(0〜1) で食べ進む、t.chew(true) で口を動かす、t.off() で止める
+// front: 1＝正面を向いた子（太陽神）。紙は顔をかくさないように、はじめは右どなり（t.motsu() で口の下へ来る）、上から食べて、下から口へ上がる
 (function (root) {
   'use strict';
   var CSS = '.tb{position:relative;height:100%;width:100%;overflow:hidden}.tb .tbs{position:absolute;left:50%;bottom:0;height:min(112%,66vw,470px);aspect-ratio:1.42;transform:translateX(-50%)}'
@@ -16,12 +17,13 @@
     var mx = (o.flip ? 1 - o.mouth[0] : o.mouth[0]) / 1.42 * 100, my = o.mouth[1] * 100, e = document.createElement('div'), tm = 0, last = 0; e.className = 'tb novb' + (o.still ? ' tbq' : ''); e.setAttribute('aria-hidden', 'true');
     mx += 3; e.innerHTML = '<div class="tbs"><div class="tbm' + (o.flip ? ' fl' : '') + (o.wd ? ' wd' : '') + '"><img class="tbv" alt=""><img alt=""></div><div class="tbw"><div class="tbp">' + (o.img ? '<img alt="">' : SHEET) + '</div></div>' + [0, 1, 2, 3].map(function (i) { return '<i class="tbk" style="left:' + (mx + 1) + '%;top:' + (my - 3) + '%;--x:' + (i * 70 - 60) + '%"></i>'; }).join('') + '</div>';
     var m = e.querySelectorAll('.tbm img'), w = e.querySelector('.tbw'), p = e.querySelector('.tbp'); m[0].src = o.idle; m[1].src = o.open; if (o.img) p.firstChild.src = o.img;
-    w.style.left = mx + '%'; w.style.width = '31%'; w.style.right = 'auto'; w.style.top = my - 29 + '%'; w.style.height = '58%'; box.textContent = ''; box.appendChild(e);
+    w.style.left = mx + '%'; w.style.width = '31%'; w.style.right = 'auto'; w.style.top = my - 29 + '%'; w.style.height = '58%'; if (o.front) { w.style.left = mx - 14 + '%'; w.style.width = '22%'; w.style.top = my + 1 + '%'; w.style.height = '42%'; w.style.overflow = 'visible'; p.style.transform = 'translate(168%,-34%) rotate(6deg)'; } box.textContent = ''; box.appendChild(e);
     function mouth(on) { m[0].classList.toggle('tbv', !on); m[1].classList.toggle('tbv', on); }
     var t = {
       el: e, eat: function (v) {                          // v＝食べた割合。左のふちを、かんだ形に切る
-        last = Math.max(0, Math.min(1, v)); var l = last * 100, a = []; for (var i = 0; i <= 12; i++) a.push((last ? l + (i % 2 ? 13 : 0) : 0) + '% ' + i / 12 * 100 + '%'); p.style.clipPath = 'polygon(100% 100%,100% 0,' + a.join(',') + ')'; p.style.transform = 'translateX(' + -103 * last + '%)';
+        last = Math.max(0, Math.min(1, v)); var l = last * 100, a = []; if (o.front) { for (var j = 0; j <= 8; j++) a.push(j / 8 * 100 + '% ' + (last ? l + (j % 2 ? 9 : 0) : 0) + '%'); p.style.clipPath = 'polygon(' + a.join(',') + ',100% 100%,0 100%)'; p.style.transform = 'translateY(' + -100 * last + '%)'; return; } for (var i = 0; i <= 12; i++) a.push((last ? l + (i % 2 ? 13 : 0) : 0) + '% ' + i / 12 * 100 + '%'); p.style.clipPath = 'polygon(100% 100%,100% 0,' + a.join(',') + ')'; p.style.transform = 'translateX(' + -103 * last + '%)';
       },
+      motsu: function () { p.style.transform = 'none'; },
       page: function (u) { if (p.firstChild.src !== u && p.firstChild.tagName === 'IMG') p.firstChild.src = u; },
       chew: function (on) { clearInterval(tm); tm = 0; e.classList.toggle('tbo', !!on && !o.still); mouth(!!on); if (on && !o.still) { var k = 1; tm = setInterval(function () { if (!e.isConnected) return clearInterval(tm); mouth(k = !k); }, 320); } },
       open: function (on) { mouth(on); },
