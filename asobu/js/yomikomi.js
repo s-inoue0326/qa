@@ -67,10 +67,10 @@
   async function mae5(w) { return (await Pack.get('m5:' + w).catch(function () {}) || []).filter(function (x) { return Date.now() - x.at < 60 * 864e5; }).slice(-80); }
   // 比べる相手：p.mz＝中継が「ちがう紙」と答えた相手だけ（返事が届いた時に足す）。まだ比べていない相手が残っている間は、丸つけも時間も付けない（p.st は wait のまま。だめなら ng で、もう一度）
   // p.mzs＝受付番号 p.mzr で送った相手。同じ番号で送り直した時、中継は前の返事を返すので、相手も同じにする
-  function kouho(L, p, k, pg, src) { var f = Hantei.fp(src); return L.filter(function (y) { return y.kind === k && !(y.pg && pg && y.pg !== pg) && (p.mz || []).indexOf(y.id) < 0 && new Date(y.at).toDateString() === new Date().toDateString() && (f.length < 3 || (y.src || []).length < 3 || Hantei.same(Hantei.fp(y.src), f)); }); }
+  function kouho(L, p, k, pg, src) { var f = Hantei.fp(src); return L.filter(function (y) { return y.kind === k && !(y.pg && pg && y.pg !== pg) && (p.mz || []).indexOf(y.id) < 0 && new Date(y.at).toDateString() === new Date().toDateString() && (f.length < 3 || (y.src || []).length < 3 || Hantei.fp(y.src).some(function (h) { return f.indexOf(h) >= 0; })); }); }   // 説明の読み取りは1問ごとに ゆれるので、1つでも同じ問いがあれば、見くらべてもらう
   async function read5(p, J, ph) {
     try {
-      var L = await mae5(J.w), ML; if (p.mzr !== p.rid) { ML = (p.r5 ? kouho(L, p, p.rk, p.rpg, p.rsrc) : L).slice(-12); p.mzs = ML.map(function (x) { return x.id; }); p.mzr = p.rid; await keep(); } else ML = L.filter(function (x) { return p.mzs.indexOf(x.id) >= 0; });
+      var L = await mae5(J.w), ML; if (p.mzr !== p.rid || !p.mzs) { ML = (p.r5 ? kouho(L, p, p.rk, p.rpg, p.rsrc) : L).slice(-12); p.mzs = ML.map(function (x) { return x.id; }); p.mzr = p.rid; await keep(); } else ML = L.filter(function (x) { return p.mzs.indexOf(x.id) >= 0; });
       p.raw = await call('toMaru5', [{ img: [b64(ph.b)], mae: ML.map(function (x) { return { id: x.id, kind: x.kind, pg: x.pg, src: x.src }; }) }], p.rid); p.mz = (p.mz || []).concat(p.mzs); return true;
     } catch (e) { if (p.r5 || !/使えない操作/.test(e.message)) throw e; p.m5 = p.mk = 0; p.rid = 'to' + hex(8); return false; }   // 中継がまだ古い：今までの読み方で
   }
