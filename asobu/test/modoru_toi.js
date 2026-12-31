@@ -40,7 +40,7 @@ sv.once('listening', async () => {
     await p.evaluate(a => Hikae.put('link', { api: a, key: 'x' }), u + 'relay'); await p.goto('about:blank'); await p.goto(u); await p.waitForSelector('#go', { state: 'attached' }); await p.waitForTimeout(1500);
     await mini(p); { const r = await play(p, G); is(T + 'はじめ', r, 'はじめ'); if (r !== 'はじめ') return; }
     // 宝箱が来るまでは、出てよい場所に置く（飛ぶ・ころがす遊びは、止まっていれば出る）
-    const toi = () => p.waitForFunction(() => { const g = Mini.now && Mini.now.G; if (g && g.W && !document.querySelector('.ov.qd')) { g.W.idle = 16; } return document.querySelector('.ov.qd .cho button, .ov.qd .qz'); }, null, { polling: 100 });
+    const toi = () => p.waitForFunction(() => { const g = Mini.now && Mini.now.G; if (g && g.W && !document.querySelector('.ov.qd')) { g.W.idle = 16; const b = document.querySelector('.hkb:not(.aku) .hk-b'); if (b) b.click(); } return document.querySelector('.ov.qd .cho button, .ov.qd .qz'); }, null, { polling: 100 });
     await toi(); await p.waitForTimeout(1300); await snap('_1問');
     is(T + '手本の絵は かくれる', await p.evaluate(() => [...document.querySelectorAll('.ar-l')].filter(x => getComputedStyle(x).visibility !== 'hidden').length), 0);
     is(T + '「！」が 指の下にある', await tap(p, '.hkn'), 'ok'); is(T + '「！」で 聞く板が出る', await p.locator('.hko .hkc button').count() > 0, true); await snap('_2びっくり'); await p.touchscreen.tap(...Object.values(await p.locator('.hkx').boundingBox()).slice(0, 2).map(x => x + 12)); await p.waitForTimeout(500); is(T + '板を閉じても 問題は残る', await p.evaluate(() => [!!document.querySelector('.hko'), !!document.querySelector('.ov.qd')]), [false, true]);

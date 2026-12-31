@@ -20,7 +20,7 @@ var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, x) { r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(x); }); });
 srv.listen(0, async function () {
   var br = await pw.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }), url = 'http://127.0.0.1:' + srv.address().port + '/asobu/';
-  // how＝'battle' 戦いの後の誘いから／'mura' 町の先生から／'iie' 後回しにしない
+  // how＝'battle' 戦いの後の誘いから／'mura' 町の先生から／'iie' 後回しにしない／'mita' 絵を最後まで見た後
   async function go(z, how) { var T = z + ' ' + how, p; try {
     var cx = await br.newContext({ viewport: { width: +z.split('x')[0], height: +z.split('x')[1] }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), n = 0; p = await cx.newPage(); p.setDefaultTimeout(20000); p.on('pageerror', function (e) { bad++; console.log('ERR', T, e.message); });
     await p.addInitScript(function () { window.JGT = 300; }); await require('./play.js')(p, false); await cx.route('https://raw.githubusercontent.com/**', function (r) { r.fulfill({ json: { v: 1, packs: [PK] }, headers: { 'Access-Control-Allow-Origin': '*' } }); });
@@ -32,16 +32,27 @@ srv.listen(0, async function () {
     var right = function (q, l) { var i = PK.q.findIndex(function (x) { return q.replace(/\s/g, '').indexOf(x[0].replace(/\s/g, '')) >= 0; }); return i < 0 ? l && l[0] : PK.q[i][1]; }, L = require('./tatakau.js')(p, right);
     // 1問目を、ゆっくり2回まちがえる（数字のボタンでも、選ぶ形でも）
     var c = await L.run(function (c) { return c.q && c.ar; }, 60000), q0 = c.qz, a0 = right(q0), w = String(+a0 + 1), key = PK.id + ':' + PK.q.findIndex(function (x) { return x[1] === a0; });
-    for (var i = 0; i < 2; i++) { await p.waitForFunction(function () { return !document.querySelector('.cmd.hold') && (document.querySelector('.cmd .kyp') || document.querySelector('.cmd [data-q]:not([disabled])')); }); await p.waitForTimeout(6500); if (await p.locator('.cmd .kyp').count()) await L.key(w); else await p.locator('.cmd [data-q]:not([data-q="' + a0 + '"]):not([disabled])').first().click(); await p.waitForTimeout(400); }
+    // まちがえた後の 助け（絵の小さい問い・絵のヒント）は、とじて もとの問題へ
+    var toji = async function () { for (var t = 0; t < 60; t++) { await p.waitForTimeout(400); var g = await p.evaluate(function () { var V = function (q) { return [].filter.call(document.querySelectorAll(q), function (e) { return e.offsetParent && !e.disabled; })[0]; }, e = V('.kri [data-x]') || V('.hbx [data-n]') || V('.cmd:not(.hold) [data-b]'); if (e) { e.click(); return 1; } return document.querySelector('.kri,.hbx,.cmd [data-b]') ? 1 : V('.cmd .kyp,.cmd [data-q],.cmd [data-at]') ? 0 : 1; }); if (!g) return; } };
+    if (how === 'mita') {   // 1回まちがえた後、絵を最後まで見て、もう1回まちがえる：答えより先に「先生に きく」が出る
+      await p.waitForTimeout(6500); await L.key(w); await p.waitForTimeout(400); await toji(); await p.waitForTimeout(6500); await p.locator('.cmd .kzbt').tap(); var K = require('../js/kurai.js'), m = /(\d+)\D+(\d+)/.exec(q0), S = K.plan(+m[1], '-', +m[2]);
+      await p.waitForTimeout(400); if (await p.locator('.hbx [data-h]').count()) await p.locator('.hbx [data-h]').tap();
+      for (var k = 0; k < S.length; k++) { await p.locator('.krc [data-v="' + (S[k].t === 'ask' ? +S[k].a : S[k].t === 'kazu' ? S[k].a : '') + '"]').tap(); await p.waitForTimeout(2400); } await p.locator('.kri [data-e]').tap(); await p.waitForSelector('.kri', { state: 'detached' }); await L.key(w); await p.waitForTimeout(900);
+      is(T + ' 答えより先に「先生に きく」', [await p.locator('.cmd [data-sen]').count(), /答えは/.test(await tx('.cmd'))], [1, false]); await p.waitForFunction(function () { return !document.querySelector('.cmd.hold'); }); is(T + ' ボタンにさわれる', await require('./ataru.js')(p, '.cmd'), []); await look('絵の後'); return await cx.close();
+    }
+    for (var i = 0; i < 2; i++) { await toji(); await p.waitForTimeout(6500); if (await p.locator('.cmd .kyp').count()) await L.key(w); else await p.locator('.cmd [data-q]:not([data-q="' + a0 + '"]):not([disabled])').first().click(); await p.waitForTimeout(400); }
+    await toji(); is(T + ' 2回で「先生に きく」のボタンが出る・入力はふさがない', [await p.locator('.cmd [data-sen]').count(), await p.locator('.cmd .kyp,.cmd [data-q]').count() > 0], [1, true]); is(T + ' ボタンにさわれる', await require('./ataru.js')(p, '.cmd'), []); await look('ボタン');
+    var ky = await p.locator('.cmd .kyp').count(), ir = ''; if (ky) { await p.locator('.cmd [data-y="7"]').tap(); ir = await tx('.cmd .kyd'); }
+    await p.locator('.cmd [data-sen]').tap(); await p.waitForSelector('.cmd [data-at]'); await p.click('[data-at="0"]'); await p.waitForSelector('.cmd [data-sen]'); is(T + ' もどる で同じ問題', await tx('.cmd .qz'), q0); if (ky) is(T + ' もどっても、入れかけの数が残る', [await tx('.cmd .kyd'), ir.indexOf('7') >= 0], [ir, true]); await p.locator('.cmd [data-sen]').tap();
     await p.waitForSelector('.cmd [data-at]'); await look('先生にきく'); is(T + ' 文とボタンが重ならない', await p.evaluate(function () { var R = function (q) { return [].map.call(document.querySelectorAll(q), function (e) { return e.getBoundingClientRect(); }); }, t = R('.atq div,.atq p'), b = R('.cmd button,.vb'); return document.querySelector('.atq div').scrollHeight > document.querySelector('.atq div').clientHeight + 4 || t.some(function (x) { return x.bottom > innerHeight || b.some(function (y) { return y.width && x.left < y.right && x.right > y.left && x.top < y.bottom - 2 && x.bottom > y.top + 2; }); }); }), false); var n0 = (await get()).ow.left;
-    if (how === 'iie') { await p.click('[data-at="0"]'); await p.waitForSelector('.cmd [data-n]'); is(T + ' 答えと考え方が出る', (await tx('.cmd .qs')).indexOf(a0) >= 0, true); is(T + ' 後回しにしない', (await get()).ow.at, undefined); return await cx.close(); }
+    if (how === 'iie') { await p.click('[data-at="0"]'); await p.waitForSelector('.cmd [data-sen]'); is(T + ' 後回しにしない', (await get()).ow.at, undefined); return await cx.close(); }
     await p.click('[data-at="1"]'); await p.waitForFunction(function (q) { var e = document.querySelector('.cmd .qz'); return e && e.textContent !== q; }, q0); await look('次の問題'); var s = await get();
     is(T + ' 別の問題が出る', (await tx('.cmd .qz')) !== q0 && !!(await tx('.cmd .qz')), true); is(T + ' 印と残り', [s.ow.at, s.ow.ati, s.ow.left], ['pk|' + key, 'hako', n0]);
     await L.run(function (c) { return /後回しにした/.test(c.ot); }, 120000); await look('さそい'); is(T + ' まだ残っている', !!(await get()).ow.at, true);
     if (how === 'battle') await p.locator('.ov [data-i="0"]').last().click();
     else {
       await p.locator('.ov [data-i="1"]').last().click(); await L.run(function (c) { return c.fd; }, 40000); await p.waitForTimeout(800);
-      await p.evaluate(async function () { var s = await GameSave.load(); s.pos = [20, 37]; delete s.live; await GameSave.put(s); }); await p.goto('about:blank'); await p.goto(url); await p.waitForTimeout(1800); await p.click('#go'); await p.click('#ag', { timeout: 3000 }).catch(function () {}); await p.waitForSelector('#fd'); await p.waitForTimeout(1200);
+      await p.evaluate(async function () { var s = await GameSave.load(); var e = (await fetch('data/field.json').then(function (r) { return r.json(); })).ev.find(function (x) { return x.id === 'h_sensei'; }).at; s.pos = [e[0], e[1] + 1]; delete s.live; await GameSave.put(s); }); await p.goto('about:blank'); await p.goto(url); await p.waitForTimeout(1800); await p.click('#go'); await p.click('#ag', { timeout: 3000 }).catch(function () {}); await p.waitForSelector('#fd'); await p.waitForTimeout(1200); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(300);   // 先生の真下に立って、先生の方を向く（先生の場所は field.json から）
       for (i = 0; i < 40 && !/じゅぎょう/.test(await tx('.ov')); i++) { if (await p.locator('.talk').count()) await p.locator('.talk').last().click().catch(function () {}); else await p.evaluate(function () { return window.Walk && Walk.now && Walk.now.act && Walk.now.act(); }); await p.waitForTimeout(350); }
       await look('町の先生'); await p.locator('.ov [data-i="0"]').last().click();
     }
@@ -52,6 +63,6 @@ srv.listen(0, async function () {
     await p.waitForTimeout(500); if (OUT) await p.screenshot({ path: OUT + '/' + z + '_' + how + (++n) + 'できた.png' }); is(T + ' できたの字', /後回しの問題/.test(await tx('.ov .cmd .hd')), true); await p.waitForFunction(function () { return !document.querySelector('.ov .cmd .qz'); }); await p.waitForTimeout(500); s = await get();
     var k = key.split(':'); is(T + ' 解いた記録', [((s.pack.st[k[0]] || {})[k[1]] || {}).r, s.ow.left], [1, h - 1]); await p.waitForTimeout(1500); is(T + ' 遊びにもどる', await p.evaluate(function () { return !!document.querySelector('#fd,.arena,.yge,.ov,.talk,.ttl'); }), true); await cx.close();
   } catch (e) { bad++; console.log('とまった', T, e.message.slice(0, 500)); if (OUT && p) await p.screenshot({ path: OUT + '/' + z + '_' + how + '_NG.png' }).catch(function () {}); } }
-  var H = (process.env.HOW || 'battle,mura,iie').split(','), Z = (process.env.SIZES || '810x1010').split(','); for (var z of Z) await Promise.all(H.map(function (h) { return go(z, h); }));
+  var H = (process.env.HOW || 'battle,mura,iie,mita').split(','), Z = (process.env.SIZES || '810x1010').split(','); for (var z of Z) await Promise.all(H.map(function (h) { return go(z, h); }));
   console.log(bad ? 'NG ' + bad : 'OK'); await br.close(); process.exit(bad ? 1 : 0);
 });

@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   function start(o) {
-    var c = o.canvas, g = c.getContext('2d'), D = o.D, st = o.st, T = root.Clock, S = root.Sound, U = o.art.U, on = true, k = 3, dpr = 1, W = {}, held = null, next = null, route = [], fast = false, playing = false, dirty = true, tw = [], fx = [], base = null, fog = document.createElement('canvas'), last = 0, shown = 0, bob = 0, wait = 0, big = false, bump = '';
+    var c = o.canvas, g = c.getContext('2d'), D = o.D, st = o.st, T = root.Clock, S = root.Sound, U = o.art.U, on = true, k = 3, dpr = 1, W = {}, held = null, next = null, route = [], fast = false, playing = false, dirty = true, tw = [], fx = [], base = null, fog = document.createElement('canvas'), last = 0, shown = 0, bob = 0, wait = 0, big = false, bump = '', kuru = false, yasumi = 0;
     var me = { x: st.x, y: st.y, dx: 0, dy: 0, flip: false, walk: 0, on: false }, pal = { x: st.px, y: st.py, flip: false }, foes = {};
     fog.width = D.W; fog.height = D.H;
     function size() { dpr = Math.min(2, window.devicePixelRatio || 1); var w = c.clientWidth, h = c.clientHeight; k = Math.max(2, Math.round(Math.max(46, Math.min(84, Math.min(w, h * 1.15) / 8.2)) * dpr / U)); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); dirty = true; }
@@ -23,9 +23,9 @@
     async function lunge(u, d, ms, img) { u.face = img || u.face; await tween(ms, function (p) { var q = Math.sin(p * Math.PI) * 0.42; u.dx = d[0] * q; u.dy = d[1] * q; }); u.dx = u.dy = 0; }
     async function show(ev) {
       var mv = ev.filter(function (e) { return e.t === 'move'; })[0], ws = ev.filter(function (e) { return e.t === 'walk'; }), hit = ev.filter(function (e) { return e.t === 'hit'; })[0], hurt = ev.filter(function (e) { return e.t === 'hurt'; })[0], down = ev.filter(function (e) { return e.t === 'down'; })[0], F = function (e) { return foes[e.foe]; };
-      var fl = ev.filter(function (e) { return e.t === 'flee'; })[0]; if (fl) { var r = F(fl); S.play('dodge'); await tween(320, function (p) { r.a = 1 - p; r.dy = -p * 0.8; }); delete foes[fl.foe]; }
+      var fl = ev.filter(function (e) { return e.t === 'flee'; })[0]; if (fl && F(fl)) { var r = F(fl); S.play('dodge'); await tween(320, function (p) { r.a = 1 - p; r.dy = -p * 0.8; }); delete foes[fl.foe]; }
       if (hit) {
-        var v = D.DIR[hit.d]; if (v[0]) me.flip = v[0] < 0; me.act = true; S.play(hurt ? 'hit' : 'dodge'); var f = hurt && F(hurt); await lunge(me, v, fast ? 90 : 150); me.act = false; if (!f) { var em = D.front(st); text(em.x, em.y, 'スカッ', '#cfe6ff'); }
+        var v = D.DIR[hit.d]; if (v[0]) me.flip = v[0] < 0; me.act = true; S.play(hurt ? 'hit' : 'dodge'); var f = hurt && F(hurt); await lunge(me, v, fast ? 90 : 150); me.act = false; if (!f) { var em = D.front(st); text(em.x + v[0] * 0.9, em.y + (v[1] > 0 ? 2.1 : 0), foeIn(hit.d) ? 'もう1かい！' : 'スカッ', '#cfe6ff'); }   // 字は主人公に重ねない（下へは敵の下、横へは外側）
         if (f) { var full = o.foe(f.id).hp, was = f.hp; f.hp = hurt.left; text(f.x, f.y, String(Math.max(1, Math.round((was - f.hp) * full))), hurt.good ? '#ffe14d' : '#fff', hurt.good); fx.push({ spark: true, x: f.x, y: f.y, a: 0 }); await tween(90, function (p) { f.dx = Math.sin(p * 18) * 0.08; }); f.dx = 0; }
         if (down) { var q = F(down); q.face = 'ko'; S.play('big'); await tween(260, function (p) { q.a = 1 - p * p; }); delete foes[down.foe]; }
       }
@@ -49,18 +49,21 @@
         if (wait) { var w0 = wait; wait = 0; await tween(w0, function () {}); continue; }
         if (o.due && !big && o.due() && await visit()) break;
         var a = next, auto = false; next = null; if (!a && held) a = { t: 'move', d: held }; if (!a && route.length) { a = { t: 'move', d: route.shift() }; auto = true; } if (!a) break;
-        if (a.t === 'hit') aim(); var was = st.d, ev = D.act(st, a); dirty = true;
-        if (ev[0] && ev[0].t === 'ask') { held = null; route = []; o.onAsk(ev[0].foe); break; }   // 敵の問題。解いた後、使う側が W.play で続きを見せる
+        if (a.t === 'hit') aim(); var was = st.d, ev = a.t === 'slip' ? D.slip(st, a.d) : D.act(st, a); dirty = true; if (a.t === 'slip' && ev.length) { S.play('dodge'); if (o.onSlip) o.onSlip(); } else if (!ev.length && auto && route.length && foeIn(st.d)) { ev = D.slip(st, st.d); if (ev.length) S.play('dodge'); }
+        if (ev[0] && ev[0].t === 'ask') { ask(ev[0].foe); break; }   // 敵の問題。解いた後、使う側が W.play で続きを見せる
         if (!ev.length) { if (D.DIR[st.d][0]) me.flip = D.DIR[st.d][0] < 0; route = [];
-          // 敵の方へ押している：押し続ける（250ms）か、もう向いている敵へもう1回押すと、攻撃になる。押しても何も起きない、を無くす
-          if (a.t === 'move' && !auto && foeIn(st.d)) { var tap1 = was === st.d && !held; await tween(tap1 ? 1 : 250, function () {}); if (!on) return; if (foeIn(st.d) && (tap1 || held === st.d) && !next) next = { t: 'hit' }; if (next) continue; break; }
+          // 敵の方へ押している：押し続ける（250ms）か、もう向いている敵へもう1回押すと、すりぬけて進む（本人 12-30。前は攻撃＝問題になり、敵が道をふさぐと解くまで進めなかった）。攻撃は A ボタンか、敵をさわる
+          if (a.t === 'move' && !auto && foeIn(st.d)) { var tap1 = was === st.d && !held; await tween(tap1 ? 1 : 250, function () {}); if (!on) return; if (foeIn(st.d) && (tap1 || was === st.d || held === st.d) && !next) next = { t: 'slip', d: st.d }; if (next) continue; break; }
           var dr = D.atDoor(st), bx = box(st.d), key = st.x + ',' + st.y + st.d; if ((dr || bx) && a.t === 'move' && (auto || bump !== key)) { bump = key; held = null; if (bx) o.onBox(); else o.onDoor(dr); } break; }
         bump = ''; if (ev.some(function (e) { return e.t === 'find' || e.t === 'foe'; })) route = []; await show(ev); if (!on) return; o.onTurn(ev); if (st.over) { o.onOver(); break; }
       }
       playing = false; if (on && next && !o.busy()) go();
     }
     // 問題の無い時間が続いた時（o.due）、敵がとなりへ来て1問。歩いている途中なら次の1歩で、手が止まっていれば W.tick から
-    async function visit() { var v = D.visit(st); if (!v) return false; held = null; route = []; next = null; dirty = true; if (v.ev.length) { await show(v.ev); if (!on) return true; o.onTurn(v.ev); } if (D.DIR[st.d][0]) me.flip = D.DIR[st.d][0] < 0; await tween(250, function () {}); if (on) o.onAsk(v.foe); return true; }
+    async function visit() { var v = D.visit(st); if (!v) return false; drop(); kuru = true; try { dirty = true; if (v.ev.length) { await show(v.ev); if (!on) return true; o.onTurn(v.ev); } if (D.DIR[st.d][0]) me.flip = D.DIR[st.d][0] < 0; await tween(250, function () {}); if (on) ask(v.foe, true); return true; } finally { kuru = false; } }
+    // 問題を出す：ためていた入力を、ここで全部捨てる（残すと、「あとで」のすぐ後に、押した覚えの無い攻撃で 別の敵の問題がまた出る。12-30 小3の子が怒った件）
+    function drop() { held = null; route = []; if (!next || next.t !== 'pot') next = null; }   // 薬だけは残す（もう1つ使った後なので、消すと飲み損になる）
+    function ask(n, kita) { drop(); o.onAsk(n, kita); }
     W.tick = function () { if (on && !playing && !big && !o.busy() && o.due && o.due()) go(); };
     function box(d) { return D.boxAt(st, st.x + D.DIR[d][0], st.y + D.DIR[d][1]); }
     // となり（d の向き）の敵。無ければ null
@@ -73,16 +76,19 @@
       while (n < q.length) { var p = q[n++]; if (p[0] === tx && p[1] === ty) break; Object.keys(D.DIR).forEach(function (d) { var x = p[0] + D.DIR[d][0], y = p[1] + D.DIR[d][1]; if (from[key(x, y)] !== undefined || (st.seen[y] || '')[x] !== '1') return; if (!D.go(st, x, y) && !(door && x === tx && y === ty)) return; from[key(x, y)] = [p, d]; q.push([x, y]); }); }
       var r = [], cur = from[key(tx, ty)]; while (cur) { r.unshift(cur[1]); cur = from[key(cur[0][0], cur[0][1])]; } return r;
     }
+    // 入力の見張り。A・方向・画面をさわる、の3つとも、向きや予約を変える前に ここを通す。kuru＝敵の方から来て問題が出るまでの間（全部受けない）、yasumi＝問題が終わったすぐ後（攻撃だけ受けない。連打した分が、となりの敵への攻撃にならないように）
+    function can(kind) { return !kuru && !(kind === 'atk' && performance.now() < yasumi); }
     function tap(e) {
-      if (o.busy()) return; e.preventDefault(); if (big) return W.map(false); var r = c.getBoundingClientRect(), B = U * k, x = Math.floor(((e.clientX - r.left) * dpr + cam[0]) / B), y = Math.floor(((e.clientY - r.top) * dpr + cam[1]) / (base.CH * k)), f = D.foeAt(st, x, y) || D.foeAt(st, x, y + 1); held = null; bump = '';
-      if (f && Math.abs(f.x - st.x) + Math.abs(f.y - st.y) === 1) { Object.keys(D.DIR).forEach(function (d) { if (st.x + D.DIR[d][0] === f.x && st.y + D.DIR[d][1] === f.y) st.d = d; }); return W.act(); }
+      if (o.busy() || !can('move')) return; e.preventDefault(); if (big) return W.map(false); var r = c.getBoundingClientRect(), B = U * k, x = Math.floor(((e.clientX - r.left) * dpr + cam[0]) / B), y = Math.floor(((e.clientY - r.top) * dpr + cam[1]) / (base.CH * k)), f = D.foeAt(st, x, y) || D.foeAt(st, x, y + 1); held = null; bump = '';
+      if (f && Math.abs(f.x - st.x) + Math.abs(f.y - st.y) === 1) { if (!can('atk')) return; Object.keys(D.DIR).forEach(function (d) { if (st.x + D.DIR[d][0] === f.x && st.y + D.DIR[d][1] === f.y) st.d = d; }); return W.act(); }
       route = path(x, y); go();
     }
-    W.press = function (d) { if (big) W.map(false); held = d; route = []; bump = ''; go(); }; W.release = function (d) { if (!d || held === d) held = null; }; W.run = function (v) { fast = !!v; };
-    W.act = function () { if (o.busy()) return; if (big) return W.map(false); if (!playing) aim(); if (!playing && D.atDoor(st)) return o.onDoor(D.atDoor(st)); if (!playing && box(st.d)) return o.onBox(); next = { t: 'hit' }; route = []; go(); };
+    W.press = function (d) { if (!can('move')) return; if (big) W.map(false); held = d; route = []; bump = ''; go(); }; W.release = function (d) { if (!d || held === d) held = null; }; W.run = function (v) { fast = !!v; };
+    W.act = function () { if (o.busy() || !can('atk')) return; if (big) return W.map(false); if (!playing) aim(); if (!playing && D.atDoor(st)) return o.onDoor(D.atDoor(st)); if (!playing && box(st.d)) return o.onBox(); next = { t: 'hit' }; route = []; go(); };
     // 使う側が進めた分（問題を解いて敵に当たった・宝箱が開いた）を見せる
-    W.play = async function (ev) { if (playing || !on) return; playing = true; dirty = true; try { await show(ev); } catch (x) { console.error(x); W.floor(); } if (!on) return; o.onTurn(ev); playing = false; if (st.over) o.onOver(); };
-    W.pot = function () { next = { t: 'pot' }; return go(); }; W.idle = function () { return !playing; };
+    W.play = async function (ev) { if (playing || !on) return; playing = true; dirty = true; var toi = ev.some(function (e) { return e.t === 'flee' || e.t === 'hit'; }); if (toi) { if (next && next.t === 'hit') next = null; yasumi = 1e15; } try { await show(ev); } catch (x) { console.error(x); W.floor(); } if (toi) yasumi = performance.now() + 700; if (!on) return; o.onTurn(ev); playing = false; if (st.over) o.onOver(); else if (next || held) go(); };   // 動いている間に押した分も、続けて効く
+    W.pot = function () { if (next && next.t === 'pot') return false; next = { t: 'pot' }; go(); return true; };   // false＝前の1つを まだ飲んでいない（歩いている間の2回押しで、2個減らさない）
+    W.idle = function () { return !playing; };
     W.floor = function () { held = null; route = []; next = null; floor(); }; W.redraw = function () { base = o.art.cave(st.map, st.f); dim(); };
     // 大きい地図。もう一度押す・「とじる」・画面のどこをさわっても・歩いても・攻撃しても閉じる（開いたまま遊べなくならないように）
     W.map = function (v) { big = typeof v === 'boolean' ? v : !big; if (big) { held = null; route = []; } if (o.mini) o.mini.classList.toggle('big', big); if (o.onMap) o.onMap(big); };

@@ -13,8 +13,8 @@
   // ---- 1人分の今日 ---- x＝{ v: 記録, days: { 日: 1問ごとの記録 }, at: 控えが届いた時こく（'12/28 19:58' の形、この端末なら ''） }、r＝Seicho.make の返り、KB＝kabe.js
   // 解いた数は、答えた問題と書いた字。「べつの もんだい」で飛ばした物・答えていない物・始める所を調べる問題は数えない
   function one(x, r, day, KB) {
-    var l = x.days[day] || [], n = 0, self = {}, kinds = {}, m = +day.slice(5, 7) + '/' + +day.slice(8), M = KB.make(x.days, day), books = {}, bl = [];
-    l.forEach(function (e) { if (e.ts || e.sk || e.b !== 'kj' && e.b !== 'kn' && e.b !== 'sm' && !e.ok && !(e.w || []).length) return; n++; var k = e.b === 'kj' || e.b === 'kn' ? '書いた字' : e.b === 'sm' ? SM[e.st] || 'かず' : e.b === 'pk' ? '紙の問題' : SJ[e.b] || '問題'; if (k) kinds[k] = (kinds[k] || 0) + 1; if (e.b === 'sm' && e.ok) self[k] = (self[k] || 0) + 1; });
+    var l = x.days[day] || [], n = 0, os = 0, self = {}, kinds = {}, m = +day.slice(5, 7) + '/' + +day.slice(8), M = KB.make(x.days, day), books = {}, bl = [];
+    l.forEach(function (e) { if (e.ts || e.sk || e.b !== 'kj' && e.b !== 'kn' && e.b !== 'sm' && !e.ok && !(e.w || []).length) return; n++; var k = e.b === 'kj' || e.b === 'kn' ? '書いた字' : e.b === 'sm' ? SM[e.st] || 'かず' : e.b === 'pk' ? '紙の問題' : SJ[e.b] || '問題'; if (k) kinds[k] = (kinds[k] || 0) + 1; if (e.os) { os++; return; } if (e.b === 'sm' && e.ok) self[k] = (self[k] || 0) + 1; });
     if (M.now.length) delete kinds['紙の問題'];   // 紙は、半分より多く解いた日に1枚と数える（前の紙の復習を1問しただけの日は「紙の問題 1」と出す）
     M.now.forEach(function (f) { var k = f.book ? plain(f.bk.t).replace(/[ 　]+/g, '') : 'プリント', b = books[k]; if (!b) bl.push(b = books[k] = { t: k, pg: [], n: 0 }); b.n++; if (f.pg && b.pg.indexOf(f.pg) < 0) b.pg.push(f.pg); });
     var ne = (x.v.neL || []).filter(function (e) { return e && e.d === day; })[0] || {};   // 早寝の答え（neru.js）。今朝の答えで、寝たのはゆうべ
@@ -24,12 +24,14 @@
     M.bloom.forEach(function (e) { add(e.q); }); r.back.forEach(function (b) { if (b.day !== day || b.b === 'pk') return; add(b.b === 'kj' || b.b === 'kn' ? '「' + b.t + '」の字' : KB.label({ q: b.t, a: '', pt: b.t }).q); });
     if (nn) good.push('前にまちがえた問題 ' + nn + '問');   // 題名の無い紙の問題は、短い呼び名が「もんだい」になる（kabe.js の label）。それでは伝わらないので、数でまとめる
     var one1 = Object.keys(self).sort(function (a, b) { return self[b] - self[a]; })[0]; if (!good.length && one1) add(one1 + ' ' + self[one1] + '問');   // 小さい子の問題は「前はできなかった」を数えていないので、手助けなしでできた物を出す
-    return { name: x.v.hero.name, n: n, books: bl, paper: M.now.length, kinds: Object.keys(kinds).map(function (k) { return [k, kinds[k]]; }).sort(function (a, b) { return b[1] - a[1]; }), good: good,
-      late: !n && !!x.at && x.at.split(' ')[0] !== m ? x.at : '', ne: ne.k || '', chk: ne.c && !ne.v ? 1 : 0, weak: (r.weak || [])[0] || null, dip: r.dips[0] || null };
+    return { name: x.v.hero.name, n: n, os: os, books: bl, paper: M.now.length, kinds: Object.keys(kinds).map(function (k) { return [k, kinds[k]]; }).sort(function (a, b) { return b[1] - a[1]; }), good: good,
+      late: !n && !!x.at && x.at.split(' ')[0] !== m ? x.at : '', ne: ne.k || '', chk: ne.c && !ne.v ? 1 : 0, weak: (r.weak || [])[0] || null, may: (r.osu || []).filter(function (u) { return u.may && u.day === day; })[0] || null, dip: r.dips[0] || null };
   }
   // 気にかけてほしいこと。多くて1つ。今夜できること（寝る時こく）が先。勉強の方は土曜だけで、週ごとに子を回す
   function care(K, day) {
     var s = K.filter(function (k) { return k.ne === 'c'; })[0]; if (s) return { t: s.name + 'さんは「ゆうべ布団に入ったのは10時より後」と答えました。', d: '今夜は、少し早めに布団へ誘ってみてください。' };
+    // 「教わりながら」の単元が、日をまたいで5問続けて まちがい無しになった日に1回だけ（kiroku.js の teach）
+    var m = K.filter(function (k) { return k.may; })[0]; if (m) return { h: '一人でできたかも', t: m.name + 'さんは「' + cut(m.may.name, 16) + '」を、別々の日に、ヒントもまちがいも無しで5問続けて解きました。', d: '今は、一人でできた数に入れていません。一人で解いていたら、Claude にそう伝えてください。次から数に入れます。' };
     if ((no(day) + 4) % 7 !== 6) return null;   // 勉強の話は土曜だけ。毎晩出すと、親の宿題のようになるため
     var l = []; K.forEach(function (k) { if (!k.n) return; if (k.weak && k.weak.bad >= 3) l.push({ t: k.name + 'さんは「' + cut(k.weak.name, 16) + '」を練習中です（最近' + k.weak.of + '問のうち、一人でできたのは' + (k.weak.of - k.weak.bad) + '問）。', d: 'ゲームがまた出すので、見守るだけで大丈夫です。' }); else if (k.dip) l.push({ t: k.name + 'さんは「' + cut(k.dip.name, 16) + '」を少し忘れかけています。', d: 'また出てくるので、見守るだけで大丈夫です。' }); });
     return l.length ? l[Math.floor(no(day) / 7) % l.length] : null;
@@ -39,7 +41,7 @@
   function check(K) { return K.filter(function (k) { return k.chk && NE[k.ne]; }).map(function (k) { return k.name + 'さんは「ゆうべ布団に入ったのは' + NE[k.ne] + '」と答えました。合っていますか？'; }).join('\n'); }
   // メールの字だけの部分（画像が出ない時も、これで分かる）
   function ok(K) { return !K.some(function (k) { return k.n; }) ? '今日の記録はありません。遊んでいなければ、このままで大丈夫です。' : K.some(function (k) { return k.late; }) ? '届いた分では、気になることはありません。' : '今日は、何もしなくて大丈夫です。'; }
-  function text(K, c, day) { return K.map(function (k) { return k.name + 'さん：' + (k.n ? k.n + '問' + (k.paper ? '、紙' + k.paper + '枚' : '') + (k.good.length ? '。ほめるなら（今日、一人でできた）' + k.good.slice(0, 3).join('、') : '') : '今日の記録はありません' + (k.late ? '（' + k.late + ' まで届いています）' : '')); }).concat([c ? '気にかけてほしいこと：' + c.t + c.d : ok(K)]).join('\n'); }
+  function text(K, c, day) { return K.map(function (k) { return k.name + 'さん：' + (k.n ? k.n + '問' + (k.os ? '（うち、おうちの人と一緒に ' + k.os + '問）' : '') + (k.paper ? '、紙' + k.paper + '枚' : '') + (k.good.length ? '。ほめるなら（今日、一人でできた）' + k.good.slice(0, 3).join('、') : '') : '今日の記録はありません' + (k.late ? '（' + k.late + ' まで届いています）' : '')); }).concat([c ? (c.h || '気にかけてほしいこと') + '：' + c.t + c.d : ok(K)]).join('\n'); }
 
   // ---- 絵 ----
   var g;
@@ -78,7 +80,7 @@
       if (k.good.length) { var Y = y + up + 232; box(P + 24, Y, w - 48, 160, 24, '#e4f5ea'); flower(P + 66, Y + 42, 22); put('ほめるなら', P + 104, Y + 55, 38, G); put('今日、一人でできたもの', P + 322, Y + 54, 32, SUB); chips(k.good.slice(0, 5), P + 48, Y + 76, w - 96, 40, '#fff', INK); }
       y += h + 24;
     });
-    if (c) { var l1 = wrap(c.t, w - 72, 42), l2 = wrap(c.d, w - 72, 36), H = 100 + l1.length * 56 + l2.length * 50 + 24; box(P, y, w, H, 34, '#fff3cf', '#f0b400', 5); put('気にかけてほしいこと', P + 36, y + 62, 36, '#7a5200'); l1.forEach(function (s, i) { put(s, P + 36, y + 122 + i * 56, 42); }); l2.forEach(function (s, i) { put(s, P + 36, y + 122 + l1.length * 56 + i * 50, 36, SUB); }); y += H; }
+    if (c) { var l1 = wrap(c.t, w - 72, 42), l2 = wrap(c.d, w - 72, 36), H = 100 + l1.length * 56 + l2.length * 50 + 24; box(P, y, w, H, 34, '#fff3cf', '#f0b400', 5); put(c.h || '気にかけてほしいこと', P + 36, y + 62, 36, '#7a5200'); l1.forEach(function (s, i) { put(s, P + 36, y + 122 + i * 56, 42); }); l2.forEach(function (s, i) { put(s, P + 36, y + 122 + l1.length * 56 + i * 50, 36, SUB); }); y += H; }
     else { var q = K.some(function (k) { return k.n; }), o = ok(K).match(/[^。]+。/g), z = q ? 44 : 38; box(P, y, w, 66 + o.length * 54, 34, q ? '#e4f5ea' : '#e9ecf1'); o.forEach(function (s, i) { put(s, W / 2, y + 75 + i * 54, z, q ? G : SUB, 'center'); }); y += 66 + o.length * 54; }
     return y + P;
   }

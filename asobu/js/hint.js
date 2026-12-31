@@ -36,11 +36,12 @@
   // ── 1けたどうし
   function make10(a, b, x) {                       // くり上がり：近い方を10にする
     var g = Math.max(a, b), l = Math.min(a, b), need = 10 - g;
+    if (!need) return { look: '10は もう できているね。のこりは いくつかな？', show: { t: 'frame', n: [10, l] }, say: '青とオレンジを合わせると？', steps: [fin(x, '10と ' + l + 'で いくつ？')] };   // 10＋3 は、10を作らなくてよい
     return { look: a === b ? '先に 10を作ろう。' + a + 'は、あといくつで 10になるかな？' : a + 'と' + b + '、10に近いのは どっちかな？ 近い方を 先に10にしよう。', show: { t: 'frame', n: [g, l] }, say: '空いている所に、オレンジを動かすと？',
       steps: [st(g + 'に いくつ たすと 10？', need, [1, -1, 2], l + 'から ' + need + 'を ' + g + 'に わたして、10を作るよ。'), st(l + 'から ' + need + 'を わたすよ。' + l + ' − ' + need + ' は？', l - need, [1, 2, -1]), fin(x, 'できた 10と、のこりの ' + (l - need) + 'を たすと いくつ？')] };
   }
   function break10(a, b, x) {                      // くり下がり：10の方から引く
-    var o = a - 10; return { look: o + 'から ' + b + 'は引けないね。' + a + 'を、10と ' + o + 'に分けて考えよう。', show: { t: 'frame', n: [10, o], cut: b }, say: '10のわくから ' + b + '個とったよ。のこっているのは？',
+    var o = a - 10; return { look: o + 'から ' + b + 'は引けないね。' + a + 'を、10と ' + o + 'に分けて考えよう。', show: { t: 'frame', n: [10, o], cut: b }, say: '10のわくから ' + b + ' とったよ。のこっているのは？',
       steps: [st(a + 'は、10と いくつを 合わせた数？', o, [1, -1, 2]), st('10 − ' + b + ' は？', 10 - b, [1, -1, 2]), fin(x, '10からとった のこりの ' + (10 - b) + 'と、' + o + 'を たすと いくつ？')] };
   }
   function small(a, b, s, x) {
@@ -83,7 +84,7 @@
   function two(x) {
     var m = /^(\d+)×(\d+)$/.exec(x.k), a = +m[1], b = +m[2], o = b % 10, t = b - o;
     return { look: 'かける数の ' + b + 'を、' + (o ? t + 'と ' + o + 'に分けて考えよう。' : '10の ' + t / 10 + 'つ分と考えよう。'), show: { t: 'lines', l: (o ? [a + ' × ' + o + ' ＝ □'] : []).concat([a + ' × ' + t + ' ＝ □' + (t > 10 ? '（' + a + ' × ' + t / 10 + ' の10倍）' : '')]) }, say: o ? '2つに分けてかけて、最後にたすよ。' : '10倍は、最後に0を1つつけるよ。',
-      steps: (o ? partSteps(a, o).concat(parts(a).length > 1 && o ? [st(parts(a).map(function (v) { return v * o; }).join(' ＋ ') + ' は？', a * o, [10, -10, 1], a + ' × ' + o + ' ＝ ' + a * o)] : []) : []).concat([st(a + ' × ' + t / 10 + ' は？', a * t / 10, [10, -10, 1], '10倍して、' + a + ' × ' + t + ' ＝ ' + a * t), fin(x, o ? a * o + ' ＋ ' + a * t + ' は？' : '0を1つつけると？')]) };
+      steps: (o ? partSteps(a, o).concat(parts(a).length > 1 && o ? [st(parts(a).map(function (v) { return v * o; }).join(' ＋ ') + ' は？', a * o, [10, -10, 1], a + ' × ' + o + ' ＝ ' + a * o)] : []) : []).concat([st(a + ' × ' + t / 10 + ' は？', a * t / 10, [10, -10, 1], o ? '10倍して、' + a + ' × ' + t + ' ＝ ' + a * t : ''), fin(x, o ? a * o + ' ＋ ' + a * t + ' は？' : '0を1つつけると？')]) };
   }
   function longdiv(x) {
     var m = /^(\d+)÷(\d+)$/.exec(x.k), n = +m[1], b = +m[2], ds = String(n).split(''), c = 0, o = [], first = 0, h = '';

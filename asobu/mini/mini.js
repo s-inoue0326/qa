@@ -292,9 +292,9 @@
     // 遊びの途中の問い。小学生の1人目には、宿題（紙）の問題を かわりに出す（本人の依頼 2026-12-28）：opt.kami() → 解き終わったら { ok }、出せる紙が無ければ null（その時は 今までの問い）。記録とコインは opt.kami の側がする
     var kamiW = false;
     X.ask = function (q, log) {
-      if (!opt.kami || X.small || q.two || q.w > 0) return X.ask0(q, log); var my = gen; quiet(); X.off(); kamiW = true;   // 待つ間は「もどる」と ひと休みを止める（紙の画面が 上に出ている）
+      if (!opt.kami || X.small || (q.two || q.w > 0) && !(opt.hima && opt.hima())) return X.ask0(q, log); var my = gen; quiet(); X.off(); kamiW = true;   // 待つ間は「もどる」と ひと休みを止める（紙の画面が 上に出ている）
       return Promise.resolve().then(function () { return opt.kami({ id: X.id, stop: 'もどる' }); }).catch(function (e) { console.error(e); return null; }).then(function (r) { kamiW = false; if (dead || my !== gen) return new Promise(function () {}); if (r && r.quit) { leave(); return new Promise(function () {}); }   // 問題の「もどる」：一覧へ。問題は tochu.js が、遊びは noko が残す
-        if (!r) return X.ask0(q, log); if (log) log.push({ q: { k: 'kami', step: null, w: q.w, kami: true }, ok: !!r.ok }); return !!r.ok; });
+        if (!r) return X.ask0(q, log); if (log) log.push({ q: { k: 'kami', step: null, w: q.w, two: q.two, kami: true, hm: r.hm }, ok: !!r.ok }); return !!r.ok; });
     };
     // 問題だけを先に見せる（冒険・レースと同じ決まり。opt.yomu＝{ wait, pace, look, waku, log, say }、無ければ何もしない）：はじめは「わかった！」だけを出し、押すと答えの札が出る。罰や時計は見せない
     // o＝問題の箱、box＝問題の文、w＝何人目（0 から）、n＝同じ問題の何回目の答えか（1 から）、q.mieru＝札を見ないと考えられない（はじめから出す）。返す物の shut＝まだ押せない、done(合ったか)＝答えを数える（問題が出てからの秒で、読まずに押したかを見る）。2人目からの答えは 記録に入れない
@@ -327,7 +327,7 @@
     X.near = function (n, d) { var c = [n]; d.slice().sort(function () { return Math.random() - 0.5; }).concat([1, -1, 2, -2, 3]).forEach(function (x) { if (c.length < 4 && n + x >= 0 && c.indexOf(n + x) < 0) c.push(n + x); }); return c.sort(function () { return Math.random() - 0.5; }).map(String); };
     // 終わりの「N問のうちM問」。2人のときは分けて書く（コインは1人目の分だけなので）
     X.score = function (log, two) {
-      var km = log.filter(function (x) { return x.q.kami; }).length; log = log.filter(function (x) { return !x.q.kami; }); if (km && !log.length) return '紙《かみ》の問題《もんだい》を ' + km + '問《もん》 といた！';   // 紙の分の 正解とコインは、紙の側が知らせている
+      var km = log.filter(function (x) { return x.q.kami; }).length; var hm = log.filter(function (x) { return x.q.hm; }).length; log = log.filter(function (x) { return !x.q.kami; }); km -= hm; if (hm && !km && !log.length) return ''; if (km && !log.length) return '紙《かみ》の問題《もんだい》を ' + km + '問《もん》 といた！';   // 紙の分の 正解とコインは、紙の側が知らせている
       function part(w) { var l = log.filter(function (x) { return !!x.q.two === w; }); return l.length + '問《もん》のうち ' + l.filter(function (x) { return x.ok; }).length + '問《もん》'; }
       return two ? '1回目《かいめ》で正解《せいかい》：1人《ひとり》目《め》 ' + part(false) + '、2人《ふたり》目《め》 ' + part(true) + '<br>（コインは 1人《ひとり》目《め》の分《ぶん》）' : '問題《もんだい》 ' + part(false) + '正解《せいかい》';
     };

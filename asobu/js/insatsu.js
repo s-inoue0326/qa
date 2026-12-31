@@ -8,7 +8,7 @@
 
   // ---- 記録 → 紙にのせる問題 ---- 同じ問題は1つにまとめる。star＝1回でもまちがえた
   function items(list, o) {
-    var S = root.Kiroku.sum(list, o.unit, true), at = {}, sm = [], qs = [], kj = [], kn = [], n = 0, one = function (to, k, v, bad) { var p = at[k]; if (!p) { p = at[k] = v; to.push(v); } if (bad) p.star = 1; };
+    var S = root.Kiroku.sum(list.map(function (e) { return e.os ? Object.assign({}, e, { os: 0 }) : e; }), o.unit, true), at = {}, sm = [], qs = [], kj = [], kn = [], n = 0, one = function (to, k, v, bad) { var p = at[k]; if (!p) { p = at[k] = v; to.push(v); } if (bad) p.star = 1; };
     S.sm.forEach(function (e) { one(sm, 's' + e.st + e.x.key, { t: 's', st: e.st, x: e.x }, !e.ok); });
     S.qs.forEach(function (q) { one(qs, 'q' + q.b + q.q + '|' + q.a + (q.fg || ''), { t: 'q', b: q.b, q: q.q, a: q.a, c: q.c, fg: q.fg, pick: q.b !== 'ma' && !(q.c && q.c.length > 1 && o.Quiz.form(q)) }, q.w.length); });
     S.kj.forEach(function (j) { one(kj, 'k' + j.k, { t: 'k', a: j.k, pre: j.pre || '', yomi: j.yomi || '', post: j.post || '' }, list.some(function (e) { return e.b === 'kj' && e.k === j.k && (e.g === 'miss' || e.ms); })); });

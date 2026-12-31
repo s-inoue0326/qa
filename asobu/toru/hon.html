@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>続きを読む</title><link rel="icon" href="data:,"></head><body>
+<!-- 親のリモコン（enkaku/pdf.js）が、見えない所で開く。続いている本を、今日の分まで読む。様子はリモコンへ伝える -->
+<script src="../js/kyouka.js?v=206"></script><script src="../js/quiz.js?v=206"></script><script src="../js/pack.js?v=206"></script><script src="../js/gakkou.js?v=206"></script><script src="../js/hantei.js?v=206"></script><script src="../js/yomikomi.js?v=206"></script><script src="../../hikae/hikae.js?v=206"></script><script src="hon.js?v=206"></script>
+<script>
+(function () {
+  'use strict'; var at = 0, on = false; if (parent === window) return; Yomu.slot('yomu_hon');
+  async function tell() { var l = (await Hon.list()).filter(function (h) { return !h.stop && (!h.end || Date.now() - h.ea < 3 * 864e5); }); parent.postMessage({ hon: l.map(function (h) { return { id: h.id, nm: h.nm, g: h.g, y: h.y, end: h.end, t: Hon.kotoba(h), skip: h.skip.slice(-5).map(function (x) { return x[0] + 'ページ（' + x[1] + '）'; }).join('、') + (h.skip.length > 5 ? ' ほか' : '') }; }) }, location.origin); }
+  async function run() { if (on || Date.now() - at < 600000) return; on = true; at = Date.now(); try { await Hon.run(tell); } catch (e) { console.error(e); } on = false; tell(); }
+  addEventListener('message', async function (e) { if (e.origin !== location.origin || e.source !== parent || !e.data || !e.data.honDrop) return; await Hon.drop(e.data.honDrop); tell(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) run(); }); tell(); run(); setInterval(run, 900000);
+})();
+</script></body></html>
