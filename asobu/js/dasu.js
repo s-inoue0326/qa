@@ -41,6 +41,10 @@
     if (m[2] === '×') { if (a < 10 && b > 9) { var z = a; a = b; b = z; } return a < 10 ? a > 5 ? 'm69' : a > 1 ? 'm25' : '' : b < 10 ? a < 100 ? a % 10 * b > 9 || Math.floor(a / 10) * b > 9 ? 'm21u' : 'm21' : a < 1000 ? 'm31u' : '' : a < 100 && b < 100 ? 'm22' : ''; }
     return !b || b > 9 || a / b >= 10 ? '' : a % b ? 'dr' : 'd1';
   }
+  // 「教わりながら」の単元（oshi.js）だけで使う種類。T に入れると、復習や10問の紙でも作って出してしまうので、名前と見分けだけを持つ
+  var EX = { m32: '3けた×2けた' };
+  function tani(q) { var k = kata(q), m; if (k) return k; m = /^(\d+)×(\d+)$/.exec(Hantei.eq(q) || ''); return m && [m[1].length, m[2].length].sort().join('') === '23' && +m[1] > 9 && +m[2] > 9 && !/^0/.test(m[1]) && !/^0/.test(m[2]) ? 'm32' : ''; }
+  function na(k) { return T[k] ? T[k].n : EX[k] || ''; }
   function solve(a, op, b) { return op === '＋' ? a + b : op === '−' ? a - b : a * b; }
   // [型, 役, 問い, 答え, ちがう答え, ちがう答え, 考え方]
   function one(k, role, r) {
@@ -96,7 +100,7 @@
   function report(past, days, sum) { return (past || []).map(function (p) { var o = solved(p, days, sum), z = { d: p.d, t: p.t, m: [0, 0], b: [0, 0], c: [0, 0], n: Object.keys(o).length }; p.l.forEach(function (x, i) { if (o[i] == null) return; var k = x[1] === 'e' || x[1] === 'w' ? 'm' : x[1]; z[k][1]++; z[k][0] += o[i]; }); z.main = p.l.filter(function (x) { return x[1] === 'm'; }).map(function (x) { return T[x[0]].n; }).filter(function (n, i, l) { return l.indexOf(n) === i; }); return z; }); }
   // 記録に残す形。古い紙は、問いだけにする
   function keep(past, p) { return (past || []).filter(function (x) { return x.id !== p.id; }).concat(p).slice(-KEEP).map(function (x, i, l) { return i < l.length - FULL ? Object.assign({}, x, { l: x.l.map(function (y) { return y.slice(0, 3); }) }) : x; }); }
-  var Dasu = { T: T, kata: kata, one: one, look: look, plan: plan, solved: solved, report: report, keep: keep, key: key, DAILY: DAILY };
+  var Dasu = { T: T, kata: kata, tani: tani, na: na, one: one, look: look, plan: plan, solved: solved, report: report, keep: keep, key: key, DAILY: DAILY };
   if (node) { module.exports = Dasu; return; } root.Dasu = Dasu;
 
   // ---- 紙 ---- list＝10問、o＝{ t 題名, day, ans 答えのページも付けるか }
