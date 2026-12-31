@@ -22,15 +22,17 @@
   // ALL＝全体の音量。耳で半分に聞こえる大きさ（-10dB＝0.32倍。本人 12-28「半分に。最大でも、うるさくない」）。VOICE＝読み上げの声（音楽より聞き取りやすいように、下げ方を少なくする）。KOE＝録音した声（元が大きいので、読み上げより下げる。それでも音楽よりは大きい）
   // どの遊びの音も G.destination へつなぐので、口の出口そのものを ALL の音量つまみに替える。新しい遊びも、G.destination へつなげば同じだけ下がる
   // tiny＝「とても小さい」（本人 12-31「小さいにしていても、iPad を最大にされるとうるさい」）。「小さい」の上に、さらに TINY（-10dB、耳で「小さい」の半分）をかける。音楽・効果音・声の全部に、この1か所で効く
-  S.all = function () { return S.ALL * (S.tiny ? S.TINY : 1); };
-  S.setTiny = function (v) { v = !!v; if (S.tiny === v) return; S.tiny = v; if (knob) knob.value = S.all(); };
+  // duck＝だれかがピアノのページを開いている間（本人 12-31、rimocon.js が決める）。設定は変えずに「とても小さい」と同じ大きさまで下げる。もう「とても小さい」なら、そのまま。音なしは、音なしのまま
+  S.duck = false; S.mul = function () { return S.tiny ? S.TINY : S.duck ? S.TINY * (S.low ? 1 : S.LOW) : 1; }; S.all = function () { return S.ALL * S.mul(); };
+  function turn(k, v) { v = !!v; if (S[k] === v) return; S[k] = v; if (knob) knob.value = S.all(); }
+  S.setTiny = function (v) { turn('tiny', v); }; S.setDuck = function (v) { turn('duck', v); };
   function gate(G) { var m = G.createGain(); m.gain.value = S.all(); knob = m.gain; m.connect(G.destination); Object.defineProperty(G, 'destination', { configurable: true, value: m }); }
   // 声は音の口を通らない（端末が読む）ので、話す所で下げる。0（鳴らさない）や、先に小さくした声も、その割合のまま下がる
-  if (root.speechSynthesis && speechSynthesis.speak) (function (y, f) { y.speak = function (u) { u.volume *= S.VOICE * (S.tiny ? S.TINY : 1); return f.call(y, u); }; })(speechSynthesis, speechSynthesis.speak);
+  if (root.speechSynthesis && speechSynthesis.speak) (function (y, f) { y.speak = function (u) { u.volume *= S.VOICE * S.mul(); return f.call(y, u); }; })(speechSynthesis, speechSynthesis.speak);
   // 録音した声（授業・道場・かけ算の絵のヒント）は Audio の部品で鳴るので、上のつまみを通らない。iPad は部品の音量も変えられないため、mp3 の中の大きさの数を書きかえてから渡す（music.js の quiet）
   // 新しく録音の声を足す時も、必ずこのどちらかを通す。S.koeData(中身, 前の物)＝もう読んである時（{ u: 鳴らす場所 }）。S.koe(部品, 場所, go)＝場所しか無い時。用意ができたら src を入れて go() を呼ぶ。やめる時は 部品.koe = null。いま鳴らしている声の場所は 部品.dataset.koe（src は書きかえた物の場所になるため、点検で見る）
   var KC = {}, MU = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==';
-  S.koeVol = function () { return S.KOE * (S.low ? S.LOW : 1) * (S.tiny ? S.TINY : 1); };
+  S.koeVol = function () { return S.KOE * (S.low ? S.LOW : 1) * S.mul(); };
   S.koeData = function (a, o) {
     var k = S.koeVol(); if (o && o.k === k) return o; var m = root.Bgm && root.Bgm.quiet ? root.Bgm.quiet(a.slice(0), k) : { n: 0 }; if (!m.n) console.error('声の大きさを変えられない'); if (o) setTimeout(function () { URL.revokeObjectURL(o.u); }, 60000);
     return { k: k, a: a, u: URL.createObjectURL(new Blob([m.n ? m.b : a], { type: 'audio/mpeg' })) };

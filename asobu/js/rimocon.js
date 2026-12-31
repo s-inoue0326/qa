@@ -100,8 +100,18 @@
   // まだ待っている時に、「これが できたら おしまい」を1回だけ伝える（ui.js の machi）。いつも false
   function machi() { var k = G.until || G.at; if (O.machi && G.mcv !== k && O.machi()) { G.mcv = k; write(); } return false; }
   function calm(over) { return over >= (/[bqrmkd]/.test(O.place()) || O.mid && O.mid() ? HARD : SOFT) || O.ready(Date.now() - hand); }
+  // だれかがピアノのページを開いている間は、モンタマの音を「とても小さい」まで下げる（本人 2026-12-31。ピアノはマイクで音を聞くため）。設定は書きかえない
+  // ほかの iPad：ピアノの中の見えない枠（uketori.html）が st='piano' と知らせ、中継が q:1 を返す。同じ iPad：localStorage の kids_pia に、開いている間だけ時刻を書く
+  // 小さいままにしない：q が来なくなれば40秒、同じ iPad なら6秒で、必ず元へもどる（閉じた・画面を消した・通信が切れた時）
+  var PK = 'kids_pia', PW = 40000, pq = 0, pw = 0, pin = false; try { pin = PIPE && root.parent !== root && /\/piano\//.test(root.parent.location.pathname); } catch (e) {}
+  function pia(t) {
+    if (PIPE) return; if (PIANO) { if (t - pw > 2000) { pw = t; try { localStorage.setItem(PK, String(t)); } catch (e) {} } return; }
+    if (!root.Sound || !root.Sound.setDuck) return; var a = 0; try { a = +localStorage.getItem(PK) || 0; } catch (e) {} root.Sound.setDuck(Math.abs(t - pq) < PW || Math.abs(t - a) < 6000);
+  }
+  if (PIANO) root.addEventListener('pagehide', function () { pw = Date.now() + 3000; try { localStorage.removeItem(PK); } catch (e) {} });
+  if (PIANO) root.addEventListener('pageshow', function () { pw = 0; });
   function tick() {
-    if (D.hidden || !O || PIPE) return; var t = Date.now(), v = view(G, t); if (PIANO && free()) { v.over = -1; v.left = 0; } once(); once2();
+    if (D.hidden || !O || PIPE) return; var t = Date.now(); pia(t); var v = view(G, t); if (PIANO && free()) { v.over = -1; v.left = 0; } once(); once2();
     if (root.Ochi) { if (v.stop && !box && !night()) { if (held && held !== G.stop && Ochi.on()) { held = 0; Ochi.close(); } if (!Ochi.on()) { held = G.stop; var od = G.sOpen === G.stop; G.sOpen = G.stop; write(); Ochi.open('oya', v.stop, od); report(); } } else if (!G.stop && held) { held = 0; Ochi.close(); report(); } }
     praise();
     if (box) { if (!box.isConnected) R.appendChild(box); if (v.over < 0) open(); else if (night()) { box.style.display = 'none'; } else box.style.display = ''; return; }
@@ -139,7 +149,7 @@
     var un = root.Ki ? root.Ki.lay(o, function () { return (Date.now() - t0) / Math.max(MIN, next - t0); }) : null; R.appendChild(o); return function () { if (un) un(); o.remove(); };   // 声は yoru.js が言う
   };
   // ---- 受け取る ----
-  function state() { if (PIPE) return view(G, Date.now()).stop ? 'stop' : 'o'; return night() ? (Yoru.why && Yoru.why() === 'waku' ? 'waku' : 'yoru') : box ? 'end' : root.Ochi && Ochi.on() ? 'stop' : O.place(); }
+  function state() { if (PIPE) return view(G, Date.now()).stop ? 'stop' : pin ? 'piano' : 'o'; return night() ? (Yoru.why && Yoru.why() === 'waku' ? 'waku' : 'yoru') : box ? 'end' : root.Ochi && Ochi.on() ? 'stop' : O.place(); }
   function report() { next = 0; setTimeout(ask, 50); }
   // 音・しせい・時刻の設定の印。「おしまい」のまま これが変わった合図は、終わりの時刻を引きつぐ。変わっていない「おしまい」は、もう一度押した物なので、新しく数える
   function aux() { return JSON.stringify([G.vol, G.vt, G.volAt, G.yAt, G.shiAt, G.waku, G.os]); }
@@ -150,7 +160,7 @@
   async function ask() {
     if (busy || D.hidden || !H || Date.now() < next) return; busy = true; var again = false;
     try {
-      if (!await H.cred()) { next = Date.now() + 5 * MIN; return; } me = me || await H.me(); var w = list(), q = { dev: me.id, n: G.n || 0, st: state(), b: bell ? 0 : 1 }; if (w && (w !== osW || Date.now() - osT > 60 * MIN)) q.os = JSON.parse(w); var r = await H.call('enSig', [q]); bad = 0; if (q.os) { osW = w; osT = Date.now(); }
+      if (!await H.cred()) { next = Date.now() + 5 * MIN; return; } me = me || await H.me(); var w = list(), q = { dev: me.id, n: G.n || 0, st: state(), b: bell ? 0 : 1 }; if (w && (w !== osW || Date.now() - osT > 60 * MIN)) q.os = JSON.parse(w); var r = await H.call('enSig', [q]); bad = 0; pq = r && r.q ? Date.now() : 0; if (q.os) { osW = w; osT = Date.now(); }
       if (r && r.g && r.g.n !== G.n) { var e0 = G.end ? G.at : 0, m0 = aux(); ['stop', 'until', 'from', 'end', 'vol', 'vt', 'say', 'yend', 'yopen', 'ytoday', 'waku', 'shi', 'shiAt', 'volAt', 'yAt', 'os', 'at', 'n'].forEach(function (k) { if (k in r.g) G[k] = r.g[k]; else delete G[k]; }); if (e0 && G.end && aux() !== m0 && G.at >= e0 && G.at - e0 < 10 * MIN && morning(G.at) === morning(e0)) G.at = e0;   /* 「おしまい」の後に音量などを変えても、終わりの時刻は最初に押した時のまま（3分を延ばさない） */ if (G.stop && G.stop === G.skip) G.stop = 0; write(); tick(); again = true; } else if (r && !r.g && r.n !== G.n) { G.n = r.n; write(); }
       if (taught()) again = true;
       if (r && r.b && r.b !== bell) ring(r.b); next = again ? 0 : Date.now() + (Date.now() - hand < 2 * MIN || G.until || G.stop || box ? 5000 : 10000);   // 呼び鈴（ntfy.sh）は、つながっていても鳴らない事がある（12-28、送る側が 403 で断られた）。あてにせず、いつも短い間で見に行く

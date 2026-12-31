@@ -26,7 +26,7 @@
   }
   $('na').addEventListener('click', function (e) { if (e.target.closest('[data-fix]')) { fixing = true; form(); } });
   $('na').addEventListener('submit', function (e) { e.preventDefault(); [].forEach.call($('na').querySelectorAll('input'), function (i) { i.blur(); Na.set(i.dataset.d, i.dataset.w, i.value, true); Onaji.put([i.dataset.d], { na: Na.clean(i.value) }); }); fixing = false; form(); $('fm').innerHTML = ''; Rimo.draw(); });
-  var PL = { t: 'はじめの画面', f: '地図', b: '戦い', q: '問題', r: 'レース', m: '世界のとびら', h: '自分の家', d: 'ダンジョン', k: 'みんなでバトル', yoru: '夜の画面', waku: '遊べる時間の外' };
+  var PL = { t: 'はじめの画面', f: '地図', b: '戦い', q: '問題', r: 'レース', m: '世界のとびら', h: '自分の家', d: 'ダンジョン', k: 'みんなでバトル', yoru: '夜の画面', waku: '遊べる時間の外', piano: 'ピアノ' };
   function sigs(a, b) { var o = Object.assign({}, a, b); if (a && a.os && b && b.os) { o.os = Object.assign({}, a.os); Object.keys(b.os).forEach(function (k) { if (!(Math.abs(o.os[k]) > Math.abs(b.os[k]))) o.os[k] = b.os[k]; }); } return o; }   // 「教えた」の印（os）は、問題ごとに新しい方を残す
   function osOnly(s) { return Object.keys(s).every(function (k) { return k === 'os'; }); }
   function kids() {
