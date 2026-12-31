@@ -111,6 +111,7 @@
 /* 家具のそばの「回す」 */
 .tc .tc-mw{position:absolute;left:0;top:0;width:76px;height:76px;padding:0;display:grid;justify-items:center;align-content:center;border-radius:50%;background:#ff8a24;color:#fff;border:4px solid #fff;font-size:14px;line-height:1.1;white-space:nowrap;z-index:3;touch-action:none}.tc .tc-mw[hidden],.tc.town .tc-mw,.tc.out .tc-mw{display:none}.tc-mw i{position:relative;line-height:0;margin-top:-5px}.tc-mw svg{width:46px;height:46px}.tc-mw canvas{position:absolute;left:50%;top:54%;width:30px;height:30px;transform:translate(-50%,-50%);pointer-events:none}
 @media(max-width:560px),(max-height:480px){.tc .tc-mw{width:64px;height:64px;font-size:12px}.tc-mw svg{width:40px;height:40px}.tc-mw canvas{width:25px;height:25px}}
+@media(max-width:370px){.tc .tc-mw{width:54px;height:54px;font-size:11px;border-width:3px}.tc-mw svg{width:33px;height:33px}.tc-mw canvas{width:20px;height:20px}}
 /* けずる（大谷石の形） */
 .tc-kz{position:absolute;left:50%;bottom:calc(156px + var(--d));transform:translateX(-50%);display:flex;gap:7px;padding:8px;background:rgba(43,35,64,.86);border-radius:18px;z-index:3}.tc.town .tc-kz{display:none}
 .tc .tc-kz button{width:74px;height:80px;display:grid;justify-items:center;align-content:center;font-size:14px;line-height:1.2;white-space:nowrap}.tc-kz canvas{width:52px;height:52px;pointer-events:none}.tc-kz svg{width:40px;height:40px;margin:6px 0}
