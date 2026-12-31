@@ -6,7 +6,7 @@ var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIC
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
 var SK = /(\d+)([-+])(\d+)/.exec(process.env.SIKI || '132-58').slice(1); SK = [+SK[0], SK[1], +SK[2]]; var Z = SK[1] === '-' ? SK[0] - SK[2] : SK[0] + SK[2];
 var D = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), PK = { v: 1, packs: [{ id: 'p261230z', d: D, g: 2, t: 'ひき算', q: [[SK[0] + (SK[1] === '-' ? ' − ' : ' ＋ ') + SK[2] + ' は？', String(Z), String(Z + 1), String(Z + 10), '一の位から 計算する。']] }] };
-setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 100000);
+setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 280000);
 (async function () {
   await new Promise(function (ok) { srv.listen(0, ok); }); var br = await pw.chromium.launch();
   await Promise.all((process.env.SIZES || '1024x768,768x1024,1080x810,390x844,844x390,667x375').split(',').map(one)); console.log(bad ? 'NG ' + bad : 'OK'); await br.close(); process.exit(bad ? 1 : 0);
@@ -27,16 +27,21 @@ setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 100000
         var em = c.querySelector('em'), u = c.querySelector('u'); if (em && u && Math.abs(em.offsetWidth - u.offsetWidth * 10) > 12) B.push('板が 棒10本で ない ' + em.offsetWidth + '/' + u.offsetWidth); return B;
       }), []); is(z + ' ' + k + ' さわれる', await require('./ataru.js')(p, '.kri'), []);
     }, susumu = async function (S, sawaru) {
-      for (var i = 0; i < S.length; i++) { var s = S[i], v = s.t === 'ask' ? (s.a ? 1 : 0) : s.t === 'kazu' ? s.a : ''; await look(NM[s.i] + s.t); if (s.t === 'ask' && !i) { await p.locator('.kri [data-v="' + (1 - v) + '"]').tap(); await p.waitForTimeout(1500); await look('まちがえた');   // 光って ふくらむ動きが終わってから測る
+      for (var i = 0; i < S.length; i++) { var s = S[i], v = s.t === 'ask' ? (s.a ? 1 : 0) : s.t === 'kazu' ? s.a : ''; await look(NM[s.i] + s.t); if (s.t === 'ask' && !i) { await p.locator('.kri [data-v="' + (1 - v) + '"]').tap(); await p.waitForTimeout(2300); await look('まちがえた');   // 光って ふくらむ動きが終わってから測る
       } // 絵をさわる：選ぶ番は進まずに ボタンがはずむ。する事が1つの番（とる・送る・借りる）は 進む
         var m0 = await p.evaluate(function () { return document.querySelector('.kwq').textContent; }), e0 = async function (q) { await p.evaluate(function (q) { document.querySelector(q).dispatchEvent(new MouseEvent('click', { bubbles: true })); }, q); };
         if (s.t === 'ask' || s.t === 'kazu') { await e0('.krr.hot .krn'); is(z + ' ' + NM[s.i] + s.t + ' 絵をさわると ボタンがはずむだけ', await p.evaluate(function (m) { return [!!document.querySelector('.krc.yobu'), document.querySelector('.kwq').textContent === m]; }, m0), [true, true]); }
         else if (sawaru) { await e0('.krr.hot .krb'); await p.waitForTimeout(1500); is(z + ' ' + NM[s.i] + s.t + ' 絵をさわると 進む', await p.evaluate(function (m) { return document.querySelector('.kwq').textContent !== m; }, m0), true); continue; }
-        await p.locator('.krc [data-v="' + v + '"]').tap(); await p.waitForTimeout(1500); }
-    }, NM = ['一', '十', '百'], free = function () { return p.waitForFunction(function () { return !document.querySelector('.cmd.hold,.cmd.yom'); }); };
+        if (s.t === 'kazu' && !kzd[s.i + !!sawaru]) {   // 当てずっぽう：2回まちがえても ボタンは減らず、1つずつ数える形になる（本人 12-31）
+          kzd[s.i + !!sawaru] = 1; var hz = async function () { var l = await p.$$eval('.krc [data-v]', function (l) { return l.map(function (e) { return e.dataset.v; }); }); await p.locator('.krc [data-v="' + l.filter(function (x) { return +x !== s.a; })[0] + '"]').tap(); await p.waitForTimeout(1500); return p.locator('.krc [data-v]:not([disabled])').count(); };
+          is(z + ' ' + NM[s.i] + ' 1回まちがえても 4つのまま', await hz(), 4); await look('数えよう'); await hz(); if (s.a) { await look('1つずつ'); for (var j = 0; j < s.a; j++) await (j % 2 ? p.locator('.krr.hot .krl') : p.locator('.krc [data-1]')).tap(); is(z + ' 番号が 全部に付く', await p.locator('.hot .krb [data-n]').count(), s.a); await p.waitForTimeout(700); }
+          is(z + ' ' + NM[s.i] + ' 0〜9から入れる', await hz(), 10); await look('数え終わり');
+        }
+        await p.locator('.krc [data-v="' + v + '"]').tap(); await p.waitForTimeout(1800); }
+    }, kzd = {}, NM = ['一', '十', '百'], free = function () { return p.waitForFunction(function () { return !document.querySelector('.cmd.hold,.cmd.yom'); }); };
     await L.run(function (c) { return c.q && c.ky; }); await free(); await L.key(String(Z % 10 === 9 ? Z - 1 : Z + 1)); await p.waitForSelector('.kri', { timeout: 4000 }); var S = K.plan.apply(null, A);
     await susumu(S.filter(function (q) { return q.i === 0; })); await p.waitForSelector('.kri', { state: 'detached' }); await free(); if (OUT) await p.screenshot({ path: OUT + '/' + z + '_もどった.png' });
-    await p.locator('.cmd .kzbt').tap(); await susumu(S, true); await look('できた'); await p.locator('.kri [data-e]').tap(); await p.waitForSelector('.kri', { state: 'detached' });
+    await p.locator('.cmd .kzbt').tap(); await susumu(S, true); await p.waitForTimeout(1500); await look('できた'); is(z + ' 動いた数字の写しが残らない', await p.locator('.kri .tobu').count(), 0); is(z + ' 濃く見える数字は 答えと同じ（頭の0は うすい）', await p.$$eval('.kans>span:not(.zz) b', function (l) { return l.map(function (e) { return e.textContent; }).join(''); }), String(Z)); is(z + ' 部屋の数が 1つの答えに ならぶ', await p.evaluate(function () { return +[].map.call(document.querySelectorAll('.kans b'), function (e) { return e.textContent; }).join(''); }), Z); await p.locator('.kri [data-e]').tap(); await p.waitForSelector('.kri', { state: 'detached' });
     await free(); await L.key(String(Z)); await p.waitForTimeout(600); is(z + ' 正解になる', await p.evaluate(function () { return !document.querySelector('.cmd .kyp [data-y]:not([disabled])'); }), true); await p.close();
   }
 })().catch(function (e) { console.log('とまった', e.message.slice(0, 900)); process.exit(1); });

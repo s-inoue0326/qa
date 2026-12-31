@@ -88,7 +88,7 @@
   function e1(w) {   // 名前 → [見せる名前, 絵]。知らない名前は null
     var K = typeof module !== 'undefined' ? require('./kakezu.js') : root.Kakezu, m = /^(赤|あか|青|あお|黄色|きいろ|白|しろ|黒|くろ|茶色|みどり|緑|ピンク)(?:い|の)(.+)$/.exec(w), c = m && IROWA[m[1]], n = m ? m[2] : w, p; if (!K || !K.katachi) return null;
     if (/^(?:子ども|こども|人|ひと|男の子|女の子|おとな|大人)$/.test(n)) return m ? null : [w, 'hito']; p = K.katachi(n);
-    if (p === 'tama_ki' && !/^(?:レモン|バナナ|なし|梨|くり|栗|たこやき|たこ焼き|ピンポン玉)$/.test(n)) return null;   // 表に無い名前には、黄色い玉が返る
+    if (p === 'tama_ki' && !/^(?:レモン|バナナ|なし|梨|くり|栗|たこやき|たこ焼き|ピンポン玉|きのみ|木の実)$/.test(n)) return null;   // 表に無い名前には、黄色い玉が返る
     if (!m) return [w, p]; return /^(tama|hako)_/.test(p) ? [w, p.replace(/_.*/, '_' + c)] : null;
   }
   // 読む形は、下の決まった形だけ（迷う文に合わせて形を足さない。外れた文は帯のまま）：
@@ -222,10 +222,18 @@ var d = p.e === q.e;   // 置きかえは1回だけ（物の名前が「オレ�
       n = l.map(function (v) { return v[0]; }); b = Math[/おお|多/.test(m[2]) ? 'max' : 'min'].apply(null, n); if (n.filter(function (v) { return v === b; }).length !== 1 || l[n.indexOf(b)][1] !== plain(x.a)) return null;
       return mk('naraberu', { max: 1, look: '1つずつ ならべたよ。いちばん ' + (/おお|多/.test(m[2]) ? '長《なが》い' : '短《みじか》い') + 'のは どれかな？', show1: { t: 'mono', l: l } });
     }
-    // 「1さらに 6こずつ、4さら分 … かけ算の しきは？」：答えが「6×4＝24」の形の時だけ
-    if ((m = /^[^、。\d]{1,8}[がを]、?1([^\d、。に]{1,3})に(\d+)([^\d、。ず]{1,2})ずつ、?(\d+)\1(?:分|ぶん)?(?:あります|ある)。[^\d]*(?:かけ算|かけざん)の(?:しき|式)は(?:何|なに|どれ)?(?:ですか)?[。？?]?(?:[（(]1つ分の[^）)]*先に[^）)]*[）)])?$/.exec(t))) {
-      a = +m[2]; b = +m[4]; l = /^(\d+)×(\d+)(?:[＝=](\d+))?$/.exec(plain(x.a)); if (!l || +l[1] !== a || +l[2] !== b || l[3] && +l[3] !== a * b || a < 1 || b < 2 || b > 12) return null;
-      return mk('shikie', { max: 1, look: '1つ分《ぶん》の 数《かず》と、いくつ分《ぶん》かを 見《み》つけよう。1つ分《ぶん》を 先《さき》に 書《か》くよ。', show1: { t: 'tape', all: '？ ぜんぶ', p: Array.apply(null, Array(b)).map(function () { return [1, String(a), 'a']; }) }, iro: a === b ? [] : [a, b] });
+    // 「1さらに 6こずつ、4さら分 … かけ算の しきは？」「1つの さらに きのみが 5こずつ、さらは 3さら … しきと 答えは？」：答えが「6×4＝24」の形の時だけ。同じ入れ物の名前が2回出る事まで見る
+    var SH = /(?:(?:(?:ぜんぶ|全部|みんな)の(?:数|かず)を、?(?:もとめる|求める|出す|だす)|(?:ぜんぶ|全部|みんな)で、?(?:何|なん)[^、。\d]{1,2}(?:です|あります|います|になります)か[。？?])、?)?(?:かけ算|かけざん)の(?:しき|式)(?:と(?:答え|こたえ))?(?:は(?:何|なに|どれ)?(?:ですか)?|を(?:書|か)き(?:ましょう|なさい))?[。？?]?(?:[（(]1つ分の[^）)]*先に[^）)]*[）)])?$/.source;
+    // 1つ目：[物, 入れ物, 数, 単位, いくつ]、2つ目：[1つの「つ」, 入れ物, 物, 数, 単位, いくつ, 数え方]。物・入れ物・数え方は、全部この形から取る（文を もう一度 探さない）
+    var S1 = new RegExp(/^([^、。\d]{1,8})[がを]、?1([^\d、。に]{1,3})に(?:は、?)?(\d+)([^\d、。ず]{1,2})ずつ、?(\d+)\2(?:分|ぶん)?(?:あります|ある|います|いる)。/.source + SH).exec(t), S2 = S1 ? null : new RegExp(/^1(つ|こ|まい|さら|はこ|ふくろ|台|だい)の([^、。\d]{1,8}?)に(?:は、|、)?([^、。\d]{1,9})が(\d+)([^\d、。ず]{1,2})ずつ(?:あります|入っています|はいっています|のっています|います)?[、。]?\2[はが](\d+)([^\d、。]{1,3}?)(?:あります|ある|います|いる)?。/.source + SH).exec(t);
+    if (S1 || S2) {
+      // 「はこには みかんが」：名前の頭の「は」は、まず名前ごと一覧と照らし（はがき）、合わなければ外して照らす。どちらも一覧に無い時は、どこからが名前か分からないので出さない
+      var IKI = /^(?:人|にん|ひき|びき|ぴき|匹|わ|羽|とう|頭)$/, wn = S2 && S2[3]; if (wn && /^は./.test(wn) && !e1(wn)) { if (!e1(wn.slice(1))) return null; S2[3] = wn.slice(1); }
+      var v = S1 ? { w: S1[1], ire: '1' + S1[2], u: S1[4], ato: S1[5] + S1[2] + (IKI.test(S1[2]) ? ' いるね' : ' あるね') } : { w: S2[3], ire: '1' + S2[1] + 'の ' + S2[2], u: S2[5], ato: S2[2] + 'は ' + S2[6] + S2[7] };
+      a = +(S1 ? S1[3] : S2[4]); b = +(S1 ? S1[5] : S2[6]); l = /^(\d+)×(\d+)(?:[＝=](\d+)[^\d]{0,3})?$/.exec(plain(x.a)); if (!l || +l[1] !== a || +l[2] !== b || l[3] && +l[3] !== a * b || a < 1 || b < 2 || b > 12) return null;
+      // 絵は、入れ物ごとに 物を その数だけ。物の絵にするのは、名前と色が一覧（e1）で決まり、1つずつ数えられる単位の時だけ（5dL を5つの物にしない）。それ以外と 多い時は、入れ物の中に「5dL」と書く。帯は使わない（本人 12-31）
+      var e2 = e1(v.w), ko = /^(?:こ|個|コ|ひき|びき|ぴき|匹|まい|枚|本|ほん|ぽん|ぼん|人|にん|台|だい|さつ|冊|わ|羽|とう|頭|つ)$/.test(v.u);
+      return mk('shikie', { max: 1, look: v.ire + 'に ' + v.w + 'が ' + a + v.u + '。' + v.ato + '。しきは、「' + v.ire + 'に ' + (IKI.test(v.u) ? 'どれだけ いるか' : ko ? 'いくつ あるか' : 'どれだけ あるか') + '」を 先《さき》に 書《か》くよ。', show1: ko && e2 && a < 11 && b < 7 ? { t: 'sara', n: a, b: b, e: e2[1] } : { t: 'sara', n: a, b: b, s: a + v.u }, iro: a === b ? [] : [a, b] });
     }
     return null;
   }
@@ -251,12 +259,10 @@ var d = p.e === q.e;   // 置きかえは1回だけ（物の名前が「オレ�
     S = L.map(function (s) { var m = /^(@?\d+)([-+*\/])(@?\d+)$/.exec(s), g = function (w) { if (w[0] === '@') return v[w.slice(1) - 1]; if (N.indexOf(+w) < 0) bad = true; return +w; }; if (!m) { bad = true; return {}; } var a = g(m[1]), b = g(m[3]), r = a === undefined || b === undefined ? NaN : calc(m[2], a, b); if (!(r > 0) || r > 9999) bad = true; v.push(r); var s0 = { o: m[2], a: a, b: b, z: r, A: m[1], B: m[3] }; if (m[2] === '*') { var zu = function (w) { return w[0] !== '@' && new RegExp('(?:^|\\D)' + w + '(?:円|えん|[^\\d。、]{1,3}ずつ)').test(t); }, za = zu(m[1]), zb = zu(m[3]); if (m[1][0] !== '@' && m[3][0] !== '@' && a !== b && za === zb) bad = true; if (zb && !za) bad = true; } if (m[2] === '/') bad = true; return s0; });
     var z = kotae(x); if (bad || z === null || v[v.length - 1] !== z) return null; if (S.length === 1) return bun(x, t, S[0].o, S[0].a, S[0].b);
     for (var i = 1; i <= S.length - 1; i++) if (x.zu.indexOf('@' + i) < 0) return null;   // 途中の答えを使わない材料は、つながっていない
-    var nm = function (w, n) { return w[0] === '@' ? '①②③'[w.slice(1) - 1] + 'の 答《こた》え' : String(n); }, fig = function (s, i) {
-      var q = i + 1 < S.length ? '①②③'[i] : '？', A = s.A[0] === '@' ? '①②③'[s.A.slice(1) - 1] : String(s.a), B = s.B[0] === '@' ? '①②③'[s.B.slice(1) - 1] : String(s.b);
-      return s.o === '+' ? { t: 'tape', all: q, p: [[s.a, A], [s.b, B]] } : s.o === '-' ? { t: 'tape', all: A, p: [[s.b, B, 'b'], [s.z, q, 'q']] } : s.o === '*' && s.b < 13 ? { t: 'tape', all: q, p: Array.apply(null, Array(s.b)).map(function () { return [1, A, 'a']; }) } : null;
-    }, G = S.map(fig); if (G.some(function (g) { return !g; })) return null;
-    return { zu: 'kasane', look: '計算《けいさん》が ' + S.length + '回《かい》 いるよ。まず、「①」の 数《かず》を 出《だ》そう。', show1: G[0], show: { t: 'narabi', l: G }, say: S.slice(1).every(function (s, i) { return s.A === '@' + (i + 1) || s.B === '@' + (i + 1); }) ? '上《うえ》から 順《じゅん》に 考《かんが》えよう。①の 答《こた》えを、次《つぎ》の テープで 使《つか》うよ。' : '上《うえ》から 順《じゅん》に 考《かんが》えよう。①と ②の 答《こた》えを、最後《さいご》の テープで 使《つか》うよ。',
-      steps: S.map(function (s, j) { var e = s.a + ' ' + OP[s.o] + ' ' + s.b, c; if (j + 1 < S.length) { c = step('①②③'[j] + 'は、' + e + '。いくつ？', s.z, [10, -10, 1]); return c; } return { q: nm(s.A, s.a) + 'と ' + nm(s.B, s.b) + 'を 使《つか》うよ。' + e + ' は？', a: x.a, c: x.c.slice(), n: '' }; }), y: { k: '', q: x.q, a: x.a, c: x.c }, iro: [],
+    // 帯の図は使わない（本人 12-31）。1つずつの計算の絵を、1回目 → 2回目の順に出す。2回目の絵には途中の答えが入るので、1回目を解いてから見せる（steps の fig）
+    var nm = function (w, n) { return w[0] === '@' ? '①②③'[w.slice(1) - 1] + 'の 答《こた》え' : String(n); }, E = S.map(function (s) { return dai(s.a, s.o, s.b) || { show: { t: 'lines', l: [s.a + ' ' + OP[s.o] + ' ' + s.b] }, say: '' }; });
+    return { zu: 'kasane', look: '', show: E[0].show, say: '計算《けいさん》が ' + S.length + '回《かい》 いるよ。まず、' + S[0].a + ' ' + OP[S[0].o] + ' ' + S[0].b + '。' + E[0].say,
+      steps: S.map(function (s, j) { var e = s.a + ' ' + OP[s.o] + ' ' + s.b, c; if (j + 1 < S.length) { c = step('①②③'[j] + 'は、' + e + '。いくつ？', s.z, [10, -10, 1]); c.fig = E[j].show; return c; } return { q: nm(s.A, s.a) + 'と ' + nm(s.B, s.b) + 'を 使《つか》うよ。' + e + ' は？', a: x.a, c: x.c.slice(), n: '', fig: E[j].show }; }), y: { k: '', q: x.q, a: x.a, c: x.c }, iro: [],
       miss: function (w) { var n = nums(plain(w))[0]; return S.slice(0, -1).some(function (s) { return s.z === n; }) ? 'それは とちゅうの 答《こた》えだよ。聞《き》かれているのは 何《なに》かな？' : 'とちゅうの 計算《けいさん》を、1つずつ たしかめよう。'; } };
   }
   function of(x) {
