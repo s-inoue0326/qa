@@ -1001,7 +1001,7 @@
     },
     sakai: async function (e) {   // 国ざかい（sekai.js の見本）。となりの土地へ歩いて出る。画面は、進む向きへ すべって つながる
       if (!Sekai.open(s, e)) return talk(s.hero.won < (e.won || 0) ? [['国ざかいの門だ。', '向こうは「' + e.name + '」。'], [FM.F.id === 'kusa' ? '城のボスに勝つと' : 'ピラミッドのボスに勝つと', '開くらしい。']] : [['この先は「' + e.name + '」。', '道を作っているところだ。']]);
-      var c = $('#fd'), d = document.createElement('canvas'); d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); SLIDE = { c: d, f: e.face, name: Sekai.F[e.to].name }; delete s.back; delete s.fl; quiet = 0; s.land = e.to; s.pos = e.in.slice(); s.rest = e.rest || (e.to === 'kusa' ? 'w4' : s.rest); await save(); field();
+      var c = $('#fd'), d = document.createElement('canvas'); d.width = c.width; d.height = c.height; d.getContext('2d').drawImage(c, 0, 0); SLIDE = { c: d, b: walk.cell(), f: e.face, name: Sekai.F[e.to].name }; delete s.back; delete s.fl; quiet = 0; s.land = e.to; s.pos = e.in.slice(); s.rest = e.rest || (e.to === 'kusa' ? 'w4' : s.rest); await save(); field();
     },
     shu: async function (e) {   // 家族の街。何の建物か・だれが住んでいるか・どうすると育つか
       var o = e.o, t = FM.F.town, N = ShuMap.NAME, a; if (!o) return talk([['かぞくの まちだよ。', '今は「' + ShuMap.RANK[t.r][1] + '」。'], ['すんでいる 人は ' + t.pop + '人。', '「できた」が 集まると、ふえるよ。']], ART.people.daiku.idle);
@@ -2536,7 +2536,7 @@
   }
   // 前の土地の写しを、歩いた向きと反対へ すべらせて、次の土地をつなげる
   function slide() {
-    var q = SLIDE, a, c = $('#fd'), k; SLIDE = null; if (!q) return; toast(q.name); k = q.f === 'left' ? [1, 0] : q.f === 'right' ? [-1, 0] : q.f === 'down' ? [0, -1] : [0, 1]; function at(m) { return { transform: 'translate(' + k[0] * m * 100 + '%,' + k[1] * m * 100 + '%)' }; }
+    var q = SLIDE, a, c = $('#fd'), k; SLIDE = null; if (!q) return; Sekai.quiet = Date.now() + 760; var hs = q.f === 'left' || q.f === 'right' ? 1 - q.b / q.c.width : 1; setTimeout(function () { toast(q.name); }, 720); k = q.f === 'left' ? [1, 0] : q.f === 'right' ? [-1, 0] : q.f === 'down' ? [0, -1] : [0, 1]; function at(m) { return { transform: 'translate(' + k[0] * m * 100 * hs + '%,' + k[1] * m * 100 + '%)' }; }
     if (T.still) { q.c.remove(); return; } a = { fill: 'none', easing: 'ease-in-out' }; T.anim(c, [at(-1), at(0)], 700, a); T.anim(q.c, [at(0), at(1)], 700, { fill: 'forwards', easing: 'ease-in-out' }).then(function () { q.c.remove(); }, function () { q.c.remove(); });
   }
   function kazokuMachi() {

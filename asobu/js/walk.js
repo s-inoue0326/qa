@@ -61,6 +61,7 @@
       var p = M.blocksOf(e, st)[0]; if (p[0] !== x) face = p[0] < x; fire(e); return true;
     };
     function tileAt(ev) { var r = c.getBoundingClientRect(), z = c.clientWidth / (r.width || 1), px = (ev.clientX - r.left) * z * dpr + cam[0], py = (ev.clientY - r.top) * z * dpr + cam[1]; return [Math.floor(px / (U * k)), Math.floor(py / (U * k)), px, py]; }
+    W.cell = function () { return U * k; };   // 1マスの大きさ（絵の点）
     W.screen = function (tx, ty) { var r = c.getBoundingClientRect(); return [((tx + 0.5) * U * k - cam[0]) / dpr + r.left, ((ty + 0.5) * U * k - cam[1]) / dpr + r.top, r]; };
     function aim(ev, first) {
       var p = tileAt(ev), hit = first && boxes.filter(function (b) { return p[2] >= b[0] && p[2] <= b[2] && p[3] >= b[1] && p[3] <= b[3]; }).pop(), e = hit ? hit[4] : M.eventAt(p[0], p[1], st); if (unseen(e)) e = null;
@@ -102,7 +103,8 @@
     }
     function draw() {
       var B = U * k, w = c.width, h = c.height, e = t < 1 ? t : 1, hx = (fx + (x - fx) * e + 0.5) * B, hy = (fy + (y - fy) * e + 0.86) * B, mw = M.w * B, mh = M.h * B, foot = o.foot && o.foot() ? 190 * dpr : 0;   // foot＝画面のボタンが出ている間は、地図の下の端でも主人公がボタンに隠れないよう、下をあける
-      cam = [Math.round(mw < w ? (mw - w) / 2 : Math.max(0, Math.min(mw - w, hx - w / 2))), Math.round(mh < h ? (mh - h) / 2 : Math.max(0, Math.min(mh - h + foot, hy - h * (foot && h < 480 * dpr ? 0.42 : 0.52))))];
+      var see = M.F && M.F.see, sy = !see ? 0 : see[4] * B * Math.max(0, Math.min(1, (hx - see[0] * B) / (1.5 * B), ((see[2] + 1) * B - hx) / (1.5 * B), ((see[3] + 1) * B - hy) / (4 * B)));   // 大きい目印の前では、画面を上へ寄せる
+      cam = [Math.round(mw < w ? (mw - w) / 2 : Math.max(0, Math.min(mw - w, hx - w / 2))), Math.round(mh < h ? (mh - h) / 2 : Math.max(0, Math.min(mh - h + foot, hy - sy - h * (foot && h < 480 * dpr ? 0.42 : 0.52))))];
       var still = T && T.still, /* 動きを止める設定。歩く足は止めない（棒立ちで滑って見えるため。本人の指摘 2026-12-27 が2回） */ cx0 = Math.floor(cam[0] / B), cy0 = Math.floor(cam[1] / B), cx1 = Math.floor((cam[0] + w) / B), cy1 = Math.floor((cam[1] + h) / B);
       floor(B, cx0, cy0, Math.ceil(w / B) + 1, Math.ceil(h / B) + 1); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(bed, cx0 * B - cam[0], cy0 * B - cam[1]); g.imageSmoothingEnabled = true;
       hint.forEach(function (p, i) { if (i > 7) return; var z = k * (still ? 5 : 4.5 + 1.2 * Math.sin(time * 5 - i * 0.9)), px = (p[0] + 0.5) * B - cam[0], py = (p[1] + 0.5) * B - cam[1]; g.fillStyle = 'rgba(122,82,0,.55)'; g.fillRect(px - z / 2 - k, py - z / 2 - k, z + 2 * k, z + 2 * k); g.fillStyle = '#ffe14d'; g.fillRect(px - z / 2, py - z / 2, z, z); });
