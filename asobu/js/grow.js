@@ -125,32 +125,61 @@
     // ---- たまご（問題を解くと 新しい仲間が かえる。運は無い） ----
     // g.egg = { all:解いた数, wait:まっている たまご, rev:おさらいの数, day:さいごに おさらいで もらった日, q:次に落ちるまでに たまった問題, dd・dn:落とした日と その日の数, id:いま あたためている子, n:あたためた数 }
     function E(g) { return g.egg || (g.egg = { all: 0, wait: 0, rev: 0, day: '', id: '', n: 0 }); }
-    T.eggLeft = function (g, own) { var e = E(g); return R.egg.list.filter(function (x) { return !x.legend && !x.gift && own.indexOf(x.id) < 0 && x.id !== e.id; }).length - e.wait; };   // まだ会っていない子の数（まっている たまごの分は引く）
+    T.eggLeft = function (g, own) { var e = E(g); return R.egg.list.filter(function (x) { return !x.legend && !x.gift && own.indexOf(x.id) < 0 && x.id !== e.id; }).length - e.wait - (e.yo || []).length; };   // まだ会っていない子の数（まっている たまごの分は引く）
     T.eggGet = function (g, own) { var e = E(g); if (e.wait >= R.egg.hold || T.eggLeft(g, own) <= 0) return false; e.wait++; return true; };
     // 敵が落とす たまご：取り組んだ問題 e.q が決まった数たまると、次に敵を倒した時に必ず1つ（本人 12-30：小2の子が苦戦している・きょうだいの差を出しすぎない・0個を長く続けない）。運と1日の上限は無い。
     // small＝5・6さい まで（合った問題だけ数える。早さを見ないので、でたらめ押しを分けられない）。小学生は、考えてまちがえた・ヒントを使った問題も数え、早すぎる まちがい（hasty）だけ数えない
-    // e.q は日をまたいで残る（2つ分まで）。e.dd・e.dn＝今日の日と、今日出た数
+    // e.q は日をまたいで残る（8つ分まで）。e.dd・e.dn＝今日の日と、今日出た数
     function K(small) { return R.egg.drop[small ? 'small' : 'norm']; }
     function eggDay(e, day) { if (e.dd !== day) { e.dd = day; e.dn = 0; delete e.h; } if (e.q == null) { e.q = Math.min(10, (e.dw || 0) * 3); delete e.dw; } return e; }   // 前の版の「出なかった回数」dw は、少しだけ数に移す
-    T.eggNeed = function (g, day, small) { var e = eggDay(E(g), day), k = K(small); return e.dn < k.first ? k.a : k.b; };
+    // 何問ごとに出るか。毎回同じにせず、前後に少しずらす（日と何個目かで決まるので、開き直しても変わらない。平らにすると元の数）
+    function need(day, small, dn) { var k = K(small), f = dn < k.first, y = R.egg.drop.yure[f ? 0 : 1], s = String(day) + '#' + dn, h = 7, i; for (i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000003; return (f ? k.a : k.b) + (y ? h % (2 * y + 1) - y : 0); }
+    T.eggNeed = function (g, day, small) { return need(day, small, eggDay(E(g), day).dn); };
+    T.eggMax = function (g, day, small) { for (var dn = eggDay(E(g), day).dn, i = 0, n = 0; i < 8; i++) n += need(day, small, dn + i); return n; };   // ためておけるのは、次の8つ分まで
     T.eggAsk = function (g, day, r, small) { 
-      if (r.quit || r.probe || r.same) return; var n = T.eggNeed(g, day, small), e = E(g);
+      if (r.quit || r.probe || r.same) return; var n = T.eggMax(g, day, small), e = E(g);
       if (small) { if (!r.right) return; } else if (!r.right && r.hasty) { e.h = Math.min(3, (e.h || 0) + 1); return; } else if (r.right && r.early && e.h) { e.h--; return; } else if (!r.early) delete e.h;   // e.h＝早すぎる まちがいの数。その数だけ、次の早い正解（でたらめ押しの まぐれ）を数えない。ゆっくり解けば すぐ0に戻る
-      e.q = Math.max(e.q, Math.min(n * 2, e.q + 1));   // 前の日に多くためた分は減らさない
+      e.nw = (e.nw || 0) + 1; e.q = Math.max(e.q, Math.min(n, e.q + 1));   // 前の日に多くためた分は減らさない
     };
     T.eggKind = function (g, day, small) { var e = eggDay(E(g), day), k = K(small), n = e.dn, p = k.pat; return n < p.length ? p[n] : k.rep[(n - p.length) % k.rep.length]; };
-    // たまっていれば1つ出す。返す物：'k'＝仲間がかえる たまご、't'＝おたのしみの たまご、''＝まだ
-    T.eggDrop = function (g, own, day, small) {
-      var n = T.eggNeed(g, day, small), e = E(g), k = T.eggKind(g, day, small); if (e.q < n) return ''; if (k === 'k' && T.eggLeft(g, own) <= 0) k = 't';
-      if (k === 'k' && (e.wait >= R.egg.drop.hold || !T.eggGet(g, own))) return ''; e.q -= n; e.dn++; return k;
+    // たまごは、いつも「戦いに勝った時」に落ちる（本人 2026-12-31）。どの敵が落とすかは見せない（「卵を持った敵としか戦わなくなる」）。
+    // e.yo＝先に決まった分（はじめの10問 'first'・復習 'review'）。e.gw＝次に落ちるまでに、あと何回勝つか（続けて落ちない・紙のすぐ後に落ちない）
+    T.eggYo = function (g, own, why) { var e = E(g), l = e.yo || []; if (e.wait + l.length >= R.egg.hold || T.eggLeft(g, own) <= 0) return false; (e.yo = l).push(why); e.gw = Math.max(e.gw || 0, R.egg.drop.gap); return true; };
+    // 問題なしで戦える時間（紙を先に解いた分）に勝った時：勝った数で進む。早く勝っても 時間あたりは増えない（kachi.sec 秒で1つ分、1回の勝ちで top まで）。弱い敵のくり返しで増やさないため。now＝今の秒
+    T.eggKachi = function (g, day, small, now, top) {
+      var n = T.eggMax(g, day, small), e = E(g), K = R.egg.drop.kachi, d = e.kt ? Math.max(0, now - e.kt) / K.sec : top; e.kt = now;   // 時計が戻った時は足さない
+      e.q = Math.max(e.q, Math.min(n, Math.round((e.q + Math.min(top, d)) * 100) / 100));
+    };
+    // 今 勝ったら落ちる物（見るだけ。何も変えない）：'k'・'t'・''
+    // sec＝遊んだ秒の合計。前の たまごから aida 分 遊ぶまでは落ちない（本人 12-31「5回に1個では多すぎ」。速く戦っても増えず、きょうだいの差も広がりにくい）。その日の1つ目は待たない
+    function mada(e, sec) { var a = R.egg.drop.aida; return !!a && sec != null && e.dn > 0 && e.ps != null && sec >= e.ps && sec - e.ps < a[e.dn < K().first ? 0 : 1] * 60; }
+    // 先に決まった分を今 使うか。おたのしみの番（4つ目からの交互）では、予約を残して おたのしみを先に出す
+    function yo(g, day, small) { var e = E(g); return !!(e.yo && e.yo.length) && e.wait < R.egg.hold && T.eggKind(g, day, small) === 'k'; }
+    // free＝勝たないまま free 問 取り組んだ時（eggFree）。必要な問題の数は見ない
+    T.eggMotsu = function (g, own, day, small, sec, free) {
+      var n = T.eggNeed(g, day, small), e = E(g), k; if (e.gw > 0 || mada(e, sec)) return ''; if (yo(g, day, small)) return 'k'; if (!free && e.q < n) return ''; k = T.eggKind(g, day, small); if (k === 'k' && T.eggLeft(g, own) <= 0) k = 't';
+      return k === 'k' && e.wait >= R.egg.drop.hold ? '' : k;
+    };
+    // 勝つたびに1回。たまっていれば1つ出す。返す物：'k'＝仲間がかえる たまご、't'＝おたのしみの たまご、''＝まだ。先に決まった分も、その日の数（dn）に入る
+    T.eggDrop = function (g, own, day, small, sec, free) {
+      var n = T.eggNeed(g, day, small), e = E(g), k; e.nw = 0; if (e.gw > 0) e.gw--; k = T.eggMotsu(g, own, day, small, sec, free); if (!k) return '';
+      if (yo(g, day, small)) { e.yo.shift(); if (!e.yo.length) delete e.yo; if (!T.eggGet(g, own)) return ''; }
+      else { if (k === 'k' && !T.eggGet(g, own)) return ''; e.q = Math.max(0, Math.round((e.q - n) * 100) / 100); }
+      e.dn++; if (sec != null) e.ps = sec; else e.gw = R.egg.drop.gap; return k;   // 時間で空けるので、勝つ数では空けない（あまり戦わない子が もらえなくなる）
+    };
+    // 戦いに勝たないまま free 問 取り組んだ時は、勝たなくても出す（あまり戦わない子にも届くように）。e.nw＝さいごに勝ってから取り組んだ問題の数
+    T.eggFree = function (g, own, day, small, sec) {
+      var e = E(g), n = e.nw || 0, w = e.gw, k; if (!R.egg.drop.free || n < R.egg.drop.free) return '';
+      e.gw = 0; k = T.eggDrop(g, own, day, small, sec, true); if (!k) { e.nw = n; e.gw = w; } return k;
     };
     // 1問終わるごとに、T.answer の「前」に呼ぶ。返す物 { found:'first'|'review'|'', hatch:かえった子のid|'' }
     T.eggStep = function (g, a, own) {
       var e = E(g), o = { found: '', hatch: '' }; if (a.quit || a.noexp) return o; var s = a.paper ? { days: [] } : S(g, a.step), q = a.paper ? a.rev && { d: '' } : g.seen[a.k];
       if (e.id) { if (++e.n >= R.egg.hatch) { o.hatch = e.id; e.id = ''; e.n = 0; own = own.concat(o.hatch); } }
-      if (++e.all === R.egg.first && T.eggGet(g, own)) o.found = 'first';
+      if (a.mt) { if (q && q.d !== a.day) o.rev = true; return o; }   // 先に解いた紙の丸つけは、次の たまごを予約しない（戦いの勝ちで進む）。おさらいの印（伝説の子の数）は返す
+      if (++e.all === R.egg.first && T.eggYo(g, own, 'first')) o.found = 'first';
       if ((q && q.d !== a.day) || (!a.paper && before(g, a.step) && s.days.some(function (d) { return d !== a.day; }))) { e.rev++; o.rev = true; }      // おさらい＝前の日に見た問題か、前の日に習った 前の段
-      if (e.rev >= R.egg.review && e.day !== a.day && T.eggGet(g, own)) { e.rev = 0; e.day = a.day; o.found = o.found || 'review'; } e.rev = Math.min(e.rev, R.egg.review);
+      if (e.rev >= R.egg.review && e.day !== a.day && T.eggYo(g, own, 'review')) { e.rev = 0; e.day = a.day; o.found = o.found || 'review'; } e.rev = Math.min(e.rev, R.egg.review);
       return o;
     };
     // まっている たまごから 1つ えらぶ：属性のちがう 2つまで。まだ少ない属性の子が先

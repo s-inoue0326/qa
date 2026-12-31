@@ -20,7 +20,7 @@ async function run(br, size) {
   };
   var todo = async function (want, tag) { await p.waitForSelector('.todo'); var t = await plain('.todo'); if (t.indexOf(want) < 0) ng(size, tag, '「次は」', t, '←', want); if (await p.evaluate(function () { var q = document.querySelector('.todo').getBoundingClientRect(); return q.right > innerWidth + 1 || q.height > 74; })) ng(size, tag, '「次は」が大きすぎる', t); };
   var go = async function (kind) { await p.waitForFunction(function () { return window.Walk && Walk.now && document.querySelector('#fd') === Walk.now.canvas; }); await p.evaluate(function (k) { Clock.boost = 12; var F = __t.map().F, e = F.ev.filter(function (x) { return x.kind === k; })[0]; Walk.now.go(e.at[0], e.at[1], e); }, kind); };
-  var set = async function (o) { await p.evaluate(async function (o) { if (Walk.now) Walk.now.stop(); var s = __t.save(); Object.keys(o).forEach(function (k) { if (k === 'hero') Object.assign(s.hero, o.hero); else s[k] = o[k]; }); var C = __t.core(); if (!s.hero.grade) { var h = Object.assign({}, s.hero); C.setMath(s, 2, 1); C.setKanji(s, 2, 0); C.initSub(s, 2); s.hero.won = h.won; s.hero.lv = h.lv; } await __t.put(); }, o); await p.reload(); await p.click('#go'); await p.waitForSelector('#fd'); };
+  var set = async function (o) { await p.evaluate(async function (o) { if (Walk.now) Walk.now.stop(); var s = __t.save(); Object.keys(o).forEach(function (k) { if (k === 'hero') Object.assign(s.hero, o.hero); else s[k] = o[k]; }); var C = __t.core(); if (!s.hero.grade) { var h = Object.assign({}, s.hero); C.setMath(s, 2, 1); C.setKanji(s, 2, 0); C.initSub(s, 2); s.hero.won = h.won; s.hero.lv = h.lv; s.ten = [3, 4, 5, 6, 7, 8, 9].reduce(function (m, w) { if (w <= s.hero.won) m[w] = 1; return m; }, {}); } await __t.put(); }, o); await p.reload(); await p.click('#go'); await p.waitForSelector('#fd'); };
   await p.goto('http://127.0.0.1:' + srv.address().port + '/asobu/'); await p.waitForSelector('#go'); var seen = {}; ['intro', 'walk', 'adv', 'craft', 'quiz', 'type', 'cave', 'home', 'shop'].forEach(function (k) { seen[k] = 1; });
   for (var c of CH) {
     var T = A.tale.list[c - 2], tag = c + '章', who = A.people[JSON.parse(fs.readFileSync(ROOT + '/asobu/data/art.json', 'utf8')).map.guests[c - 1]].name;
@@ -36,7 +36,7 @@ async function run(br, size) {
     await todo('レベル', tag); await set({ hero: { lv: c * R.learn.lvPerStep } }); o = await read(tag + '_9扉'); if (o.join().indexOf(T.gate[0][0]) < 0) ng(size, tag, '扉の話', o.join('｜')); await todo('ボスにいどもう', tag);
   }
   // 全部のボスの後と、町長に読ませてもらう伝説の本
-  if (CH.indexOf(10) >= 0) { await set({ hero: { won: 10, lv: 100 }, told: 9 }); o = await read('最後'); if (o.join().indexOf(A.story.fin[0][0]) < 0) ng(size, '終わりの話', o.join('｜')); }
+  if (CH.indexOf(10) >= 0) { await set({ hero: { won: 10, lv: 100 }, told: 9 }); o = await read('最後'); if (o.join().indexOf(A.tale.ten.list.every(function (x) { return x.on; }) ? A.tale.ten.fin[0].say[0] : A.story.fin[0][0]) < 0) ng(size, '終わりの話', o.join('｜')); }
   await cx.close(); console.log(size, '終わり');
 }
 srv.listen(0, async function () { var br = await pw.chromium.launch(); await Promise.all(SIZE.map(function (x) { return run(br, x).catch(function (e) { ng(x, e.stack); }); })); await br.close(); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0); });
