@@ -6,9 +6,9 @@
   'use strict';
   function open(o) {
     css(); yomi(); return new Promise(function (ok) {
-      var kz = o.kz, KY = o.KY || function (t) { return t; }, sr = /さら/.test(kz.ireru), I = sr ? 'おさら' : kz.ireru, M = Kakezu.na(kz), u = kz.tani, N = [kz.hitotsu, kz.ikutsu, kz.hitotsu * kz.ikutsu], at = 0, v = '', miss = [0, 0, 0], busy = false, tm = [], R = { done: false, m: miss };
+      var kz = o.kz, KY = o.KY || function (t) { return t; }, sr = /^お?(?:さら|\u76bf)$/.test(kz.ireru), I = sr ? 'おさら' : kz.ireru, M = Kakezu.na(kz), u = kz.tani, N = [kz.hitotsu, kz.ikutsu, kz.hitotsu * kz.ikutsu], at = 0, v = '', miss = [0, 0, 0], busy = false, tm = [], R = { done: false, m: miss };
       var d = document.createElement('div'); d.className = 'ov mid kko'; d.innerHTML = '<div class="panel kkp novb"><div class="kkt"><button data-kk="end">もどる</button></div><div class="kkg"></div><div class="kkl">'
-        + line(0, ['1' + (sr ? 'まいの' : 'つの'), I + 'に', M + 'は'], u + 'ずつ。') + line(1, [I + 'は'], (sr ? 'まい' : 'つ') + ' あります。') + line(2, [M + 'は', 'ぜんぶで'], u + '。')
+        + line(0, ['1' + (sr ? 'まいの' : 'つの'), I + 'に', M + 'は'], Kakezu.tan(u, N[0]) + 'ずつ。') + line(1, [I + 'は'], (sr ? 'まい' : 'つ') + ' あります。') + line(2, [M + 'は', 'ぜんぶで'], Kakezu.tan(u, N[2]) + '。')
         + '</div><div class="kkw" aria-live="polite"></div><div class="kkk">' + ['1', '2', '3', '4', '5', '消す', '6', '7', '8', '9', '0', '決定'].map(function (k) { return '<button data-k="' + k + '"' + (k === '決定' ? ' class="go"' : '') + '>' + (k === '消す' ? 'けす' : k === '決定' ? 'きめる' : k) + '</button>'; }).join('') + '</div></div>';
       document.body.appendChild(d); var F = Kakezu.fig(d.querySelector('.kkg'), kz, {}), C = [].slice.call(d.querySelectorAll('.kkg .kzc')), W = d.querySelector('.kkw');
       d.querySelectorAll('.kkk button').forEach(function (b) { b.addEventListener('click', function () { press(b.dataset.k); }); }); d.querySelector('[data-kk=end]').addEventListener('click', end); go(0); if (o.koe) yoi(N[0], N[1]);
