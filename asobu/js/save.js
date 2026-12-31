@@ -35,6 +35,8 @@
   // 1人に1つ記録を持つ（main・p2・p3…）。at＝最後に保存した時こく。use で だれの記録を使うかを替える
   root.GameSave = {
     MAX: 4,
+    vol: function (v) { try { localStorage.setItem('kids_vol', v); } catch (e) {} },   // 音の大きさを ピアノのページ（piano/oto.js）へ伝える
+    kyoku: function () { try { return !!localStorage.getItem('kids_kyoku'); } catch (e) { return false; } },   // この端末だけに届いた曲があるか（お知らせ pianokyoku）
     piano: function () { try { return !!(localStorage.getItem('qa_piano') || localStorage.getItem('qa_piano_tameshi')); } catch (e) { return false; } },   // ピアノをこの端末で使ったか（はじめの画面の入口）
     all: function () { return slow(tx('readonly', function (s) { var o = { result: [] }; s.openCursor().onsuccess = function (e) { var c = e.target.result; if (c) { o.result.push({ id: c.key, v: c.value }); c.continue(); } }; return o; })).then(function (l) { return l.filter(function (x) { return !/^old_/.test(x.id); }); }); },   // old_ は、試し版（?v=31）が ここに置いた写し
     fleeting: fleeting,

@@ -30,13 +30,15 @@ const knock = run(mk(6, t => rnd() * Math.exp(-(t % 0.6) * 80) * 0.5)); ok('つ�
   ok('曲は8拍で、和音は小節の数', k.n.reduce((a, n) => a + n[1], 0) === 8 && k.c.length === 2); }
 (async () => {
   const P = process.env.PIANO_WAV; if (!P) { console.log(bad ? 'NG ' + bad : 'piano 計算だけ OK'); process.exit(bad ? 1 : 0); }
-  const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), MT = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp' }; fs.mkdirSync(out, { recursive: true });
+  const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), MT = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.webp': 'image/webp' }; fs.mkdirSync(out, { recursive: true });
   const sv = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'Content-Type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(e ? '' : d); }); }); await new Promise(r => sv.listen(0, r)); const U = 'http://localhost:' + sv.address().port + '/asobu/piano/';
+  const mae = async p => { await p.waitForSelector('#ma #g'); if (!await p.locator('#lv').isVisible()) await p.click('#g'); await p.click('#lv'); };   // 開くと題（モンタマ・ライブ！）が先に出るので、ユニコたちの方へ移る
   const go = async (z, wav, f, deny) => {
     const br = await chromium.launch({ args: ['--use-fake-device-for-media-stream', ...(deny ? [] : ['--use-fake-ui-for-media-stream']), '--use-file-for-fake-audio-capture=' + wav + '%noloop'] }), [w, h] = z.split('x').map(Number), x = await br.newContext({ viewport: { width: w, height: h }, hasTouch: true }), p = await x.newPage(), err = [], ask = []; p.setDefaultTimeout(25000);
     p.on('pageerror', e => err.push(e.message)); p.on('console', m => { if (m.type() === 'error') err.push(m.text()); }); p.on('request', q => ask.push(q.url()));
     const S = async n => { await p.screenshot({ path: `${out}/${z}_${n}.png` }); ok(`${z} ${n} 横にはみ出さない`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); }, T = () => p.textContent('#v'), fit = async (n, q) => ok(`${z} ${n} ボタンが画面に入っている`, await p.evaluate(q => [...document.querySelectorAll(q)].every(b => b.getBoundingClientRect().bottom <= innerHeight), q));
-    try { await p.goto(U); await f(p, S, T, fit); } catch (e) { ok(z + ' とちゅうで止まった', false, e.message.split('\n')[0]); await p.screenshot({ path: `${out}/${z}_NG.png` }); }
+    { const R = p.reload.bind(p); p.reload = async () => { await R(); await mae(p); }; }
+    try { await p.goto(U); await mae(p); await f(p, S, T, fit); } catch (e) { ok(z + ' とちゅうで止まった', false, e.message.split('\n')[0]); await p.screenshot({ path: `${out}/${z}_NG.png` }); }
     ok(z + ' エラーなし', !err.length, err.join('|')); ok(z + ' ほかの場所へ通信しない', ask.every(u => u.startsWith('http://localhost') || u.startsWith('data:'))); await br.close();
   };
   for (const z of (process.env.SIZES || '810x1080,1080x810,390x844,844x390').split(',')) await go(z, P, async (p, S, T, fit) => {

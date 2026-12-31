@@ -56,7 +56,7 @@
       var b = F.box(s, o.day), z, x; if (b.n >= V.day) return null;
       var kn = function () { var st = C.kanaOn(s) && C.kanaStat(s), wd = st && (F.kanaAll(o.KW).some(function (k) { return !(s.hero.kana || {})[k]; }) || F.kanaDue(s, o.day)) ? C.kanaWord(s, o.KW, o.day, true) : null; return wd && { t: 'kn', wd: wd }; },
         kj = function () { x = F.kanji(s, o.KAN, o.day, o.last); if (!x) return null; var w = C.wordMode(s) && C.jiOk(s, x.k) && C.wordFor(s, o.WORDS, o.KAN, x.k, o.day); return { t: 'kj', nx: w ? { kw: w } : { x: x } }; },
-        ma = function () { z = b.m < V.math ? F.maMake(s, o.packs, o.Pack, o.day, o.rand, o.ok) : null; return z && { t: 'ma', z: z }; }, L = { kn: [kj, ma, kn], kj: [ma, kn, kj], ma: [kn, kj, ma] }[b.last] || [kj, kn, ma];
+        ma = function () { z = !o.te && b.m < V.math ? F.maMake(s, o.packs, o.Pack, o.day, o.rand, o.ok) : null; return z && { t: 'ma', z: z }; }, L = { kn: [kj, ma, kn], kj: [ma, kn, kj], ma: [kn, kj, ma] }[b.last] || [kj, kn, ma];
       for (var i = 0; i < 3; i++) { var r = L[i](); if (r) return r; } return null;
     };
     // 出した復習を数える。nw＝新しい漢字だった

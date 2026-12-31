@@ -35,9 +35,12 @@
     return Promise.all([json(id + '.json'), json(own ? 'koe_' + id + '.json' : 'koe.json'), own ? json('kuri.json') : 0, own ? json('koe.json') : 0, own && !KIT[id] ? new Promise(function (ok, ng) { var x = document.createElement('script'); x.src = D + id + '.js' + v; x.onload = ok; x.onerror = function () { x.remove(); ng(new Error(id)); }; document.head.appendChild(x); }) : 0]).then(function (a) {
       var l = a[0].say.map(function (x) { return [x, a[1], own ? 'koe/' + id + '/' : 'koe/']; }); if (own) a[2].say.forEach(function (x) { if (a[0].share.indexOf(x[0]) >= 0) l.push([x, a[3], 'koe/']); });
       L = a[0]; M = c.M; AU = c.AU; SAY = c.SAY; l.forEach(function (y) { var x = y[0]; M[x[0]] = y[1][x[0]]; SAY[x[0]] = [x[0], x[1].replace(/(\d+の|\d+[がは]|きいろい) /g, '$1\u00a0').replace(/ × /g, '\u00a0×\u00a0')]; });   // 「10の ぼう」「1が 5こ」が、行のさかいで切れないように
-      return Promise.all(l.map(function (y) { var n = y[0][0]; return c.AU[n] ? 0 : get(y[2] + n + '.mp3').then(function (r) { return r.blob(); }).then(function (b) { c.AU[n] = URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' })); }).catch(function (e) { console.error(e); }); }));   // 声が1つ読めなくても、字と絵で進む
+      return Promise.all(l.map(function (y) { var n = y[0][0]; return c.AU[n] ? 0 : get(y[2] + n + '.mp3').then(function (r) { return r.arrayBuffer(); }).then(function (b) { c.AU[n] = { a: b }; }).catch(function (e) { console.error(e); }); }));   // 声が1つ読めなくても、字と絵で進む
     });
   }
+
+  // 声の場所。ゲームの中では、全体の音量と「小さい」「とても小さい」に合わせた大きさにする（clock.js の koeData）
+  function src(n) { var x = AU[n]; if (!x) return ''; if (root.Sound && root.Sound.koeData) return (AU[n] = root.Sound.koeData(x.a, x.u ? x : null)).u; if (!x.u) x.u = URL.createObjectURL(new Blob([x.a], { type: 'audio/mpeg' })); return x.u; }
 
   // ---- アメの絵 ---- 10こ入りの ふくろ と、ばらのアメ。st＝{ t: はじめの ふくろの数, o: はじめの ばらの数（5まで）, br: ふくろを1つ あけたか, g: わたす数（空の丸を出す）, tk: わたした数, pk: のこりを つめて ならべる }。形は st だけで決まる（もう1かい も、st を戻すだけ）
   // 数はいつも字でも出す（覚えておかなくてよいように）。たずねている間は、答えになる所だけ「？」にする（B.ask）
@@ -102,7 +105,7 @@
     function say(no, cue, txt) {
       if (no[0] !== 'n') last = no; $('.jgs').dataset.no = no; var len = M[no].s, t0 = 0, a0 = Date.now(), real = false, i = 0, end = false; cue = cue || []; $('.jgs').textContent = txt || SAY[no][1]; hold(false);
       now = { no: no, at: function () { return real ? au.currentTime : t0; } }; var me = now;
-      if (AU[no]) { au.src = AU[no]; au.onplaying = function () { if (me === now) real = true; }; au.onended = function () { if (me === now) end = true; }; sound(); } else if (o.say) o.say(SAY[no][1]);
+      if (AU[no]) { if (root.Sound && root.Sound.koeUse) root.Sound.koeUse(au, function () { return src(no); }); else au.src = src(no); au.onplaying = function () { if (me === now) real = true; }; au.onended = function () { if (me === now) end = true; }; sound(); } else if (o.say) o.say(SAY[no][1]);
       return Promise.race([ends, new Promise(function (ok) {
         var k = setInterval(function () {
           var n = Date.now(); if (!held && !document.hidden) t0 += Math.min(n - a0, 200) / 1000; a0 = n; if (gone() || me !== now) { clearInterval(k); return ok('cut'); }
@@ -233,7 +236,7 @@
     async function run() {
       var chk = R.mode === 'check', L0 = T0[o.id || 'kuri'], d = card('<h2>' + (chk ? 'おぼえているかな？' : L0) + '</h2>' + IM + '<div class="pl">' + (chk ? '<span><i>✏️</i>1もん</span><span><i>🏁</i>おしまい</span>' : '<span><i>✋</i>いっしょに 1もん</span><span><i>✏️</i>じぶんで 3もん</span><span><i>🏁</i>おしまい</span>') + '</div><div class="row2"><button class="go" data-v="go" disabled>じゅんび中</button>' + (o.fast && !chk ? '<button data-v="try" disabled>さきに 2もん とく</button>' : '') + '<button data-v="x">やめる</button></div>' + CR);
       var g = d.querySelector('[data-v=go]'), v, ready = load(o).then(function () { if (KIT[o.id]) { K = KIT[o.id]({ COL: COL, W: W, $: $, S: S, L: L, rg: rg, ends: ends, tell: tell, say: say, wait: wait, gone: gone, hush: hush, ask: ask, nudge: nudge, repeat: repeat, count: count }); B = K.board($('.jgb svg')); W.classList.add(o.id); } g.textContent = '▶ はじめる'; Array.prototype.forEach.call(d.querySelectorAll('button'), function (b) { b.disabled = false; }); }, function (e) { console.error(e); g.textContent = 'よみこめません'; });
-      v = await Promise.race([ends, new Promise(function (ok) { Array.prototype.forEach.call(d.querySelectorAll('button'), function (b) { b.addEventListener('click', function () { S('tap'); if (b.dataset.v !== 'x') { au.src = AU.n1 || ''; au.muted = true; var p = au.play(); if (p && p.catch) p.catch(function () {}); au.muted = false; au.pause(); } ok(b.dataset.v); }); }); })]);
+      v = await Promise.race([ends, new Promise(function (ok) { Array.prototype.forEach.call(d.querySelectorAll('button'), function (b) { b.addEventListener('click', function () { S('tap'); if (b.dataset.v !== 'x') { au.src = src('n1'); au.muted = true; var p = au.play(); if (p && p.catch) p.catch(function () {}); au.muted = false; au.pause(); } ok(b.dataset.v); }); }); })]);
       if (gone() || v === 'x') return null; d.remove(); var x;
       if (chk) { step('one', 1); pic(0); repeat(); x = make(2, []); await tell('c1'); if (gone()) return null; R.last = await solve(x[0], x[1], 0); if (gone()) return null; R.n = 1; R.ok = R.last ? 1 : 0; await finish(R.last ? 'cy' : 'cn'); return R; }
       if (v === 'try') {                         // もう分かっている子は、いっしょに解く所をとばして数字だけの2問へ。まちがえたら、いっしょにやる

@@ -73,7 +73,7 @@
     if (n.matches('span.noruby') && n.closest('.qz,.g4')) return n.closest('.qz') ? 'この字' : '';   // 《》が空の字＝読みが答えになる字（kyouka.js の ruby）。問いでは言いかえ、選ぶ物では読まない
     if (n.tagName === 'RUBY' && !n.closest('r-b')) { var y = n.querySelector('rt'); if (y) return y.textContent; }
     if (n.matches('.ws')) return n.textContent.replace(/\s+/g, '');   // 漢字を書く文は、1字ずつ箱に分かれている
-    var o = ''; n.childNodes.forEach(function (c) { var b = c.nodeType === 1 && BLOCK.test(c.tagName), t = plain(c); o += t + (b && t.trim() ? '。' : c.nodeType === 1 && t.trim() && /^(SMALL|B|I|SPAN)$/.test(c.tagName) ? ' ' : ''); }); return o;
+    var o = ''; n.childNodes.forEach(function (c) { var b = c.nodeType === 1 && BLOCK.test(c.tagName), t = plain(c); o += t + (b && t.trim() ? '。' : c.nodeType === 1 && t.trim() && /^(SMALL|B|I|SPAN)$/.test(c.tagName) && !(/^[BI]$/.test(c.tagName) && /\d$/.test(t) && c.nextSibling && /^[^\s\d]/.test(c.nextSibling.textContent)) ? ' ' : ''); }); return o;
   }
   // 絵文字がならぶ問題は、1つずつ読まずに「りんごの絵」と言う
   var PIC = { '🍎': 'りんご', '🍪': 'クッキー', '🍓': 'いちご', '🍩': 'ドーナツ' };
@@ -87,7 +87,8 @@
       if (!n.querySelector('button,a,[role=button]') && !Array.prototype.some.call(n.children, function (c) { return BLOCK.test(c.tagName) && c.textContent.length > 40; }) || n.dataset.yo != null) { var t = tidy(plain(n)); if (t) L.push({ t: t, el: n }); return; }
       n.childNodes.forEach(function (c) { if (c.nodeType === 1) walk(c); else if (c.nodeType === 3 && c.nodeValue.trim()) L.push({ t: c.nodeValue }); });
     })(box);
-    var q = box.querySelector('.qz'); if (q) { L = L.filter(function (x) { return x.b || !x.el || !x.el.closest('.hd'); }); var g = guard(tidy(plain(q)), [].map.call(box.querySelectorAll('.g4 [data-q]'), function (b) { var d = b.cloneNode(true); d.querySelectorAll('rt').forEach(function (r) { r.remove(); }); return d.textContent; })); L.forEach(function (x) { if (x.el === q) x.t = g.q; else if (g.mute && x.b && x.el.closest('.g4')) x.t = ''; }); if (g.mute) { for (var i = L.length - 1; i >= 0; i--) if (L[i].b && L[i].el.closest('.g4')) L.splice(i, 1); L.push({ t: LOOK }); } }
+    var q = box.querySelector('.qz'); if (q) { var hq = L.filter(function (x) { return !x.b && x.el && x.el.closest('.hd .qn'); }); L = L.filter(function (x) { return x.b || !x.el || !x.el.closest('.hd'); }); if (hq.length) L.splice.apply(L, [L.map(function (x) { return x.el === q || x.el && q.contains(x.el); }).lastIndexOf(true) + 1, 0].concat(hq));   // 横向きの一言は上の段（.hd）の中にある（ui.js の narabe）。縦向きと同じく、問題の次に読む
+    var g = guard(tidy(plain(q)), [].map.call(box.querySelectorAll('.g4 [data-q]'), function (b) { var d = b.cloneNode(true); d.querySelectorAll('rt').forEach(function (r) { r.remove(); }); return d.textContent; })); L.forEach(function (x) { if (x.el === q) x.t = g.q; else if (g.mute && x.b && x.el.closest('.g4')) x.t = ''; }); if (g.mute) { for (var i = L.length - 1; i >= 0; i--) if (L[i].b && L[i].el.closest('.g4')) L.splice(i, 1); L.push({ t: LOOK }); } }
     if (box.querySelector('.kyp')) L.push({ t: 'すうじを おして、こたえてね。', el: box.querySelector('.kyd') });
     if (box.matches('.wp')) L.push({ t: 'ゆびで かいて、できた を おしてね。', el: box.querySelector('.wb') });
     return L.concat(B).filter(function (x) { return x.t || x.b; });

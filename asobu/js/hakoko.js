@@ -19,7 +19,14 @@
     function floor(x, z, y) { if (hito(x, z)) return null; if (fly) return p.free(x, p.y, z) ? p.y : null; var u = p.under(x, y + 1.15, z, 3); return u == null || Math.abs(u - y) > 1.1 || !p.free(x, u + 0.02, z) ? null : u; }
     function look() { var a = B.cam.position; return Math.atan2(p.x - a.x, p.z - a.z); }   // カメラから主人公への向き
     // 主人公の前の 立てる所をさがし、そこへ まっすぐ走れる いちばん遠い所から始める
+    // B.hashi（自分の家）：建てている所を ふさがないように、画面の左右のはしに近い 立てる所で、少し奥（スティックやボタンに かからない所）で待つ（お子さんの声「箱がじゃまで、家が建てられません」12-30）。無ければ いつもの前
+    function hashi() {
+      var f = look(), best = null, n = 0; [2.6, 3.4, 4.2, 5, 5.8].forEach(function (r) { [0.3, 0.45, 0.6, 0.85, 1.1, 1.35].forEach(function (b) { [b, -b].forEach(function (a) {
+        var x = p.x + Math.sin(f + a) * r, z = p.z + Math.cos(f + a) * r, y = floor(x, z, p.y), w, e; if (y == null) return; v.set(x, y + 0.5, z).project(B.cam); w = Math.abs(v.x); if (v.z > 1 || w > 0.86 || w < 0.55 || Math.abs(v.y) > 0.75 || hid(x, y + 0.6, z)) return;
+        e = Math.abs(w - 0.7) + Math.max(0, -0.06 - v.y) * 1.5 + Math.max(0, v.y) * 1.2; if (!best || e < best.e) best = { e: e, v: 9, n: 0, x: x, y: y, z: z, to: [x, z] }; }); }); }); return best;
+    }
     function plan() {
+      var h0 = B.hashi && hashi(); if (h0) return h0;
       var f = look(), d0 = p.under(p.x, p.y + 0.1, p.z, 24), best = null; fly = d0 == null || p.y - d0 > 1.6;
       (B.cam.aspect < 0.8 ? [0.68, -0.68, 0.5, -0.5] : [0.72, -0.72, 0.5, -0.5]).concat([0.95, -0.95, 1.25, -1.25, 1.7, -1.7]).forEach(function (a) {
         if (best && best.v > 3.5) return; var tx = p.x + Math.sin(f + a) * NEAR, tz = p.z + Math.cos(f + a) * NEAR, ty = floor(tx, tz, p.y); if (ty == null) return; v.set(tx, ty + 0.5, tz).project(B.cam); var pen = Math.abs(v.x) > 0.72 || v.z > 1 || hid(tx, ty + 0.6, tz) ? 7 : 0;   // 止まる所が 画面のはしに かくれない方を選ぶ
@@ -40,7 +47,7 @@
           if (u == null || Math.hypot(nx - p.x, nz - p.z) < 1.1) { lost += dt; act_stop(); } else { k.x = nx; k.z = nz; k.y += (u - k.y) * (1 - Math.exp(-dt * 16)); } } else act_stop();
       } else {
         turn(Math.atan2(p.x - k.x, p.z - k.z), dt, 9); if (k.st === 'tomaru' && t > 0.5) act('tanomu');
-        var far = Math.hypot(p.x - k.x, p.z - k.z); if (k.st === 'tanomu' && t > 0.6 && (far > 4 || Math.abs(p.y - k.y) > 2.2 || (ura = kage() ? ura + dt : 0) > 1.2) && p.on !== false) { ura = -3; chase(far); }   // 主人公が歩いて行ったら、ついて行く
+        var far = Math.hypot(p.x - k.x, p.z - k.z); if (k.st === 'tanomu' && t > 0.6 && (far > (B.hashi ? 7.2 : 4) || Math.abs(p.y - k.y) > 2.2 || (ura = kage() ? ura + dt : 0) > 1.2) && p.on !== false) { ura = -3; chase(far); }   // 主人公が歩いて行ったら、ついて行く
       }
       mx.update(still ? dt * 0.6 : dt); put(); sh.tick();
     };
