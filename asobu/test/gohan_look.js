@@ -15,7 +15,7 @@ async function run(br, size) {
   await p.goto('http://127.0.0.1:' + srv.address().port + '/asobu/'); await p.waitForSelector('#go');
   await p.evaluate(async function () { var j = function (u) { return fetch(u).then(function (r) { return r.json(); }); }, C = GameCore.make(await j('data/rules.json'), GameRules, await j('data/town.json'), QuizKyouka), s = C.newSave(5); s.friend = 'p1'; s.friends = ['p1']; s.clear = 4; s.hero.now = 8; s.hero.grade = 2; s.osu = 1; s.pos = [20, 34]; s.hero.lv = 22; s.hero.w = 'w3'; ['story', 'intro', 'walk', 'adv', 'craft', 'type', 'fuse', 'quiz', 'def', 'n4', 'n2'].forEach(function (k) { s.seen[k] = 1; }); await GameSave.put(s); });
   // 今の子（記録に おなか が無い）は半分から
-  await set('s.coin=60;'); await shot('地図_はじめ'); await cut('地図'); if (await p.locator('#nk .hf:not(.off)').count() !== 2 || await p.locator('#nk .on').count()) ng(size, 'はじめの おなか・ハート');
+  await set('s.coin=60;s.tk={eat:{n:1},run:{n:1},ren:{n:3,c:3,u:"2099-01-01"}};'); await shot('地図_はじめ'); await cut('地図'); if (await p.locator('#nk .hf:not(.off)').count() !== 2 || await p.locator('#nk .on').count()) ng(size, 'はじめの おなか・ハート');
   await p.click('#nk'); await p.waitForSelector('.ghp'); await shot('ごはん_なし'); await cut('ごはん_なし');
   // おなかがすいた合図は1回だけ。コインもごはんも無ければ木の実
   await set('s.coin=0;s.naka={p1:{n:2,b:0}};s.hurt={hero:60,p1:70};s.tire={hero:9,p1:9};'); await p.waitForSelector('.gsi', { timeout: 9000 }).catch(function () { ng(size, 'おなかの合図が出ない'); }); await shot('地図_すいた'); await p.click('#nk'); await p.waitForSelector('.ghf'); await shot('ごはん_木の実'); await p.click('[data-e=ki]'); await p.waitForSelector('.eas'); await shot('木の実を食べた'); await p.locator('.ov .row button').click(); await p.waitForTimeout(300);
