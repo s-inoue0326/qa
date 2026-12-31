@@ -3,7 +3,7 @@
 // Kurai.open({ a, o, b, only: 1つの位だけ（0＝一の位）, KY, tap, ok, ng, kura: くらべる問題（「のこり」と言わない）, mae: 前の絵へもどるボタンを出す, owari: 終わりのボタンの字、at: 前に とじた手の番号（授業 hiku3.js） }) → { done, at, mae, m: まちがえた回数 }
 // ひき算は、引く数も 同じ絵・同じ大きさで 下の「−」のわくに出す（本人 2026-12-30「ここにも入れてあげて」）。とる前＝うすい点線（とる分）、とった後＝上から うつった物。両方を濃く出すと たし算に見えるため
 // 答えの数は、こちらからは書かない。子どもが数えて選んだ数だけを、その位の下に書く。大きさは 棒の太さ --u の1つで決まり、板1まい＝棒10本になる。1の玉だけは 数えやすいように 大きめ（棒の太さの2.4倍。本人 12-30「一番が小さい」）
-// 借りた10この まとまりは、来た位の色の枠で囲む（棒1本から来た10この玉＝緑、板1まいから来た10本の棒＝青。本人 12-30）
+// 借りた10この まとまりは、来た位の色の点線の枠で囲む（棒1本から来た10この玉＝緑、板1まいから来た10本の棒＝青。本人 12-30。太い線は見づらいので点線に、本人 12-31。とる分の赤い点線とは色で見分ける）
 (function (root) {
   'use strict';
   var NA = ['1', '10', '100'];
@@ -80,6 +80,12 @@
         d.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { o.tap(); end({}); }; }); if ($('[data-m]')) $('[data-m]').onclick = function () { o.tap(); end({ mae: 1 }); };
         d.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { osu(p, b.dataset.v, b); }; }); if ($('[data-e]')) $('[data-e]').onclick = function () { o.tap(); end({ done: true }); };
         if (p && p.t === 'kari') { var v = tama(p.from); if (v) { v.classList.add('hik'); v.onclick = function () { osu(p, '', v); }; } }
+        // 絵の方をさわった時：する事が1つだけの番（借りる・送る・とる）は、いま光っている部屋か 借りる先の部屋なら、下のボタンと同じに進む。選ぶ番や、ほかの部屋では進めず、下のボタンを はずませて「押すのは こっち」と知らせる（2026-12-31）
+        $('.krm').onclick = function (e) {
+          var g = $('.krc .go[data-v]'), k = e.target.closest('.krr'); if (!p || busy || e.target.closest('.hik')) return;
+          if (g && k && (+k.dataset.i === p.i || p.t === 'kari' && +k.dataset.i === p.from)) return osu(p, '', g);
+          var c = $('.krc'); c.classList.remove('yobu'); void c.offsetWidth; c.classList.add('yobu');
+        };
       }
       function tama(i) { var l = d.querySelectorAll('.k' + i + ' .krb .kg > :not(.x)'); return l[l.length - 1]; }
       function bt(v, t, c) { return '<button data-v="' + v + '" class="' + (c || '') + '">' + t + '</button>'; }
