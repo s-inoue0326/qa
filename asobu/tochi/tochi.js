@@ -203,7 +203,7 @@
     function touch(px, py) {
       handT = 4; if (deep === 3) return tap3(px, py);
       if (A && SO && !deep && !busy && !$('.tc-ov') && SO.hit(A.player)) { tapped = true; return; }   // 敵のそばでは、画面をさわっても たたく
-      if (A && !inland(A.player.x, A.player.z)) { if (spotT && spotT.k !== 'umigo' && !$('.tc-ov')) { snd('tap'); spotT.f(); } return; }   // 町の中では 置かない（道具も かくれている）。さわると、近くの人と話す
+      if (A && !inland(A.player.x, A.player.z)) { if (spotT && spotT.k !== 'umigo' && !(spotT.nori && GO && GO.d.ok) && !$('.tc-ov')) { snd('tap'); spotT.f(); } return; }   // 町の中では 置かない（道具も かくれている）。さわると、近くの人と話す。乗り物だけは「乗る」ボタンを押した時だけ（旅から帰った所が のりばの すぐ前なので、画面をさわっただけで また出発していた。2026-12-31）
       var c = A ? A.camera : cam, r = el.getBoundingClientRect(), v = new T3.Vector3((px - r.left) / r.width * 2 - 1, -(py - r.top) / r.height * 2 + 1, 0.5).unproject(c), o = c.position, d = v.sub(o).normalize(), h = W.ray([o.x + C.W / 2, o.y + C.BASE, o.z + C.D / 2], [d.x, d.y, d.z], tool === 'cut' || tool === 'dye', A ? roof : cap, deep === 1 ? roof - 1 : 0); if (!h) return; if (MT) return MT.tap(h.cell.map(function (x, i) { return x + h.n[i]; }));
       if (A && Math.hypot(h.cell[0] - 15.5 - A.player.x, h.cell[2] - 15.5 - A.player.z) > 9) return msg('もう少《すこ》し 近《ちか》くへ行《い》こう。'); var q = h.cell, R, nt = deep === 1 && W.info(q[0], q[1], q[2]);
       if (nt && nt.nat && !nt.hard && (nt.ore || tool === 'cut' || tool === 'put' && h.n[1] > 0 && q[1] >= roof - 2)) { var fy = Math.floor(A.player.y + 0.1) + C.BASE; if (Math.hypot(q[0] - 15.5 - A.player.x, q[2] - 15.5 - A.player.z) > 4) return msg('もう少《すこ》し 近《ちか》くへ行《い》こう。'); if (q[1] === fy || q[1] === fy + 1) { dig(q[0], fy, q[2]); return; } if (nt.ore) return no('ore', q); }
