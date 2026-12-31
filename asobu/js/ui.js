@@ -554,6 +554,7 @@
       if (Matomete.use(s, d)) { s.mt.end = 1; KT = s.live && /^(mini|tochi)$/.test(s.live.k) || dun && $('.cvt') ? KTL : 0; KTW = GameSave.id(); save(); if ($('#hpx')) hud(); toast('紙が なくなったよ。いまの ' + (s.live && s.live.k === 'battle' ? '戦い' : '遊び') + 'は さいごまで 遊べるよ'); mtSay('かみが なくなったよ。'); } else if (a > 60 && s.mt.left <= 60) { toast('あと 1ぷん 遊べるよ'); mtSay('あと 1ぷん あそべるよ。'); }
       if (Matomete.ato1(a) !== Matomete.ato1(s.mt.left)) { goatPut(true); save(); } return;
     }
+    if (KT > 0 && KTW !== GameSave.id()) KT = 0;
     if (KT > 0) { KT = Math.max(0, KT - d); askedAt = T.active; if (KT) return; }
     mtFuru(); if (s.mt && s.mt.end && !MTE && $('#fd') && gapOk(true)) { MTE = true; owDone().catch(function (e) { console.error(e); }).then(function () { MTE = false; }); }
   }

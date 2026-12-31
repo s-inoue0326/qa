@@ -458,8 +458,8 @@
     function eggPk(s, r, day) {
       var e = s.hero.egg = s.hero.egg || { all: 0, wait: 0, rev: 0, day: '', id: '', n: 0 }, O = e.o = e.o || {}, k = r.k + '|' + (r.like || ''), p = s.pend, h, l, c;
       h = O[k] === 2 || r.hasty || p && p.k === r.k && (p.like || '') === (r.like || '') && p.hasty; if (r.quit) { delete O[k]; O[k] = h ? 2 : 1; l = Object.keys(O); if (l.length > 20) delete O[l[0]]; delete e.ok; return; }
-      if (r.cnt && !O[k]) l = Object.keys(O).filter(function (x) { return x.split('|')[0] === r.k; })[0], k = l || k;   // 数字を変えた形で やめた問題を、ほかの入口で元の形で解いた時も、1問として数える
-      h = h || O[k] === 2; c = O[k]; if (c || !r.cnt && e.ok !== day + '|' + k) C.eggAsk(s, { right: r.right && !h, hasty: h, early: r.early, probe: r.probe }, day); delete O[k]; e.ok = day + '|' + k; return !!c;   // true＝とちゅうで閉じて、まだ数えていなかった1問
+      if (r.cnt && !O[k] && String(e.ok || '').indexOf(day + '|' + r.k + '|')) l = Object.keys(O).filter(function (x) { return x.split('|')[0] === r.k; })[0], k = l || k;   // 数字を変えた形で やめた問題を、ほかの入口で元の形で解いた時も、1問として数える
+      h = h || O[k] === 2; c = O[k]; if (c || !r.cnt && e.ok !== day + '|' + k) C.eggAsk(s, { right: r.right && !h, hasty: h, early: r.early, probe: r.probe }, day); delete O[k]; e.ok = day + '|' + k; return c === 1;   // true＝とちゅうで閉じて、まだ数えていなかった1問（早押しの まちがい＝2 は数えない）
     }
     C.eggFin = function (s) { if (s.hero.egg) delete s.hero.egg.ok; };   // 「できた」の表示まで終わった・新しく1問を出した。次に同じ問題が出ても、新しい1問として数える（数字を変えられない問題が1問だけ残った時のため）
     C.packDone = function (s, r, day) {
