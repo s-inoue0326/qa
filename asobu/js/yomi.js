@@ -73,7 +73,7 @@
     if (n.matches('span.noruby') && n.closest('.qz,.g4')) return n.closest('.qz') ? 'この字' : '';   // 《》が空の字＝読みが答えになる字（kyouka.js の ruby）。問いでは言いかえ、選ぶ物では読まない
     if (n.tagName === 'RUBY' && !n.closest('r-b')) { var y = n.querySelector('rt'); if (y) return y.textContent; }
     if (n.matches('.ws')) return n.textContent.replace(/\s+/g, '');   // 漢字を書く文は、1字ずつ箱に分かれている
-    var o = ''; n.childNodes.forEach(function (c) { var b = c.nodeType === 1 && BLOCK.test(c.tagName), t = plain(c); o += t + (b && t.trim() ? '。' : c.nodeType === 1 && t.trim() && /^(SMALL|B|I|SPAN)$/.test(c.tagName) ? ' ' : ''); }); return o;
+    var o = ''; n.childNodes.forEach(function (c) { var b = c.nodeType === 1 && BLOCK.test(c.tagName), t = plain(c); o += t + (b && t.trim() ? '。' : c.nodeType === 1 && t.trim() && /^(SMALL|B|I|SPAN)$/.test(c.tagName) && !(/^[BI]$/.test(c.tagName) && /\d$/.test(t) && c.nextSibling && /^[^\s\d]/.test(c.nextSibling.textContent)) ? ' ' : ''); }); return o;
   }
   // 絵文字がならぶ問題は、1つずつ読まずに「りんごの絵」と言う
   var PIC = { '🍎': 'りんご', '🍪': 'クッキー', '🍓': 'いちご', '🍩': 'ドーナツ' };

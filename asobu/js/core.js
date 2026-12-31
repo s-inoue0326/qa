@@ -69,7 +69,11 @@
     C.egg = function (s) { var e = s.hero.egg; return e && e.id ? { id: e.id, type: mon(e.id).type, n: e.n, left: R.egg.hatch - e.n } : null; };
     // 知らせること（たまご・生まれた・しんか）は s.news にためて、歩く画面に もどったときに見せる
     // s.tamaD＝{ d: 日, n: その日に出た たまご, h: その日に かえった子 }。親のリモコンの「今日のたまご」が、端末の控えから読む（../enkaku/tama.js）
-    function news(s, k, id) { if (k === 'egg' || k === 'tano' || k === 'hatch') { var y = C.kyou(), Z = s.tamaD && s.tamaD.d === y ? s.tamaD : s.tamaD = { d: y, n: 0, h: 0 }; Z[k === 'egg' ? 'n' : k === 'tano' ? 't' : 'h'] = (Z[k === 'egg' ? 'n' : k === 'tano' ? 't' : 'h'] || 0) + 1; } if (s.hero.egg) s.hero.egg.m = R.egg.hatch; (s.news = s.news || []).push({ k: k, id: id || '' }); }
+    // 遊びの記録（たまごの数を決めるため。画面には出さない。本人 2026-12-31「何分やって、何回バトルしたか」）。s.quiz.days[日].tk＝
+    //   { t: {所: 秒}, h: 問題なしで遊べる時間の秒, b: 始めた戦い, w: 勝ち, wh: そのうち問題なしの時間の勝ち, so: w のうち家の外の勝ち（始めた数 b には入らない）, cv: 洞窟で倒した数, e: {たまごが出た理由: 数} }
+    //   理由＝drop 問題がたまって敵が落とした・tame たまったので勝たずに出た・rev 復習・boss ボス・first はじめ・oya 親が送った・t おたのしみ
+    C.kiro = function (s, day, k, sub, n) { if (!day || !s.quiz || !s.quiz.days) return; var D = C.quizDay(s, day), K = D.tk = D.tk || {}, o = sub == null ? K : K[k] = K[k] || {}, i = sub == null ? k : sub; o[i] = Math.round(((o[i] || 0) + (n == null ? 1 : n)) * 10) / 10; };
+    function news(s, k, id, why) { if (k === 'egg' || k === 'tano') C.kiro(s, C.kyou(), 'e', k === 'tano' ? 't' : why || (id === 'drop' ? 'drop' : 'tame')); if (k === 'egg' || k === 'tano' || k === 'hatch') { var y = C.kyou(), Z = s.tamaD && s.tamaD.d === y ? s.tamaD : s.tamaD = { d: y, n: 0, h: 0 }; Z[k === 'egg' ? 'n' : k === 'tano' ? 't' : 'h'] = (Z[k === 'egg' ? 'n' : k === 'tano' ? 't' : 'h'] || 0) + 1; } if (s.hero.egg) s.hero.egg.m = R.egg.hatch; (s.news = s.news || []).push({ k: k, id: id || '' }); }
     C.friendStats = function (s, id) { return G.stats(R, 'friend', T.eff(s.hero), { role: mon(id).role, stage: C.evolves(id) ? T.evoStat(s.hero, id) : 0, st: mon(id).st }); };   // 仲間は主人公と同じLv（経験値がいつも同じだけ入るため）
     C.wilds = function (s) { return W.locals(C.chap(s), C.foeIdx(s, 0)).map(mon); };   // いまの島の ふつうの子（画面の飾りなどに使う）
     // 宿題の戦いの相手・ダンジョンの顔ぶれ。くじで選ばず、外の出会いと同じ決まり（同じ子を続けない・旅の子も来る）
@@ -164,7 +168,7 @@
     C.sotoKo = function (s, b, id, B, day) {
       if (!B || !(B.n > 0) || B.over) throw new Error('かっていない'); B.over = 'win'; var m = mon(id), K = R.tiers[m.tier], ko = R.soto.ko, g = sotoPut(s, R.soto.gift[b], R.soto.win), n = C.sotoNode(s);
       g.type = m.type; g.mat = Math.max(1, Math.round(K.mat * ko)); g.coin = Math.max(1, Math.round(K.coin * (1 + (C.foeLv(s, n) - 1) * R.coinPerFoeLv) * C.mode(s).coin * W.rate(C.chap(s), id).coin * ko)); s.bag[m.type] += g.mat; s.coin += g.coin; s.beaten[id] = (s.beaten[id] || 0) + 1; C.taleAdd(s, 'calm');
-      W.note(s, id); s.sotoN = (s.sotoN || 0) + 1; g.egg = C.eggDrop(s, id, day); g.soon = C.eggSoon(s, day); return g;
+      W.note(s, id); s.sotoN = (s.sotoN || 0) + 1; C.kiro(s, day, 'w'); C.kiro(s, day, 'so'); if (B.hk) C.kiro(s, day, 'wh'); g.egg = C.eggDrop(s, id, day); g.soon = C.eggSoon(s, day); return g;
     };
     C.sotoBox = function (s, b, day, look) { var o = (s.soto = s.soto || {}).box = s.soto.box || {}, f = !o[b]; if (o[b] === day) return null; if (look) return true; o[b] = day; return sotoPut(s, b === 'soko' ? R.soto.umiBox : R.soto.box[b], f ? R.soto.first : R.soto.again); };
     C.sotoNode = function (s) { for (var n = Math.min(s.clear, C.last); n > 0 && A.nodes[n].kind !== 'battle'; n--); return n; };
@@ -259,7 +263,7 @@
       var m = mon(id), K = R.tiers[m.tier], boss = C.isBoss(id), md = C.mode(s), coin = Math.round(K.coin * C.coinMul(C.foeLv(s, n, boss)) * md.coin * (boss ? 1 : W.rate(C.chap(s), id).coin)), pot = s.pot < R.heal.max && G.rng(nextSeed(s))() < R.heal.drop * md.drop;
       s.bag[m.type] += K.mat; s.coin += coin; if (pot) s.pot++; var first = !s.beaten[id]; s.beaten[id] = (s.beaten[id] || 0) + 1; if (!wild) delete s.tries[n];
       if (wild && !boss) C.taleAdd(s, 'calm'); var mc = 0; if (B.mid && !(s.chu || {})[B.mid.w]) { (s.chu = s.chu || {})[B.mid.w] = 1; mc = Math.round(A.tale.coin * R.tiers.s.coin * C.coinMul(s.hero.lv) * md.coin * R.chu.coin); s.coin += mc; }
-      if (boss) { T.bossWon(s.hero); if (T.eggGet(s.hero, s.friends)) news(s, 'egg'); }
+      if (boss) { T.bossWon(s.hero); if (T.eggGet(s.hero, s.friends)) news(s, 'egg', '', 'boss'); }
       if (W.kind(id) === 'legend') { W.legendWon(s); if (s.friends.indexOf(id) < 0) { s.friends.push(id); news(s, 'legend', id); } }   // 伝説の子は 勝つと仲間になる（1回だけ）
       // つぎの章へ。経験値は もんだいから入る（C.quizDone）
       [B.hero, B.friend].forEach(function (u) { if (u.hp > 0) G.mpAdd(u, Math.round(u.s.mp * R.mp.win)); }); C.keepHp(s, B);   // 勝って回復したMPも、次の戦いへ持ちこす
@@ -286,7 +290,7 @@
     // 段と経験値は grow.js（T.answer）が決める。はじめの1問だけ、もらえるキラが変わる。B が無いときは とっくん。入った経験値を返す
     C.newQuiz = function () { return { all: 0, ok: 0, sec: 0, fast: 0, seen: {}, days: {} }; };
     C.quizDay = function (s, day) { var D = s.quiz.days, k = Object.keys(D).sort(); if (!D[day]) { D[day] = { n: 0, ok: 0, sec: 0, play: 0, re: 0, reOk: 0 }; if (k.length >= 90) delete D[k[0]]; } return D[day]; };
-    function eggNews(s, o) { if (o.hatch) { s.friends.push(o.hatch); news(s, 'hatch', o.hatch); } if (o.found) news(s, 'egg'); }
+    function eggNews(s, o) { if (o.hatch) { s.friends.push(o.hatch); news(s, 'hatch', o.hatch); } if (o.found) news(s, 'egg', '', o.found === 'review' ? 'rev' : 'first'); }
     function pal(s, a) { if (C.evolves(s.friend) && T.palStep(s.hero, s.friend, a)) { news(s, 'grow', s.friend); var w = C.ownMove(s, s.friend), p = s.set[s.friend]; if (w && p && p.length < R.slots && p.indexOf(w.id) < 0) p.push(w.id); } }   // いっしょに解いた仲間が育つ
     // ---- てきとうに答えても勝てないようにする（数字は rules.json の think） ----
     // 「早い」＝問題を読めないほど早い。疑うのは早い「まちがい」だけで、早い正解は疑わない。r.hasty は画面が C.fastSec で付ける
@@ -569,7 +573,7 @@
     // 戦いの画面に大きく出せる、短い問題だけ（問い26字・答え9字まで）。{ b: 教科, id, x }。無ければ null（算数を出す）
     C.mixMake = function (s, rand, plain, day) { var b = C.mixSub(s), z = b && C.subMake(s, b, rand, day, function (x) { return plain(x.q).length <= 26 && x.c.every(function (c) { return plain(c).length <= 9; }); }); if (!z) return null; z.b = b; return z; };
     // 遊べる時間（matomete.js）の戦いの1手：問題は出さず、ボスのランプだけ、合った時と同じに進める。たまごは「解いた問題の数」なので、紙の丸つけ・なおすの時に進み（C.subDone）、ここでは進めない
-    C.himaMark = function (s, B) { if (B && B.lamp) T.bossAnswer(B, true); };
+    C.himaMark = function (s, B) { if (B) B.hk = 1; if (B && B.lamp) T.bossAnswer(B, true); };
     C.subFight = function (s, B, r, day) { var e = C.subDone(s, r, day); C.thinkLog(s, B, r, day); if (B.lamp) T.bossAnswer(B, r.right); B.ask = (B.ask || 0) + 1; return e; };   // 戦いの中の ほかの教科（この手番の問題は解いた、と数える）
     // よける は、続けて dodgeRow 回まで。その次は書いて受ける（ちがっても「雑」と同じ軽さ。よけるより損にしない）
     // ---- 2章からの頼みごと（town.json の tale）。s.tale＝w どの章か・i 何個目の頼みか・on 引き受けたか・n 進んだ数 ----
