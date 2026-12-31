@@ -14,6 +14,19 @@
     var r = [], y, i; for (y = 0; y < 63; y++) { var a = Array(32).fill('T'); if (y > 32 && y < 37) for (i = 27; i < 32; i++) a[i] = y === 34 || y === 35 ? '=' : i > 27 ? '*' : 'T'; r.push(a.join('')); }
     return { id: 'machi', skin: 'kusa', tall: 1, name: '家族の街', start: [29, 34], rows: r, plots: [], objects: [], safe: [[0, 0, 31, 62]], ev: [{ id: 'sk5', kind: 'sakai', at: [27, 34], block: [[27, 35]], to: 'kusa', in: [58, 33], face: 'left', rest: 'w2', name: '草原' }] };
   }
+  // 見本を試す入口（sekai.html の3つのボタン）。to＝hama（はじめの浜から）・mon（東の門の前から）・mae（ふだんの記録の写しで）。見本の入れ物を空にしてから始める
+  function idb(n, mode, f) { return new Promise(function (ok, ng) { var q = indexedDB.open(n, 1); q.onupgradeneeded = function () { q.result.createObjectStore('save'); }; q.onerror = function () { ng(q.error); }; q.onsuccess = function () { var d = q.result, t = d.transaction('save', mode), r = f(t.objectStore('save')); t.oncomplete = function () { d.close(); ok(r); }; t.onerror = function () { d.close(); ng(t.error); }; }; }); }
+  S.tame = async function () {
+    var m = S.on && /[?&]to=(hama|mon|mae)/.exec(location.search), l = []; if (!m) return; S.want = m[1];
+    if (S.want === 'mae') await idb('honmono_kids_save', 'readonly', function (o) { o.openCursor().onsuccess = function (e) { var c = e.target.result; if (c) { if (!/^old_/.test(c.key)) l.push([c.key, c.value]); c.continue(); } }; });
+    await idb('kids_save', 'readwrite', function (o) { o.clear(); l.forEach(function (x) { delete x[1].sk; delete x[1].land; o.put(x[1], x[0]); }); }); await idb('kids_save_en', 'readwrite', function (o) { o.clear(); });
+    history.replaceState(null, '', location.pathname + '?sekai=1');
+  };
+  S.oku = function (s, C, A) {
+    if (!A.sekai) { A.sekai = 1; (function f(o) { for (var k in o) { if (o[k] === '南の広場だよ。') o[k] = '市場の南だよ。'; else if (o[k] && typeof o[k] === 'object') f(o[k]); } })(A); }   // 店の場所が変わった所だけ、話を直す
+    if (S.want !== 'hama' && S.want !== 'mon') return; var w = S.want === 'mon' ? 1 : 0, i; S.want = ''; s.hero.name = 'おためし'; s.friend = 'p1'; s.friends = ['p1']; C.setMath(s, 3, 1); C.setKanji(s, 3, 0); C.initSub(s, 3); Object.keys(A.story).forEach(function (k) { s.seen[k] = 1; }); for (i = 0; i < 9; i++) s.seen['n' + i] = 1; s.seen.intro = 1; s.sk = 2;
+    s.pos = [5, 43]; if (w) { s.clear = 8; s.hero.lv = 12; s.hero.won = s.told = s.gate = 1; s.pos = [55, 14]; s.warp = { w1: 1, w2: 1, w3: 1, w4: 1, w5: 1, w6: 1 }; s.rest = 'w2'; }
+  };
   // 前の1枚の地図で遊んでいた記録を、新しい土地へ移す（1度だけ）。持ち物・建てた家・宝箱・進み具合には さわらない
   S.utsu = function (s, F, safe) {
     if (!S.on || s.sk === 2) return; s.sk = 2; if (s.land || !s.pos) return; if (s.pos[0] > 31) { s.land = 'machi'; return; }

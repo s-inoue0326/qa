@@ -644,7 +644,7 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 </head>
 <body>
 <div id="app"></div>
-<script src="js/kagi.js?v=203"></script><script src="js/yoru.js?v=203" data-m="main"></script>
+<script>if (/[?&]sekai=1/.test(location.search)) (function () { var f = IDBFactory.prototype.open; IDBFactory.prototype.open = function (n) { var a = [].slice.call(arguments); if (/^kids_/.test(n)) a[0] = 'sekai_' + n; else a[0] = String(n).replace(/^honmono_/, ''); return f.apply(this, a); }; })();</script><!-- 世界の見本（?sekai=1）：記録は別の入れ物。ふだんの記録には書かない・控えも送らない --><script src="js/kagi.js?v=203"></script><script src="js/yoru.js?v=203" data-m="main"></script>
 <script src="js/kakudai.js?v=203"></script>
 <script src="js/engine.js?v=203"></script>
 <script src="js/naoshi.js?v=203"></script><script src="js/fuku.js?v=203"></script><script src="js/gakkou.js?v=203"></script><script src="js/matomete.js?v=203"></script>
@@ -738,6 +738,6 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 <script src="js/kazukae.js?v=203"></script><script src="js/ui.js?v=203"></script>
 <script src="js/nobi.js?v=203"></script>
 <script>/* 夕方6時10分の自動印刷（seicho/ の #auto）と、夜の終わり（延ばした日はその時刻）の前後は、控えを短い間で送る */window.HikaeGap = function () { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); var g = window.Yoru && Yoru.get ? Yoru.get() : {}, e = g.today && g.today < 1440 ? g.today : g.end || 1080; return m >= 1050 && m <= 1105 || m >= 1190 && m <= 1215 || m >= e - 30 && m <= e + 15 ? 3 : 10; };</script>
-<script src="../hikae/hikae.js?v=203" data-gap="10" async></script>
+<script>if (!/[?&]sekai=1/.test(location.search)) { var hk = document.createElement('script'); hk.src = '../hikae/hikae.js?v=203'; hk.dataset.gap = 10; document.body.appendChild(hk); }</script>
 </body>
 </html>
