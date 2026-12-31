@@ -2,7 +2,7 @@
 //   絵ははじめから全部見せる。文は短く区切り、□を上から順に3つうめる（1まいの おさらに □こずつ → おさらは □まい → ぜんぶで □こ）
 //   「1つ分」「いくつ分」とは言わない。外れても「ちがう」と言わず、絵のどこを見るかを光らせる。2回外れたら数えて見せて、次へ進む。ぜんぶの数だけは、教えずに たし算の形まで見せる
 // kz.ni（「1つ分の数」と「いくつ分」を2つとも答える問題）は、□が上の2つだけ
-// Kakekami.open({ kz, KY, tap, ok, say, koe（九九の声を出すか）, at（問題の箱）, miss(何番目, 入れた数) }) → Promise { done, m: [1つ目で外れた回数, 2つ目, 3つ目] }。絵は kakezu.js
+// Kakekami.open({ kz, KY, tap, ok, say, koe（九九の声を出すか）, at（問題の箱）, miss(何番目, 入れた数), kimari（さいごの□が合った時。すぐ呼ぶ）}) → Promise { done, m: [1つ目で外れた回数, 2つ目, 3つ目] }。絵は kakezu.js
 (function (root) {
   'use strict';
   function open(o) {
@@ -26,7 +26,7 @@
         if (busy) return; if (o.tap) o.tap(); if (k === '消す') v = v.slice(0, -1); else if (k === '決定') return v && kime(); else if (v.length < 2) v = v === '0' ? k : v + k; draw(); if (at < 2 && v) kime();   // はじめの2つは1けたなので、押したら決まる
       }
       function kime() {
-        busy = true; if (+v === N[at]) { box(at).classList.add('ok'); if (at > 1) { R.done = true; return shiki(); } if (ni && at) { R.done = true; return namae(); } if (o.ok) o.ok(); return ato(function () { go(at + 1); }, 450); }
+        busy = true; if (+v === N[at]) { box(at).classList.add('ok'); if (at > 1 || ni && at) { R.done = true; if (o.kimari) o.kimari(); return ni ? namae() : shiki(); } if (o.ok) o.ok(); return ato(function () { go(at + 1); }, 450); }
         miss[at]++; if (o.miss) o.miss(at, v); miru();
       }
       // 3つとも合った：「3 × 2 ＝ 6」を大きく出し、「さん・にが・ろく」の声に合わせて 3→2→6 と光らせる（押した所で すぐ鳴らす。iPad は、押してから間があくと声が出ない）
