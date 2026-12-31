@@ -43,7 +43,8 @@
     };
     k.on = function () { return !/^(aita|iu|kaeru|toi)$/.test(k.st); };
     k.tick = function (dt) {
-      k.t += dt; if (/aruku|nige|yasumu|tukare/.test(k.st)) k.all += dt; var far = b.far(); if (/aruku|yasumu|tukare/.test(k.st)) k.ho += dt; else if (k.st !== 'kaeru') k.ho = 0;   // 追われて逃げている時（nige）だけ 0 に戻る。にげた後の休み（yasumu）で はなれていれば、放っておいた秒に数える
+      k.t += dt; if (/aruku|nige|yasumu|tukare/.test(k.st)) k.all += dt; var far = b.far(); var yoru = /yasumu|tukare/.test(k.st) && far < k.fr - 0.001; k.fr = far; if (/aruku|yasumu|tukare/.test(k.st)) { if (!yoru) k.ho += dt; } else if (k.st !== 'kaeru') k.ho = 0;   // yoru＝止まっている宝箱へ近づいている＝追っている間は数えない
+        // 追われて逃げている時（nige）だけ 0 に戻る。にげた後の休み（yasumu）で はなれていれば、放っておいた秒に数える
      
       if (k.st === 'yoko') { if (b.mv(dt, 7)) { if (only) { k.set('kaeru'); } else k.set('aruku'); } else if (k.t > 6) k.set(only ? 'kaeru' : 'aruku'); }
       else if (k.st === 'aruku') { if (b.mv(dt, 1.7) || k.t > 5) { k.t = 0; b.uro(); } if (far < b.see) k.set('nige'); else if (k.all > K().matsu) { k.why = 'nogasu'; k.set('kaeru'); } }

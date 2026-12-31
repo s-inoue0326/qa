@@ -21,6 +21,7 @@ const hanare = (async () => {
   for (const kind of ['dou', 'gin', 'kin']) { const a = await make(kind); a.go(20, () => a.k.ko.st === 'aruku'); a.z.far = 2; a.go(9, () => a.k.ko.st === 'nige'); a.z.far = 9; const st = a.k.ko.st, t = a.go(60, () => !a.k.on()); is(kind + '：気づかれた後、追わずに はなれると 15秒までに敵が出る', [st, t > 10 && t < 15], ['nige', true]); a.k.end(); is(kind + '：追いかけなかった、と1回だけ記録', a.s.mzs.d.nogasu, 1); }
   { const a = await make('gin'); a.go(20, () => a.k.ko.st === 'aruku'); a.go(80, () => a.k.ko.st === 'kaeru'); is('帰り始めたすぐ後に戦いになっても、記録が残る', [a.k.ko.st, a.k.on()], ['kaeru', false]); a.k.end(); a.k.end(); is('　1回だけ', [a.s.mzs.d.nogasu, a.s.mz.n >= 4], [1, true]); }
   { const a = await make('kin'); a.go(20, () => a.k.ko.st === 'aruku'); a.z.far = 1.5; let on = true; a.go(18, () => { on = on && a.k.on(); return a.k.ko.st === 'tukare' && a.k.ko.t > 6; }); is('追っている間は、敵が出ない', on, true); a.k.end(); }
+  { const a = await make('kin'); a.go(20, () => a.k.ko.st === 'aruku'); a.z.far = 2; a.go(9, () => a.k.ko.st === 'nige'); a.z.far = 14; a.go(9, () => a.k.ko.st === 'yasumu'); a.go(11); let on = a.k.on(); a.go(3, () => { a.z.far -= 0.2; on = on && a.k.on(); return a.z.far < 2.8; }); is('はなれてから追い直している間も、敵が出ない', [on, a.z.far < 2.8], [true, true]); a.k.end(); }
   { const a = await make('dou', true); a.go(1); is('横切るだけの箱', a.k.ko.only, true); a.k.end(); is('画面を作り直しても、もう1回 横切らない', [M.deru(a.s), (a.s.mzs || {}).d], ['', undefined]); }
   global.document = D0;
 })();
