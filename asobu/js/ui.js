@@ -299,7 +299,7 @@
     var nd = needPaper(); hw = !nd && hwLeft() && !himaGo(); L = (s.live || {}).k; var big = hw || !nd && (allDone() || s.km && s.km.d === today()) ? go : tr, sml = big === go ? tr : go;
     var kd = $('.fam', g); if (kd) kd.after(big); else g.prepend(big); big.classList.add('go'); $('.sb1', g).prepend(sml); sml.classList.remove('go'); go.classList.toggle('hw', hw);
     var dn = $('.dne', g); if (dn && !allDone()) dn.remove();   // 紙が端末から読める前は、残りがあっても「できた」に見える。読めた後に合わせる
-    var kn = $('.kmn', g); go.hidden = nd; if (kn) kn.remove(); if (nd) big.after(el('<div class="kmn">宿題や問題集の紙を食べさせると、<br>冒険が始まるよ！</div>'));
+    var kn = $('.kmn', g); go.hidden = nd; if (kn) kn.remove(); if (nd) { var mk = Yomu.job() && Yomu.job().w === GameSave.id() ? Yomu.of('ng').filter(Yomu.matsu) : [], ml = mk.some(function (p) { return p.lim; }); big.after(el('<div class="kmn">' + (mk.length ? '撮った写真 ' + mk.length + 'まいは、とってあるよ。<br>' + (ml ? '明日 モンタマを開くと、読むよ。' : 'あとで、また読むね。') : '宿題や問題集の紙を食べさせると、<br>冒険が始まるよ！') + '</div>')); }
     $('span', go).textContent = !hw ? 'あそぶ' : L && L !== 'pk' && L !== 'battle' ? '続きから' : hwOld() ? '前の宿題の続き' : s.pack && s.ow && s.ow.d === today() && s.ow.n ? '宿題の続き' : '宿題を始める'; if (hw) { go.dataset.ic = '📝'; if ($('.bkn', go)) $('.bkn', go).remove(); } else if (!$('.bkn', go)) go.insertAdjacentHTML('afterbegin', boken()); if (!nd && himaGo()) $('span', go).appendChild(el('<small>' + mtFun() + '</small>'));
   }
   // 宿題が無い日に、記録から作った紙を子どもが自分で出す（dasu.js）。小学1〜3年だけ。宿題が残っている間と、夜は出さない
@@ -672,7 +672,7 @@
       if (on1.length) { r = await onaji(l); tr = r === 'toru'; r = r === 'pass'; if (r) go = await otona(); }
       else if (no.length) { r = await kora(l, 'わかった') === 'pass'; if (r) go = await otona(); }
       else if (p.st === 'book') await sorry(p, '「' + esc(p.bk.t) + '」の表紙を おぼえたよ！<div class="sub">今度は、中のページを 食べさせてね。</div>', ['わかった']);
-      else if (p.dead) await sorry(p, (p.lim ? 'きょうは、もう 紙を読めないよ。' : 'いまは、紙を読めないよ。') + '<div class="sub">撮った写真は、とってあるよ。' + (p.lim ? '明日 モンタマを開くと、読むよ。' : 'あとで、また読むね。') + '</div>', ['わかった']);
+      else if (p.dead) await sorry(p, (p.lim ? 'きょうは、もう 紙を読めないよ。' : 'いまは、紙を読めないよ。') + '<br>撮った写真 ' + Yomu.of('ng').filter(Yomu.matsu).length + 'まいは、とってあるよ。<br>' + (p.lim ? '明日 モンタマを開くと、読むよ。' : 'あとで、また読むね。'), ['わかった']);
       else if (p.re) go = await sorry(p, 'まだ 紙を読めていないよ。<div class="sub">撮った写真は、残っているよ。電波が つながったら、また読むね。</div>', ['もう1回 食べさせる', 'わかった']) === 0;
       else go = await sorry(p, (l.length > 1 ? l.length + 'まいの紙の' : 'この紙の') + '字が、うまく読めなかったよ。', ['もう1回 食べさせる', 'この紙は やめる']) === 0;
       if (!pl && me === scene) { T.pause(false); Bgm.hush(h); } if (me !== scene) return true;
