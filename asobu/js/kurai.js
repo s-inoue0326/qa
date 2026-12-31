@@ -69,9 +69,10 @@
       function size() {
         if (!d.isConnected) return removeEventListener('resize', size);   // 場面が替わって、外から消された時
         // 「とる分」のわくは、ふつうは下。横長の画面で、下に置くと絵が小さくなる時は、右よこに置く（1の玉は低いので、いつも下。yoko。大きく見える方を選ぶ）
-        var a = $('.krm'), kh = Math.min.apply(null, [].map.call(d.querySelectorAll('.kwe'), function (e) { return e.clientHeight; })), t = hiku ? waku(B) : 0, w = a.clientWidth - parseFloat(getComputedStyle(a).paddingLeft) - L * 26, sum = function (l) { return l.reduce(function (s, v) { return s + Math.max(v, 5); }, 0); };
+        var a = $('.krm'), kh = Math.min.apply(null, [].map.call(d.querySelectorAll('.kwe'), function (e) { return e.clientHeight; })), t = hiku ? waku(B) : 0, w = a.clientWidth - parseFloat(getComputedStyle(a).paddingLeft) - L * (innerWidth < 481 ? 13 : 26), sum = function (l) { return l.reduce(function (s, v) { return s + Math.max(v, 5); }, 0); };
         var us = Math.min((kh - 8 - (t ? 40 : 0)) / (maxH + .3 + t), w / sum(maxW), 34), yw = moto.map(function (v, i) { return Math.max(v, 5) + (tw[i] && i ? tw[i] + 1 : 0); }), ni = tw.slice(1).some(Boolean), uy = ni ? Math.min((kh - 44) / 10.3, (kh - 66) / (max1 + (B[0] ? Math.ceil(B[0] / 5) * 2.7 : 0) + .6), (w - tw.slice(1).filter(Boolean).length * 46 - (innerHeight < 481 ? 60 : 0)) / sum(yw), 34) : 0, y = uy > us * 1.15;
-        d.classList.toggle('yoko', y); d.style.setProperty('--u', Math.max(5, y ? uy : us).toFixed(2) + 'px'); d.style.setProperty('--t', t); d.style.setProperty('--h', maxH);
+        d.classList.toggle('yoko', y); var u1 = Math.max(5, y ? uy : us); d.style.setProperty('--u', u1.toFixed(2) + 'px'); d.style.setProperty('--v', (y || innerWidth > 480 ? u1 : Math.max(u1, Math.min(u1 * 1.7, (kh - 48) / (maxH + .3 + t)))).toFixed(2) + 'px');   // --v＝棒と板の たての1目もり。細長いスマホでは、横はば いっぱいのまま たてだけ のばす
+        d.style.setProperty('--t', t); d.style.setProperty('--h', maxH);
         d.querySelectorAll('.krr').forEach(function (e) { var i = +e.dataset.i; e.style.flex = y ? yw[i] + ' 1 ' + (tw[i] && i ? 46 : innerHeight < 481 ? 60 : 0) + 'px' : Math.max(maxW[i], 5) + ' 1 0'; });
       }
       function draw() {
