@@ -1444,7 +1444,7 @@ header #mateQ{margin:0}   /* 余白のない幅（スマホ）では、いつも
     if ($('hRev')) $('hRev').onclick=function(){ homeStart('review','','',rv>rvN?rvN:0); };
     $('hMore').onclick=homeOpenStart; }
   function homeWorld(){ var el=$('worldCard'); if (!el) return; el.classList.remove('hidden');
-    if (!gmOn()){ el.className='card hworld off'; el.innerHTML='<div class="hw-off"><span class="muted">⚔ ゲーム（アルキテラ大陸）はオフ</span><button id="hwOn">ゲームをオン</button></div>'; $('hwOn').onclick=function(){ homeGm(true); }; return; }
+    if (!gmOn()){ el.className='card hworld off'; el.innerHTML='<div class="hw-off"><span class="muted">⚔ ゲーム（アルキテラ大陸）<span style="white-space:nowrap">はオフ</span></span><button id="hwOn">ゲームをオン</button></div>'; $('hwOn').onclick=function(){ homeGm(true); }; return; }
     el.className='card hworld';
     var g=gmGet(), a=gmAdv(g), w=gmWst(a), k=g.enemy?gmScnKey(g.enemy.area):(g.hwK||'town'), r=gmAdvReg(k), R=GM_WORLD.regions[k]||{}, c=gmAdvCnt(a.s[k]), M=GM_WORLD.map.regions[k]||{x:768,y:576}, b=gmBase();
     var px=M.x/1536*100, py=(M.y/1152*0.75-0.25*0.55)/0.5*100;   // v3.67：大陸の地図をまるごと（幅いっぱい・縦は中ほど）出し、今の地方に印
