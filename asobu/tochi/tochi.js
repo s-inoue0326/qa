@@ -162,14 +162,14 @@
     async function toi(B, f) {                                                     // B＝戦いの記録（たまごの出やすさに使う。ui.js が書きこむ）
       var b = W.rest(), r = await (f || opt.toi)(B); if (dead || !r) return null;
       if (r.photo) { if (!await ask('問題《もんだい》の 紙《かみ》が 無《な》いよ。<br>宿題《しゅくだい》の 紙《かみ》を 撮《と》ると、<br>材料《ざいりょう》を 集《あつ》められるよ。', [['cam', '紙《かみ》を 撮《と》る'], ['l', 'あとで']]) && !dead) { flush(); opt.toru(); } return null; }
-      if (opt.pool) RULE.pool = opt.pool(W.used()); marks(); return { ok: r.ok, n: Math.max(0, W.rest() - b) };
+      if (opt.pool) RULE.pool = opt.pool(W.used()); marks(); return { ok: r.ok, n: Math.max(0, W.rest() - b), hima: r.hima, left: r.left, owari: r.owari };
     }
     var going = false, yaP = null;
     async function gather() {
       if (going || !opt.toi) return; going = true; var all = 0, r;
-      try { while ((r = await toi({ atsu: 1 }))) { all += r.n; snd(r.n ? 'get' : 'tap'); if (await ask((r.n ? 'ブロックが ' + r.n + 'こ ふえた！' : r.ok ? 'できたね！<br>同《おな》じ問題《もんだい》では、ふえないよ。' : '1回目《いっかいめ》で 合《あ》うと、' + opt.per + 'こ ふえるよ。') + '<br>いま ' + W.rest() + 'こ。', [['atsu', 'もう1問《いちもん》'], ['ok', 'おわり']], r.n ? prize({ k: C.BY[10].k, n: r.n }) : null) || dead) break; } } finally { going = false; } if (dead) return; if (all && mate) mate.joy = 2; need = 2;
+      try { while ((r = await toi({ atsu: 1 }))) { all += r.n; snd(r.n ? 'get' : 'tap'); if (r.owari) { await ask('今日《きょう》の ブロックは、全部《ぜんぶ》 もらったよ。<br>また 明日《あした》 もらえるよ。<br>いま ' + W.rest() + 'こ。', [['ok', 'おわり']]); break; } if (await ask((r.n ? 'ブロックが ' + r.n + 'こ ふえた！' : r.ok ? 'できたね！<br>同《おな》じ問題《もんだい》では、ふえないよ。' : '1回目《いっかいめ》で 合《あ》うと、' + opt.per + 'こ ふえるよ。') + '<br>いま ' + W.rest() + 'こ。', [['atsu', r.hima ? 'もっと' : 'もう1問《いちもん》'], ['ok', 'おわり']], r.n ? prize({ k: C.BY[10].k, n: r.n }) : null) || dead) break; } } finally { going = false; } if (dead) return; if (all && mate) mate.joy = 2; need = 2;
     }
-    function out() { ask('ブロックを 全部《ぜんぶ》 使《つか》ったよ。<br>問題《もんだい》を 1つ 解《と》くと、' + (opt.per || '') + 'こ ふえるよ。', [['atsu', '集《あつ》める'], ['ok', 'とじる']]).then(function (i) { if (!dead && !i) gather(); }); }
+    function out() { ask('ブロックを 全部《ぜんぶ》 使《つか》ったよ。<br>' + (opt.free && opt.free() ? '「集《あつ》める」で ふやせるよ。' : '問題《もんだい》を 1つ 解《と》くと、' + (opt.per || '') + 'こ ふえるよ。'), [['atsu', '集《あつ》める'], ['ok', 'とじる']]).then(function (i) { if (!dead && !i) gather(); }); }
     // 問題を出してよい区切りか。建てている時も出す（本人 12-29 のカード「手が止まった時に1問」。12-28 の「建てる時は出さない」は終わり）：指がはなれていて、最後にさわって4秒（問題の間の calm 秒を ふくむ）
     var toiOn = false; function rest1() { if (busy || going || $('.tc-ov') || document.querySelector('body > .ov')) return false;   /* 「集める」などの画面が 上に出ている間は 出さない */
       return A ? !sw && !handT && A.player.on : handT <= 0.5 && !pts().length && !held; }
