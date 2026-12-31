@@ -12,7 +12,7 @@ var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIC
     await p.goto(url); await p.waitForSelector('#go');
     await p.evaluate(async function (k) {
       var j = function (f) { return fetch('data/' + f).then(function (r) { return r.json(); }); }, R = await j('rules.json'), A = await j('town.json'), C = GameCore.make(R, GameRules, A, QuizKyouka), s = C.newSave(5), D = GameDungeon.make(R, GameRules, C.mon);
-      s.hero.name = 'アオ'; s.friend = 'p4'; s.friends = ['p4']; s.clear = 2; s.hero.lv = 5; s.pos = [27, 46]; C.osusume(s, k, false, Chiisai); s.den = 1; Object.keys(A.story).forEach(function (k) { s.seen[k] = 1; }); s.seen.n1 = s.seen.intro = 1;
+      s.hero.name = 'アオ'; s.friend = 'p4'; s.friends = ['p4']; s.clear = 2; s.hero.lv = 5; s.sk = 0, s.pos = [27, 46]; C.osusume(s, k, false, Chiisai); s.den = 1; Object.keys(A.story).forEach(function (k) { s.seen[k] = 1; }); s.seen.n1 = s.seen.intro = 1;
       s.cave = D.start({ seed: 11, foes: ['k001', 'k011', 'e01'], friend: 'tu', hp: 1, mode: 'easy', few: k[0] === 'y' }); s.cave.foes = []; s.cave.next = 9999; s.cave.lv0 = 5; s.cave.at = 'cave'; await GameSave.put(s);
     }, K[1]);
     await p.reload(); await p.waitForSelector('#go'); await p.click('#go'); await p.waitForFunction(function () { return window.Cave && Cave.now && document.querySelector('.cvt'); }); await p.waitForTimeout(900);

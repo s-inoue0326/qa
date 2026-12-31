@@ -10,7 +10,7 @@ const srv = http.createServer((q, r) => { let f = path.join(ROOT, decodeURICompo
     await p.goto('http://127.0.0.1:' + srv.address().port + '/asobu/'); await p.waitForSelector('#go');
     await p.evaluate(async pos => {
       const j = f => fetch('data/' + f).then(r => r.json()), R = await j('rules.json'), A = await j('town.json'), C = GameCore.make(R, GameRules, A, QuizKyouka), s = C.newSave(5);
-      s.hero.name = 'アオ'; s.friend = 'p4'; s.friends = ['p4']; s.clear = 3; s.hero.lv = 18; s.pos = pos; C.osusume(s, 'g3', false, Chiisai); s.den = 1; Object.keys(A.story).forEach(k => { s.seen[k] = 1; }); s.seen.n1 = s.seen.intro = 1; await GameSave.put(s);
+      s.hero.name = 'アオ'; s.friend = 'p4'; s.friends = ['p4']; s.clear = 3; s.hero.lv = 18; s.sk = 0, s.pos = pos; C.osusume(s, 'g3', false, Chiisai); s.den = 1; Object.keys(A.story).forEach(k => { s.seen[k] = 1; }); s.seen.n1 = s.seen.intro = 1; await GameSave.put(s);
     }, pos);
     await p.reload(); await p.waitForSelector('#go'); await p.click('#go'); await p.waitForFunction(() => window.Walk && Walk.now && document.querySelector('.fld')); await p.waitForTimeout(1200);
     const r = await p.evaluate(async d => { let i = 0, m = 0; const a = Walk.now.pos().join(), W = Walk.now; for (; i < 90 && !document.querySelector('.arena') && Walk.now === W; i++) { Clock.active += 5; const b = W.pos().join(); W.press(d[i % 2]); await new Promise(z => setTimeout(z, 60)); W.release(d[i % 2]); await new Promise(z => setTimeout(z, 200)); if (W.pos().join() !== b) m++; } await new Promise(z => setTimeout(z, 2500)); return { m, teki: !!document.querySelector('.arena') }; }, dirs);

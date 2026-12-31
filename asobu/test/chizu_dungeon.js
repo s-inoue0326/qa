@@ -5,12 +5,12 @@ var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application
 function is(t, a, b) { if (JSON.stringify(a) === JSON.stringify(b)) return console.log('ok', t); bad++; console.log('NG', t, JSON.stringify(a), '≠', JSON.stringify(b)); }
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } if (/js\/ui\.js$/.test(f)) b = String(b).replace('/*END*/', 'window.__t = { save: function () { return s; }, ev: EV, map: function () { overview(); } };/*END*/'); r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
 async function one(br, z, on) {
-  var T = z + (on ? ' 頼まれた後' : ' 頼まれる前'), w = z.split('x'), cx = await br.newContext({ viewport: { width: +w[0], height: +w[1] }, hasTouch: true }), p = await cx.newPage(), er = []; p.setDefaultTimeout(25000); p.on('pageerror', function (e) { er.push(e.message); });
+  var T = z + (on ? ' 頼まれた後' : ' 頼まれる前'), w = z.split('x'), cx = await br.newContext({ viewport: { width: +w[0], height: +w[1] }, hasTouch: true }), p = await require('./chizu.js')(await cx.newPage()), er = []; p.setDefaultTimeout(25000); p.on('pageerror', function (e) { er.push(e.message); });
   try {
     await p.goto('http://127.0.0.1:' + srv.address().port + '/asobu/'); await p.waitForSelector('#go');
     await p.evaluate(async function (on) {
       var g = function (f) { return fetch('data/' + f).then(function (r) { return r.json(); }); }, C = GameCore.make(await g('rules.json'), GameRules, await g('town.json'), QuizKyouka), s = C.newSave(77);
-      C.setMath(s, 2, 1); C.setKanji(s, 2, 0); C.initSub(s, 2); Object.assign(s.hero, { name: 'アオ', grade: 2, lv: 23, won: 2 }); s.friend = 'p3'; s.friends = ['p3']; s.clear = 8; s.told = 2; s.gate = 2; s.ended = true; s.opt.nokami = 1; s.pos = [16, 36];
+      C.setMath(s, 2, 1); C.setKanji(s, 2, 0); C.initSub(s, 2); Object.assign(s.hero, { name: 'アオ', grade: 2, lv: 23, won: 2 }); s.friend = 'p3'; s.friends = ['p3']; s.clear = 8; s.told = 2; s.gate = 2; s.ended = true; s.opt.nokami = 1; s.sk = 0, s.pos = [16, 36];
       s.tale = { w: 2, i: 1, on: on, n: 0 }; s.seen = { intro: 1, craft: 1, walk: 1, adv: 1, quiz: 1, type: 1, fuse: 1, def: 1, cave: 1, home: 1, shop: 1 }; await GameSave.put(s);
     }, on);
     await p.reload(); await p.click('#go'); await p.waitForSelector('#fd'); for (var i = 0; i < 40 && await p.locator('.ov').count(); i++) { await p.locator('.ov').last().click({ position: { x: 5, y: 5 } }).catch(function () {}); await p.waitForTimeout(250); }

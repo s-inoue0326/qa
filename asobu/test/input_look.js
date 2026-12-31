@@ -27,7 +27,7 @@ function ng() { bad++; console.log.apply(console, ['NG'].concat([].slice.call(ar
     if (process.env.LONG) { var ho = function (k, q, a) { return [k, 1, { k: 'z' + k, q: q, a: a, c: [a, String(+a + 1), String(+a + 2)], see: { t: 'how', lines: ['数えてみよう'] } }]; }, E = function (n) { return Array(n + 1).join('🍎'); };   // 長い聞き方・絵文字がならぶ聞き方
       asks = [ho('絵10', E(9) + ' あと何こで 10こ？', '1'), ho('絵かけ', [E(4), E(4), E(4), E(4)].join('　') + ' 全部で何こ？', '16'), ho('文', '1こ 90円のあめを 6こ買って、1000円出しました。おつりは何円？', '460'), ho('絵たし', E(5) + ' と ' + E(5) + ' 合わせて何こ？', '10'), ho('文2', '本を 40ページ読んだ。明日から毎日 9ページ、9日読むと全部で何ページ？', '121')]; }
     await p.evaluate(function (l) { window.__q = l; window.__qi = -1; }, asks);
-    await p.evaluate(function () { return fetch('data/field.json').then(function (r) { return r.json(); }).then(function (F) { var e = F.ev.filter(function (x) { return x.id === 'n3b'; })[0]; var q = e.after || e.at; Walk.now.go(q[0], q[1], e); Clock.boost = 8; }); });
+    await p.evaluate(function () { return fetch('data/tochi_kusa.json').then(function (r) { return r.json(); }).then(function (F) { var e = F.ev.filter(function (x) { return x.id === 'n3b'; })[0]; var q = e.after || e.at; Walk.now.go(q[0], q[1], e); Clock.boost = 8; }); });
     var n = 0, kj = 0; for (var i = 0; i < 260 && (n < 3 || !kj); i++) {
       if (await p.locator('.wr').count()) { if (!kj++) { await p.waitForTimeout(500); await shot('8漢字'); } await H.write(); }
       else if (await p.locator('.ov .hp').count()) { ng(z, 'ヒントが勝手に出た'); break; }

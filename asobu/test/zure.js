@@ -6,7 +6,7 @@ var srv = http.createServer(function (q, r) { var u = decodeURIComponent(q.url.s
 (async function () {
   await new Promise(function (ok) { srv.listen(0, ok); }); var br = await pw.chromium.launch(), url = 'http://127.0.0.1:' + srv.address().port + '/t.html', P = [768, 954], L = [1024, 698];
   async function at(name, first, steps) {
-    var cx = await br.newContext({ viewport: { width: first[0], height: first[1] }, hasTouch: true }), p = await cx.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', function (e) { bad++; console.log('ERR', e.message); }); await p.goto(url); await p.click('.mm [data-m=p]'); await p.waitForTimeout(100);
+    var cx = await br.newContext({ viewport: { width: first[0], height: first[1] }, hasTouch: true }), p = await require('./chizu.js')(await cx.newPage()); p.setDefaultTimeout(8000); p.on('pageerror', function (e) { bad++; console.log('ERR', e.message); }); await p.goto(url); await p.click('.mm [data-m=p]'); await p.waitForTimeout(100);
     var X = { p: p, size: async function (v) { await p.setViewportSize({ width: v[0], height: v[1] }); await p.waitForTimeout(250); }, tap: function (k) { return p.click('.mm [data-m=' + k + ']'); },
       line: async function () { var b = await p.locator('.mm .mp').boundingBox(); await p.mouse.move(b.x + b.width * .6, b.y + b.height * .5); await p.mouse.down(); await p.mouse.move(b.x + b.width * .6 + 60, b.y + b.height * .5 + 30, { steps: 5 }); await p.mouse.up(); },
       zoom: function (o) { return p.evaluate(function (o) { var v = window.visualViewport; Object.keys(o).forEach(function (k) { Object.defineProperty(v, k, { configurable: true, get: function () { return o[k]; } }); }); Kakudai.fit(); dispatchEvent(new Event('resize')); }, o); } };

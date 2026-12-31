@@ -7,7 +7,7 @@ function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok
 (async function () {
   await new Promise(function (ok) { srv.listen(0, ok); }); var url = 'http://127.0.0.1:' + srv.address().port + '/asobu/', br = await pw.chromium.launch();
   async function one(z) {
-    var w = +z.split('x')[0], h = +z.split('x')[1], cx = await br.newContext({ viewport: { width: w, height: h }, hasTouch: true }), p = await cx.newPage(); p.setDefaultTimeout(12000); p.on('pageerror', function (e) { bad++; console.log('ERR', z, e.message); });
+    var w = +z.split('x')[0], h = +z.split('x')[1], cx = await br.newContext({ viewport: { width: w, height: h }, hasTouch: true }), p = await require('./chizu.js')(await cx.newPage()); p.setDefaultTimeout(12000); p.on('pageerror', function (e) { bad++; console.log('ERR', z, e.message); });
     var shot = function (k) { return p.screenshot({ path: OUT + '/' + z + '_' + k + '.png' }); };
     var look = async function (k, sel) {         // 右上にあり、言葉は「もどる」、ほかのボタンに隠れていない
       await p.waitForSelector(sel || '#bk'); await p.waitForTimeout(350); await shot(k);
@@ -16,7 +16,7 @@ function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok
     var clear = async function () { for (var i = 0; i < 14 && await p.locator('.talk').count(); i++) { await p.locator('.talk').click({ timeout: 900 }).catch(function () {}); await p.waitForTimeout(280); } };
     var field = async function () { await p.waitForFunction(function () { return window.Walk && Walk.now && document.querySelector('#fd') === Walk.now.canvas; }); await p.waitForTimeout(500); await clear(); };
     var go = async function (f) { await p.evaluate(async function (f) { var s = await GameSave.load(); delete s.live; new Function('s', f)(s); await GameSave.put(s); }, f || ''); await p.reload(); await p.waitForSelector('#go'); await p.click('#go'); await field(); };
-    var last = '', ev = function (k) { last = k; return p.evaluate(function (k) { return fetch('data/field.json').then(function (r) { return r.json(); }).then(function (F) { var e = F.ev.filter(function (x) { return x.id === k || x.kind === k; })[0], q = e.after || e.at; Walk.now.go(q[0], q[1], e); Clock.boost = 6; }); }, k); };
+    var last = '', ev = function (k) { last = k; return p.evaluate(function (k) { return fetch('data/tochi_kusa.json').then(function (r) { return r.json(); }).then(function (F) { var e = F.ev.filter(function (x) { return x.id === k || x.kind === k; })[0], q = e.after || e.at; Walk.now.go(q[0], q[1], e); Clock.boost = 6; }); }, k); };
     var until = async function (sel, btn) { for (var i = 0; i < 160 && !await p.locator(sel).count(); i++) { await clear(); if (!/data-m/.test(sel) && await p.locator('.arena .bkb').count() && await p.locator('.cmd [data-m]').count()) { await p.click('#bt').catch(function () {}); await p.click('.ov [data-i="1"]').catch(function () {}); await field(); await ev(last); } if (await p.locator('.ov .row button').count()) await p.locator('.ov .row button')[btn || 'first']().click({ timeout: 800 }).catch(function () {}); await p.waitForTimeout(150); } await p.waitForSelector(sel); };
     try {
       // はじめて遊ぶ時：進んで、1つずつもどる

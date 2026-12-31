@@ -7,7 +7,7 @@ function is(n, a, b) { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; con
 srv.listen(0, async function () {
   var br = await pw.chromium.launch();
   async function page(small, live) {
-    var cx = await br.newContext({ viewport: { width: 810, height: 1010 } }), p = await cx.newPage(); p.setDefaultTimeout(12000); p.on('pageerror', function (e) { bad++; console.log('NG', e.message); });
+    var cx = await br.newContext({ viewport: { width: 810, height: 1010 } }), p = await require('./chizu.js')(await cx.newPage()); p.setDefaultTimeout(12000); p.on('pageerror', function (e) { bad++; console.log('NG', e.message); });
     await p.addInitScript(function () {
       window.TALK = 0; window.SAID = []; var cur = null, S = { getVoices: function () { return []; }, cancel: function () { var c = cur; cur = null; window.TALK = 0; if (c && c.onend) c.onend(); }, speak: function (u) { cur = u; window.TALK = 1; window.SAID.push(u.text); }, addEventListener: function () {} };
       Object.defineProperty(window, 'speechSynthesis', { value: S }); window.SpeechSynthesisUtterance = function (t) { this.text = t; };

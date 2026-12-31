@@ -8,7 +8,7 @@ function is(k, a, b) { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; con
 (async function () {
   await new Promise(function (ok) { srv.listen(0, ok); }); var url = 'http://127.0.0.1:' + srv.address().port + '/asobu/', br = await pw.chromium.launch();
   await Promise.all(SZ.map(async function (z) {
-    var cx = await br.newContext({ viewport: { width: z[0], height: z[1] }, hasTouch: true }), p = await cx.newPage(), T = z.join('x'); p.setDefaultTimeout(15000); p.on('pageerror', function (e) { bad++; console.log('ERR', T, e.message); });
+    var cx = await br.newContext({ viewport: { width: z[0], height: z[1] }, hasTouch: true }), p = await require('./chizu.js')(await cx.newPage()), T = z.join('x'); p.setDefaultTimeout(15000); p.on('pageerror', function (e) { bad++; console.log('ERR', T, e.message); });
     var over = function () { return p.evaluate(function () { var t = document.querySelector('.story .tx'), n = document.querySelector('.story .panel').getBoundingClientRect(), s = document.querySelector('.story .stage').getBoundingClientRect(), k = document.querySelector('.story .skip').getBoundingClientRect(), x = t.getBoundingClientRect(); return [n.bottom > innerHeight + 1, s.top < -1, s.left < -1 || s.right > innerWidth + 1, t.scrollWidth > t.clientWidth + 1, x.bottom > n.bottom, document.querySelector('.story .stage img').naturalWidth].join(); }); };
     await p.goto(url); await p.click('#go'); for (var i = 0; i < 6; i++) { await p.waitForTimeout(700); is(T + ' ' + (i + 1), await over(), 'false,false,false,false,false,1000'); await p.screenshot({ path: OUT + '/' + T + '_' + (i + 1) + '.jpg', type: 'jpeg', quality: 85 }); await p.locator('.story .talk .tx').click(); }
     is(T + ' 終わる', await p.locator('.story').count(), 0);

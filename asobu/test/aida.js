@@ -27,18 +27,18 @@ async function unit() {                          // 画面なし：いつ出る�
 sv.once('listening', async () => {
   await unit(); const u = 'http://127.0.0.1:' + sv.address().port + '/asobu/', br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const part = async (n, set, packs, vp, f) => {
-    const cx = await br.newContext({ viewport: vp, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await cx.newPage(); p.setDefaultTimeout(20000); p.on('pageerror', e => { ng++; console.log('ERR', n, e.message); });
+    const cx = await br.newContext({ viewport: vp, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await require('./chizu.js')(await cx.newPage()); p.setDefaultTimeout(20000); p.on('pageerror', e => { ng++; console.log('ERR', n, e.message); });
     await p.addInitScript(ids => { try { localStorage.setItem('densetsu', JSON.stringify(Object.fromEntries(ids.map(k => [k, 1])))); } catch (e) {} }, Object.keys(require('../js/densetsu.js').all));
     await cx.route('https://raw.githubusercontent.com/**', r => r.fulfill({ json: { v: 1, packs }, headers: { 'Access-Control-Allow-Origin': '*' } }));
     const snap = async t => { if (OUT) await p.screenshot({ path: path.join(OUT, n + t + '.png') }); };
     try {
-      await p.goto(u); await p.evaluate(async set => { const j = f => fetch(f).then(r => r.json()), C = GameCore.make(await j('data/rules.json'), GameRules, await j('data/town.json'), QuizKyouka), v = C.newSave(5); v.hero.name = 'アオ'; v.hero.grade = 1; v.hero.pass = 1; v.friend = 'p1'; v.friends = ['p1']; v.seen = { intro: 1, craft: 1, walk: 1, adv: 1, bk: 1 }; v.den = 1; v.opt.sound = false; v.clear = 9; v.hero.won = 1; v.pos = [25, 34]; v.told = 1; v.gate = 1; v.ended = 1; v.ans = { m: 'pick' }; new Function('v', set)(v); await GameSave.put(v); }, set);
+      await p.goto(u); await p.evaluate(async set => { const j = f => fetch(f).then(r => r.json()), C = GameCore.make(await j('data/rules.json'), GameRules, await j('data/town.json'), QuizKyouka), v = C.newSave(5); v.hero.name = 'アオ'; v.hero.grade = 1; v.hero.pass = 1; v.friend = 'p1'; v.friends = ['p1']; v.seen = { intro: 1, craft: 1, walk: 1, adv: 1, bk: 1 }; v.den = 1; v.opt.sound = false; v.clear = 9; v.hero.won = 1; v.sk = 0, v.pos = [25, 34]; v.told = 1; v.gate = 1; v.ended = 1; v.ans = { m: 'pick' }; new Function('v', set)(v); await GameSave.put(v); }, set);
       await p.goto('about:blank'); await p.goto(u); await p.waitForSelector('#go', { state: 'attached' }); await p.waitForTimeout(1800); await f(p, snap);
     } catch (e) { ng++; console.log('NG', n, (e.stack || '').split('\n').slice(0, 4).join(' ')); await snap('_NG'); } await cx.close();
   };
   const mini = async p => {
     await p.evaluate(() => { [].forEach.call(document.querySelectorAll('.ov button.go,.ov #ag'), b => b.click()); }); await p.click('#go').catch(() => {}); await p.click('#ag', { timeout: 6000 }).catch(() => {}); await p.waitForFunction(() => window.Walk && Walk.now && document.querySelector('#fd'), null, { timeout: 40000 });
-    await p.evaluate(async () => { const F = await fetch('data/field.json').then(r => r.json()), e = F.ev.find(x => x.kind === 'mini'); Walk.now.go(e.at[0], e.at[1] + 1, e); Clock.boost = 6; }); await p.waitForSelector('.mi-hub', { timeout: 40000 }); await p.evaluate(() => { Clock.boost = 1; });
+    await p.evaluate(async () => { const F = await fetch('data/tochi_kusa.json').then(r => r.json()), e = F.ev.find(x => x.kind === 'mini'); Walk.now.go(e.at[0], e.at[1] + 1, e); Clock.boost = 6; }); await p.waitForSelector('.mi-hub', { timeout: 40000 }); await p.evaluate(() => { Clock.boost = 1; });
   };
   const e5 = async (p, right) => {                 // 絵の問題を1つ解く。right＝1回目で合わせるか
     await p.waitForSelector('.ov.qd .cho button:not([disabled])'); await p.waitForTimeout(300);

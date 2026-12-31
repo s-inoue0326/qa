@@ -193,7 +193,7 @@
       var F = R.meet.flee; if (!f || f.n >= F.long) return 1; if (f.n <= F.quiet || Math.max(Math.abs(pos[0] - f.at[0]), Math.abs(pos[1] - f.at[1])) <= F.near) return 0; return Math.min(1, (f.n - F.quiet) / F.back);
     };
     C.meet = function (s, tile, walked, zone, auto, max, ease, late) {    // auto＝オート中（すぐ出会う）。max＝この歩数まで歩いたら必ず出会う（宿題がある間だけ。rules.json の meet.hw.max。逃げた後は、割合がもとに戻ってから）、ease＝C.meetEase の数（無ければ1）、late＝しばらく問題が出ていない（meet.hw.sec 秒。町を出て meet.hw.step 歩で、必ず出会う）
-      var z = ease == null ? 1 : ease, p = (R.meet.rate[tile] || 0) * z, U = R.meet.auto, due = z === 1 && (!!max && walked >= max || !!late && walked >= R.meet.hw.step); if (!due && (!p || walked < (auto ? U.gap : R.meet.gap))) return null; var r = G.rng(nextSeed(s)); r(); if (r() >= (auto ? U.rate * z : p) && !due) return null;
+      var z = ease == null ? 1 : ease, p = (R.meet.rate[tile] || 0) * z * (zone && zone.rate || 1), U = R.meet.auto, due = z === 1 && (!!max && walked >= max || !!late && walked >= R.meet.hw.step); if (!due && (!p || walked < (auto ? U.gap : R.meet.gap))) return null; var r = G.rng(nextSeed(s)); r(); if (r() >= (auto ? U.rate * z : p) && !due) return null;
       var ns = zone.nodes.filter(function (n) { return n <= s.clear; }); if (!ns.length || s.hero.won) ns = s.hero.won ? zone.nodes : zone.nodes.slice(0, 1);
       var n = ns[ns.length - 1]; return { n: n, id: W.pick(s, { c: C.chap(s), i: C.foeIdx(s, n), tile: tile }, r) };
     };

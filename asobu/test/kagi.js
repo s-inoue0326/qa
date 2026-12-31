@@ -6,7 +6,7 @@ const sv = http.createServer((q, r) => { let f = path.join(R, decodeURIComponent
 let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };
 sv.once('listening', async () => {
   const u = 'http://127.0.0.1:' + sv.address().port + '/asobu/', br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
-  const cx = await br.newContext({ viewport: { width: 1080, height: 810 }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await cx.newPage(); await require('./_iri.js')(p); p.setDefaultTimeout(15000); p.on('pageerror', e => { ng++; console.log('ERR', e.message); });
+  const cx = await br.newContext({ viewport: { width: 1080, height: 810 }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await require('./chizu.js')(await cx.newPage()); await require('./_iri.js')(p); p.setDefaultTimeout(15000); p.on('pageerror', e => { ng++; console.log('ERR', e.message); });
   await cx.route('https://raw.githubusercontent.com/**', r => r.fulfill({ json: { v: 1, packs: [] }, headers: { 'Access-Control-Allow-Origin': '*' } }));
   const shot = async n => { if (OUT) await p.screenshot({ path: path.join(OUT, n + '.png') }); }, home = async () => { await p.goto(u); await p.waitForSelector('#ot'); await p.waitForTimeout(800); };
   const start = () => p.evaluate(() => { window.R = 'まだ'; Kagi.ask().then(r => { window.R = r; }); }), said = () => p.evaluate(() => { const e = document.querySelector('.kgi p'); return e ? e.textContent : ''; }), res = () => p.evaluate(() => window.R), wait = ms => p.waitForTimeout(ms);

@@ -9,7 +9,7 @@ var srv = http.createServer(function (q, r) { var u = decodeURIComponent(q.url.s
 (async function () {
   await new Promise(function (ok) { srv.listen(0, ok); }); var br = await pw.chromium.launch(), url = 'http://127.0.0.1:' + srv.address().port + '/t.html'; if (OUT) fs.mkdirSync(OUT, { recursive: true });
   await Promise.all((process.env.SIZES || '768x954,1024x650,412x780').split(',').map(async function (z) {
-    var V = z.split('x').map(Number), cx = await br.newContext({ viewport: { width: V[0], height: V[1] }, hasTouch: true }), p = await cx.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', function (e) { bad++; console.log('ERR', e.message); }); var shot = function (k) { return OUT && p.screenshot({ path: OUT + '/' + z + '_' + k + '.png' }); };
+    var V = z.split('x').map(Number), cx = await br.newContext({ viewport: { width: V[0], height: V[1] }, hasTouch: true }), p = await require('./chizu.js')(await cx.newPage()); p.setDefaultTimeout(9000); p.on('pageerror', function (e) { bad++; console.log('ERR', e.message); }); var shot = function (k) { return OUT && p.screenshot({ path: OUT + '/' + z + '_' + k + '.png' }); };
     try {
       await p.goto(url); await p.evaluate(function (R) { window.S = { opt: {}, hero: { grade: 2 } }; Sasoi.start({ s: function () { return S; }, R: function () { return R; }, save: function () {}, still: function () { return false; }, sound: function () { return true; }, on: function () { return true; } }); }, R); await p.waitForTimeout(200);
       is(z + ' 書いていなければ鉛筆は無い', await p.locator('.mm.s').count(), 0); await p.evaluate(function () { document.querySelector('.cl').dataset.memo = '31 − 5'; }); await p.waitForSelector('.mm.s'); is(z + ' 勝手には開かない', await p.locator('.mm.op').count(), 0); await shot('1閉じている');

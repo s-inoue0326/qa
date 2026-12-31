@@ -1,5 +1,5 @@
 // 中ボスの点検（画面なし）：node asobu/test/chuboss.js　town.json の mid の中身・遊びの答え・勝ちやすさ・記録。画面で通すのは test/chu_play.js
-var fs = require('fs'), path = require('path'), D = path.join(__dirname, '..'), J = function (f) { return JSON.parse(fs.readFileSync(path.join(D, 'data', f), 'utf8')); }, R = J('rules.json'), A = J('town.json'), F = J('field.json'), G = require('../js/engine.js'), Chu = require('../js/chuboss.js'), C = require('../js/core.js').make(R, G, A, require('../js/kyouka.js')), Q = require('../js/quiz.js'), bad = 0;
+var fs = require('fs'), path = require('path'), D = path.join(__dirname, '..'), J = function (f) { return JSON.parse(fs.readFileSync(path.join(D, 'data', f), 'utf8')); }, R = J('rules.json'), A = J('town.json'), F = J('tochi_kusa.json'), G = require('../js/engine.js'), Chu = require('../js/chuboss.js'), C = require('../js/core.js').make(R, G, A, require('../js/kyouka.js')), Q = require('../js/quiz.js'), bad = 0;
 function ng() { bad++; console.log.apply(console, ['NG'].concat([].slice.call(arguments))); }
 function pic(p, T) { if (!fs.existsSync(D + '/img/' + p + '.webp')) ng(T, '絵が無い', p); }
 var CH = [A.tale.one].concat(A.tale.list), n = 0;

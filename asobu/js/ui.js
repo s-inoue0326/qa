@@ -313,6 +313,7 @@
   async function resume(back) { if (await neru()) return;   // back＝新しい版に替わって、遊びの続きへ戻る時
     if (needPaper() && mine() && await owDone()) return; if (needPaper()) return title();   // 食べている間に全部読み終わって、どれも宿題にならなかった時は、だまってはじめの画面へ戻さず、わけを知らせる（めいろの紙なら始める）
     if (C.adv(s) && s.small.mv) return advStart(); if (back === true) KWS = false; if (await kawatta()) return;
+    kusaIn(); landPut();   // 戦いや洞窟の途中から始める時も、その子がいる土地の地図で
     var L = s.live; HELD = L && L.q ? { k: L.k, q: L.q } : null; if (s.cave && !s.cave.over) return dungeon(); if (!L) return field();
     if (L.k === 'san') return san(); if (L.k === 'pk') { await Yomu.load(); delete s.live; quiet = 0; return field(); } if (L.k === 'train') return train(L); if (L.k === 'dig' && s.dig[L.n]) return dig(L.n); if (L.k === 'build' && !(L.id && s.homes[L.id])) return building(L.id, L.n, L.plan, L.cells);
     if (L.k === 'kyo' && !(Date.now() - L.t < 600000)) { delete s.live; return field(); } if (L.k === 'kyo') { show('<div class="scr"></div>'); return kyo(); }
@@ -858,8 +859,8 @@
   }
   function prize(g, o) { return Loot.play(got3(g), Object.assign({ still: T.still }, o || {})); }
   function img(u) { return shots[u + '#']; }
-  function isDone(e) { if (e.kind === 'sakai') return Sekai.open(s, e) && (e.to !== 'machi' || shuOn()); if (e.kind === 'chika') return s.hero.won >= (e.won || 0) && (s.clear >= (e.clear || 0) || s.hero.won > 0); if (FM.F.id === 'kusa' && e.node != null && Sekai.away(s)) return true; if (e.kind === 'chest') return !!s.open[e.id]; if (e.node == null) return false; if (e.node === C.last && s.clear > C.last) return C.door(s).end; return e.node < s.clear || (e.kind === 'battle' && e.node === s.clear && !!s.run[e.node] && s.run[e.node].i > e.i); }
-  function foeOf(e) { if (FM.F.id === 'kusa' && e.node === C.last && Sekai.away(s)) return R.boss.order[0]; return e.node === C.last ? C.bossId(s) : C.stand(s, e.node, e.i); }
+  function isDone(e) { if (e.kind === 'sakai') return Sekai.open(s, e) && (e.to !== 'machi' || shuOn()); if (e.kind === 'chika') return s.hero.won >= (e.won || 0) && (s.clear >= (e.clear || 0) || s.hero.won > 0); if (Sekai.on && FM.F.id && e.node != null && Sekai.now(s) !== FM.F.id) return true; if (e.kind === 'chest') return !!s.open[e.id]; if (e.node == null) return false; if (e.node === C.last && s.clear > C.last) return C.door(s).end; return e.node < s.clear || (e.kind === 'battle' && e.node === s.clear && !!s.run[e.node] && s.run[e.node].i > e.i); }
+  function foeOf(e) { if (Sekai.on && FM.F.id && e.node === C.last && Sekai.now(s) !== FM.F.id) return R.boss.order[Math.max(0, Sekai.KUNI.indexOf(FM.F.id))]; return e.node === C.last ? C.bossId(s) : C.stand(s, e.node, e.i); }
   function homesOn() { return Object.keys(s.homes).slice(0, FM.F.plots.length).map(function (id, i) { return { id: id, p: FM.F.plots[i] }; }); }
   function fieldState() { var h = homesOn(), x = []; FM.F.plots.forEach(function (p, i) { if (h[i]) [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (d) { x.push([p[0] + d[0], p[1] + d[1]]); }); }); return { done: isDone, extra: x, hide: hidden, wait: waits, aim: aim }; }
   // 頼みごと（2章から）の行き先。undefined＝いつもの行き先（次のマス）、null＝決まった場所が無い（外で戦う・問題を解く）
@@ -1176,7 +1177,7 @@
   function put() { var b = $('#bg'); if (!b) return; b.innerHTML = bags(); b.classList.add('on'); clearTimeout(b.t); b.t = setTimeout(function () { b.classList.remove('on'); }, 2600); }
   var DO = { battle: 'モンスターを探そう', boss: 'ボスにいどもう', road: '黄色い道を進もう', dig: '岩をほろう', build: '家を建てよう' }, ARR = '<svg viewBox="0 0 24 24"><path d="M12 4l9 14H3z" fill="currentColor"/></svg>';
   function goalKind() { var g = FM.goal(fieldState()); return g && hidden(g) ? 'road' : A.nodes[Math.min(s.clear, C.last)].kind; }
-  function tuneAt(p) { var z = FM.zone(p[1]); return FM.safe(p[0], p[1]) ? 'town' : z && z.bgm || 'field'; }   // 曲は場所で替わる（field.json の zones の bgm）
+  function tuneAt(p) { var z = FM.zone(p[1], p[0]); return FM.safe(p[0], p[1]) ? 'town' : z && z.bgm || 'field'; }   // 曲は場所で替わる（field.json の zones の bgm）
   function tune() { Bgm.play(tuneAt(s.pos)); }
   // 画面のスティックと A・B・X・Y。w＝動かす相手（walk か ダンジョン）、F＝ボタンの働き
   function sticks(w, F) {
@@ -1213,7 +1214,7 @@
     clearTimeout(ZN); ZN = setTimeout(zaiNews, 1100);
     if (s.opt.noauto) AU = null;
     GOALAT = Date.now() + 1000; if (Yomi.auto) setTimeout(function () { var g = $('.todo'), t = g && g.textContent; if (t && t !== GOAL && !document.querySelector('.ov')) { GOAL = t; if (Date.now() > HUSH) Yomi.read(g); } }, 900);   // 次にすることが変わったら、声で言う
-    if (KUSA) { FM = KUSA[0]; FA0 = KUSA[1]; } if (Sekai.on) Sekai.utsu(s, FM.F); else if (s.pos[0] >= 24 && s.pos[0] <= 26 && s.pos[1] >= 30 && s.pos[1] <= 33) s.pos = [25, 34];   // 前の門の前で終えた子は、大きい門の正面へ
+    kusaIn(); if (Sekai.on) Sekai.utsu(s, FM.F); else if (s.pos[0] >= 24 && s.pos[0] <= 26 && s.pos[1] >= 30 && s.pos[1] <= 33) s.pos = [25, 34];   // 前の門の前で終えた子は、大きい門の正面へ
     if (!Sekai.on) kazokuMachi(); landPut(); lostPut(); if (window.Tsuna && Tsuna.on && Sekai.of(s) === 'kusa') { Tsuna.link(s, save, GameSave.id()); Tsuna.map(FM.F); Tsuna.css(); } if (!FM.free(s.pos[0], s.pos[1], FM.solids(fieldState()))) s.pos = !Sekai.on && s.pos[0] > 30 ? [29, 35] : restPos();   // 何かで通れない所にいたら、休む所へ
     FM.F.ev.forEach(function (e) { if (e.kind === 'warp' && Math.abs(e.at[0] - s.pos[0]) + Math.abs(e.at[1] - s.pos[1]) <= 3) s.warp[e.id] = 1; });
     lostKid(); tune(); var last = A.nodes.length - 1, h = heroArt(), fa = friendArt(s.friend), us = [h.idle].concat(window.Tsuna ? Tsuna.pics() : [], ['img/tochi.webp', 'img/michi.webp', 'img/shu/tosho.webp', 'img/ki/ki5.webp', fa.idle, ART.starters[PET()].idle, ART.starters[PET(1)].idle, ART.starters.p3.idle, ART.starters.p4.idle, ART.people[guest()].idle]).concat(C.TYPES.map(Pixel.tile), FM.F.ev.filter(function (e) { return e.kind === 'person'; }).map(function (e) { return ART.people[e.who].idle; }), FM.F.ev.filter(function (e) { return e.kind === 'shop' && e.who !== 'mise'; }).map(function (e) { return YATAI + e.who + '.webp'; })), home = homesOn().map(function (x) { return { img: homePic(x.id), x: x.p[0], y: x.p[1] + 1, dx: 0.5, dy: 0.25, size: 2.5, flat: true }; });
@@ -1234,7 +1235,7 @@
           var in1 = FM.safe(p[0], p[1]); tune(); if (in1 !== town) { town = in1; if (hwOn() && $('.todo')) $('.todo').innerHTML = hwGoal(); toast(in1 ? '町に着いた。ここは安全！' : 'モンスターが出るぞ！'); }
           if (s.fl && ++s.fl.n >= R.meet.flee.long) delete s.fl; var ez = C.meetEase(s.fl, p), hw = hwOn() || hima(), near = function () { return FM.F.ev.some(function (e) { return (/^(warp|cave|race|mini|tochi|michi|shop|rest|yasumi|hondana)$/.test(e.kind) || (e.node != null && !isDone(e))) && Math.abs(e.at[0] - p[0]) + Math.abs(e.at[1] - p[1]) <= 2; }); };
           soto = in1 ? 0 : soto + 1; if (hw && in1) return; quiet++; if (in1 || (!hw && !s.clear && !(s.run[0] && s.run[0].i)) || FM.F.foes !== 'hidden' || near()) return;
-          var z = FM.zone(p[1]), m = z && C.meet(s, FM.tile(p[0], p[1]), quiet, z, !!AU, hw && R.meet.hw.max, ez, soto >= R.meet.hw.step && T.active - askedAt >= R.meet.hw.sec && (hw || !!kamiAny(true))); if (m) { act(function () { return hw ? hwMeet(m) : meet(m); }); return false; }   // 宿題がある間も、間かくと相手はふだんの冒険と同じ。町の中では出ず、町の中の歩数も数えない。今日の分が終わった後も、紙のある小学生には、1分で復習の1問（まちがえた問題・類題）を持って来る（問題をせずに遊び続けないように。本人 12-28）
+          var z = FM.zone(p[1], p[0]), m = z && C.meet(s, FM.tile(p[0], p[1]), quiet, z, !!AU, hw && R.meet.hw.max, ez, soto >= R.meet.hw.step && T.active - askedAt >= R.meet.hw.sec && (hw || !!kamiAny(true))); if (m) { act(function () { return hw ? hwMeet(m) : meet(m); }); return false; }   // 宿題がある間も、間かくと相手はふだんの冒険と同じ。町の中では出ず、町の中の歩数も数えない。今日の分が終わった後も、紙のある小学生には、1分で復習の1問（まちがえた問題・類題）を持って来る（問題をせずに遊び続けないように。本人 12-28）
         },
         onLook: function () { kanban(me); },
         onEvent: function (e) { Sound.unlock(); Sound.play('tap'); act(function () { return Yoru.late() && /^(race|mini|tochi|michi|cave|kaiwa)$/.test(e.kind) ? talk(Yoru.then() === 'waku' ? [['もうすぐ おやすみの 時間だよ。', 'また あとで あそぼうね。']] : s.small ? [['もう よるに なるよ。', 'また あした あそぼうね。']] : [['もうすぐ 夜だ。', 'また明日、遊ぼう。']]) : EV[e.kind](e); }); } });   // 夜の終わりの3分前からは、長い遊びを始めない
@@ -1245,7 +1246,7 @@
       function autoOn() { $('.fld').classList.add('aut'); walk.run(true); autoPut(); autoGo(me); }
     });
     return Promise.all([ready, save()]).then(async function () {
-      if (me !== scene) return; if (!await tellAll(me)) return 'end'; await news(); if (me !== scene) return 'end'; await newSoubi(); if (me !== scene) return 'end'; if (await owDone()) return 'end'; if (!await limit(me)) return 'end'; if (s.fell) { delete s.fell; save(); await talk(A.story.fell.map(function (p) { return p.map(function (l) { return l.replace('{lv}', s.hero.lv); }); })); if (me !== scene) return 'end'; } if (s.clear > last && s.told !== s.hero.won) { var w = s.hero.won, end = C.door(s).end, no = R.boss.order.length, pg = w < 2 ? (s.ended || !w ? [] : A.tale.list[0].e ? A.tale.first.filter(function (x) { return x.by; }) : A.tale.first) : w > no ? [] : A.tale.list[w - 2].end; s.told = w; s.ended = true; save(); await scenes(pg, R.boss.order[w - 1]); if (me !== scene) return 'end'; if (w >= no) { if (w === no) await talk(A.story.fin); if (me === scene) await talk(end ? A.story.goku : A.story.mata.map(function (p) { return p.map(function (l) { return l.replace('{lv}', C.door(s).cap); }); }), end ? null : monArt(C.bossId(s)).wild); } else { var nl = w && A.tale.list[w - 1]; if (nl && nl.e) { await ehon(nl.e, '', nl.land); if (me !== scene) return 'end'; } if (w) await talk(nl.open, ART.people[guest()].idle); if (me !== scene) return 'end'; if (w < 2) await talk(A.story.next, monArt(C.bossId(s)).wild); } return 'end'; }
+      if (me !== scene) return; if (!await tellAll(me)) return 'end'; await news(); if (me !== scene) return 'end'; await newSoubi(); if (me !== scene) return 'end'; if (await hajimete(me) === false) return 'end'; if (await owDone()) return 'end'; if (!await limit(me)) return 'end'; if (s.fell) { delete s.fell; save(); await talk(A.story.fell.map(function (p) { return p.map(function (l) { return l.replace('{lv}', s.hero.lv); }); })); if (me !== scene) return 'end'; } if (s.clear > last && s.told !== s.hero.won) { var w = s.hero.won, end = C.door(s).end, no = R.boss.order.length, pg = w < 2 ? (s.ended || !w ? [] : A.tale.list[0].e ? A.tale.first.filter(function (x) { return x.by; }) : A.tale.first) : w > no ? [] : A.tale.list[w - 2].end; s.told = w; s.ended = true; save(); await scenes(pg, R.boss.order[w - 1]); if (me !== scene) return 'end'; if (w >= no) { if (w === no) await talk(A.story.fin); if (me === scene) await talk(end ? A.story.goku : A.story.mata.map(function (p) { return p.map(function (l) { return l.replace('{lv}', C.door(s).cap); }); }), end ? null : monArt(C.bossId(s)).wild); } else { var nl = w && A.tale.list[w - 1]; if (nl && nl.e) { await ehon(nl.e, '', nl.land); if (me !== scene) return 'end'; } if (w) await talk(nl.open, ART.people[guest()].idle); if (me !== scene) return 'end'; if (w < 2) await talk(A.story.next, monArt(C.bossId(s)).wild); } return 'end'; }
       if (s.clear >= last && C.door(s).open && s.gate !== s.hero.won) { Sound.play('win'); var bn = R.boss.order.indexOf(C.bossId(s)), gp = bn ? A.tale.list[bn - 1] : A.tale.one, bi = monArt(C.bossId(s)).wild; await talk(A.story.gate, bi); if (me !== scene) return 'end'; if (!s.hero.won) { if (gp.start) await ehon(gp.start, '', gp.land); if (me !== scene) return 'end'; await lore(gp.den, 'den', gp.e); } if (me !== scene) return 'end'; await talk(gp.gate, bi, C.nameOf(s, C.bossId(s))); if (me !== scene) return 'end'; if (bn && gp.e) { await lore([1], 'den', loreOf(bn, 'e')); if (me !== scene) return 'end'; } if (!await aikotoba(gp.key, bn)) return 'end'; s.gate = s.hero.won; save(); return; }
       var tf = window.Tsuna && Tsuna.fresh(); if (tf) { Sound.play('win'); await ask(tf.h, ['やった！']); if (me !== scene) return 'end'; }
       if (!s.seen.walk) return once('walk', A.story.walk); if (!s.seen.adv && (s.clear || (s.run[0] && s.run[0].i))) return once('adv', A.story.adv); if (canShop() && s.warp.w2) return once('craft', A.story.craft);
@@ -1295,7 +1296,7 @@
   function autoPut() { var e = $('.aub span'); if (e) e.innerHTML = 'オート中　<span class="nb">あと' + Math.max(0, R.meet.auto.n - AU.n) + '問でひと休み</span>'; }
   function autoTo() {                            // 次に歩く所。見えない敵が次の目的地なら、そこへ。そうでなければ、近くの敵の出る所を行き来する
     var p = walk.pos(), g = FM.goal(fieldState()), sol = FM.solids(fieldState()), l = [], x, y; if (g && hidden(g)) return [g.at, g];
-    for (y = 0; y < FM.h; y++) for (x = 0; x < FM.w; x++) if (FM.free(x, y, sol) && !FM.safe(x, y) && FM.zone(y) && R.meet.rate[FM.tile(x, y)]) l.push([x, y, Math.abs(x - p[0]) + Math.abs(y - p[1])]);
+    for (y = 0; y < FM.h; y++) for (x = 0; x < FM.w; x++) if (FM.free(x, y, sol) && !FM.safe(x, y) && FM.zone(y, x) && R.meet.rate[FM.tile(x, y)]) l.push([x, y, Math.abs(x - p[0]) + Math.abs(y - p[1])]);
     l = l.filter(function (q) { return q[2] > 3; }).sort(function (a, b) { return a[2] - b[2]; }).slice(0, 24); while (l.length) { var q = l.splice(Math.floor(Math.random() * l.length), 1)[0], w = FM.path(p, q, sol), z = w[w.length - 1]; if (z && z[0] === q[0] && z[1] === q[1]) return [q, null]; } return null;
   }
   async function autoGo(me) {
@@ -1378,13 +1379,22 @@
     if (!s.small || s.back || s.seen.bk) return; s.seen.bk = 1; if (!FM.safe(s.pos[0], s.pos[1])) return;
     var g = FM.F.ev.filter(function (e) { return e.node != null && !isDone(e); }).sort(function (a, b) { return a.node - b.node || (a.i || 0) - (b.i || 0); })[0], w = g ? FM.path(s.pos, g.at, FM.solids(fieldState())) : [], q = w[w.length - 4]; if (q && !FM.safe(q[0], q[1])) s.back = { p: q.slice(), r: null };
   }
-  function overview() {
+  // 新しい土地に始めて来た時：地図の全体に、今いる所から次に行く所まで足あとが順に付く。字を読まなくても、どこへ行くかが分かるように（本人 12-31「絵で」）
+  async function hajimete(me) {
+    var id = Sekai.of(s), k = 'lk_' + id, w = s.seen.lk_new; if (!Sekai.on || Sekai.haj === false || s.seen[k] || id === 'machi' || !w && id === 'kusa') return; s.seen[k] = 1; delete s.seen.lk_new; save();
+    var g = FM.goal(fieldState()), hs = walk && walk.hint ? walk.hint() : [], o = overview(1), box = $('.mapi', o), n = 0; if (!g || hs.length < 2) hs = g ? FM.path(s.pos, g.at, FM.solids(fieldState())) : [];
+    var st = Math.max(1, Math.ceil(hs.length / 26)); hs.forEach(function (p, i) { if (i % st || i > hs.length - 3) return; var d = el('<i class="ash" aria-hidden="true" style="left:' + (p[0] + 0.5) / mapW() * 100 + '%;top:' + (p[1] + 0.7) / FM.h * 100 + '%;animation-delay:' + (T.still ? 0 : 500 + n++ * 90) + 'ms"></i>'); box.insertBefore(d, box.children[1] || null); });
+    Sound.play('win'); if (Yomi.auto) Yomi.say((id === 'kusa' ? 'あたらしい ちず だよ。' : Sekai.F[id].name + 'に ついたよ。') + (n ? 'きいろい あしあとの ほうへ いこう！' : 'すきな ところへ いこう！'));
+    await new Promise(function (ok) { var iv = setInterval(function () { if (o.isConnected) return; clearInterval(iv); ok(); }, 120); }); return me === scene;
+  }
+  function overview(haj) {
+    haj = haj === 1;
     var KF = KUSA ? KUSA[0].F : FM.F, tw = KF.ev.filter(function (e) { return e.id === 'w2'; })[0], hm = KF.ev.filter(function (e) { return e.kind === 'tochi'; })[0], far = tw && (KF !== FM.F) || tw && Math.abs(tw.at[0] - s.pos[0]) + Math.abs(tw.at[1] - s.pos[1]) > 3;   // 町へは、石をまだ見つけていなくても、いつでも帰れる（12-27 本人「街に戻りがない」）。先へ進む道は、道をふさぐ敵と建てる所で決まるので、話の順番は変わらない
-    var o = el('<div class="ov mid"><div class="panel mp"><div class="mapv"><div class="mapi"><canvas></canvas></div></div><div class="mpb">' + (far ? '<button class="go" data-t><img src="img/machi.webp" alt="">町へ行く</button>' : '') + (hm ? '<button class="go" data-h><img src="img/tochi.webp" alt="">家に帰る</button>' : '') + '<button data-x>もどる</button></div></div></div>'), g = FM.goal(fieldState()), m = homesOn().map(function (x) { return { img: homePic(x.id), x: x.p[0] + 0.5, y: x.p[1] + 1, size: 2.4 }; });
+    var o = el('<div class="ov mid"><div class="panel mp' + (haj ? ' haj' : '') + '">' + (haj ? '<b class="hajt">' + (Sekai.of(s) === 'kusa' ? '新しい地図だよ！' : esc(Sekai.F[Sekai.of(s)].name) + 'に着いた！') + '</b>' : '') + '<div class="mapv"><div class="mapi"><canvas></canvas></div></div><div class="mpb">' + (haj ? '<button class="go" data-x>行こう！</button></div></div></div>' : (far ? '<button class="go" data-t><img src="img/machi.webp" alt="">町へ行く</button>' : '') + (hm ? '<button class="go" data-h><img src="img/tochi.webp" alt="">家に帰る</button>' : '') + '<button data-x>もどる</button></div></div></div>')), g = FM.goal(fieldState()), m = homesOn().map(function (x) { return { img: homePic(x.id), x: x.p[0] + 0.5, y: x.p[1] + 1, size: 2.4 }; });
     var W = [], fly = async function (e) { if (!await sureFly(e, tw) || !o.isConnected) return; o.remove(); var me = scene; Sound.play('charge'); if (!T.still) await iris(); if (me !== scene) return; leap(e); if (e === tw && Sekai.on) { s.land = 'kusa'; delete s.back; } Sound.play('dodge'); await save(); if (me === scene) field(); };
     FM.F.ev.forEach(function (e) { if (e.kind === 'warp') W.push(e); if (g === e && e.kind !== 'cave' || e.kind === 'chu') { var a = e.kind !== 'sakai' && LOOK[e.kind](e, 0) || { img: propOf('spot'), pixel: true }; m.push({ img: a.img, x: e.at[0], y: e.at[1], size: a.pixel ? 2 : 3.6, goal: g === e }); } });
-    if (FM.w > FM.h) $('.mapv', o).style.width = 'min(84vw,' + Math.round(54 * FM.w / FM.h) + 'vh)';   // 横に広い土地
-    Walk.overview($('canvas', o), FM, FA0, m); $('[data-x]', o).addEventListener('click', function () { Sound.play('tap'); o.remove(); }); if (far) $('[data-t]', o).addEventListener('click', function () { fly(tw); }); if (hm) $('[data-h]', o).addEventListener('click', function () { o.remove(); Sound.play('tap'); EV.tochi(hm, { iri: 1, mi: 1 }); });
+    if (FM.w > FM.h && innerHeight > 500) $('.mapv', o).style.width = 'min(84vw,' + Math.round(54 * FM.w / FM.h) + 'vh)';   // 横に広い土地
+    Walk.overview($('canvas', o), FM, FA0, m); $('[data-x]', o).addEventListener('click', function () { Sound.play('tap'); o.remove(); }); if (haj) far = hm = null; if (far) $('[data-t]', o).addEventListener('click', function () { fly(tw); }); if (hm) $('[data-h]', o).addEventListener('click', function () { o.remove(); Sound.play('tap'); EV.tochi(hm, { iri: 1, mi: 1 }); });
     // 見つけたワープ石は、押すとすぐ飛べる。まだの石は影にして、歩いて見つけてもらう
     W.forEach(function (e) {
       var ok = s.warp[e.id] || e === tw, b = el('<button class="mpw' + (ok ? '' : ' no') + '" style="left:' + (e.at[0] + 0.5) / mapW() * 100 + '%;top:' + (e.at[1] + 0.5) / FM.h * 100 + '%"><span>' + (ok ? e.name : '？') + '</span></button>'), c = propOf(ok ? 'warp' : 'warpoff'), d = document.createElement('canvas');
@@ -1400,6 +1410,7 @@
     if (FM.F.town && s.clear > 3) { var mi = SMAP.icon(), q = el('<button class="mpw mpk" style="left:100%;top:' + 35.6 / FM.h * 100 + '%">' + (mi ? '<img src="' + mi + '" alt="">' : '') + '<span>家族の街</span></button>'); $('.mapi', o).appendChild(q); q.addEventListener('click', function () { Sound.play('tap'); toast('町の右の道を、ずっと行くと着くよ', 3500); if (Yomi.auto) Yomi.say('かぞくの まちは、まちの みぎの みちを、ずっと いくと つくよ。'); }); }   // 家族の街の入口（街そのものは、地図の右の外）
     document.body.appendChild(o); var v = $('.mapv', o); v.scrollTop = v.scrollHeight * s.pos[1] / FM.h - v.clientHeight / 2; koko(o, g);
     if (window.ResizeObserver) { var z0 = '', ro = new ResizeObserver(function () { if (!o.isConnected) return ro.disconnect(); var z = v.clientWidth + 'x' + v.clientHeight + $$('.mpw span', o).map(function (x) { return x.offsetWidth + '.' + x.offsetHeight; }); if (z !== z0) { z0 = z; koko(o, g); } }); ro.observe(v); $$('.mpw span', o).forEach(function (x) { ro.observe(x); }); }   // ふりがなやボタンの絵が後から付いたり、向きを変えたりして大きさが変わったら、置き直す
+    return o;
   }
   async function done(n) {
     C.clearNode(s, n); log('clear', n); await save(); await field();
@@ -2554,6 +2565,7 @@
   var SMAP = null, F00 = null; function mapW() { return FM.F.w0 || FM.w; }
   // 今いる土地の地図に入れかえる（sekai.js の見本）。草原は、家族の街を足した表のまま取っておく
   var KUSA = null, LANDS = {}, SLIDE = null;
+  function kusaIn() { if (KUSA) { FM = KUSA[0]; FA0 = KUSA[1]; } }
   function landPut() {
     if (!Sekai.on) return; KUSA = [FM, FA0]; FM.F.id = 'kusa'; var id = Sekai.of(s), L; if (!FM.F.ev0) FM.F.ev0 = FM.F.ev; FM.F.ev = FM.F.ev0.filter(function (e) { return e.kind === 'chika' ? !isDone(e) : e.kind !== 'guest' || !Sekai.away(s); }); if (id === 'kusa') return;
     L = LANDS[id] || (LANDS[id] = [GameField.make(Sekai.F[id]), FieldArt.build(Sekai.F[id])]); FM = L[0]; FA0 = L[1]; if (!FM.F.ev0) FM.F.ev0 = FM.F.ev; FM.F.ev = FM.F.ev0.slice(); if (id === 'machi') kazokuMachi();
@@ -2785,7 +2797,7 @@
   var KWT = null;
   function kwt() { return KWT = KWT || Kawatta.make({ s: function () { return s; }, el: el, esc: esc, kana: KY, save: save, today: today, play: Sound.play, on: function () { return Yomi.ok(); }, auto: function () { return s.opt.sound && Yomi.ok(); }, say: function (l) { return Yomi.say(l, true); }, hush: function () { Yomi.stop(); }, still: function () { return !!s.opt.still; }, pal: function () { var a = s.friend ? friendArt(s.friend) : null; return a && { src: a.joy || a.idle, flip: a.flip }; } }); }
   var KWS = true;                                // 遊び始めか。はじめの画面を出した時に真、遊び始めたら偽（おしまいの画面から戻った時・遊んでいる間に宿題が届いた時には、お知らせを出さない）
-  async function kawatta() { var st = KWS; KWS = false; if (!st || !window.Kawatta || !s.friend || s.oya || s.playSec < 600 || Yoru.late()) return false; var me = scene; Sound.unlock(); try { var hc = window.Houkoku && window.Hikae && Hikae.cred ? await Promise.race([Hikae.cred(), new Promise(function (ok) { setTimeout(ok, 800); })]) : null; Kawatta.can.houkoku = function () { return !!hc; }; Kawatta.can.kyo = function () { return !!hc; }; Kawatta.can.piano = function () { return pianoOn() && GameSave.kyoku(); }; Kawatta.can.toshi = function () { return !!(s.clear > 3 && window.ShuMap && shuOn() && ShuMap.town(shu().data())); }; Kawatta.can.fam = function () { return !!SH && SH.has(); };   // 声で知らせるボタンは、つないだ端末にだけ出る
+  async function kawatta() { var st = KWS; KWS = false; if (!st || !window.Kawatta || !s.friend || s.oya || s.playSec < 600 || Yoru.late()) return false; var me = scene; Sound.unlock(); try { var hc = window.Houkoku && window.Hikae && Hikae.cred ? await Promise.race([Hikae.cred(), new Promise(function (ok) { setTimeout(ok, 800); })]) : null; Kawatta.can.houkoku = function () { return !!hc; }; Kawatta.can.kyo = function () { return !!hc; }; Kawatta.can.piano = function () { return pianoOn() && GameSave.kyoku(); }; Kawatta.can.toshi = function () { return !!(s.clear > 3 && window.ShuMap && shuOn() && ShuMap.town(shu().data())); }; Kawatta.can.sakai = function () { return !!(Sekai.on && s.hero.won); }; Kawatta.can.fam = function () { return !!SH && SH.has(); };   // 声で知らせるボタンは、つないだ端末にだけ出る
     if (me !== scene) return true; await kwt().run(); } catch (e) { console.error(e); } return me !== scene; }   // お知らせで失敗しても、遊びは始める
   async function news(min) {
     if (!window.Jiji || !s || !s.friend || s.oya || s.opt.nojiji) return; jijiGet();   // nojiji＝親が「出さない」にした（enkaku/）
@@ -2989,6 +3001,7 @@
   /*END*/
   // 記録の形を変える前に、写しを1つ残す。残せないうちは、形を変えずに やり直してもらう
   async function copyOld(s) {
+    if (Sekai.on && s.friend && s.pos && s.sk !== 2 && GameSave.nokosu) try { await GameSave.nokosu('chizu', s); } catch (e) { console.error(e); }   // 地図を替える前の写し（全部）。戻すのに要る所は s.sk0 にも残る
     while (s.friend && (s.ver || 0) < C.VER) { try { return await GameSave.keep(s); } catch (e) { console.error(e); await ask('前の記録の写しを作れませんでした。<br>記録は消えていません。<div class="sub">端末の空きを確かめて、<br>もう一度試してください。</div>', ['もう一度']); } }
   }
   function fix(s) {                              // 歩くマップができる前の記録にも、足りない欄を足す（消さない）
@@ -2999,6 +3012,7 @@
     if (!s.run || s.run.foes) s.run = s.run ? { [s.run.n]: { i: s.run.i, foes: s.run.foes } } : {}; if (!s.dig || s.dig.w) s.dig = s.dig ? { [s.dig.n]: { w: s.dig.w, hp: s.dig.hp, got: s.dig.got } } : {};   // いちばん古い試作の形
     s.open = s.open || {}; s.warp = s.warp || {}; s.hurt = s.hurt || {}; s.met = s.met || {}; s.opt.mode = R.mode[s.opt.mode] ? s.opt.mode : s.opt.hard ? 'hard' : 'normal'; delete s.opt.hard; s.coin = s.coin || 0; s.pot = s.pot || 0; s.quiz = s.quiz && s.quiz.days ? s.quiz : C.newQuiz(); C.upgrade(s); C.gotInit(s); if (!s.sub) C.initSub(s, s.hero.grade || 1); C.settle(s); s.plan = s.plan && s.plan.days ? s.plan : C.newPlan(); var lb = s.live && s.live.k === 'build' && s.live.cells ? s.live : null, lp = lb && lb.plan; if (lb && !(s.half || {})[lb.id || 'job'] && !(s.homes || {})[lb.id] && lb.cells.length > (lp ? lp.fix.length : 0) && (lb.id || lp)) (s.half = s.half || {})[lb.id || 'job'] = { plan: lp || null, cells: lb.cells.slice(), d: today(s.at || Date.now()) };   // 途中の家を残す決まりの前の版で、建てかけだった分も残す
     s.opt.bgm = s.opt.bgm !== false; s.opt.ruby = s.opt.ruby !== false; C.advFix(s); s.hero.kind = s.hero.kind || 'boy'; [['wear', Dress.OUTFITS, Dress.FIRST.o], ['hair', Dress.HAIRS, Dress.FIRST.h]].forEach(function (x) { if (!x[1].some(function (y) { return y.id === s.hero[x[0]]; })) s.hero[x[0]] = x[2]; }); Object.keys(s.run).forEach(function (n) { if (n < s.clear) delete s.run[n]; });
+    kusaIn(); Sekai.utsu(s, FM.F);   // 地図が新しくなった。戦いの途中から始まる子も、先に いる所を移しておく
     if (!s.pos) { if (Sekai.on) s.sk = 2; var e = FM.F.ev.filter(function (x) { return x.node === s.clear - 1; }).pop(), sol = FM.solids({ done: function (x) { return x.node < s.clear; } }), l = e ? [[0, 0], [0, 1], [-1, 0], [1, 0], [0, -1]].map(function (d) { return [e.at[0] + d[0], e.at[1] + d[1]]; }).filter(function (p) { return FM.free(p[0], p[1], sol); }) : []; s.pos = l[0] || FM.F.start.slice(); }
   }
   function apply() { Pad.map = s.opt.pad = s.opt.pad || {}; Pad.onMap = function () { save(); }; Sound.on = s.opt.sound; Sound.low = Bgm.small = !!s.opt.low; Bgm.level(); Bgm.on = s.opt.bgm; Sound.session(); Bgm.refresh(); T.still = s.opt.still; Ruby.on = s.opt.ruby; Yomi.auto = !!s.opt.yomi; }

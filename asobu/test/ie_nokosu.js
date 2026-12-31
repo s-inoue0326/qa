@@ -10,12 +10,12 @@ setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 100000
   var br = await pw.chromium.launch(), a = { root: ROOT, ver: 'new' }, srv = serve(a); await new Promise(function (ok) { srv.listen(0, ok); }); var url = 'http://127.0.0.1:' + srv.address().port + '/asobu/';
   // live＝前の版の記録と同じ形の、途中の家（3個）を入れる
   async function open(url, d, size) {
-    var z = (size || '1080x810').split('x'), cx = await br.newContext({ viewport: { width: +z[0], height: +z[1] }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await cx.newPage(); p.plan = await require('./plan.js')(p); p.setDefaultTimeout(15000); p.on('pageerror', function (e) { bad++; console.log('ERR', e.message); });
+    var z = (size || '1080x810').split('x'), cx = await br.newContext({ viewport: { width: +z[0], height: +z[1] }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await require('./chizu.js')(await cx.newPage()); p.plan = await require('./plan.js')(p); p.setDefaultTimeout(15000); p.on('pageerror', function (e) { bad++; console.log('ERR', e.message); });
     await cx.route('https://raw.githubusercontent.com/**', function (r) { r.fulfill({ json: PK(d || D), headers: { 'Access-Control-Allow-Origin': '*' } }); }); return p;
   }
   async function seed(p, url, pack, half) {
     await p.goto(url); await p.waitForSelector('#go', { state: 'attached' }); await p.waitForTimeout(600);
-    var r = await p.evaluate(async function (o) { var s = __t.save(), C = __t.C(), R = await (await fetch('data/rules.json')).json(); s.friend = 'p1'; s.friends = ['p1']; s.hero.name = 'テスト'; s.hero.grade = 2; if (o.pack) s.pack = { g: 2, st: {} }; s.clear = 8; s.ended = true; s.told = 0; s.pos = [21, 45]; s.warp = { w1: 1, w2: 1 }; s.seen = { intro: 1, cavein: 1, walk: 1, adv: 1, quiz: 1, def: 1, craft: 1, home: 1, plan_see: 1 }; s.homes = {};
+    var r = await p.evaluate(async function (o) { var s = __t.save(), C = __t.C(), R = await (await fetch('data/rules.json')).json(); s.friend = 'p1'; s.friends = ['p1']; s.hero.name = 'テスト'; s.hero.grade = 2; if (o.pack) s.pack = { g: 2, st: {} }; s.clear = 8; s.ended = true; s.told = 0; s.sk = 0, s.pos = [21, 45]; s.warp = { w1: 1, w2: 1 }; s.seen = { intro: 1, cavein: 1, walk: 1, adv: 1, quiz: 1, def: 1, craft: 1, home: 1, plan_see: 1 }; s.homes = {};
       var m = R.monsters.filter(function (m) { return !C.isKid(m.id) && !m.solo; })[0], b = R.monsters.filter(function (x) { return !C.isKid(x.id) && !x.solo && x.id !== m.id; })[0]; [m, b].forEach(function (x) { s.beaten[x.id] = 1; }); Object.keys(s.bag).forEach(function (k) { s.bag[k] = 40; }); var cells = [[1, 1, 0], [2, 1, 0], [1, 1, 1]]; s.live = { k: 'build', id: m.id, n: null, plan: null, cells: cells }; await __t.put(); return { id: m.id, other: b.id, need: C.homeSize(s, m.id) }; }, { pack: pack });
     await p.reload(); await p.waitForSelector('#go', { state: 'attached' }); await p.waitForTimeout(900); return r;
   }

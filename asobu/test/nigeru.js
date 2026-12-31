@@ -1,5 +1,5 @@
 // 逃げた後の出会いの点検。node asobu/test/nigeru.js <asobuフォルダ>（-v で、歩いた数ごとの割合を出す）
-var d=require('path').resolve(process.argv[2]||'asobu'),R=require(d+'/data/rules.json'),G=require(d+'/js/engine.js'),A=require(d+'/data/town.json'),F=require(d+'/data/field.json'),M=require(d+'/js/field.js').make(F),C=require(d+'/js/core.js').make(R,G,A),K=R.meet.flee,n=0,ng=0;
+var d=require('path').resolve(process.argv[2]||'asobu'),R=require(d+'/data/rules.json'),G=require(d+'/js/engine.js'),A=require(d+'/data/town.json'),F=require(d+'/data/tochi_kusa.json'),M=require(d+'/js/field.js').make(F),C=require(d+'/js/core.js').make(R,G,A),K=R.meet.flee,n=0,ng=0;
 function ok(t,v){n++;if(!v){ng++;console.log('NG',t)}}
 ok('逃げていなければ いつもどおり',C.meetEase(null,[1,1])===1);ok('すぐ後は出ない',C.meetEase({at:[1,1],n:K.quiet},[30,30])===0);ok('途中は半分',C.meetEase({at:[1,1],n:K.quiet+K.back/2},[30,30])===.5);ok('もとに戻る',C.meetEase({at:[1,1],n:K.quiet+K.back},[30,30])===1);
 ok('逃げた場所の近くは まだ出ない',C.meetEase({at:[1,1],n:K.long-1},[1+K.near,1])===0&&C.meetEase({at:[1,1],n:K.long-1},[2+K.near,1])===1&&C.meetEase({at:[1,1],n:K.long},[1,1])===1);

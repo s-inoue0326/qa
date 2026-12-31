@@ -21,7 +21,7 @@ function ng() { bad++; console.log.apply(console, ['NG'].concat([].slice.call(ar
     await p.reload(); await p.click('#go'); await p.waitForTimeout(400); if (await p.locator('.ov .list').count()) await p.locator('.list button').nth(1).click(); await p.waitForSelector('#fd,.skip'); if (await p.locator('.skip').count()) await p.click('.skip'); await p.waitForSelector('#fd'); await p.waitForTimeout(500); for (var i = 0; i < 8 && await p.locator('.talk').count(); i++) { await p.locator('.talk').click({ timeout: 900 }).catch(function () {}); await p.waitForTimeout(250); }
     await p.waitForFunction(function () { return window.Walk && Walk.now && document.querySelector('#fd') === Walk.now.canvas; });
     // 敵の所まで歩く。始まってすぐの、まだ動けない間（walk.js の busy）に出した行き先は消えるので、戦いに入るまで出し直す（PCが混んでいる時だけ、始まりの場所で止まっていた）
-    await p.evaluate(async function () { var F = await (await fetch('data/field.json')).json(); window.__go = F.ev.filter(function (x) { return x.id === 'n3b'; })[0]; Clock.boost = 3; });
+    await p.evaluate(async function () { var F = await (await fetch('data/tochi_kusa.json')).json(); window.__go = F.ev.filter(function (x) { return x.id === 'n3b'; })[0]; Clock.boost = 3; });
     for (var w0 = Date.now(); !await p.locator('.arena').count(); await p.waitForTimeout(200)) {
       if (Date.now() - w0 > 60000) { await shot('0歩けない'); throw new Error('戦いに入れない'); }
       if (await p.locator('.talk').count()) await p.locator('.talk').click({ timeout: 500 }).catch(function () {});

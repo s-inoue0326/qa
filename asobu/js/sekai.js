@@ -1,11 +1,12 @@
-// 一つながりの世界（見本）。土地ごとに地図を分け、国ざかい（kind:'sakai'）を歩いて行き来する。?sekai=1 の時だけ動く。土地の形は data/tochi_{名前}.json
+// 一つながりの世界。土地ごとに地図を分け、国ざかい（kind:'sakai'）を歩いて行き来する。前の1枚の地図に戻す時は ON を false に（?sekai=0 でも試せる）。?sekai=1 は、記録を分けた見本。土地の形は data/tochi_{名前}.json
 // 記録には s.land（今いる土地。無ければ草原）だけを足す。前からの記録は、そのまま草原にいることになる
 (function (root) {
   'use strict';
-  var S = { on: typeof location !== 'undefined' && /[?&]sekai=1/.test(location.search), quiet: 0, KUNI: ['kusa', 'sabaku', 'aki', 'yoru', 'sakura', 'yuki', 'kazan', 'okashi', 'umi', 'sora'], F: {} };
+  var ON = true, S = { on: typeof location !== 'undefined' && (/[?&]sekai=1/.test(location.search) || ON && !/[?&]sekai=0/.test(location.search)), quiet: 0, KUNI: ['kusa', 'sabaku', 'aki', 'yoru', 'sakura', 'yuki', 'kazan', 'okashi', 'umi', 'sora'], F: {} };
   S.has = function (id) { return !!S.F[id]; };
   S.of = function (s) { return S.on && s.land && S.F[s.land] ? s.land : 'kusa'; };               // 今いる土地
   S.go = function (s) { return S.KUNI[Math.min(9, s.hero.won)]; };                              // 今の章の土地
+  S.now = function (s) { return S.has(S.go(s)) ? S.go(s) : 'kusa'; };                           // 今の章の話と相手がいる土地（まだ作っていない土地の章は草原）
   S.away = function (s) { return S.on && S.go(s) !== 'kusa' && S.has(S.go(s)); };               // 今の章が、草原のほかの土地か（まだ作っていない土地の章は、今までどおり草原の景色だけ替わる）
   S.open = function (s, e) { return s.hero.won >= (e.won || 0) && S.has(e.to); };
   S.load = function (get) { return S.on ? Promise.all([get('data/tochi_kusa.json'), get('data/tochi_sabaku.json')]).then(function (a) { S.F.kusa = a[0]; S.F.sabaku = a[1]; S.F.machi = machi(); }) : Promise.resolve(); };
@@ -29,8 +30,13 @@
   };
   // 前の1枚の地図で遊んでいた記録を、新しい土地へ移す（1度だけ）。持ち物・建てた家・宝箱・進み具合には さわらない
   S.utsu = function (s, F, safe) {
-    if (!S.on || s.sk === 2) return; s.sk = 2; if (s.land || !s.pos) return; if (s.pos[0] > 31) { s.land = 'machi'; return; }
+    if (!S.on) return S.modosu(s); if (s.sk === 2) return; s.sk = 2; if (s.land || !s.pos) return; s.sk0 = { p: s.pos.slice(), r: s.rest || null }; if (s.friend) s.seen.lk_new = 1; if (s.pos[0] > 31) { s.land = 'machi'; return; }
     var y = s.pos[1], x = s.pos[0], id = s.clear < 3 && y > 40 ? (y > 50 ? 'w1' : 'w5') : y < 20 && s.warp && s.warp.w4 ? 'w4' : y < 30 && s.warp && s.warp.w3 ? 'w3' : 'w2', e = F.ev.filter(function (e) { return e.id === id; })[0]; s.pos = [e.at[0], e.at[1] + 1]; delete s.back;
+  };
+  // 前の1枚の地図へ戻す（ON を false にした版で開いた時）。変えていたのは いる所と休む所だけなので、引きつぐ前の所へ戻すだけでよい
+  S.modosu = function (s) {
+    if (s.sk !== 2) return; if (s.sk0) { s.pos = s.sk0.p; s.rest = s.sk0.r; } else { delete s.pos; s.rest = s.warp && s.warp.w2 ? 'w2' : null; } if (!s.rest) delete s.rest;
+    ['sk', 'sk0', 'land', 'back'].forEach(function (k) { delete s[k]; }); Object.keys(s.seen).forEach(function (k) { if (/^lk_/.test(k)) delete s.seen[k]; });
   };
   // 国ざかいの見た目：門（arch）か柱と、行き先の名札。閉じている間は、とびらの格子（gate）
   S.look = function (e, A, ok, goal, still) {

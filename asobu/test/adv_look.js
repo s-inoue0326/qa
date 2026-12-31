@@ -26,12 +26,12 @@ async function run(br, size) {
   }
   await set('s.hero.lv=1;s.homes={};s.friends=["p2"];s.friend="p2";s.log=[];');
   // 戦い
-  await p.route('**/field.json*', async function (r) { var F = await (await r.fetch()).json(); delete F.zones; await r.fulfill({ json: F }); });
+  await p.route('**/tochi_kusa.json*', async function (r) { var F = await (await r.fetch()).json(); delete F.zones; await r.fulfill({ json: F }); });
   await set('s.clear=2;s.seen=Object.assign(s.seen,{craft:1,walk:1,adv:1,n2:1,type:1,fuse:1});s.run[2]={i:1,foes:["e11","e18","e18"]};delete s.pos;s.small.lv={kazu:2,onaji:2,kotoba:3};s.small.plan={t:"",n:10,w:{ten:1,meiro:1,musubi:0,kazu:1,onaji:1,kotoba:1}};delete s.small.pc;');
   // 親のリモコンから届いた紙（Pack.chi）：計画では出ない種類（musubi:0）が、2回に1回出る。宿題の並び（Pack.all）には入らない
   var ch = await p.evaluate(async function () { var q = [['1と 2では、大きいのは どれ？', '2', '1', '0', '絵の 問題です。']], d = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10); await Pack.add([{ id: 't270101aaaaaafe'.slice(0, 13), d: d, g: 6, t: 'chi5:kotoba:0', n: 1, q: q }, { id: 't270101ffffff', d: d, g: 6, t: 'chi5:musubi:1', n: 1, q: q }], true); return [Pack.chi().map(function (x) { return x.k; }), Pack.all().some(function (x) { return /^chi/.test(x.t); })]; }); if (JSON.stringify(ch) !== '[["musubi","kotoba"],false]') ng(size, '届いた紙の並び', JSON.stringify(ch));
   await p.reload(); await p.click('#go'); await p.waitForSelector('#fd'); await talk(); await p.waitForFunction(function () { return window.Walk && Walk.now && document.querySelector('#fd') === Walk.now.canvas; });
-  await p.evaluate(function () { return fetch('data/field.json').then(function (r) { return r.json(); }).then(function (F) { var e = F.ev.filter(function (x) { return x.id === 'n3b'; })[0], q = e.after || e.at; Walk.now.go(q[0], q[1], e); Clock.boost = 12; }); });
+  await p.evaluate(function () { return fetch('data/tochi_kusa.json').then(function (r) { return r.json(); }).then(function (F) { var e = F.ev.filter(function (x) { return x.id === 'n3b'; })[0], q = e.after || e.at; Walk.now.go(q[0], q[1], e); Clock.boost = 12; }); });
   var seen = {}, n = 0, t0 = Date.now(), miss = 0; await p.waitForSelector('.arena');
   // 指で線を引く1問。360x640 は「べつの もんだい」、ほかは指で解く
   var yubi = async function () {
@@ -56,7 +56,7 @@ async function run(br, size) {
   if (Object.keys(s.hero.seen).length) ng(size, '算数の記録に混ざった', JSON.stringify(s.hero.seen));
   // ダンジョンの扉の問題：同じ数・形・ことば。字と絵が窓におさまる
   await set('s.clear=4;delete s.live;delete s.pos;s.seen.cave=1;s.cave=null;'); await p.reload(); await p.click('#go'); await p.waitForSelector('#fd'); await talk(); await p.waitForFunction(function () { return window.Walk && Walk.now && document.querySelector('#fd') === Walk.now.canvas; });
-  await p.evaluate(function () { return fetch('data/field.json').then(function (r) { return r.json(); }).then(function (F) { var e = F.ev.filter(function (x) { return x.id === 'cave1'; })[0], q = e.after || e.at; Walk.now.go(q[0], q[1], e); Clock.boost = 12; }); });
+  await p.evaluate(function () { return fetch('data/tochi_kusa.json').then(function (r) { return r.json(); }).then(function (F) { var e = F.ev.filter(function (x) { return x.id === 'cave1'; })[0], q = e.after || e.at; Walk.now.go(q[0], q[1], e); Clock.boost = 12; }); });
   t0 = Date.now(); while (Date.now() - t0 < 20000 && !await p.locator('#qa').count()) { if (await p.locator('.talk').count()) await p.locator('.talk').click({ timeout: 500 }).catch(function () {}); else if (await p.locator('.ov button').count()) await p.locator('.ov button').first().click({ timeout: 500 }).catch(function () {}); await p.waitForTimeout(280); }
   await p.evaluate(function () { Clock.boost = 1; }); await p.waitForTimeout(600); while (await p.locator('.talk').count()) await talk(); await p.click('#qa'); await p.waitForSelector('.qd .chb'); await p.waitForTimeout(300); await shot('8扉'); await fit('扉');
   // 撮った紙から来た時（#asobi）：同じ種類の遊びのあと、地図へもどり、その種類が戦いにも多めに出る

@@ -9,7 +9,7 @@ var srv = http.createServer(function (q, r) {
 (async function () {
   await new Promise(function (ok) { srv.listen(0, ok); }); var br = await pw.chromium.launch(), url = 'http://127.0.0.1:' + srv.address().port + '/asobu/';
   await Promise.all([['iPad縦', 810, 1080], ['iPad横', 1080, 810], ['スマホ', 390, 760], ['スマホ小', 360, 640], ['スマホ横', 740, 360]].map(async function (z) {
-    var cx = await br.newContext({ viewport: { width: z[1], height: z[2] }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await cx.newPage(); p.setDefaultTimeout(20000); p.on('pageerror', function (e) { bad++; console.log('ERR', e.message); });
+    var cx = await br.newContext({ viewport: { width: z[1], height: z[2] }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await require('./chizu.js')(await cx.newPage()); p.setDefaultTimeout(20000); p.on('pageerror', function (e) { bad++; console.log('ERR', e.message); });
     await cx.route('https://**', function (r) { r.abort(); }); await p.clock.install({ time: new Date('2027-01-20T10:00:00+09:00') }); await p.addInitScript(function () { window.PR = 0; window.print = function () { window.PR++; }; });
     await p.goto(url); await p.waitForSelector('#go');
     await p.evaluate(async function () {

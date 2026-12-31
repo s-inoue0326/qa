@@ -18,7 +18,7 @@ var srv = http.createServer(function (r, w) {
   var p = path.join(root, decodeURIComponent(r.url.split('?')[0])); if (/\/$/.test(p)) p += 'index.html'; fs.readFile(p, function (e, d) { w.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(p)] || 'text/plain' }); w.end(d); });
 });
 srv.listen(0, async function () {
-  var u = 'http://localhost:' + srv.address().port, br = await require('playwright').chromium.launch(), c = await br.newContext({ viewport: { width: 412, height: 800 }, deviceScaleFactor: 2 }), p = await c.newPage(), errs = []; p.on('pageerror', function (e) { errs.push(e.message + (e.stack || '').split('\n')[1]); });
+  var u = 'http://localhost:' + srv.address().port, br = await require('playwright').chromium.launch(), c = await br.newContext({ viewport: { width: 412, height: 800 }, deviceScaleFactor: 2 }), p = await require('./chizu.js')(await c.newPage()), errs = []; p.on('pageerror', function (e) { errs.push(e.message + (e.stack || '').split('\n')[1]); });
   await c.addInitScript(function (a) { if (!window.name && location.protocol === 'http:') localStorage.setItem('qa_ext', JSON.stringify({ api: a + '/exec/', key: 'k'.repeat(40) })); }, u);
   var go = async function (h) { await p.goto('about:blank'); await p.goto(u + '/enkaku/' + h); }, shot = async function (n) { if (OUT) await p.screenshot({ path: OUT + '/' + n + '.png' }); }, puts = function () { return calls.filter(function (x) { return x[0] === 'enPut'; }); }, txt = function () { return p.locator('#hj').innerText(); };
   try {

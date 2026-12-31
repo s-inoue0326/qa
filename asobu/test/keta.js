@@ -3,7 +3,7 @@
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3];
 const css = (fs.readFileSync(path.join(R, 'asobu/index.html'), 'utf8').match(/<style>[\s\S]*?<\/style>/g) || []).join(''), src = fs.readFileSync(path.join(R, 'asobu/js/ui.js'), 'utf8'), K = /K = dot \? (\[[^\]]*\]) : (\[[^\]]*\]);/.exec(src).slice(1).map(t => Function('return ' + t)());
 let ng = 0; (async () => {
-  const br = await chromium.launch(), p = await br.newPage();
+  const br = await chromium.launch(), p = await require('./chizu.js')(await br.newPage());
   for (const [w, h] of [[1024, 698], [1080, 810], [1180, 820], [768, 954], [810, 1010], [844, 390], [915, 412], [390, 760]]) for (const dot of [0, 1]) for (const box of ['', 'mm-on', 'snb']) {
     await p.setViewportSize({ width: w, height: h });
     const kb = '<div class="cmd"><div class="kyp"><div class="kyg' + (dot ? ' dot' : '') + '">' + K[dot ? 0 : 1].map(k => '<button data-y="' + k + '" class="' + (k === '決定' ? 'go' : k === '消す' ? 'er' : '') + '">' + k + '</button>').join('') + '</div></div></div>';

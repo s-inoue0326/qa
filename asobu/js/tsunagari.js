@@ -34,7 +34,7 @@
   // ---- 地図 ---- 水べの灯台と、町の道の わきの 若い世界樹。どちらも 通り道ではない所（水・木のマス）に立つ
   T.map = function (F) {
     F.ev = F.ev.filter(function (e) { return e.kind !== 'tsuna'; }); if (!T.on) return;
-    if (T.has('todai')) F.ev.push({ id: 'ts_todai', kind: 'tsuna', k: 'todai', at: [11, 37] }); if (T.has('ki')) F.ev.push({ id: 'ts_ki', kind: 'tsuna', k: 'ki', at: [15, 41] });
+    if (T.has('todai')) F.ev.push({ id: 'ts_todai', kind: 'tsuna', k: 'todai', at: F.tsuna ? F.tsuna[0] : [11, 37] }); if (T.has('ki')) F.ev.push({ id: 'ts_ki', kind: 'tsuna', k: 'ki', at: F.tsuna ? F.tsuna[1] : [15, 41] });
   };
   T.pics = function () { return T.on ? [IMG + 'todai.webp', IMG + 'ki.webp'] : []; };
   T.look = function (e) { return { src: IMG + e.k + '.webp', size: e.k === 'todai' ? 1.7 : 2.7 }; };

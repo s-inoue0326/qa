@@ -6,7 +6,7 @@ is('冒険の数字・かなは osu.js を通る', [/push\('\[data-y\]'/, /push\
 is('レースの数字は osu.js を通る', /Osu\.on\(ks, tap1/.test(rd('race/race.js')), true);
 is('osu.js を読みこむ', [rd('index.html'), rd('race/index.html')].map(t => /js\/osu\.js/.test(t)), [true, true]);
 (async () => {
-  const br = await chromium.launch(), cx = await br.newContext({ viewport: { width: 768, height: 954 }, hasTouch: true, isMobile: true }), p = await cx.newPage(), cd = await cx.newCDPSession(p); p.on('pageerror', e => { ng++; console.log('ERR', e.message); });
+  const br = await chromium.launch(), cx = await br.newContext({ viewport: { width: 768, height: 954 }, hasTouch: true, isMobile: true }), p = await require('./chizu.js')(await cx.newPage()), cd = await cx.newCDPSession(p); p.on('pageerror', e => { ng++; console.log('ERR', e.message); });
   await p.setContent('<meta name="viewport" content="width=device-width"><style>body{margin:0}button{position:absolute;top:800px;width:110px;height:64px}</style><div id="a"></div>'); await p.addScriptTag({ content: rd('js/osu.js') });
   // 決定で画面が替わり、同じ所に別のボタン（N）が出る形
   await p.evaluate(() => { const a = document.querySelector('#a'); window.reset = () => { window.v = ''; window.n = 0; a.innerHTML = ['1', '4', 'X', 'OK'].map((k, i) => `<button data-k="${k}" style="left:${i * 130 + 10}px"${k === 'X' ? ' disabled' : ''}>${k}</button>`).join(''); Osu.on(a.querySelectorAll('button'), b => { v += b.dataset.k; if (b.dataset.k === 'OK') { a.innerHTML = '<button style="left:400px" id="n">N</button>'; document.querySelector('#n').onclick = () => { n++; }; } }, b => b.dataset.k === 'OK'); }; });

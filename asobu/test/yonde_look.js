@@ -13,7 +13,7 @@ function ng() { bad++; console.log.apply(console, ['NG'].concat([].slice.call(ar
     await p.goto(url); await p.waitForSelector('#go');
     await p.evaluate(async function (kind) { var g = async function (f) { return (await fetch('data/' + f)).json(); }, C = GameCore.make(await g('rules.json'), GameRules, await g('town.json'), QuizKyouka), s = C.newSave(5); s.hero.name = 'アオ'; s.hero.kind = 'boy'; s.hero.lv = 12; s.hero.w = 'w3'; s.friends = ['p1', 'k138']; s.friend = 'k138'; s.seen = { craft: 1, walk: 1, n2: 1, quiz: 1, type: 1, fuse: 1, def: 1 }; C.setMath(s, kind === 'memo' ? 2 : 1, 5); C.setKanji(s, 1, 0); C.setAns(s, 'step'); s.pack = { g: 2, st: {} }; s.opt.sound = kind !== 'oto0'; s.beaten = { e18: 1 }; s.clear = 2; s.run[2] = { i: 1, foes: ['e11', 'e18', 'e18'] }; delete s.pos; await GameSave.put(s); }, kind);
     await p.reload(); await p.click('#go'); await p.waitForTimeout(400); if (await p.locator('.skip').count()) await p.click('.skip'); await p.waitForSelector('#fd'); await p.waitForTimeout(500);
-    await p.evaluate(async function () { var F = await (await fetch('data/field.json')).json(); window.__go = F.ev.filter(function (x) { return x.id === 'n3b'; })[0]; Clock.boost = 3; });
+    await p.evaluate(async function () { var F = await (await fetch('data/tochi_kusa.json')).json(); window.__go = F.ev.filter(function (x) { return x.id === 'n3b'; })[0]; Clock.boost = 3; });
     for (var w0 = Date.now(); !await p.locator('.arena').count(); await p.waitForTimeout(200)) {
       if (Date.now() - w0 > 60000) { await p.screenshot({ path: OUT + '/' + nm + '_0.png' }); throw new Error('戦いに入れない'); }
       if (await p.locator('.talk').count()) await p.locator('.talk').click({ timeout: 500 }).catch(function () {});

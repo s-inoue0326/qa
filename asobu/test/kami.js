@@ -10,7 +10,7 @@ let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stri
 sv.once('listening', async () => {
   const u = 'http://127.0.0.1:' + sv.address().port + '/asobu/', br = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const part = async (n, set, packs, f, vp) => { if (process.env.ONLY && n !== process.env.ONLY) return;
-    const cx = await br.newContext({ viewport: vp || { width: 1080, height: 740 }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await cx.newPage(); p.setDefaultTimeout(15000); p.on('pageerror', e => { ng++; console.log('ERR', n, e.message); });
+    const cx = await br.newContext({ viewport: vp || { width: 1080, height: 740 }, hasTouch: true, timezoneId: 'Asia/Tokyo' }), p = await require('./chizu.js')(await cx.newPage()); p.setDefaultTimeout(15000); p.on('pageerror', e => { ng++; console.log('ERR', n, e.message); });
     await cx.route('https://raw.githubusercontent.com/**', r => r.fulfill({ json: { v: 1, packs }, headers: { 'Access-Control-Allow-Origin': '*' } }));
     const X = {
       go: async (h) => { await p.goto('about:blank'); await p.goto(u + (h || '')); if (h) return; await p.waitForSelector('#go', { state: 'attached' }); await p.waitForTimeout(1800); },
@@ -22,7 +22,7 @@ sv.once('listening', async () => {
       snap: async (t) => { if (OUT) await p.screenshot({ path: path.join(OUT, n + (t || '') + '.png') }); }
     };
     try {
-      await X.go(); await p.evaluate(async set => { const j = f => fetch(f).then(r => r.json()), C = GameCore.make(await j('data/rules.json'), GameRules, await j('data/town.json'), QuizKyouka), v = C.newSave(5); v.hero.name = 'アオ'; v.hero.grade = 1; v.hero.lv = 9; v.friend = 'p1'; v.friends = ['p1']; v.seen = { intro: 1, walk: 1, adv: 1, craft: 1 }; v.pack = { g: 2, st: {} }; v.pos = [21, 47]; v.km = { d: '2020-01-01' }; new Function('v', set)(v); await GameSave.put(v); }, set); await f(p, X);
+      await X.go(); await p.evaluate(async set => { const j = f => fetch(f).then(r => r.json()), C = GameCore.make(await j('data/rules.json'), GameRules, await j('data/town.json'), QuizKyouka), v = C.newSave(5); v.hero.name = 'アオ'; v.hero.grade = 1; v.hero.lv = 9; v.friend = 'p1'; v.friends = ['p1']; v.seen = { intro: 1, walk: 1, adv: 1, craft: 1 }; v.pack = { g: 2, st: {} }; v.sk = 0, v.pos = [21, 47]; v.km = { d: '2020-01-01' }; new Function('v', set)(v); await GameSave.put(v); }, set); await f(p, X);
     } catch (e) { ng++; console.log('NG', n, (e.stack || '').split('\n').slice(0, 4).join(' ')); await X.snap('_NG'); } await cx.close();
   };
   const NEED = [false, true, '宿題や問題'], fd = p => p.waitForFunction(() => window.Walk && Walk.now && document.querySelector('#fd'));

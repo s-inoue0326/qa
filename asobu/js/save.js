@@ -59,6 +59,7 @@
     },
     shade: function (id, v) { return side('readwrite', function (s) { return s.put(JSON.parse(JSON.stringify(v)), 'kage|' + id); }); },
     putOf: function (id, v) { var c = JSON.parse(JSON.stringify(v)); return tx('readwrite', function (s) { return s.put(c, id); }); },   // 開いていない記録を直す時。最後に遊んだ時こくは変えない
+    nokosu: function (n, v) { var k = KEY; return slow(side('readwrite', function (s) { return s.put(JSON.parse(JSON.stringify(v)), n + '|' + k); })); },   // 名前を付けた写し（形を変える前など）。1人に1つ
     keep: function (v) { var k = KEY, c = JSON.parse(JSON.stringify(v)); return slow(old(function (s) { return s.put(c, k); })); },   // 形を変える前の写しを、1人に1つ残す
     clear: function () { var k = KEY; return tx('readwrite', function (s) { return s.delete(k); }).then(function () { return old(function (s) { return s.delete(k); }).catch(function (e) { console.error(e); }); }); }   // 消すときは、写しも消す
   };

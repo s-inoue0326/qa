@@ -13,7 +13,7 @@ srv.listen(0, async function () {
   var br = await pw.chromium.launch(), url = 'http://127.0.0.1:' + srv.address().port + '/asobu/';
   await Promise.all((process.env.SIZES || '768x954,954x768,1024x690,412x780,390x780,360x640,844x390').split(',').map(async function (z) {
     try {
-      var x = await br.newContext({ viewport: { width: +z.split('x')[0], height: +z.split('x')[1] }, hasTouch: true }), p = await x.newPage(); p.setDefaultTimeout(20000); p.on('pageerror', function (e) { bad++; console.log('ERR', z, e.message); });
+      var x = await br.newContext({ viewport: { width: +z.split('x')[0], height: +z.split('x')[1] }, hasTouch: true }), p = await require('./chizu.js')(await x.newPage()); p.setDefaultTimeout(20000); p.on('pageerror', function (e) { bad++; console.log('ERR', z, e.message); });
       await p.clock.install({ time: new Date('2026-12-28T10:00:00') }); await p.goto(url); await p.waitForSelector('#go');
       var put = function (small) { return p.evaluate(async function (small) { var g = async function (f) { return (await fetch('data/' + f)).json(); }, C = GameCore.make(await g('rules.json'), GameRules, await g('town.json'), QuizKyouka), s = C.newSave(5); s.hero.name = 'ハヤテマル'; s.hero.grade = 3; s.hero.lv = 20; s.friend = 'p1'; s.friends = ['p1']; s.seen.intro = 1; if (small) s.small = { age: 5, lv: {}, n: 0 }; await GameSave.put(s); }, small); };
       var re = async function () { await p.reload(); await p.waitForSelector('#go', { state: 'attached' }); await p.waitForTimeout(700); };
@@ -24,7 +24,7 @@ srv.listen(0, async function () {
       await p.click('#pn'); await p.waitForSelector('#ma #g'); if (!await p.locator('#ad').isVisible()) await p.click('#g'); await p.waitForSelector('#ad'); if (OUT) await p.screenshot({ path: OUT + '/' + z + '_ピアノ.png' }); is(z + ' ピアノの画面：横にはみ出さない', await p.evaluate(function () { return document.documentElement.scrollWidth <= innerWidth; }), true);
       await p.click('#lv'); await p.waitForSelector('.stage.zz + .say ~ .foot #ad'); await p.click('#id'); await p.click('#ad'); await p.waitForSelector('#pn'); is(z + ' もどれる', new URL(p.url()).pathname, '/asobu/');
       await p.goto(url + 'piano/'); await p.waitForSelector('#ma #g'); if (!await p.locator('#lv').isVisible()) await p.click('#g'); await p.waitForSelector('#lv'); is(z + ' 直接ひらいた時は、もどるボタンなし', await p.locator('#ad').count(), 0);
-      x = await br.newContext({ viewport: { width: +z.split('x')[0], height: +z.split('x')[1] } }); p = await x.newPage(); await p.clock.install({ time: new Date('2026-12-28T10:00:00') }); await p.goto(url); await p.waitForSelector('#go'); await put(true); await p.evaluate(function () { localStorage.setItem('qa_piano', '{}'); }); await re(); is(z + ' 小さい子の画面には出ない', await p.locator('#pn').count(), 0);
+      x = await br.newContext({ viewport: { width: +z.split('x')[0], height: +z.split('x')[1] } }); p = await require('./chizu.js')(await x.newPage()); await p.clock.install({ time: new Date('2026-12-28T10:00:00') }); await p.goto(url); await p.waitForSelector('#go'); await put(true); await p.evaluate(function () { localStorage.setItem('qa_piano', '{}'); }); await re(); is(z + ' 小さい子の画面には出ない', await p.locator('#pn').count(), 0);
     } catch (e) { bad++; console.log('NG', z, e.message.split('\n')[0]); }
   }));
   await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : '全部 OK'); process.exit(bad ? 1 : 0);

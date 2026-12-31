@@ -11,7 +11,7 @@ var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIC
 (async function () {
   await new Promise(function (ok) { srv.listen(0, ok); }); var br = await pw.chromium.launch({ executablePath: process.env.CHROME || undefined }), url = 'http://127.0.0.1:' + srv.address().port + '/asobu/dojo/ju.html';
   async function one(z, kind) {
-    var w = +z.split('x')[0], h = +z.split('x')[1], tag = z + ' ' + kind + ' ', cx = await br.newContext({ viewport: { width: w, height: h }, hasTouch: true }), p = await cx.newPage(), no = 0; p.setDefaultTimeout(12000);
+    var w = +z.split('x')[0], h = +z.split('x')[1], tag = z + ' ' + kind + ' ', cx = await br.newContext({ viewport: { width: w, height: h }, hasTouch: true }), p = await require('./chizu.js')(await cx.newPage()), no = 0; p.setDefaultTimeout(12000);
     p.on('pageerror', function (e) { bad++; console.log('ERR', tag, e.message); }); await p.addInitScript(function () { window.DJT = 60; });
     var look = async function (name) {
       await p.waitForTimeout(420); if (OUT) await p.screenshot({ path: OUT + '/' + z + '_' + kind + '_' + ('0' + no++).slice(-2) + name + '.png' });
