@@ -5343,13 +5343,14 @@
   "hit": {"again": 0.4, "hint": 0.7, "eased": 0.6}, "mode": {"norm": {"sec": 1, "flee": true}, "young": {"sec": 0.5, "flee": false}, "off": {"sec": 0, "flee": false}}
  },
   "chu": {
-    "_": "中ボス（town.json の tale の mid、js/chuboss.js）。hp・atk＝その章のふつうの敵の何倍か。more＝地図の敵（meet.most 問で倒れる）より何問多くねばるか。hit＝わざの遊びが終わった時に へる敵のHP（[1回もまちがえなかった, まちがえた]）。at＝2回目の遊びが出る、残りHPの割合。hold＝2回目の遊びがすむまで、強い攻撃でもここで止まる、残りHPの割合。coin＝頼みごとのお礼の何倍か",
+    "_": "中ボス（town.json の tale の mid、js/chuboss.js）。hp・atk＝その章のふつうの敵の何倍か。more＝地図の敵（meet.most 問で倒れる）より何問多くねばるか。hit＝わざの遊びが終わった時に へる敵のHP（[1回もまちがえなかった, まちがえた]）。at＝2回目の遊びが出る、残りHPの割合。hold＝2回目の遊びがすむまで、強い攻撃でもここで止まる、残りHPの割合。rest＝同じ章の次の中ボスが出るまでに解く問題の数（続けて出さない）。coin＝頼みごとのお礼の何倍か",
     "hp": 2,
     "atk": 0.9,
     "hit": [0.2, 0.12],
     "at": 0.5,
     "hold": 0.3,
     "more": 3,
+    "rest": 40,
     "coin": 2
   }
 }
