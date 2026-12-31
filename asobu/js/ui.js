@@ -2473,7 +2473,7 @@
   async function yubiBox(cmd, o, kind, P) {                  // P＝撮った紙（その紙の種類を出す番の時だけ）
     var S = s.small, lv = P && P.lv != null ? P.lv : Yubi.level(S, kind), t0 = T.active, w = el('<div class="ov yov noruby novb' + (T.still ? ' still' : '') + '" style="background-image:url(' + scenery('kusa') + ')"><div class="yov1"></div><button data-z>べつの もんだい</button></div>'); if (o.flow && /fu-p/.test(o.flow[0])) w.appendChild(el('<div class="fu-b">' + o.flow[0] + '</div>')); /* 2人で こうげき：何のための問題かを、すみの絵で（futari.js） */ document.body.appendChild(w); Bgm.hush(true); T.speed(1); OS.ask(s, kind, SMN[kind]);
     var p = Yubi.one({ box: $('.yov1', w), kind: kind, lv: lv, speak: Yomi.ok(), sound: function (n) { Sound.unlock(); Sound.play(n); }, me: friendArt(s.friend).idle, still: T.still, demo: !(S.fl && S.fl[kind]), each: function (x, ok) { seen = x; note2(kind, x, ok, { lv: lv, sc: Math.round(T.active - t0) }); } }), seen = null, skip = false; on('[data-z]', function () { skip = true; p.stop(); }, w);
-    var hit = await p; Yomi.stop(); Bgm.hush(false); w.remove(); if (hit === null) { if (skip && !seen) note3(kind, lv, Math.round(T.active - t0)); return null; } kamiN(P);
+    var hit = await p; Yomi.stop(); Bgm.hush(false); w.remove(); if (hit === null) { if (skip && !seen) { note3(kind, lv, Math.round(T.active - t0)); if (!P) { C.smallSkip(s, kind, today()); save(); } } return null; } kamiN(P);
     var r = { small: kind, lv: lv, k: kind, right: hit, eased: false, fast: false, hint: 0, sec: Math.min(180, T.active - t0) }; return smallEnd(cmd, o, r);
   }
   async function smallEnd(cmd, o, r) {

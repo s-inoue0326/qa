@@ -377,10 +377,17 @@
     // 毎日の問題の計画（keikaku.js）。5・6さい の冒険だけ。入らなければ false
     C.setPlan = function (s, t) { var S = s.small, of = function (k) { return C.Yubi.KINDS.indexOf(k) >= 0 ? C.Yubi : null; }; return C.Plan.can(S) && C.Plan.set(S, t, function (k) { return of(k) ? C.Yubi.level(S, k) : S.lv[k] || 0; }, function (k) { return (of(k) || C.Small).max(S, k); }); };
     C.adv = function (s) { return !!s.small; };   // 小さい子の問題（chiisai.js）で遊ぶ子か
+    // その日の、いちばん上の段。「べつの もんだい」が続いて下げた日は、下げた段より上へは上げない（次の日に元へもどる）
+    function smallMax(S, kind, day) { var m = (C.Yubi.KINDS.indexOf(kind) >= 0 ? C.Yubi : C.Small).max(S, kind), z = S.sk && S.sk[kind]; return z && z.d === day && z.dn ? Math.min(m, z.cap) : m; }
+    // 線の問題を「べつの もんだい」で飛ばした時。同じ種類を続けて level.skip 問 飛ばしたら1つ下の段へ。1日に level.skipMax 段まで。S.sk[種類]＝{ d 日, n 続けて飛ばした数, dn 今日下げた段の数, cap 今日の上限の段 }。下げたら true
+    C.smallSkip = function (s, kind, day) {
+      var S = s.small, w = S.sk = S.sk || {}, z = w[kind], V = R.learn.level, at = C.Yubi.level(S, kind), f = S.fl && S.fl[kind]; if (!z || z.d !== day) z = w[kind] = { d: day, n: 0, dn: 0 };
+      if (++z.n < V.skip) return false; z.n = 0; if (z.dn >= V.skipMax || at < 1) return false; z.dn++; S.lv[kind] = z.cap = at - 1; if (f) { f.run = f.bad = 0; delete f.up; } return true;
+    };
     // 1問の結果は、全部ここを通す（段の上げ下げ・日ごとの回数）。r＝{ ok 1回目で合ったか, sec 秒, lv 出した時の段, k 問題を見分ける字 }
     C.smallDone = function (s, kind, r, day) {
       var S = s.small, w = S.fl = S.fl || {}, z = w[kind] = w[kind] || {}, Y = C.Yubi, yb = Y.KINDS.indexOf(kind) >= 0, d = S.day; if (!d || d.d !== day) d = S.day = { d: day, k: {} }; d.k[kind] = (d.k[kind] || 0) + 1;
-      S.lv[kind] = T.nao.level(z, yb ? Y.level(S, kind) : S.lv[kind], (yb ? Y : C.Small).max(S, kind), r.ok, r); S.last = (S.last || []).concat(r.ok ? 1 : 0).slice(-R.learn.master.last);   // 種類ごとに、続けて外れたら下へ、続けて合ったら上へ（naoshi.js）
+      S.lv[kind] = T.nao.level(z, yb ? Y.level(S, kind) : S.lv[kind], smallMax(S, kind, day), r.ok, r); if (S.sk && S.sk[kind]) S.sk[kind].n = 0; S.last = (S.last || []).concat(r.ok ? 1 : 0).slice(-R.learn.master.last);   // 種類ごとに、続けて外れたら下へ、続けて合ったら上へ（naoshi.js）
     };
     // 冒険の中の1問。経験値・たまご・仲間・合体のゲージ・ボスのランプは、ほかの学年と同じに進む。算数の段の記録には入れない
     C.smallFight = function (s, B, r, day) {
