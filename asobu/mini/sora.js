@@ -87,7 +87,7 @@
     // どこを さわっても 飛び続ける
     var hold = false, yb = {}; function hanasu(e) { if (e && e.type !== 'blur') delete yb[e.pointerId]; else yb = {}; hold = Object.keys(yb).length > 0; }
     // 飛ぶ合図は、空か 左の丸の上で 始まった指だけ。読み上げ・ひと休み・もどる・あそびかた などのボタンは 入れない（押しただけで 旗に 着かないように）
-    function touch(e) { var q = e.target, el = q && q.closest ? q.closest('button,a,.mi-ov,.hkb') : null; if (el && !pad.el.contains(el)) return; if (mode === 'play' || mode === 'demo') { yb[e.pointerId] = 1; hold = true; } if (mode === 'demo') { if (W.dt > 3.2) W.skip = true; } else if (mode === 'play') p.te = 0; }
+    function touch(e) { var q = e.target, el = q && q.closest ? q.closest('button,a,.mi-ov,.hkb,.so-l') : null; if (el && !pad.el.contains(el)) return; if (mode === 'play' || mode === 'demo') { yb[e.pointerId] = 1; hold = true; } if (mode === 'demo') { if (W.dt > 3.2) W.skip = true; } else if (mode === 'play') p.te = 0; }
 
     // ---------------- 上の 道のり：いま どこか・島まで あと どれくらい ----------------
     function michi() { var e = X.$('.so-l'); if (mode === 'end') { if (e) e.remove(); return; } if (!e) { e = document.createElement('div'); e.className = 'so-l'; e.setAttribute('role', 'img'); e.setAttribute('aria-label', 'しままでの みちのり'); e.innerHTML = '<u><s></s></u><img class="g" alt="" src="' + X.dir + 'img/gura.webp' + X.ver + '"><img class="h" alt="" src="' + X.dir + 'img/hata.webp' + X.ver + '">'; X.hud.appendChild(e); } var u = clamp(-p.z / (L - 40), 0, 1); e.style.setProperty('--u', u.toFixed(3)); e.classList.toggle('chik', u > 0.8); if (mode === 'play' && u > 0.8 && !W.chi && fuT <= 0 && !hako()) { W.chi = 1; koe('chika'); } }
