@@ -154,7 +154,7 @@
   // 表紙が後から読めた時（切り直した・電波でおくれた）：先に読めていた中のページも、その本の紙にする
   // 次の表紙（手で消した物も）が本の境目。切り直して入れかえた古い表紙（redo）は境目にしない。前の日の続きの紙（used）は、前の本のまま
   async function after(p, J) {
-    if (p.sel && !/^new/.test(p.sel)) return; for (var i = J.p.indexOf(p) + 1; i > 0 && i < J.p.length; i++) { var x = J.p[i]; if ((x.sel || '') !== (p.sel || '') ) continue; if (x.st === 'book' || x.st === 'off' && x.bk && !x.redo && x.raw && x.raw.kind === 'cover') return; if (x.st === 'ok' && !x.used) { x.bk = p.bk; await Pack.setBook(x.id, p.bk); } }
+    if (p.sel && !/^new/.test(p.sel)) return; for (var i = J.p.indexOf(p) + 1; i > 0 && i < J.p.length; i++) { var x = J.p[i]; if ((x.sel || '') !== (p.sel || '') ) continue; if (x.st === 'book' || x.st === 'off' && x.bk && !x.redo && x.raw && x.raw.kind === 'cover') return; if (x.st === 'ok' && !x.used) { x.bk = p.bk; await Pack.setBook(x.id, p.bk); if (p.st !== 'book') return; } }
   }
   function one(f) { var r = gate.then(f, f); gate = r.catch(function () {}); return r; }   // 紙の判定は1枚ずつ（同じ紙を2回撮った時に、両方通らないように）
   // 紙の種類：0 ふつう・1 学校の宿題（出す前）・2 丸つけずみ。ちがう種類の紙は、中身が同じでも、前のまとまりを使い回さない（出す数と、答えの隠し方がちがう）
