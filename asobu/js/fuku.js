@@ -24,6 +24,7 @@
     F.saw = function (s, c, day) { var kn = /^[ぁ-ん]$/.test(c), p = (s.hero[kn ? 'kana' : 'kan'] || {})[c], o = F.box(s, day); if (p) seen(p, no(day)); else (o.saw = o.saw || {})[c] = 1; };
     F.sawNew = function (s, c, day) { return !!(F.box(s, day).saw || {})[c]; };
     F.kata = function (q) { var D = dasu(); return D && q ? D.kata(q) : ''; };
+    F.tani = function (q) { var D = dasu(); return D && q ? D.tani(q) : ''; };   // 「教わりながら」の単元（oshi.js）
 
     // ---- 計算 ---- 紙の問題を1問 解いた。good＝1回目に、ヒントなしで合った
     F.math = function (s, q, good, day) {

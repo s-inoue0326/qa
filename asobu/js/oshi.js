@@ -78,10 +78,10 @@
       // 漢字・かな：出た回数と、書けた回数は、いっしょに動かす
       var b = a ? a.b : 0, o = Object.assign({}, z), x = v ? v.b : 0; o.b = z.b > b ? Math.min(z.b, x + z.b - b) : Math.min(z.b, x); ['n', 't', 'o', 'ct', 'co'].forEach(function (k) { if (z[k] != null || v && v[k] != null) o[k] = Math.max(0, (v && v[k] || 0) + (z[k] || 0) - (a && a[k] || 0)); }); if (o.o) o.o = Math.min(o.o, o.t || 0); if (o.co) o.co = Math.min(o.co, o.ct || 0); if (o.b < z.b) o.due = Math.min(z.due, no(e.d) + 1); return str(o);
     }
-    // 「教わりながら」の単元か。途中でやめた問題（r.quit）には付けない（続きを解き終わった時に付く）。u＝{ 単元: 1 }。単元は、計算の種類（dasu.js の kata。m22 など）か、教科:段（ma:12）
+    // 「教わりながら」の単元か。途中でやめた問題（r.quit）には付けない（続きを解き終わった時に付く）。u＝{ 単元: 1 }。単元は、計算の種類（dasu.js の tani。m22・m32 など）か、教科:段（ma:12）
     function auto(s, r, k, my) {
       var u = s.osu, a, p, q, t; if (!u || r.quit || r.small || r.probe) return false; if (r.sub !== 'pk' && r.step != null && u[(r.sub || 'ma') + ':' + r.step]) return true; if (!FU || r.list) return false;
-      a = String(k).split(':'); p = r.sub === 'pk' && !r.like && !(my && my.n) ? (C.packs ? C.packs() : []).filter(function (x) { return x.id === a[0]; })[0] : null; q = p && p.q[a[1]]; t = FU.kata(typeof r.like === 'string' && r.like || my && my.n || q && q[0] || ''); return !!(t && u[t]);
+      a = String(k).split(':'); p = r.sub === 'pk' && !r.like && !(my && my.n) ? (C.packs ? C.packs() : []).filter(function (x) { return x.id === a[0]; })[0] : null; q = p && p.q[a[1]]; t = FU.tani(typeof r.like === 'string' && r.like || my && my.n || q && q[0] || ''); return !!(t && u[t]);
     }
     function close(s, r, day, k, c0) {
       var n = s.osn, hit = !!(n && n.on && n.k === k), c = cnt(s, day), my = note && note.k.indexOf(k) >= 0 ? note : null, L = (s.osh || []).filter(function (x) { return x.d === day; }), t = n && n.k === k && n.t || Date.now(), e;
