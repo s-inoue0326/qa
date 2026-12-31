@@ -30,17 +30,31 @@
   // 声は音の口を通らない（端末が読む）ので、話す所で下げる。0（鳴らさない）や、先に小さくした声も、その割合のまま下がる
   if (root.speechSynthesis && speechSynthesis.speak) (function (y, f) { y.speak = function (u) { u.volume *= S.VOICE * S.mul(); return f.call(y, u); }; })(speechSynthesis, speechSynthesis.speak);
   // 録音した声（授業・道場・かけ算の絵のヒント）は Audio の部品で鳴るので、上のつまみを通らない。iPad は部品の音量も変えられないため、mp3 の中の大きさの数を書きかえてから渡す（music.js の quiet）
-  // 新しく録音の声を足す時も、必ずこのどちらかを通す。S.koeData(中身, 前の物)＝もう読んである時（{ u: 鳴らす場所 }）。S.koe(部品, 場所, go)＝場所しか無い時。用意ができたら src を入れて go() を呼ぶ。やめる時は 部品.koe = null。いま鳴らしている声の場所は 部品.dataset.koe（src は書きかえた物の場所になるため、点検で見る）
+  // 新しく録音の声を足す時も、必ずこのどちらかを通す。S.koeData(中身, 前の物)＝もう読んである時（{ u: 鳴らす場所 }。S.koeUse で部品に入れる）。S.koe(部品, 場所, go)＝場所しか無い時。用意ができたら src を入れて go() を呼ぶ。やめる時は 部品.koe = null。いま鳴らしている声の場所は 部品.dataset.koe（src は書きかえた物の場所になるため、点検で見る）
   var KC = {}, MU = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==';
   S.koeVol = function () { return S.KOE * (S.low ? S.LOW : 1) * S.mul(); };
   S.koeData = function (a, o) {
-    var k = S.koeVol(); if (o && o.k === k) return o; var m = root.Bgm && root.Bgm.quiet ? root.Bgm.quiet(a.slice(0), k) : { n: 0 }; if (!m.n) console.error('声の大きさを変えられない'); if (o) setTimeout(function () { URL.revokeObjectURL(o.u); }, 60000);
-    return { k: k, a: a, u: URL.createObjectURL(new Blob([m.n ? m.b : a], { type: 'audio/mpeg' })) };
+    var k = S.koeVol(); if (o && o.k === k) return o; var m = root.Bgm && root.Bgm.quiet ? root.Bgm.quiet(a.slice(0), k) : { n: 0 }; if (!m.n) console.error('声の大きさを変えられない');   // 変えられない声は、元の大きい音になるので鳴らさない（無音にする）
+    if (o) setTimeout(function () { URL.revokeObjectURL(o.u); }, 60000);
+    return { k: k, a: a, u: m.n ? URL.createObjectURL(new Blob([m.b], { type: 'audio/mpeg' })) : MU };
   };
+  // S.koeUse(部品, 今の大きさの場所を返す物)＝src を入れて、覚えておく。鳴っている間や止めている間に大きさが変わったら（koeLook）、入れ直して同じ所から続ける。mute＝親がリモコンで「消す」にしている間
+  var LV = [], KV = ''; S.mute = false;
+  S.koeUse = function (el, f) { if (LV.indexOf(el) < 0) LV.push(el); el.koeNow = f; el.src = f(); koeMu(el); };
+  function koeMu(el) { if (S.mute) el.muted = el.koeMu = true; else if (el.koeMu) el.muted = el.koeMu = false; }
+  function koeLook() {
+    var k = S.koeVol() + '/' + S.mute; if (k === KV) return; KV = k; LV.forEach(function (el) {
+      koeMu(el); if (el.koe || !el.koeNow || !el.src || el.ended) return; var t = el.currentTime, on = !el.paused, u = el.koeNow(); if (!u || u === el.src) return;
+      el.src = u; if (t) el.addEventListener('loadedmetadata', function () { if (el.src === u) el.currentTime = t; }, { once: true }); if (on) { var p = el.play(); if (p && p.catch) p.catch(function () {}); }
+    });
+  }
+  if (root.setInterval && root.document) setInterval(koeLook, 250);
   S.koe = function (el, u, go) {
-    var me = el.koe = {}, set = function () { if (el.koe !== me) return; el.koe = null; if (el.dataset) el.dataset.koe = u; el.src = KC[u] ? (KC[u] = S.koeData(KC[u].a, KC[u])).u : u; go(); }; if (KC[u]) return set();
+    var me = el.koe = {}, now = function () { return KC[u] ? (KC[u] = S.koeData(KC[u].a, KC[u])).u : MU; }, set = function () {
+      if (el.koe !== me) return; if (root.document.hidden) return root.document.addEventListener('visibilitychange', set, { once: true });   // 読んでいる間に別のアプリへ移ったら、もどるまで鳴らさない
+      el.koe = null; if (el.dataset) el.dataset.koe = u; S.koeUse(el, now); go(); }; if (KC[u]) return set();
     if (el.dataset) el.dataset.koe = ''; el.src = MU; try { var p = el.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}   // 押した その場で1回鳴らしておく（無音）。iPad は、押してから間があくと、初めての部品を鳴らさない
-    fetch(u).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.arrayBuffer(); }).then(function (a) { KC[u] = S.koeData(a); }).catch(function (e) { console.error(e); }).then(set);
+    fetch(u).then(function (r) { if (!r.ok) throw new Error(u + ' ' + r.status); return r.arrayBuffer(); }).then(function (a) { KC[u] = KC[u] || S.koeData(a); }).catch(function (e) { console.error(e); }).then(set);
   };
   function tone(f, t0, d, type, vol, f2) { if (S.low) vol *= S.LOW; var o = GA.createOscillator(), g = GA.createGain(), t = GA.currentTime + t0; o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(GA.destination); o.start(t); o.stop(t + d + 0.02); }
   function noise(d, vol, hz) { if (S.low) vol *= S.LOW; var n = Math.floor(GA.sampleRate * d), b = GA.createBuffer(1, n, GA.sampleRate), x = b.getChannelData(0); for (var i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n); var s = GA.createBufferSource(), g = GA.createGain(), f = GA.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = hz; s.buffer = b; g.gain.value = vol; s.connect(f); f.connect(g); g.connect(GA.destination); s.start(); }

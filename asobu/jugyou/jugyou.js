@@ -105,7 +105,7 @@
     function say(no, cue, txt) {
       if (no[0] !== 'n') last = no; $('.jgs').dataset.no = no; var len = M[no].s, t0 = 0, a0 = Date.now(), real = false, i = 0, end = false; cue = cue || []; $('.jgs').textContent = txt || SAY[no][1]; hold(false);
       now = { no: no, at: function () { return real ? au.currentTime : t0; } }; var me = now;
-      if (AU[no]) { au.src = src(no); au.onplaying = function () { if (me === now) real = true; }; au.onended = function () { if (me === now) end = true; }; sound(); } else if (o.say) o.say(SAY[no][1]);
+      if (AU[no]) { if (root.Sound && root.Sound.koeUse) root.Sound.koeUse(au, function () { return src(no); }); else au.src = src(no); au.onplaying = function () { if (me === now) real = true; }; au.onended = function () { if (me === now) end = true; }; sound(); } else if (o.say) o.say(SAY[no][1]);
       return Promise.race([ends, new Promise(function (ok) {
         var k = setInterval(function () {
           var n = Date.now(); if (!held && !document.hidden) t0 += Math.min(n - a0, 200) / 1000; a0 = n; if (gone() || me !== now) { clearInterval(k); return ok('cut'); }
