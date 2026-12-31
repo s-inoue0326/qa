@@ -982,7 +982,7 @@
     mini: function () { if (!window.Mon) return { img: propOf('mini'), pixel: true }; Mon.load(V); return { img: propOf('mini'), pixel: true, size: 3, draw: function (g, x, y, B, time, still, far) { return Mon.draw(g, x, y, B, { time: time, still: still, far: far, id: Mon.kyou(s, today()), v: V, yaji: !s.seen.mon }); } }; },   // 大きい門（mon.js）。読めるまでは前の門
     tochi: function () { return { img: img('img/tochi.webp'), size: 2.6 }; },
     michi: function () { return { img: img('img/michi.webp'), size: 1.7 }; },
-    shu: function (e) { return e.o ? SMAP.look(e) : { img: propOf('sign'), pixel: true, tag: '👪 ' + e.pop + 'にん', tagY: 0.02 }; },   // 家族の街の建物と、入口の人口の看板（shu_map.js）
+    shu: function (e) { return e.o ? SMAP.look(e) : { img: propOf('sign'), pixel: true, tag: 'まちの ひと ' + e.pop + 'にん', tagY: 0.02 }; },   // 家族の街の建物と、入口の人口の看板（shu_map.js）
     hondana: function () { var q = img('img/shu/tosho.webp'); q.u = 160; q.dn = 40; return { img: q, pixel: true, tag: KANBAN.hondana[3], tagY: 0.4 }; },
     yasumi: function () { if (!yaOn()) return null; var n = yasu().wait(), q = img('img/ki/ki5.webp'); q.u = 225; q.dn = 66; return { img: q, pixel: true, tag: n ? '★ ' + n + 'こ' : 'やすみのき', tagY: 0.5 }; },   // 実がなっている時は、札が数にかわる
     warp: function (e) { return { img: propOf(s.warp[e.id] ? 'warp' : 'warpoff'), pixel: true }; },
@@ -2591,7 +2591,7 @@
     mini: ['世界のとびら', 'いろいろな世界で遊べる', '🌀'], race: ['カートのレース', '車で競走できる', '🏁'], rest: ['宿屋さん', '休むと元気になる', '🛏️'], tochi: ['自分の家', '家を作って遊べる', 'img/tochi.webp'], hondana: ['わたしの本だな', '読んだ本をならべて見られる', '📚', '📚 ほんだな'], yasumi: ['休みの木', '休むと育つ、星の実が取れる', '⭐'], michi: ['家への近道', '地下を通って、自分の家に行ける', 'img/michi.webp'], shu: ['家族の街', '「できた」が集まると、人がふえる', '🏙️']
   }, SAID = {}, nowAt = '', GOALAT = 0;
   // 家族の街にいる間は、下の札に人口をいつも出す（看板の札は、左上の板のうらに入るため）。入口の看板の前だけ、何をするとふえるかも書く
-  function machiFuda(F, sign) { return ['家族の街 <span class="kjn">👪 ' + F.pop + '人</span>', sign ? KANBAN.shu[1] : '', KANBAN.shu[2], 0, 'かぞくの まち。人が ' + F.pop + '人 すんでいるよ。' + (sign ? '「できた」が あつまると、ふえるよ。' : '')]; }
+  function machiFuda(F, sign) { return ['家族の街 <span class="kjn">街の人 ' + F.pop + '人</span>', sign ? KANBAN.shu[1] : '', KANBAN.shu[2], 0, 'かぞくの まち。人が ' + F.pop + '人 すんでいるよ。' + (sign ? '「できた」が あつまると、ふえるよ。' : '')]; }
   function kanban(me) {
     var b = $('.kan'), e = walk && walk.near(), k = e ? e.kind === 'shop' ? e.who : e.kind : '', K = KANBAN[k], F = FM.F.town, inM = F && s.pos[0] > 31; if ((inM || k === 'shu' && F) && (!K || k === 'shu')) { K = machiFuda(F, !!e && !e.o); k = e && !e.o ? 'shu' : 'shu2'; } if (!K) k = ''; if (!b || k === nowAt) return;
     nowAt = k; b.classList.toggle('on', !!k); if (!K) return; var yo = K[4] || K[0] + '。' + K[1] + 'よ。'; b.dataset.yo = yo;
