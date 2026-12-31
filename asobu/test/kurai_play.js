@@ -26,13 +26,17 @@ setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 100000
         var l = [].slice.call(c.querySelectorAll('button,.krm,.kwq')); l.forEach(function (e, i) { l.slice(i + 1).forEach(function (f) { if (e.contains(f) || f.contains(e)) return; var a = R(e), b = R(f); if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3 && !(e.closest('.krh') && innerHeight < 481)) B.push('重なり ' + e.className + '×' + f.className); }); });
         var em = c.querySelector('em'), u = c.querySelector('u'); if (em && u && Math.abs(em.offsetWidth - u.offsetWidth * 10) > 12) B.push('板が 棒10本で ない ' + em.offsetWidth + '/' + u.offsetWidth); return B;
       }), []); is(z + ' ' + k + ' さわれる', await require('./ataru.js')(p, '.kri'), []);
-    }, susumu = async function (S) {
+    }, susumu = async function (S, sawaru) {
       for (var i = 0; i < S.length; i++) { var s = S[i], v = s.t === 'ask' ? (s.a ? 1 : 0) : s.t === 'kazu' ? s.a : ''; await look(NM[s.i] + s.t); if (s.t === 'ask' && !i) { await p.locator('.kri [data-v="' + (1 - v) + '"]').tap(); await p.waitForTimeout(1500); await look('まちがえた');   // 光って ふくらむ動きが終わってから測る
-      } await p.locator('.krc [data-v="' + v + '"]').tap(); await p.waitForTimeout(1500); }
+      } // 絵をさわる：選ぶ番は進まずに ボタンがはずむ。する事が1つの番（とる・送る・借りる）は 進む
+        var m0 = await p.evaluate(function () { return document.querySelector('.kwq').textContent; }), e0 = async function (q) { await p.evaluate(function (q) { document.querySelector(q).dispatchEvent(new MouseEvent('click', { bubbles: true })); }, q); };
+        if (s.t === 'ask' || s.t === 'kazu') { await e0('.krr.hot .krn'); is(z + ' ' + NM[s.i] + s.t + ' 絵をさわると ボタンがはずむだけ', await p.evaluate(function (m) { return [!!document.querySelector('.krc.yobu'), document.querySelector('.kwq').textContent === m]; }, m0), [true, true]); }
+        else if (sawaru) { await e0('.krr.hot .krb'); await p.waitForTimeout(1500); is(z + ' ' + NM[s.i] + s.t + ' 絵をさわると 進む', await p.evaluate(function (m) { return document.querySelector('.kwq').textContent !== m; }, m0), true); continue; }
+        await p.locator('.krc [data-v="' + v + '"]').tap(); await p.waitForTimeout(1500); }
     }, NM = ['一', '十', '百'], free = function () { return p.waitForFunction(function () { return !document.querySelector('.cmd.hold,.cmd.yom'); }); };
     await L.run(function (c) { return c.q && c.ky; }); await free(); await L.key(String(Z % 10 === 9 ? Z - 1 : Z + 1)); await p.waitForSelector('.kri', { timeout: 4000 }); var S = K.plan.apply(null, A);
     await susumu(S.filter(function (q) { return q.i === 0; })); await p.waitForSelector('.kri', { state: 'detached' }); await free(); if (OUT) await p.screenshot({ path: OUT + '/' + z + '_もどった.png' });
-    await p.locator('.cmd .kzbt').tap(); await susumu(S); await look('できた'); await p.locator('.kri [data-e]').tap(); await p.waitForSelector('.kri', { state: 'detached' });
+    await p.locator('.cmd .kzbt').tap(); await susumu(S, true); await look('できた'); await p.locator('.kri [data-e]').tap(); await p.waitForSelector('.kri', { state: 'detached' });
     await free(); await L.key(String(Z)); await p.waitForTimeout(600); is(z + ' 正解になる', await p.evaluate(function () { return !document.querySelector('.cmd .kyp [data-y]:not([disabled])'); }), true); await p.close();
   }
 })().catch(function (e) { console.log('とまった', e.message.slice(0, 900)); process.exit(1); });
