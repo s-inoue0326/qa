@@ -145,6 +145,8 @@
     } catch (e) {
       console.error(e); if (p.st !== 'wait') return; var t = String(e && e.message || e), cut = lostIt(e), net = cut || NET.test(t), dead = DEAD.test(t); if (!cut) p.rid = 'to' + hex(8);   // 中継は、だめだった返事も覚えているので、次は新しい番号で送る。返事が届かなかった時は同じ番号（作り終わっていれば、それをもらう）
       var k = net ? 'tr' : 'tb'; p[k] = (p[k] || 0) + 1; if (!dead && !e.lost && p[k] <= (net ? J.all ? 2 : WAIT.length : 1)) { if (!net) p.raw = null; p.nx = Date.now() + (net ? WAIT[p.tr - 1] : 500); return; }   // 写真は残っているので、だまってやり直す（電波・混み合いは だんだん間をあけて、読めない時は1回）
+      // 見開きの片方に問題が1つも無い（説明だけ・絵だけ）：もう片方が読めていれば、だまって外す
+      if (!net && !dead && !e.lost && p.mi && p.raw && !(p.raw.q || []).length && !(p.raw.src || []).length && J.p.some(function (x) { return x.rid0 === p.mi && !/^(ng|off)$/.test(x.st); })) { p.st = 'off'; return; }
       p.st = 'ng'; p.why = why(e); p.re = net ? 1 : 0; p.dead = dead ? 1 : 0; p.dt = Date.now(); p.lim = /LIMIT/.test(t) ? day() : ''; if (e.lost) p.lost = 1;
       if (p.dead) J.p.forEach(function (x) { if (x.st === 'wait' && (!run[x.rid0] || x.r5 && !x.raw && x.rid0 !== now5)) { x.st = 'ng'; x.why = p.why; x.dead = 1; x.dt = p.dt; x.lim = p.lim; } });
     }
