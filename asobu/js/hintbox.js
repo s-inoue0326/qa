@@ -68,26 +68,32 @@
     frac: function (v) { var a = v.n[0], n = a + (v.n[1] || 0), u = Math.ceil(n / v.d); return '<div class="frs">' + rep(u, function (k) { return '<div class="fr">' + rep(v.d, function (i) { var j = k * v.d + i; return cell(j >= n ? (v.cut ? 'o' : 'e') : v.cut && j >= a - v.cut ? 'x' : j >= a ? 'b' : ''); }) + '</div>'; }) + '</div>'; }
   };
   // 選ぶ問いで まちがえた後（本人 2026-12-31「適当に押すと 答えに着いてしまう」）。押した物を消さないので、押し続けても答えは残らない。
-  // 1回目＝少し間をあけて並びをかえる。2回目から＝数の答えは、自分で数字を入れる（けたの数だけ箱が並ぶ）。入れてまちがえるたびに下の位から1つずつ教えて、止まったままにしない（いちばん上の位は残す）
-  // box＝ボタンの入った箱、a＝正しい答え、n＝何回目のまちがいか、o＝{ KY, tap, ng(値), ok() }
-  function mashi(box, a, n, o) {
-    var m = /^(\d{1,4})([^\d\s＋−×÷＝《》]{0,3})$/.exec(a), l = [].slice.call(box.children), i = l.findIndex(function (b) { return (b.dataset.s || b.dataset.b) === a; });
+  // 1回目＝少し間をあけて並びをかえる。答えは、いま押した場所には来ない（同じ所を押し続けても当たらない）。2つだけの問いは、並びをかえない（かえると、同じ所を押すだけで当たる）
+  // 2回目から＝数の答えは、自分で数字を入れる（けたの数だけ箱が並ぶ）。考えて入れてまちがえた時だけ、下の位から1つずつ教えて、止まったままにしない。すぐ入れた時・同じ数字だけの時は教えない。いちばん上の位は教えない
+  // box＝ボタンの入った箱、a＝正しい答え、n＝何回目のまちがいか、o＝{ KY, tap, ng(値), ok() }、b＝いま押したボタン。押した時は先に matsu(box) を見る（キーボードや ゲームパッドは、CSS だけでは止まらない）
+  var KANGAE = 3000;   // これより早く入れた数は「考えて入れた」と見ない（ミリ秒）
+  function kazu(a) { return /^(\d{1,4})([^\d\s＋−×÷＝《》.．・\/]{0,3})$/.exec(a); }   // 自分で入れてもらう答え（480円・12こ など。式・小数・分数・時刻は入らない）
+  function matsu(e) { return !!e.closest('.mati'); }
+  function yasu(e, ms) { e.classList.add('mati'); setTimeout(function () { e.classList.remove('mati'); }, ms); }
+  function mashi(box, a, n, o, b) {
+    var m = kazu(a), l = [].slice.call(box.children), at = function (k) { return k.findIndex(function (e) { return (e.dataset.s || e.dataset.b) === a; }); }, i = at(l), w = l.indexOf(b);
     if (n < 2 || !m) {
-      for (var t = 0, k; t < 30 && !(k && k.indexOf(l[i]) !== i); t++) k = Quiz.shuffle(l, Math.random); k.forEach(function (b) { box.appendChild(b); });
-      box.classList.add('mati'); return setTimeout(function () { box.classList.remove('mati'); }, n < 2 ? 900 : 1600);
+      if (l.length > 2) { for (var t = 0, k = l; t < 60 && (at(k) === i || at(k) === w); t++) k = Quiz.shuffle(l, Math.random); k.forEach(function (e) { box.appendChild(e); }); }
+      return yasu(box, n < 2 ? 900 : 1600);
     }
-    var A = m[1].split(''), oshi = 0, v = [], hako = document.createElement('div'); hako.className = 'mshi'; box.replaceWith(hako); setTimeout(function () { if (hako.isConnected && hako.scrollIntoView) hako.scrollIntoView({ block: 'nearest' }); }, 30);
+    var A = m[1].split(''), oshi = 0, miss = 0, v = [], t0 = Date.now(), hako = document.createElement('div'); hako.className = 'mshi'; box.replaceWith(hako); setTimeout(function () { if (hako.isConnected && hako.scrollIntoView) hako.scrollIntoView({ block: 'nearest' }); }, 30);
     function kaku() {
       var nokori = A.length - oshi; hako.innerHTML = '<div class="mshb">' + A.map(function (c, j) { return '<b class="' + (j >= nokori ? 'osi' : j === v.length ? 'ima' : '') + '">' + (j >= nokori ? c : v[j] === undefined ? '' : v[j]) + '</b>'; }).join('') + (m[2] ? '<span>' + o.KY(m[2]) + '</span>' : '') + '</div><div class="mshp">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (d) { return '<button data-d="' + d + '">' + d + '</button>'; }).join('') + '</div>';
-      [].forEach.call(hako.querySelectorAll('[data-d]'), function (b) { b.onclick = function () {
-        if (hako.classList.contains('mati')) return; v.push(b.dataset.d); if (v.length < nokori) { o.tap(); return kaku(); } if (v.join('') === A.slice(0, nokori).join('')) return o.ok();
-        o.ng(v.concat(A.slice(nokori)).join('') + m[2]); if (oshi < A.length - 1) oshi++; v = []; kaku(); hako.classList.add('mati'); setTimeout(function () { hako.classList.remove('mati'); }, 900);
+      [].forEach.call(hako.querySelectorAll('[data-d]'), function (e) { e.onclick = function () {
+        if (matsu(hako)) return; v.push(e.dataset.d); if (v.length < nokori) { o.tap(); return kaku(); } if (v.join('') === A.slice(0, nokori).join('')) return o.ok();
+        o.ng(v.concat(A.slice(nokori)).join('') + m[2]); var kangaeta = Date.now() - t0 >= KANGAE && v.some(function (c) { return c !== v[0]; }), ms = Math.min(2500, 900 + 400 * miss++);
+        if (kangaeta && oshi < A.length - 1) oshi++; v = []; kaku(); yasu(hako, ms); t0 = Date.now() + ms;
       }; });
     }
     kaku();
   }
   root.HintBox = {
-    mashi: mashi,
+    mashi: mashi, matsu: matsu, kazu: kazu,
     pic: function (v, KY) { return PIC[v.t](v, KY); },
     open: function (o) {
       return new Promise(function (ok) {
@@ -103,10 +109,10 @@
             + (at > 1 + OFF ? '<button data-p>前へ</button>' : '') + '<button data-n' + (last || at >= max ? ' class="go"' : '') + '>' + (last ? '自分で答える' : '問題へもどる') + '</button>' + (at < max ? '<button class="go" data-h>' + (at === 1 ? h.zu === 'yomu' ? '考え方を見る' : o.kurai ? KY('絵《え》で 計算《けいさん》する') : '図を見る' : 'いっしょに解く') + '</button>' : '') + '</div></div>';
           on('[data-n]', close); on('[data-p]', function () { o.tap(); lost = ''; at--; draw(); koe(); }); on('[data-h]', function () { o.tap(); lost = ''; at++; if (o.kurai && at === 2) { R.lv = 2; d.remove(); return ok(Object.assign(R, { kurai: 1 })); } draw(); koe(); });
           on('[data-s]', function (b) {
-            if (Date.now() - t1 < 300) return;   // 二度押しで、次の問いを押してしまわないように
-            var q = h.steps[k], hno = d.querySelector('.hno'), ng = function () { R.m++; mz++; o.ng(); hno.innerHTML = o.KY(mz > 1 && /^\d/.test(q.a) ? '絵《え》を 見《み》て、数字《すうじ》を 入《い》れよう。' : '絵《え》を 見《み》て、もう一度《いちど》 考《かんが》えよう。'); }, ok2 = function () {
+            if (Date.now() - t1 < 300 || matsu(b)) return;   // 二度押しで、次の問いを押してしまわないように
+            var q = h.steps[k], hno = d.querySelector('.hno'), ng = function () { R.m++; mz++; o.ng(); hno.innerHTML = o.KY(mz > 1 && kazu(q.a) ? '絵《え》を 見《み》て、数字《すうじ》を 入《い》れよう。' : '絵《え》を 見《み》て、もう一度《いちど》 考《かんが》えよう。'); }, ok2 = function () {
               o.ok(); mz = 0; k++; if (k >= N) R.done = true; draw(); var g = d.querySelector('.hb .snw'), b2 = d.querySelector('.hb'), e = g.querySelector('.hpc'), f = function () { var t = g.getBoundingClientRect().top, z = b2.lastElementChild.getBoundingClientRect().bottom - t + 6 - b2.clientHeight; if (e && z > 0 && !e.style.zoom) e.style.zoom = Math.max(.7, 1 - z / e.offsetHeight); b2.scrollTop = b2.scrollHeight > b2.clientHeight ? g.getBoundingClientRect().top - b2.getBoundingClientRect().top + b2.scrollTop - 2 : 0; }; f(); setTimeout(f, 60);   // 今の問いの頭を上にそろえる（できた行が半分だけ見えないように）。入りきらない時は絵を少し小さくする。ふりがなで高さが変わった後に、もう一度
-            }; if (b.dataset.s === q.a) return ok2(); ng(); mashi(b.parentNode, q.a, mz, { KY: KY, tap: o.tap, ng: ng, ok: ok2 });
+            }; if (b.dataset.s === q.a) return ok2(); ng(); mashi(b.parentNode, q.a, mz, { KY: KY, tap: o.tap, ng: ng, ok: ok2 }, b);
           });
         }
         function steps() {                         // ③：できた所を上に残し、今の1つだけを聞く
