@@ -33,14 +33,23 @@
   function start(o) {
     var U = o.sec && Math.abs(o.sec - UTA.sec) < 1 ? UTA : { b0: 0, bt: o.bt || 0.5, plan: loop(8) }, cv = o.cv, x = cv.getContext('2d'), I = {}, raf = 0, on = true, run = false, dpr = Math.min(1.5, g.devicePixelRatio || 1), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
     var c0 = -1, n0 = 0, T = [], last = 0, w = 0, h = 0;
-    function im(k, u) { var e = I[k] = new Image(); e.src = o.dir + u; }
-    im('bg', o.bg); o.ids.forEach(function (id) { 'PDEFGHIJK'.split('').forEach(function (k) { im(id + k, k === 'D' ? 'b_' + id + '_dance_D.webp' : 'r_' + id + '_' + k + '.webp'); }); });
+    // 帯は開くと大きい（1本 約5MB）ので、先に全部 読みに行って端末に置いてもらい（warm）、開くのは 今の振りと この先12拍に使う分だけ。使い終わった帯は手放す
+    var Z = {}, bn = null, t1 = 0, told = false; function warm(f) { if (!Z[f]) { Z[f] = 1; fetch(o.dir + f).then(function (r) { return r.blob(); }).catch(function () { delete Z[f]; }); } }
+    function im(k, f) { if (I[k]) return; var e = I[k] = new Image(); e.onerror = function () { if (I[k] === e) delete I[k]; }; e.src = o.dir + f; if (e.decode) e.decode().catch(function () {}); }
+    function file(id, k) { return k === 'D' ? 'b_' + id + '_dance_D.webp' : 'r_' + id + '_' + k + '.webp'; }
+    function need(b) {
+      var n = Math.floor(b), y = { bg: 1 }; if (n === bn) return; bn = n;
+      o.ids.forEach(function (id, k) { y[id + 'P'] = 1; im(id + 'P', file(id, 'P')); if (!still) for (var d = -1; d <= 12; d += 0.5) { var a = pose(U.plan, b + d, k, 5).img; y[id + a] = 1; im(id + a, file(id, a)); } });
+      for (var k in I) if (!y[k]) { I[k].onerror = null; I[k].src = ''; delete I[k]; }
+    }
+    im('bg', o.bg); need(-U.b0 / U.bt); if (!still) o.ids.forEach(function (id) { 'DEFGHIJK'.split('').forEach(function (k) { warm(file(id, k)); }); });
     function ok(e) { return e && e.complete && e.naturalWidth; }
     function size() { var r = cv.getBoundingClientRect(); w = r.width; h = r.height; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     function draw(b) {
       var u = Math.min(w * 0.56, h * 0.54), hw = Math.min(w * 0.325, u * 1.15), y0 = h - (w > h ? (h < 500 ? 16 : 108) : Math.max(150, h * 0.165)), z = still ? 1 : 1 + 0.05 * (b < -999 ? 0 : 0.5 - 0.5 * Math.cos(b / 16 * Math.PI)), e = I.bg, r;
       x.setTransform(dpr, 0, 0, dpr, 0, 0); x.translate(w / 2, y0); x.scale(z, z); x.translate(-w / 2, -y0);
       if (ok(e)) { r = Math.max(w / e.naturalWidth, h / e.naturalHeight); x.drawImage(e, (w - e.naturalWidth * r) / 2, (h - e.naturalHeight * r) / 2, e.naturalWidth * r, e.naturalHeight * r); }
+      if (!o.ids.every(function (id) { return ok(I[id + 'P']); }) && performance.now() - t1 < 4000) return;   // 1人ずつ ばらばらに出さない
       o.ids.map(function (id, k) { var a = still ? { k: k, img: 'P', f: b > 0 ? 1 : 0, X: FORM.V[k][0], Z: FORM.V[k][1] } : pose(U.plan, b, k, hw / (u * 0.9 * 77 / 512)); if (!ok(I[id + a.img])) { a.img = 'P'; a.f = 0; } a.id = id; return a; }).sort(function (a, c) { return c.Z - a.Z; }).forEach(function (a) {
         var t = I[a.id + a.img]; if (!ok(t)) return; var s = u * (1 - 0.24 * a.Z), cx = w / 2 + a.X * hw * (1 - 0.1 * a.Z), fy = y0 - h * (w > h ? 0.05 : 0.065) * a.Z, m = t.naturalWidth / COL[a.img], q = s * 0.3, l;
         l = x.createRadialGradient(0, 0, 0, 0, 0, q); l.addColorStop(0, 'rgba(24,24,70,.62)'); l.addColorStop(1, 'rgba(30,30,80,0)'); x.save(); x.translate(cx, fy); x.scale(1, 0.24); x.fillStyle = l; x.fillRect(-q, -q, q * 2, q * 2); x.restore();
@@ -50,15 +59,17 @@
     // 歌の再生位置は 間をあけて進む機種があるので、間は本当の時間でうめる
     function now(n) { var c = o.clock(); if (c === null) return null; if (c !== c0) { c0 = c; n0 = n; } return c + Math.min(0.3, (n - n0) / 1000); }
     function step(n) {
-      if (!on) return; raf = requestAnimationFrame(step); if (cv.getBoundingClientRect().width !== w || !h) size(); var t = now(n);
-      if (t !== null) { if (!run) { run = true; last = 0; o.play && o.play(); } if (last) { T.push(n - last); if (T.length === 90 && dpr > 1 && mid() > 26) { dpr = 1; size(); } } last = n; }
+      if (!on) return; if (!t1) t1 = n; if (cv.getBoundingClientRect().width !== w || !h) size(); var t = now(n);
+      if (t !== null) { if (!run) { run = told = true; last = 0; T = []; bn = null; o.play && o.play(); } if (last) { T.push(n - last); if (T.length === 90 && dpr > 1 && mid() > 26) { dpr = 1; size(); } } last = n; }
       else if (run) { run = false; o.end && o.end(kazu()); }
-      draw(t === null ? (c0 > 0 ? 9999 : -9999) : (t - U.b0) / U.bt);
+      else if (!told && n - t1 > 3000) { told = true; o.end && o.end(null); }   // 音が始まらなかった時も「もう1かい」を出す
+      var b = t === null ? (c0 > 0 ? 9999 : -9999) : (t - U.b0) / U.bt; if (t !== null) need(b); draw(b);
+      if (t === null && (told || c0 > 0)) setTimeout(function () { if (on) raf = requestAnimationFrame(step); }, 200); else raf = requestAnimationFrame(step);   // 止まっている間は、たまに見るだけ
     }
     function mid() { return T.slice().sort(function (a, b) { return a - b; })[T.length >> 1]; }
     function kazu() { return T.length > 30 ? { ms: Math.round(mid() * 10) / 10, oso: Math.round(T.filter(function (d) { return d > 50; }).length / T.length * 1000) / 10, d: dpr, n: T.length } : null; }   // 軽さの記録：1コマの時間のまん中と、カクついた割合（％）
     raf = requestAnimationFrame(step);
-    return { stop: function () { on = false; cancelAnimationFrame(raf); for (var k in I) I[k].src = ''; I = {}; }, kazu: kazu, draw: function (b) { size(); draw(b); } };
+    return { stop: function () { on = false; cancelAnimationFrame(raf); for (var k in I) { I[k].onerror = null; I[k].src = ''; } I = {}; }, kazu: kazu, draw: function (b) { size(); draw(b); } };
   }
   var X = { start: start, pose: pose, plan: UTA.plan, U: UTA, COL: COL, NM: NM, FORM: FORM };
   if (typeof module !== 'undefined') module.exports = X; else g.Raibu = X;

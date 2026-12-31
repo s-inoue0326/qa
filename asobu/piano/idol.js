@@ -157,7 +157,7 @@
     function hallin(name) { return '<canvas class="rb" id="rb" role="img" aria-label="みんなが ステージで おどっています"></canvas><p class="tag tn">♪ ' + name + '</p><div class="rf"><button class="go" id="l" hidden>もう1かい 見る</button><div class="ft"><button id="e">おしまい</button></div></div>'; }
     // clock＝音の今の位置（秒。止まったら null）。k＝{ sec 歌の長さ, bt 1拍の秒 }
     function odoru(clock, k) {
-      off(); var ids = trio(O()), box = q('#ma');
+      off(); var ids = trio(O()), box = q('#ma'); if (!g.Raibu) { q('#l').hidden = false; return; }
       RB = g.Raibu.start({ cv: q('#rb'), ids: ids, dir: P, bg: 'bg_stage.webp', sec: k.sec, bt: k.bt, clock: clock, play: function () { box.classList.add('on'); q('#l').hidden = true; }, end: function (n) { box.classList.remove('on'); q('#l').hidden = false; if (n) { n.at = Date.now(); c.D().raibu = n; c.save(); } } });
     }
     // 端末だけに届いた歌（js/uta.js の Uta。無ければ index.html の live() が、弾ける曲で鳴らす）。さわった時に開けた A で鳴らす
