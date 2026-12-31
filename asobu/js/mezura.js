@@ -19,7 +19,7 @@
   X.kazoe = function (s, r) { var m = st(s, r); if (m.n > 0) m.n--; if (m.l > 0) m.l--; return m.n; };                     // 1問 答えた
   X.saketa = function (s, k, d, r) { X.log(s, k, d); var m = st(s, r), c = Math.min(Math.max(0, Math.min(m.n - (m.l || 0), K().debt - (m.d || 0))), ri(K().saku, r || Math.random)); m.n -= c; m.d += c; if (m.y >= m.n) m.y = -1; return m.n; };   // さけた（k＝nige にげた・modoru もどった）
   X.deru = function (s, r) { var m = st(s, r); return m.n <= 0 ? 'hon' : m.n === m.y ? 'yoko' : ''; };
-  X.sunda = function (s, how, r) { if (how === 'yoko') st(s).y = -1; else if (how === 'aita') refill(s, r); else { st(s).n = s.mz.l = 2; s.mz.y = -1; } };   // aita 開いた。ほか＝また2問後に
+  X.sunda = function (s, how, r) { if (how === 'yoko') st(s).y = -1; else if (how === 'aita' || how === 'nogasu') refill(s, r); else { st(s).n = s.mz.l = 2; s.mz.y = -1; } };   // aita 開いた・nogasu 追いかけなかった（取らないなら それでよい。すぐには また来ない。本人 2026-12-31）。ほか（またね）＝また2問後に
   X.log = function (s, k, d) { var a = s.mzs = s.mzs || {}, x; Object.keys(a).sort().slice(0, -13).forEach(function (z) { if (z !== d) delete a[z]; }); x = a[d] = a[d] || {}; x[k] = (x[k] || 0) + 1; };
   X.iro = function (r) { var o = K().omo, t = o.kin + o.gin + o.dou, v = (r || Math.random)() * t; return v < o.kin ? 'kin' : v < o.kin + o.gin ? 'gin' : 'dou'; };
   X.ko = function (k, half) { var n = K().ko[k]; return half ? Math.ceil(n / 2) : n; };
@@ -99,7 +99,7 @@
         if (!k.tick(dt)) { if (k.done) return drop(); if (k.only) return end('yoko'); X.log(o.s(), k.why || 'nogasu', o.day()); return end('nogasu'); }
         if (ft > 0) ft -= dt; k.b.tick(dt, k); place();
       },
-      on: function () { return !!k && !k.only && k.on(); }, get busy() { return busy; }, get ko() { return k; }, now: function () { need = 0; }, ex: function () { return k && k.b.ex ? k.b.ex(k) : []; },
+      on: function () { return !!k && !k.only && k.on(); }, tuka: function () { return !!k && /^(tukamari|toi)$/.test(k.st); }, get busy() { return busy; }, get ko() { return k; }, now: function () { need = 0; }, ex: function () { return k && k.b.ex ? k.b.ex(k) : []; },
       end: function () { off = true; drop(); }
     };
   };

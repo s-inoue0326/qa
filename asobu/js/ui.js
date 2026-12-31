@@ -470,16 +470,18 @@
   function mtX(p) { return p.m5 || p.pass ? null : { p: Pack.page(p.raw && p.raw.pg) || '' }; }   // 問いの中身でも同じ面かを見る紙
   function mtGive(id, l, p) { var a = Matomete.give(s, id, l, p.men, mtX(p)); if (a) s.mt.d = today(); return a; }   // d＝時間をもらった日・紙の問題を直した日（mtLeft。上限に届いた紙で 足す時間が0でも、直した日は使える）
   function mtSay(t) { if (s.opt.sound && Yomi.ok()) Yomi.say(t); }
-  // 戦いの外で、紙で解いた問題を燃やす場面（めずらしい宝箱・ミニゲームの始め。本人 2026-12-31「宝箱」「ミニゲームもお願いします」）。pic＝光が入る物の絵（主人公・宝箱）。燃やす問題が無い時は、何も出さずに通す。さわると早送り
+  // 戦いの外で、紙で解いた問題を燃やす場面（ミニゲームの始め。本人 2026-12-31「ミニゲームもお願いします」。宝箱では燃やさない）。pic＝光が入る物の絵（主人公）。燃やす問題が無い時は、何も出さずに通す。さわると早送り
   async function moyaPop(pic, big) {
-    var q = tokiQ(), me = scene, o, b, p, w, h; if (!q) return me === scene;
+    var me = scene, q, o, b, p, w, h; if (!await tomaruMade(me)) return false; q = tokiQ(); if (!q) return true;
     o = el('<div class="ov moy novb" style="background:rgba(24,20,52,.86)"><div class="moyb" style="position:absolute;inset:0"><img class="moyk" src="' + TY.obi(hiN()) + '" alt="" style="position:absolute"><img class="moyp" src="' + pic + '" alt="" style="position:absolute;left:50%;bottom:' + (big ? 13 : 17) + '%;height:' + (big ? 'min(46%,72vw)' : 'min(30%,46vw)') + ';transform:translateX(-50%)"><div style="position:absolute;left:0;right:0;bottom:6%;text-align:center;color:#fff;font-weight:900;font-size:clamp(20px,3.4vmin,30px)" class="moyt">紙で といた 問題だ！</div></div></div>');
     document.body.appendChild(o); b = $('.moyb', o); p = $('.moyp', b); var yg = $$('.ygi'); yg.forEach(function (g) { g.style.visibility = 'hidden'; }); on('.moyb', function () { T.speed(3); }, o); w = b.clientWidth; h = b.clientHeight; var z = Math.min(h * 0.4, w * (w < h ? 0.62 : 0.42)), k = $('.moyk', b); k.style.cssText += ';width:' + z * 0.5 + 'px;height:' + z * 0.5 + 'px;object-fit:contain;left:' + (w / 2 - z * 0.72) + 'px;top:' + (w < h ? Math.max(84, h * 0.12) : h * 0.06) + 'px'; if (Yomi.ok() && (s.small || Yomi.auto)) Yomi.say('紙で といた 問題だ！');
     try { await TY.moyasu({ box: b, z: z, q: KY(q[0]), a: KY(q[1]), kao: k, moe: function () { $('.moyt', b).textContent = TY.kae; }, load: load, me: function () { return me === scene && o.isConnected; }, snd: function (k) { Sound.unlock(); Sound.play(s.opt.calm && k === 'charge' ? 'put' : k); }, from: [w * 0.86, h * 0.62], to: [[w / 2, h * 0.68]], hit: function () { p.style.transform = 'none'; p.style.left = Math.round((w - p.offsetWidth) / 2) + 'px'; T.anim(p, [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'translateY(-14%) scale(1.06)', filter: 'brightness(1.7)', offset: 0.4 }, { transform: 'none', filter: 'brightness(1)' }], 600); } }); } catch (x) { console.error(x); } finally { T.speed(1); o.remove(); yg.forEach(function (g) { g.style.visibility = ''; }); } return me === scene;
   }
+  // 「ホーム」の確認などで止まっている間は、上に重ねる画面を出さずに待つ（先に出すと、確認のボタンがかくれて もどれない）。false＝場面が替わった
+  async function tomaruMade(me) { while (me === scene && (T.paused || document.querySelector('.endp'))) await new Promise(function (ok) { setTimeout(ok, 150); }); return me === scene; }
   // 今日 紙で解いて合っていた問題の文を、1つ（同じ物が続かないように、順番に）。無ければ null
   function tokiL() {
-    var l = []; Pack.all().forEach(function (p) { var z = s.pack && s.pack.st && s.pack.st[p.id] || {}; Object.keys(z).forEach(function (i) { if (z[i].d === today() && z[i].r > 0 && p.q[i] && String(p.q[i][0]).length < 110) l.push([String(p.q[i][0]), String(p.q[i][1])]); }); }); return l;
+    var k = s.toki && s.toki.d === today() ? s.toki.l : [], P = k.length ? Pack.all() : []; return k.map(function (x) { var a = x.split(':'), p = P.filter(function (y) { return y.id === a[0]; })[0], q = p && p.q[a[1]]; return q && String(q[0]).length < 110 ? [String(q[0]), String(q[1])] : null; }).filter(Boolean);
   }
   function tokiQ() {
     var l = s.mt ? tokiL() : []; if (!l.length) return null; s.mt.mo = ((s.mt.mo || 0) + 1) % l.length; return l[s.mt.mo];
@@ -555,9 +557,11 @@
     me = P.show(mtBox('ぜんぶ できた！', '<div class="mt-c one"><img class="mt-y" src="' + TY.src('tomoru') + '" alt=""><div class="mt-r">' + Matomete.tenHtml(l) + (nk ? Matomete.gauge(nk, nk) : '') + '</div>' + (nk ? '<p>計算の 問題は お休み。<br>ガードの 字は 書こう！</p>' : '') + '<button class="mt-b" data-mt="1">' + (nk ? '遊ぶ！' : 'おわり') + '</button></div>')); Sound.play('win'); mtSay('ぜんぶ できたね。' + (nk ? Matomete.fun(nk) + ' あそべるよ。' : '')); await mtPush(); fin(); return me === scene && (nk && !hima() ? 'end' : true);   // 画面を開いたまま日が変わった時は、はじめの画面から
   }
   // 紙で合っていた問題を「解いた」にする（同じ問題が紙に2つある時は、両方合っていたら）。まちがいは、直した時に1回だけ数える
+  // s.toki＝{ d: 日, l: ['まとまり:番号'] }：今日 紙の上で合っていた問題（燃やす場面 tokiL が使う）。画面で解いた物・直した物は入れない
   function mtRec(p, pk) {
+    var tk = s.toki && s.toki.d === today() ? s.toki : s.toki = { d: today(), l: [] };
     p.mt.forEach(function (o) {
-      if (o.st !== 1 || o.rc || p.mt.some(function (x) { return x.i === o.i && x.st !== 1; })) return; p.mt.forEach(function (x) { if (x.i === o.i) x.rc = 1; }); var z = s.pack && s.pack.st[p.id] && s.pack.st[p.id][o.i]; if (z && (z.d === today() || z.r > 0)) return;
+      if (o.st !== 1 || o.rc || p.mt.some(function (x) { return x.i === o.i && x.st !== 1; })) return; p.mt.forEach(function (x) { if (x.i === o.i) x.rc = 1; }); var kk = p.id + ':' + o.i; if (tk.l.indexOf(kk) < 0) tk.l.push(kk); if (tk.l.length > 60) tk.l.shift(); var z = s.pack && s.pack.st[p.id] && s.pack.st[p.id][o.i]; if (z && (z.d === today() || z.r > 0)) return;
       var x = Pack.make(pk, o.i, Math.random); Yajirushi.now = null; note1(null, { b: 'pk', st: p.id, x: x, h: 0, sec: 0, wk: 0 }, null); C.subDone(s, { sub: 'pk', step: p.id, k: x.k, right: true, sec: 0 }, today());
     }); Yomu.keep(); goatPut(true);
   }
@@ -594,7 +598,7 @@
     }
     if (KT > 0 && KTW !== GameSave.id()) KT = 0;
     if (KT > 0) { KT = Math.max(0, KT - d); askedAt = T.active; if (KT) return; }
-    mtFuru(); if (s.mt && s.mt.end && !MTE && $('#fd') && gapOk(true)) { MTE = true; owDone().catch(function (e) { console.error(e); }).then(function () { MTE = false; }); }
+    mtFuru(); if (s.mt && s.mt.end && !MTE && !(MZ && MZ.tuka()) && $('#fd') && gapOk(true)) { MTE = true; owDone().catch(function (e) { console.error(e); }).then(function () { MTE = false; }); }
   }
   // 時間が終わった後の区切り。まだ直していない問題があれば、直してまた遊べる。無ければ、いつもの「おしまい」（owDone の続き）へ
   async function mtOwatta() {
@@ -1535,7 +1539,7 @@
   function modoN(v) { return v && v.q && v.q.x && v.mk === v.q.x.k && v.m || 0; }
   function modoAdd(nm) { var v = Tochu.get(nm), k; if (!v || !v.q || !v.q.x) return; k = v.q.x.k; v.m = modoN(v) + 1; v.mk = k; Tochu.put(nm, v); }
   async function kamiPop(a) {   // a.stop＝「もどる」を付ける。もどったら { quit: true }（問題は tochu.js が残し、次に同じ問題から）。紙ができて遊べる時間の間は出さない（hm）
-    if (himaA()) return { ok: true, hm: true };
+    if (himaA() && !(a && a.mz)) return { ok: true, hm: true };   // a.mz＝自分で追いかけて つかまえた宝箱。紙の時間でも、自分で解いて開ける
     var me = scene, st = a && a.stop, nm = a && a.karu ? 'aida' : 'kami', v = st && Tochu.get(nm), z = v && tochuQ(v) || (a && a.karu ? kamiKaru() || AIZ : kamiAny(true)), o, r, q; if (a && a.karu && z && raceMiss({ sub: 'pk', k: z.x.k })) { Tochu.del(nm); v = null; z = kamiKaru() || AIZ; if (z && raceMiss({ sub: 'pk', k: z.x.k })) z = null; } if (!z) return null; o = el('<div class="ov mid qd"><div class="panel">' + (a && a.hako ? hakoTop(a.img) : '<div class="lk"><span>紙の問題</span></div>') + '<div class="cmd"></div></div></div>'); document.body.appendChild(o);
     q = { sub: 'pk', step: z.id, x: z.x, quit: !!st, head: z.h || '考えてみよう', done: function (r) { var e = C.subDone(s, r, today()); save(); return { exp: e, say: r.right ? '正解！' : 'できた！', ms: 600 }; } }; if (a && a.mz) q.mz = a.mz; if (st) { var mo = v && z === v.q ? modoN(v) : 0; q.tc = tochuBox(nm, 0, z, v && z === v.q && v.w, mo ? { m: mo, mk: z.x.k } : null); q.tasuke = mo >= R.aida.tasuke && z.x.k; Tochu.mamoru(o, '[data-z]'); }
     r = await quizBox($('.cmd', o), q); o.remove(); if (st && (r || q.mz && q.mz.lose === 1)) Tochu.del(nm); else if (st && me === scene) modoAdd(nm); if (!r && st && me === scene && !(a && a.mz) && window.Mezura) { Mezura.saketa(s, 'modoru', today()); save(); } return me !== scene ? null : r ? { ok: !!r.right } : st ? { quit: true } : null;
@@ -1614,11 +1618,11 @@
   }
   var HAKO = 'img/hako/ue.webp';
   // ---- めずらしい宝箱（js/mezura.js、本人 2026-12-30）---- 捕まえた後：開けるか「またね」かは、子が決める。開けるなら1問（まちがえたら ヒント、また まちがえたら 答えを見て、数を変えた2問目。合えば開く。o.mz）
+  // 自分で追いかけて つかまえた宝箱：自分で問題を解くと開く。紙の時間でも同じで、太陽神は手伝わない（本人 2026-12-31「自分から追いかけて、自分で問題を解く。取らないなら取らないで OK」）
   async function mezuToi(kind) {
-    var me = scene, small = !!s.small, img = 'img/mezura/ue_' + kind + '.webp', na = { kin: '金《きん》の', gin: '銀《ぎん》の', dou: '銅《どう》の' }[kind], hm = himaA(), L = hm ? [(small ? Mezura.na(kind) + ' たからばこ' : na + ' 宝箱《たからばこ》') + 'を、つかまえた！', '紙《かみ》で といた 問題《もんだい》が、かぎに なるよ。'] : small ? [Mezura.na(kind) + ' たからばこを、つかまえた！', 'もんだいを とくと、あくよ。'] : [na + ' 宝箱《たからばこ》を、つかまえた！', '問題《もんだい》を 1問《もん》 解《と》くと、開《あ》くよ。'], sub = small ? 'なかみは、あけるまで ひみつ' : '中身《なかみ》は、開《あ》けるまで ひみつ。ふつうの 宝箱《たからばこ》より 多《おお》いよ。';
-    if (Yomi.ok() && (small || Yomi.auto)) Yomi.say(L.join(' '));
+    var me = scene, small = !!s.small, img = 'img/mezura/ue_' + kind + '.webp', na = { kin: '金《きん》の', gin: '銀《ぎん》の', dou: '銅《どう》の' }[kind], L = small ? [Mezura.na(kind) + ' たからばこを、つかまえた！', 'もんだいを とくと、あくよ。'] : [na + ' 宝箱《たからばこ》を、つかまえた！', '問題《もんだい》を 1問《もん》 解《と》くと、開《あ》くよ。'], sub = small ? 'なかみは、あけるまで ひみつ' : '中身《なかみ》は、開《あ》けるまで ひみつ。ふつうの 宝箱《たからばこ》より 多《おお》いよ。';
+    if (!await tomaruMade(me)) return null; if (Yomi.ok() && (small || Yomi.auto)) Yomi.say(L.join(' '));
     var i = await ask('<img src="' + img + '" alt="">' + KY(L[0]) + '<br>' + KY(L[1]) + '<div class="sub">' + KY(sub) + '</div>', ['あける', 'またね'], 'mzp'); if (window.Yomi) Yomi.stop(); if (me !== scene) return null; if (i) return { quit: true, sugu: true };
-    if (hm) return await moyaPop(img) ? { ok: true, half: false } : null;   // 紙の時間：太陽神が、紙で解いた問題を燃やして開ける
     var mz = { m: 0 }, r = await aidaPop(true, 0, mz, img); if (me !== scene || !r) return null; return r.quit ? { quit: true, fast: mz.lose === 2 } : { ok: true, half: !!mz.q2 };
   }
   // 答えを見せる時の式（分かる時だけ）。「4こが 3つ分　4 × 3 ＝ 12」
@@ -1633,7 +1637,7 @@
     }
     y = kamiAny(true, [x.k]); return y && yoi(y.x) ? { id: y.id, x: y.x } : null;
   }
-  function mezuCan() { return !!window.Mezura && !!R.mezura && !!s && !!s.friend && !s.oya && !AU && !Yoru.late() && !(window.Tsurai && (Tsurai.soft(s, today()) || Tsurai.hot(s, Date.now()))) && !(Array.isArray(s.kimo) && s.kimo.slice(-3).some(function (e) { return e && e.w && Date.now() - e.t < 600000; })) && (himaA() ? tokiL().length > 0 : !!s.small || !!kamiAny(true)); }
+  function mezuCan() { return !!window.Mezura && !!R.mezura && !!s && !!s.friend && !s.oya && !AU && !Yoru.late() && !(window.Tsurai && (Tsurai.soft(s, today()) || Tsurai.hot(s, Date.now()))) && !(Array.isArray(s.kimo) && s.kimo.slice(-3).some(function (e) { return e && e.w && Date.now() - e.t < 600000; })) && (!!s.small || !!kamiAny(true)); }
   function mezura(base, host, can, toi) {
     if (!window.Mezura || !R.mezura) return null; Mezura.K = R.mezura;
     return Mezura.kakari({ s: function () { return s; }, day: today, save: save, can: function () { return mezuCan() && can(); }, toi: toi || mezuToi, give: function (n) { C.hako(s, n); if (toi && toi.moratta) toi.moratta(n); }, sound: function (k) { Sound.unlock(); Sound.play(k); }, say: function (t) { if (Yomi.ok() && (s.small || Yomi.auto)) Yomi.say(t); }, host: host, base: base });
@@ -1648,14 +1652,14 @@
         var a = s.aida = s.aida || {}, d = today(), x; Object.keys(a).sort().slice(0, -2).forEach(function (z) { if (z !== d) delete a[z]; });
         a[d] = a[d] || {}; x = a[d][k] = a[d][k] || [0, 0, 0]; x[0] += Math.round(t); x[1] += n; x[2] = Math.max(x[2], Math.round(g)); save();
       } });
-    // 問題の付いた宝箱は、自分で追いかけてつかまえる 金・銀・銅だけ（本人 2026-12-31「自分から宝箱は追いかける、金銀銅だけ」）。いつもの箱（A0）と、扉・置いてある箱の1問は出さない。遊んだ秒の記録だけ使う
-    // 来る時：いつもの箱と同じ、最後の答えから R.aida.sec 秒。来たのに つかまえなかった時は modoru 秒あける。自分の家と紙の時間は出さない
-    var on1 = false, glb = null, fr = false, ato = T.active, m3 = id === 'ie' ? null : mezura(function (k) { return (glb ? Promise.resolve(glb) : HakoKo.load('img/hako/ko.glb')).then(function (g) { glb = g; return A0.basho ? Mezura.rittai(k, A0.basho, g) : null; }); }, function () { return document.body; }, function () { return fr && !himaA(); }, function (k) { on1 = true; return mezuToi(k).then(function (r) { on1 = false; return r; }, function (e) { on1 = false; throw e; }); }), t1 = A0.tick, e1 = A0.end;
+    // 問題の付いた宝箱は、自分で追いかけてつかまえる 金・銀・銅だけ（本人 2026-12-31「自分から宝箱は追いかける、金銀銅だけ」）。いつもの箱（A0）は、寄って来ない（free をいつも false で渡す）。扉など、進む所の1問（A0.now）は箱ではないので、今までどおり出す
+    // 来る時：いつもの箱と同じ、最後の答えから R.aida.sec 秒。来たのに つかまえなかった時は modoru 秒あける。自分の家と紙の時間は出さない。グライダーは走る地面が無いので出ない（数えもしない）
+    var on1 = false, glb = null, fr = false, ato = T.active, m3 = id === 'ie' || osu ? null : mezura(function (k) { return (glb ? Promise.resolve(glb) : HakoKo.load('img/hako/ko.glb')).then(function (g) { glb = g; return A0.basho ? Mezura.rittai(k, A0.basho, g) : null; }); }, function () { return document.body; }, function () { return fr && !himaA(); }, function (k) { on1 = true; return mezuToi(k).then(function (r) { on1 = false; return r; }, function (e) { on1 = false; throw e; }); }), t1 = A0.tick, e1 = A0.end;
     A0.tick = function (dt, free, kakusu, te) {
       if (on1) return true; fr = !!free; if (m3 && !kakusu) { if (m3.on()) ato = T.active; else if (s.mz && s.mz.n > 0 && !himaA() && T.active - Math.max(askedAt, ato - R.aida.sec + R.aida.modoru) > R.aida.sec) s.mz.n = 0; m3.tick(dt, fr && !!A0.basho); }
       return on1 || t1.call(A0, dt, false, kakusu, te);
     };
-    A0.now = function () { return Promise.resolve(null); }; A0.end = function () { if (m3) m3.end(); e1.call(A0); }; A0.mz = m3; return A0;
+    A0.end = function () { if (m3) m3.end(); e1.call(A0); }; A0.mz = m3; return A0;
   }
   async function mae(name, any) {
     if (hima()) return moyaPop(heroArt().idle, true);   // 紙の時間は、問題なし。紙で解いた問題を1つ燃やして始まる

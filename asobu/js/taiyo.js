@@ -28,7 +28,7 @@
     o.box.parentNode.querySelectorAll('button').forEach(function (b) { var q = b.getBoundingClientRect(), x = q.left - br.left, y = q.bottom - br.top; if (q.width && x < L + W && x + q.width > L && y > Y && y < h * 0.4 && q.top - br.top < Y + H) Y = y + 6; });
     var CY = Math.max(10, Math.min(60, (ky - Y) / H * 100)), nobi = function (l, ms) { return T.anim(o.kao, l.map(function (v) { return { transform: 'scale(' + v[0] + ')', filter: 'brightness(' + v[1] + ')' }; }), ms); };
     if (!D.getElementById('tymcss')) { var c = D.createElement('style'); c.id = 'tymcss'; c.textContent = CSS; D.head.appendChild(c); }
-    await o.load(['img/shizu/hot.webp', 'img/shizu/hosi.webp']); if (!o.me()) return;
+    await Promise.race([o.load(['img/shizu/hot.webp', 'img/shizu/hosi.webp']), new Promise(function (ok) { setTimeout(ok, 3000); })]); if (!o.me()) return;
     e.className = 'tym novb'; e.style.setProperty('--s', z + 'px'); e.style.setProperty('--b', Math.round(z * 0.27) + 'px'); var n = o.q.replace(/<rt>.*?<\/rt>|<[^>]+>/g, '').length, na = o.a.replace(/<rt>.*?<\/rt>|<[^>]+>/g, '').length;
     e.innerHTML = '<div class="tyk" style="left:' + L + 'px;top:' + Y + 'px"><div class="tyb"></div><div class="tyq" style="font-size:' + Math.round(z * (n < 12 && na < 7 ? 0.135 : n < 22 ? 0.095 : n < 45 ? 0.07 : n < 75 ? 0.06 : 0.05)) + 'px"><span>' + o.q + '</span><b class="tya">' + MARU + o.a + '</b></div></div>'; o.box.appendChild(e); var K = $('.tyk'), Q = $('.tyq'), N = $('.tyb'), A = $('.tya');
     // 1 問題の紙が飛んで来て、上の小さい顔に かかる → 答えと はなまる
