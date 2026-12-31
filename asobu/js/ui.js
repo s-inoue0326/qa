@@ -2184,11 +2184,13 @@
         if (!r.right) return; if (s.live) delete s.live.q; r.right = false; r.blank = 1; log1(false); rec(v + KZ.tani); r.sec = Math.min(180, T.active - t0); r.k = x.k; if (x.like) r.like = x.q; keepMiss();
       }
       async function kzAsk(kara) { put(x.c); if (KZ) { if (kara) mitaE(); if (kzHi().m.indexOf(x.k) < 0) s.kzb.m.push(x.k); save(); T.speed(1); var v = await Kakezu.open({ modo: kara && '問題《もんだい》へ もどる', x: x, kz: KZ, KY: KY, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, say: kzKoe }); if (Yomi.ok()) Yomi.stop(); log('kz', x.k + ':e:' + (v.done ? 1 : 0)); if (!cmd.isConnected) return; } note = Quiz.kzNote(x.kz); q1 = T.active; put(x.c); }
-      // 空欄を1つうめる。まちがえた物は押せなくなり、合うまで選べる（まちがいに数えない）
+      // 空欄を1つうめる。まちがえた後は HintBox.mashi（並びがかわる、次は自分で数を入れる）。まちがいには数えない
       function fill(an) {
         return new Promise(function (go) {
           cmd.innerHTML = '<div class="hd"><span class="grow">' + (r.hasty ? 'ゆっくり読んでみよう' : an.q.indexOf('□') >= 0 ? '空いている所をうめよう' : '先に、ここを考えよう') + '</span>' + (o.quit ? zb() : '') + '</div><div class="q0">' + KY(x.q) + '</div>' + kzE(an.kiku) + (an.fig ? '<div class="zuf">' + HintBox.pic(an.fig, KY) + '</div>' : '') + '<div class="qz' + (an.q.length > 16 ? ' lg' : '') + '">' + KY(an.q) + '</div><div class="qn' + (!note ? ' sim' : r.right ? ' hlp' : '') + '">' + KY(note) + '</div><div class="g4 g3' + (an.c.some(function (c) { return QuizKyouka.plain(c).length > 6; }) ? ' sm sik' : '') + (an.c.length === 2 ? ' two' : '') + '">' + Quiz.shuffle(an.c, rnd).map(function (c) { return '<button data-b="' + esc(c) + '"><span>' + KY(c) + '</span></button>'; }).join('') + '</div>'; narabe(); if (o.quit) zOn();
-          on('[data-b]', function (b) { if (cmd.classList.contains('hold')) return; if (b.dataset.b !== an.a) { b.disabled = true; Sound.play('put'); if (an.h) { $('.qn', cmd).className = 'qn hlp'; $('.qn', cmd).innerHTML = KY(an.h(b.dataset.b)); log('kz', x.k + ':' + an.kiku + ':' + QuizKyouka.plain(b.dataset.b)); } return; } $$('button', cmd).forEach(function (y) { y.disabled = true; }); b.classList.add('hot'); Sound.play('tap'); $('.qz', cmd).innerHTML = KY(an.n); setTimeout(go, 700); }, cmd); hold();
+          on('[data-b]', function (b) { if (cmd.classList.contains('hold')) return; if (b.dataset.b === an.a) { b.classList.add('hot'); return dekita(); } ng(b.dataset.b); HintBox.mashi(b.parentNode, an.a, mz, { KY: KY, tap: function () { Sound.play('tap'); }, ng: ng, ok: dekita }); }, cmd); hold();
+          var mz = 0; function ng(v) { mz++; Sound.play('put'); if (an.h) { $('.qn', cmd).className = 'qn hlp'; $('.qn', cmd).innerHTML = KY(an.h(v)); log('kz', x.k + ':' + an.kiku + ':' + QuizKyouka.plain(v)); } }
+          function dekita() { $$('button', cmd).forEach(function (y) { y.disabled = true; }); Sound.play('tap'); $('.qz', cmd).innerHTML = KY(an.n); setTimeout(go, 700); }
         });
       }
       // 紙の漢字を、文の□に指で書く（write.js）。お手本を見ずに書けたら正解、「みる」を使ったらヒントを見た正解。外れたら その場でなぞって直し、「できた」（1回目は まちがい）。なぞっても形にならなければ、もう一度なぞる。その次は先へ進む

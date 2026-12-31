@@ -128,7 +128,7 @@
         if (busy) return;
         if (p.t === 'ask' && (v === '1') !== p.a || p.t === 'kazu' && +v !== p.a) {
           m++; o.ng(); if (p.t === 'ask') return kurabe(p); d.classList.remove('hika'); void d.offsetWidth; d.classList.add('hika');
-          if (p.pad) { var w = p.pad.filter(function (e) { return +e.dataset.n === p.pad.length; })[0]; if (w) { w.classList.remove('sai'); void w.offsetWidth; w.classList.add('sai'); } $('.kwq').innerHTML = KY(p.pad.length ? 'さいごに ついた 数《かず》を 見《み》よう' : '1つも ない 時《とき》の 数《かず》は？'); return; }
+          if (p.pad) { var w = p.pad.filter(function (e) { return +e.dataset.n === p.pad.length; })[0]; if (w) { w.classList.remove('sai'); void w.offsetWidth; w.classList.add('sai'); } $('.kwq').innerHTML = KY(p.pad.length ? 'いちばん さいごの 番号《ばんごう》は いくつ？' : '1つも ない 時《とき》の 数《かず》は？'); return; }
           p.x = (p.x || 0) + 1; if (p.x > 1) return kazoe(p); for (var j0 = p.c.indexOf(p.a), jn = 0; jn < 30 && p.c.indexOf(p.a) === j0; jn++) p.c = near(p.a); shitaE(shita(p)); osuru(p); $('.kwq').insertAdjacentHTML('beforeend', ' <small>' + KY('絵《え》を 数《かぞ》えよう') + '</small>'); size(); return;
         }
         busy = true; d.classList.remove('hika'); if (p.t === 'ask' || p.t === 'kazu') o.ok(); else o.tap();

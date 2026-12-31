@@ -262,7 +262,7 @@ var d = p.e === q.e;   // 置きかえは1回だけ（物の名前が「オレ�
     // 帯の図は使わない（本人 12-31）。1つずつの計算の絵を、1回目 → 2回目の順に出す。2回目の絵には途中の答えが入るので、1回目を解いてから見せる（steps の fig）
     var nm = function (w, n) { return w[0] === '@' ? '①②③'[w.slice(1) - 1] + 'の 答《こた》え' : String(n); }, E = S.map(function (s) { return dai(s.a, s.o, s.b) || { show: { t: 'lines', l: [s.a + ' ' + OP[s.o] + ' ' + s.b] }, say: '' }; });
     return { zu: 'kasane', look: '', show: E[0].show, say: '計算《けいさん》が ' + S.length + '回《かい》 いるよ。まず、' + S[0].a + ' ' + OP[S[0].o] + ' ' + S[0].b + '。' + E[0].say,
-      steps: S.map(function (s, j) { var e = s.a + ' ' + OP[s.o] + ' ' + s.b, c; if (j + 1 < S.length) { c = step('①②③'[j] + 'は、' + e + '。いくつ？', s.z, [10, -10, 1]); c.fig = E[j].show; return c; } return { q: nm(s.A, s.a) + 'と ' + nm(s.B, s.b) + 'を 使《つか》うよ。' + e + ' は？', a: x.a, c: x.c.slice(), n: '', fig: E[j].show }; }), y: { k: '', q: x.q, a: x.a, c: x.c }, iro: [],
+      steps: S.map(function (s, j) { var e = s.a + ' ' + OP[s.o] + ' ' + s.b, c; if (j + 1 < S.length) { c = step('①②③'[j] + 'は、' + e + '。いくつ？', s.z, [10, -10, 1]); c.fig = E[j].show; if (j && s.o === '-') c.say = E[j].say; return c; } return { q: nm(s.A, s.a) + 'と ' + nm(s.B, s.b) + 'を 使《つか》うよ。' + e + ' は？', a: x.a, c: x.c.slice(), n: '', fig: E[j].show, say: s.o === '-' ? E[j].say : '' }; }), y: { k: '', q: x.q, a: x.a, c: x.c }, iro: [],
       miss: function (w) { var n = nums(plain(w))[0]; return S.slice(0, -1).some(function (s) { return s.z === n; }) ? 'それは とちゅうの 答《こた》えだよ。聞《き》かれているのは 何《なに》かな？' : 'とちゅうの 計算《けいさん》を、1つずつ たしかめよう。'; } };
   }
   function of(x) {

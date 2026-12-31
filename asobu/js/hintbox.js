@@ -67,12 +67,32 @@
     rect: function (v) { var o = '', i, w = v.b * 10, h = v.a * 10; for (i = 1; i < v.b; i++) o += 'M' + i * 10 + ' 0V' + h; for (i = 1; i < v.a; i++) o += 'M0 ' + i * 10 + 'H' + w; var f = Math.max(w / 300, h / 210) * 24, L = f * 2.9, U = f * 1.6; return '<svg class="hsv rc" viewBox="' + -L + ' ' + -U + ' ' + (w + L + 4) + ' ' + (h + U + 4) + '"><rect width="' + w + '" height="' + h + '" class="ar"/><path d="' + o + '" class="gd"/><text style="font-size:' + f + 'px" x="' + w / 2 + '" y="' + -f * 0.45 + '">' + v.b + 'cm</text><text style="font-size:' + f + 'px" x="' + -L / 2 + '" y="' + h / 2 + '" dy=".35em">' + v.a + 'cm</text></svg>'; },
     frac: function (v) { var a = v.n[0], n = a + (v.n[1] || 0), u = Math.ceil(n / v.d); return '<div class="frs">' + rep(u, function (k) { return '<div class="fr">' + rep(v.d, function (i) { var j = k * v.d + i; return cell(j >= n ? (v.cut ? 'o' : 'e') : v.cut && j >= a - v.cut ? 'x' : j >= a ? 'b' : ''); }) + '</div>'; }) + '</div>'; }
   };
+  // 選ぶ問いで まちがえた後（本人 2026-12-31「適当に押すと 答えに着いてしまう」）。押した物を消さないので、押し続けても答えは残らない。
+  // 1回目＝少し間をあけて並びをかえる。2回目から＝数の答えは、自分で数字を入れる（けたの数だけ箱が並ぶ）。入れてまちがえるたびに下の位から1つずつ教えて、止まったままにしない（いちばん上の位は残す）
+  // box＝ボタンの入った箱、a＝正しい答え、n＝何回目のまちがいか、o＝{ KY, tap, ng(値), ok() }
+  function mashi(box, a, n, o) {
+    var m = /^(\d{1,4})([^\d\s＋−×÷＝《》]{0,3})$/.exec(a), l = [].slice.call(box.children), i = l.findIndex(function (b) { return (b.dataset.s || b.dataset.b) === a; });
+    if (n < 2 || !m) {
+      for (var t = 0, k; t < 30 && !(k && k.indexOf(l[i]) !== i); t++) k = Quiz.shuffle(l, Math.random); k.forEach(function (b) { box.appendChild(b); });
+      box.classList.add('mati'); return setTimeout(function () { box.classList.remove('mati'); }, n < 2 ? 900 : 1600);
+    }
+    var A = m[1].split(''), oshi = 0, v = [], hako = document.createElement('div'); hako.className = 'mshi'; box.replaceWith(hako); setTimeout(function () { if (hako.isConnected && hako.scrollIntoView) hako.scrollIntoView({ block: 'nearest' }); }, 30);
+    function kaku() {
+      var nokori = A.length - oshi; hako.innerHTML = '<div class="mshb">' + A.map(function (c, j) { return '<b class="' + (j >= nokori ? 'osi' : j === v.length ? 'ima' : '') + '">' + (j >= nokori ? c : v[j] === undefined ? '' : v[j]) + '</b>'; }).join('') + (m[2] ? '<span>' + o.KY(m[2]) + '</span>' : '') + '</div><div class="mshp">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (d) { return '<button data-d="' + d + '">' + d + '</button>'; }).join('') + '</div>';
+      [].forEach.call(hako.querySelectorAll('[data-d]'), function (b) { b.onclick = function () {
+        if (hako.classList.contains('mati')) return; v.push(b.dataset.d); if (v.length < nokori) { o.tap(); return kaku(); } if (v.join('') === A.slice(0, nokori).join('')) return o.ok();
+        o.ng(v.concat(A.slice(nokori)).join('') + m[2]); if (oshi < A.length - 1) oshi++; v = []; kaku(); hako.classList.add('mati'); setTimeout(function () { hako.classList.remove('mati'); }, 900);
+      }; });
+    }
+    kaku();
+  }
   root.HintBox = {
+    mashi: mashi,
     pic: function (v, KY) { return PIC[v.t](v, KY); },
     open: function (o) {
       return new Promise(function (ok) {
         var d = document.createElement('div'), h = o.h, KY = function (t) { return o.KY(t).replace(/[\d.]+ [＋−×÷] [\d.]+(?: [＋−×÷] [\d.]+)*(?: は？)?/g, '<span class="nw">$&</span>'); },   // 式は、行の途中で切らない
-          OFF = h.zu && !h.show1 && !h.max ? 1 : 0, R = { lv: o.lv || 0, m: o.m || 0, done: !!o.done }, at = o.at, max = o.max || 3, k = 0, said = 0, N = h.steps.length - 1, t1 = 0, lost = o.lost; d.className = 'ov mid hbx'; document.body.appendChild(d);
+          OFF = h.zu && !h.show1 && !h.max ? 1 : 0, R = { lv: o.lv || 0, m: o.m || 0, done: !!o.done }, at = o.at, max = o.max || 3, k = 0, mz = 0, said = 0, N = h.steps.length - 1, t1 = 0, lost = o.lost; d.className = 'ov mid hbx'; document.body.appendChild(d);
         function on(q, f) { Array.prototype.slice.call(d.querySelectorAll(q)).forEach(function (b) { b.addEventListener('click', function () { f(b); }); }); }
         function koe() { if (o.say && at < 3 && at !== said) o.say(at === 1 ? h.look : h.say); said = at; }
         function close() { o.tap(); d.remove(); ok(R); }
@@ -84,13 +104,14 @@
           on('[data-n]', close); on('[data-p]', function () { o.tap(); lost = ''; at--; draw(); koe(); }); on('[data-h]', function () { o.tap(); lost = ''; at++; if (o.kurai && at === 2) { R.lv = 2; d.remove(); return ok(Object.assign(R, { kurai: 1 })); } draw(); koe(); });
           on('[data-s]', function (b) {
             if (Date.now() - t1 < 300) return;   // 二度押しで、次の問いを押してしまわないように
-            var q = h.steps[k]; if (b.dataset.s !== q.a) { R.m++; o.ng(); b.disabled = true; d.querySelector('.hno').textContent = 'おしい！ もう一度考えよう。'; return; }
-            o.ok(); k++; if (k >= N) R.done = true; draw(); var b2 = d.querySelector('.hb'); b2.scrollTop = b2.scrollHeight; setTimeout(function () { b2.scrollTop = b2.scrollHeight; }, 60);   // ふりがなが付いて高さが変わった後に、もう一度
+            var q = h.steps[k], hno = d.querySelector('.hno'), ng = function () { R.m++; mz++; o.ng(); hno.innerHTML = o.KY(mz > 1 && /^\d/.test(q.a) ? '絵《え》を 見《み》て、数字《すうじ》を 入《い》れよう。' : '絵《え》を 見《み》て、もう一度《いちど》 考《かんが》えよう。'); }, ok2 = function () {
+              o.ok(); mz = 0; k++; if (k >= N) R.done = true; draw(); var g = d.querySelector('.hb .snw'), b2 = d.querySelector('.hb'), e = g.querySelector('.hpc'), f = function () { var t = g.getBoundingClientRect().top, z = b2.lastElementChild.getBoundingClientRect().bottom - t + 6 - b2.clientHeight; if (e && z > 0 && !e.style.zoom) e.style.zoom = Math.max(.7, 1 - z / e.offsetHeight); b2.scrollTop = b2.scrollHeight > b2.clientHeight ? g.getBoundingClientRect().top - b2.getBoundingClientRect().top + b2.scrollTop - 2 : 0; }; f(); setTimeout(f, 60);   // 今の問いの頭を上にそろえる（できた行が半分だけ見えないように）。入りきらない時は絵を少し小さくする。ふりがなで高さが変わった後に、もう一度
+            }; if (b.dataset.s === q.a) return ok2(); ng(); mashi(b.parentNode, q.a, mz, { KY: KY, tap: o.tap, ng: ng, ok: ok2 });
           });
         }
         function steps() {                         // ③：できた所を上に残し、今の1つだけを聞く
           var q = h.steps[k], o2 = h.steps.slice(0, k).map(function (s, i) { return '<div class="sdn"><span>' + KY(s.q) + '</span> <b>' + KY(s.a) + '</b>' + (s.n ? '<small>' + KY(s.n) + '</small>' : '') + '</div>'; }).join('');
-          var fg = q.fig ? '<div class="hpc">' + PIC[q.fig.t](q.fig, KY) + '</div>' : '';   // 計算が2回の問題：今 考える計算の絵（zu.js の kasane）
+          var fg = q.fig ? '<div class="hpc">' + PIC[q.fig.t](q.fig, KY) + '</div>' + (q.say ? '<div class="hsy hs2">' + KY(q.say) + '</div>' : '') : '';   // 計算が2回の問題：今 考える計算の絵（zu.js の kasane）
           if (k >= N) return o2 + '<div class="snw">' + fg + '<div class="sq">' + KY(h.steps[N].q) + '</div></div><div class="hlk sm2">あと少し！ もとの問題に答えよう。</div>';
           return o2 + '<div class="snw">' + fg + '<div class="sq">' + KY(q.q) + '</div><div class="sc">' + Quiz.shuffle(q.c, Math.random).map(function (c) { return '<button data-s="' + esc(c) + '">' + KY(c) + '</button>'; }).join('') + '</div><div class="hno"></div></div>';
         }
