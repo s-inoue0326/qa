@@ -2175,7 +2175,7 @@
       async function kzKami() {
         rdy = koe = true; put(x.c); T.speed(1);   // 後ろの箱では「わかった！」と読み上げを始めない
         var v = await Kakekami.open({ kz: KZ, KY: KY, at: cmd, koe: !!s.opt.sound, miss: kzHazu, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, say: kzKoe }); if (Yomi.ok()) Yomi.stop(); log('kz', x.k + ':p:' + (v.done ? 1 : 0) + v.m.join('')); if (!cmd.isConnected) return; q1 = T.active; rdy = koe = false;
-        if (!v.done) { note = x.kz ? Quiz.kzNote(x.kz) : ''; return put(x.c); }
+        if (!v.done) { KME = 2; note = x.kz ? Quiz.kzNote(x.kz) : ''; return put(x.c); }   // もどっても、絵は見えたまま
         q1 -= 60; answer(x.a, $('button', cmd));
       }
       // 外れた時に、その場で残す（途中で読み込み直しても消えない。ふつうの箱でまちがえた時と同じ：同じ問題は出し直さず、まちがい1件だけが残る）。i＝何番目の□
