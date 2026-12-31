@@ -55,11 +55,12 @@
   });
   ' ,c,d,m,g,k,L'.split(',').forEach(function (u) { MAP['何' + u] = [['何', 'なん'], [u]]; });   // 何cm・何 秒
   // 文 → [[字], [漢字, よみ], …]。表に無い漢字は miss に入れる
-  function parse(t, miss) {
-    var o = [], i = 0, buf = '';
+  // mae＝この文のすぐ前に見えている字（数だけ色を付けた「126」と「人」のように、箱が分かれている時。無いと「ひと」になる）
+  function parse(t, miss, mae) {
+    var o = [], i = 0, buf = ''; if (mae && /[0-9０-９]$/.test(mae)) { var m1 = /(?:^|[^0-9０-９.．])([1１2２])$/.exec(mae), h0 = m1 && MAP[(/[1１]/.test(m1[1]) ? '1' : '2') + t[0]]; if (h0 && h0.length === 2 && !MAP['#' + t.substr(0, 2)]) { o.push(h0[1]); i = 1; } }
     function put(s) { buf += s; }
     while (i < t.length) {
-      var hit = null, n = 0, dig = i > 0 && /[0-9０-９]/.test(t[i - 1]);
+      var hit = null, n = 0, dig = /[0-9０-９]/.test(i ? t[i - 1] : mae && mae.slice(-1) || '');
       for (var L = Math.min(MAX, t.length - i); L > 0 && !hit; L--) { var k = t.substr(i, L); hit = dig && MAP['#' + k] || (dig && /^[0-9０-９]/.test(k) ? null : MAP[k]); n = L; }   // 「12人」の「2人」を ふたり と読まない
       if (!hit) { if (miss && HAN.test(t[i])) miss.push(t[i]); put(t[i++]); continue; }
       hit.forEach(function (p) { if (p[1]) { if (buf) o.push([buf]); buf = ''; o.push(p); } else put(p[0]); }); i += n;
@@ -69,11 +70,14 @@
   var Ruby = { on: true, parse: parse, HAN: HAN, dup: DUP };
   if (typeof module !== 'undefined') { module.exports = Ruby; return; }
   var SKIP = 'ruby,r-b,.noruby,.wr,select,script,style,svg';
+  // すぐ前に続けて見えている字。色だけの箱（b・i・span）をまたぐ。ふりがなの字は数えない
+  function mae(n) { var p = n; while (p && !p.previousSibling) { p = p.parentElement; if (!p || !/^(B|I|SPAN|EM|R-B)$/.test(p.tagName)) return ''; } p = p.previousSibling; if (p.nodeName === 'BUTTON' && p.parentElement.closest('.kyd')) return '9';   // 答えの箱の後ろの「人」は、いつも「にん」
+    if (p.nodeType === 1 && !/^(B|I|R-B)$/.test(p.tagName)) return ''; return /[0-9０-９]$/.test(p.textContent) ? p.textContent.slice(-4) : ''; }
   // r-b（付け終わった所）は二度と見ない。表に無い漢字が残っていると、付け直しが終わらず画面が固まるため
   function fix(n) {
     if (!Ruby.on || !HAN.test(n.nodeValue)) return; var p = n.parentElement; if (!p || p.closest(SKIP)) return;
     var b = document.createElement('r-b');
-    parse(n.nodeValue).forEach(function (x) { if (!x[1]) return b.appendChild(document.createTextNode(x[0])); var r = document.createElement('ruby'), t = document.createElement('rt'); r.textContent = x[0]; t.textContent = x[1]; r.appendChild(t); b.appendChild(r); });
+    parse(n.nodeValue, null, mae(n)).forEach(function (x) { if (!x[1]) return b.appendChild(document.createTextNode(x[0])); var r = document.createElement('ruby'), t = document.createElement('rt'); r.textContent = x[0]; t.textContent = x[1]; r.appendChild(t); b.appendChild(r); });
     p.replaceChild(b, n);
   }
   function scan(n) { if (n.nodeType === 3) return fix(n); if (n.nodeType !== 1) return; var w = document.createTreeWalker(n, 4), l = [], x; while ((x = w.nextNode())) if (HAN.test(x.nodeValue)) l.push(x); l.forEach(fix); }
