@@ -2173,7 +2173,7 @@
       // 外れた時に、その場で残す（途中で読み込み直しても消えない。ふつうの箱でまちがえた時と同じ：同じ問題は出し直さず、まちがい1件だけが残る）。i＝何番目の□
       function kzHazu(i, v) {
         if (i < 2) { mitaE(); if (kzHi().m.indexOf(x.k) < 0) s.kzb.m.push(x.k); return save(); }
-        if (!r.right) return; if (s.live) delete s.live.q; r.right = false; r.blank = 1; log1(false); rec(v + KZ.tani); r.sec = Math.min(180, T.active - t0); r.k = x.k; if (x.like) r.like = x.q; keepMiss();
+        if (!r.right) return; if (s.live) delete s.live.q; r.right = false; r.blank = 1; log1(false); rec(v + Kakezu.tan(KZ.tani, v)); r.sec = Math.min(180, T.active - t0); r.k = x.k; if (x.like) r.like = x.q; keepMiss();
       }
       async function kzAsk(kara) { put(x.c); if (KZ) { if (kara) mitaE(); if (kzHi().m.indexOf(x.k) < 0) s.kzb.m.push(x.k); save(); T.speed(1); var v = await Kakezu.open({ modo: kara && '問題《もんだい》へ もどる', x: x, kz: KZ, KY: KY, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, say: kzKoe }); if (Yomi.ok()) Yomi.stop(); log('kz', x.k + ':e:' + (v.done ? 1 : 0)); if (!cmd.isConnected) return; } note = Quiz.kzNote(x.kz); q1 = T.active; put(x.c); }
       // 空欄を1つうめる。まちがえた物は押せなくなり、合うまで選べる（まちがいに数えない）

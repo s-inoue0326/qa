@@ -59,11 +59,12 @@
   var TANI = { 'びき': 'ひき', 'ぴき': 'ひき', '\u5339': 'ひき', '\u500b': 'こ', '\u672c': 'ほん', 'ぼん': 'ほん', 'ぽん': 'ほん', '\u679a': 'まい', 'わ': 'わ', '\u7fbd': 'わ', 'ば': 'わ', '\u53f0': 'だい' };
   var WAKU = /^1つの([ぁ-んァ-ヶー一-龥]{1,6}?)に([ぁ-んァ-ヶー一-龥]{1,12}?)が(\d)(こ|個|ひき|びき|ぴき|匹|わ|羽|人|ほん|ぼん|ぽん|本|まい|枚|だい|台)ずつ(?:い(?:ます|て)|あ(?:ります|って|り)|(?:入|はい|の)って(?:います|いて|い))?[。、](?:同じ|おなじ)?\1[はが](\d)つ(?:あります|です)?[。、]\2は(?:ぜんぶで|全部で|みんなで)、?(?:何|なん)(こ|個|ひき|びき|ぴき|匹|わ|ば|羽|人|にん|ほん|ぼん|ぽん|本|まい|枚|だい|台)(?:います|あります|です)?か?[。？?]*$/;
   // 数で読みが変わる数え方：3びき・6ぴき・3ぼん・6ぽん。[もとの読み, 3, 1・6・8・0]
+  // kz.tani には もとの数え方だけを持つ。読みは、出す所（画面・声・記録）で、そのつど tan(kz.tani, 数) で決める。漢字（本・匹）は、そのまま
   var YOMIKATA = { 'ひき': ['ひき', 'びき', 'ぴき'], 'ほん': ['ほん', 'ぼん', 'ぽん'] };
-  function tan(u, n) { var y = YOMIKATA[TANI[u] || u], k = n % 10; return !y ? u : k === 3 ? y[1] : k === 1 || k === 6 || k === 8 || k === 0 ? y[2] : y[0]; }
+  function tan(u, n) { if (/^[\u4e00-\u9fff]$/.test(u)) return u; var y = YOMIKATA[TANI[u] || u], k = n % 10; return !y ? u : k === 3 ? y[1] : k === 1 || k === 6 || k === 8 || k === 0 ? y[2] : y[0]; }
   function waku(x) {
     var m = WAKU.exec(plain(x.q)), T = function (u) { return u === 'にん' ? '人' : TANI[u] || u; }, z; if (!m || T(m[4]) !== T(m[6])) return null;
-    z = { waku: 1, ireru: m[1], mono: K.e ? m[2] : '', hitotsu: +m[3], ikutsu: +m[5], tani: tan(T(m[4]), +m[3]), kazoe: 'つ', kiku: 'zenbu' }; return good(z) && num(x.a) === want(z) ? z : null;
+    z = { waku: 1, ireru: m[1], mono: K.e ? m[2] : '', hitotsu: +m[3], ikutsu: +m[5], tani: /^[\u4e00-\u9fff]$/.test(m[4]) ? m[4] : T(m[4]), kazoe: 'つ', kiku: 'zenbu' }; return good(z) && num(x.a) === want(z) ? z : null;
   }
   function of(x) { return yomu(x) || (x && x.q && !x.kz ? waku(x) : null); }
   function yomu(x) {
@@ -182,7 +183,7 @@
   // ---- 指で動かすヒント ----
   function open(o) {
     css(); return new Promise(function (ok) {
-      var kz = o.kz, KY = o.KY || function (t) { return t; }, I = nm(kz), M = mn(kz), h = kz.hitotsu, n = kz.ikutsu, u = kz.mono && kz.tani || 'こ', ks = ire(kz)[1] === 'sara' ? 'まい' : 'つ', d = document.createElement('div'), F = null, at = 0, R = { done: false }, busy = 0, tm = [], hito = null, wo = '';
+      var kz = o.kz, KY = o.KY || function (t) { return t; }, I = nm(kz), M = mn(kz), h = kz.hitotsu, n = kz.ikutsu, u = tan(kz.mono && kz.tani || 'こ', h), ks = ire(kz)[1] === 'sara' ? 'まい' : 'つ', d = document.createElement('div'), F = null, at = 0, R = { done: false }, busy = 0, tm = [], hito = null, wo = '';
       var A = kz.kiku === 'zenbu' && saki(o.x.q, kz), ST = kz.kiku === 'hitotsu' ? [erabu, kazoeru, owari] : kz.kiku === 'ikutsu' ? [narabeta, owari] : A ? [oku, noseru, tasu, owari] : [noseru, fuyasu, tasu, owari];
       d.className = 'ov mid kzo'; d.innerHTML = '<div class="panel kzp"><svg class="kzv" aria-hidden="true"><path/><path/></svg><div class="kzt"><b class="grow"></b><button data-kz="end">' + (o.modo ? KY(o.modo) : 'もどる') + '</button></div><div class="kzq">' + color(o.x.q, kz, KY) + '</div><div class="kzg"></div><div class="kzw" aria-live="polite"></div><div class="kzd"></div></div>';
       document.body.appendChild(d); var G = q('.kzg'), W = q('.kzw'), D = q('.kzd'), V = q('.kzv'), ro = root.ResizeObserver && new ResizeObserver(function () { requestAnimationFrame(sasu); });
