@@ -123,7 +123,23 @@
     C.hpOf = function (s, k) { return Math.max(1, C.maxHp(s, k) - (s.hurt[k] || 0)); };
     C.maxMp = function (s, k) { return (k === 'hero' ? C.heroStats(s) : C.friendStats(s, k)).mp; };
     C.mpOf = function (s, k) { return Math.max(0, C.maxMp(s, k) - (s.tire[k] || 0)); };          // s.tire＝つかった分のMP。戦いが終わっても残る
-    C.keepHp = function (s, B) { [['hero', B.hero], [s.friend, B.friend]].forEach(function (x) { var u = x[1]; s.hurt[x[0]] = u.s.hp - (u.hp > 0 ? u.hp : Math.round(u.s.hp * R.koHp)); s.tire[x[0]] = u.s.mp - u.mp; }); };   // たおれた子は、戦いのあと少しだけ起き上がる
+    function keepU(s, k, u) { s.hurt[k] = u.s.hp - (u.hp > 0 ? u.hp : Math.round(u.s.hp * R.koHp)); s.tire[k] = Math.max(0, Math.min(u.s.mp, u.s.mp - u.mp + (u.md || 0))); }   // md＝交代で入った子の、自分のMPと戦いの中のMPの差（C.swap）
+    C.keepHp = function (s, B) { keepU(s, 'hero', B.hero); keepU(s, s.friend, B.friend); };   // たおれた子は、戦いのあと少しだけ起き上がる
+    // ---- 戦いの中で、仲間を交代（koutai.js。本人 2026-12-31「バトル中に仲間のモンスターを変更できるように」） ----
+    // 番も問題の数も使わない。HPは、その子が今持っている分のまま（回復しない）。MPは、前の子の残りの割合を受けつぐ（控えの子の満タンのMPで、重い技を打ち続けられないように。test/koutai_kazu.js）。その子が自分で持っているMPは md で覚えておき、戦いの中で使った分だけへる＝控えに下がっても、勝手に回復も減りもしない。連携わざ・合体・道具の「1つの戦いで何回」は B にあるので、替えても増えない。替わった子が、そのまま連れて歩く子になる
+    C.swapOk = function (s, B) { return !B.over && !B.flee && !(B.fuse && B.fuse.left > 0) && s.friends.some(function (id) { return id !== s.friend && mon(id); }); };
+    C.swapRate = function (B, id) { return G.typeRate(R, mon(id).type, B.enemy.type); };
+    // 並べる順：この相手に強い子 → ふつう → 弱い子。同じなら、HPが少なくない子・なかよしのハートが多い子・仲間になった順
+    C.swapList = function (s, B) {
+      return s.friends.filter(function (id, i, l) { return id !== s.friend && mon(id) && l.indexOf(id) === i; }).map(function (id, i) { return { id: id, rt: C.swapRate(B, id), hp: C.hpOf(s, id), max: C.maxHp(s, id), h: C.hearts(s, id), i: i }; })
+        .sort(function (a, b) { return b.rt - a.rt || (b.hp >= b.max * 0.35) - (a.hp >= a.max * 0.35) || b.h - a.h || a.i - b.i; });
+    };
+    // すすめる子：今の子より、この相手に強い子がいる時だけ
+    C.swapTip = function (s, B) { var x = C.swapOk(s, B) && C.swapList(s, B)[0]; return x && x.rt > 1 && C.swapRate(B, s.friend) <= 1 && x.hp >= x.max * 0.35 ? x.id : ''; };
+    C.swap = function (s, B, id) {
+      if (id === s.friend || s.friends.indexOf(id) < 0 || !mon(id) || !C.swapOk(s, B)) return false; var o = B.friend, mp = o.mp / Math.max(1, o.s.mp); keepU(s, s.friend, o); s.friend = id;
+      var u = C.unit(C.friendStats(s, id), mon(id).type); u.hp = C.hpOf(s, id); u.mp = Math.min(u.s.mp, Math.floor(u.s.mp * mp + 1e-6)); u.md = u.s.mp - C.mpOf(s, id) - (u.s.mp - u.mp); B.friend = u; B.sw = (B.sw || 0) + 1; return true;
+    };
     C.dodgeTime = function (s, B) {                                  // よける合図 [短い長さ, 長い長さ, 合う幅]。はやさ（元気な子の平均）が相手より上なら、幅が広がる
       var t = R.timing, q = t[s.opt.mode === 'hard' ? 'hard' : s.opt.slow ? 'slow' : 'normal'], l = [B.hero, B.friend].filter(function (u) { return u.hp > 0; }), v = l.reduce(function (n, u) { return n + u.s.spd; }, 0) / l.length;
       return [q[0], q[1], Math.round(q[2] * Math.min(t.max, Math.max(t.min, 1 + (v - B.enemy.s.spd) / G.scale(R, 'spd', B.hero.s.lv || 1) * t.perSpd)))];
