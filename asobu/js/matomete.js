@@ -100,10 +100,12 @@
   M.kae = function (s, day, of) {
     var t = s && s.mt, add = 0; if (!t || t.v) return 0; t.v = 2; Object.keys(t.g).forEach(function (id) { var l = of(id), v = l ? M.sec(l) : M.MEN; if (id.slice(0, 7) === 't' + day) add += Math.max(0, v - t.g[id]); t.g[id] = Math.max(v, t.g[id]); }); t.left += add; if (add) delete t.end; return add;
   };
-  M.had = function (s, id) { return s && s.mt && s.mt.g && s.mt.g[id] || 0; };
+  M.had = function (s, id, men) { id = M.moto(s, id, men); return s && s.mt && s.mt.g && s.mt.g[id] || 0; };
   // できた数だけ時間を渡す。返す物＝今回ふえた秒
-  M.give = function (s, id, l) {
-    var t = s.mt = s.mt || { left: 0, g: {}, v: 2 }, v = M.sec(l), add = Math.max(0, v - (t.g[id] || 0)), k; t.g[id] = Math.max(v, t.g[id] || 0); t.left += add; k = Object.keys(t.g); if (k.length > 400) delete t.g[k[0]]; return add;
+  // men＝面の中身の印（hantei.js の men）。番号がちがっても、同じ印の紙に もう渡していれば、その面の分に入れる＝何枚撮っても、1つの面の時間は いちばん良い結果の分だけ
+  M.moto = function (s, id, men) { var t = s && s.mt, k; if (!t || !men || !t.m) return id; k = Object.keys(t.m).filter(function (i) { return i !== id && t.m[i] === men && t.g[i] != null; })[0]; return k || id; };
+  M.give = function (s, id, l, men) {
+    var t = s.mt = s.mt || { left: 0, g: {}, v: 2 }; id = M.moto(s, id, men); if (men) { t.m = t.m || {}; t.m[id] = men; } var v = M.sec(l), add = Math.max(0, v - (t.g[id] || 0)), k; t.g[id] = Math.max(v, t.g[id] || 0); t.left += add; k = Object.keys(t.g); if (k.length > 400) { delete t.g[k[0]]; if (t.m) delete t.m[k[0]]; } return add;
   };
   M.left = function (s) { return s && s.mt && s.mt.left > 0 ? s.mt.left : 0; };
   M.use = function (s, sec) { if (!M.left(s)) return false; s.mt.left = Math.max(0, s.mt.left - sec); return s.mt.left === 0; };   // true＝今、終わった

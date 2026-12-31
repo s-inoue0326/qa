@@ -66,7 +66,7 @@
   // 前に出した紙の様子（m5:記録の番号。60日・80枚まで、この端末だけ。送るのは新しい12枚）を一緒に送り、直して撮り直した紙・もう一度撮った紙は、同じ番号にする＝時間は ふえた分だけ
   async function mae5(w) { return (await Pack.get('m5:' + w).catch(function () {}) || []).filter(function (x) { return Date.now() - x.at < 60 * 864e5; }).slice(-80); }
   async function read5(p, J, ph) {
-    try { var ML = (await mae5(J.w)).slice(-12); p.mz = ML.map(function (x) { return x.id; }); p.raw = await call('toMaru5', [{ img: [b64(ph.b)], mae: ML.map(function (x) { return { id: x.id, kind: x.kind, pg: x.pg, src: x.src }; }) }], p.rid); return true; } catch (e) { if (!/使えない操作/.test(e.message)) throw e; p.m5 = p.mk = 0; p.rid = 'to' + hex(8); return false; }   // 中継がまだ古い：今までの読み方で
+    try { var ML = (await mae5(J.w)).slice(-12); if (p.mzr !== p.rid) { p.mz = ML.map(function (x) { return x.id; }); p.mzr = p.rid; await keep(); } p.raw = await call('toMaru5', [{ img: [b64(ph.b)], mae: ML.map(function (x) { return { id: x.id, kind: x.kind, pg: x.pg, src: x.src }; }) }], p.rid); return true; } catch (e) { if (!/使えない操作/.test(e.message)) throw e; p.m5 = p.mk = 0; p.rid = 'to' + hex(8); return false; }   // 中継がまだ古い：今までの読み方で
   }
   // 前に撮った紙の小さい写真（th:番号、60枚まで、この端末だけ）。同じページをまた撮った時に、並べて見せる
   function chiisaku(m, n, q) { var k = Math.min(1, n / Math.max(m.naturalWidth, m.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(m.naturalWidth * k); c.height = Math.round(m.naturalHeight * k); c.getContext('2d').drawImage(m, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); }
@@ -79,10 +79,10 @@
       var L = await mae5(J.w), f = Hantei.fp(R.src), x = L.filter(function (y) { return y.kind === R.kind && !(y.pg && R.pg && y.pg !== R.pg) && (y.id === R.dup || y.pg && y.pg === R.pg && f.length > 1 && Hantei.same(Hantei.fp(y.src), f) && (Date.now() - y.at < NOLD || f.length > 2 && Hantei.wari(Hantei.fp(y.src), f) >= 0.8)); }).pop(), sv = await Yomu.kid(J.w);   // 後ろの条件＝同時に読んだ紙どうし（送った時は、まだ覚えに無い）
       if (p.st !== 'wait') return; if (p.pass) x = null;
       // 同じ種類の紙を同時に読んでいて、ページ番号でも見分けられない時（めいろ1問など）：先に読めた方を見せて、もう一度だけ読んでもらう。同じ面に2枚分の時間を付けないため
-      if (!x && !p.pass && !p.r5 && L.some(function (y) { return y.kind === R.kind && !(y.pg && R.pg) && (p.mz || []).indexOf(y.id) < 0 && J.p.some(function (z) { return z !== p && z.id === y.id; }); })) { p.r5 = 1; p.raw = null; p.rid = 'to' + hex(8); return; }
-      if (x) { var y0 = J.p.filter(function (y) { return y !== p && y.id === x.id && !y.md && y.st === 'ok'; })[0]; if (y0 && Matomete.sec(l) > Matomete.sec(y0.mt || [])) { y0.st = 'off'; y0 = null; }   // 直して撮り直した方が よくできている：そちらを使う（時間は、面ごとのいちばん良い結果で決まる＝M.give）
+      if (!x && !p.pass && !p.r5 && L.some(function (y) { return y.kind === R.kind && !(y.pg && R.pg && y.pg !== R.pg) && (p.mz || []).indexOf(y.id) < 0 && J.p.some(function (z) { return z !== p && z.id === y.id; }); })) { p.r5 = 1; p.raw = null; p.rid = 'to' + hex(8); return; }
+      if (x) { var y0 = J.p.filter(function (y) { return y !== p && y.id === x.id && !y.md && y.st === 'ok'; })[0]; if (y0 && Matomete.sec(l) > Matomete.sec(y0.mt || [])) { y0.st = 'off'; y0.by = p.rid0; y0 = null; }   // 直して撮り直した方が よくできている：そちらを使う（時間は、面ごとのいちばん良い結果で決まる＝M.give）
         if (y0) { p.dp = { id: x.id, rid: y0.rid0, kai: 1 }; p.st = 'same'; return; } if (sv && sv.mt && sv.mt.g && sv.mt.g[x.id] >= Matomete.MEN) { p.dp = { id: x.id }; p.st = 'same'; return; } p.id = x.id; }   // この回に同じ面を2回撮った：1枚にする
-      p.mt = l; L = L.filter(function (y) { return y.id !== p.id; }); L.push({ id: p.id, kind: R.kind, pg: R.pg, src: R.src, at: Date.now() }); await Pack.put('m5:' + J.w, L.slice(-80)); await chii(p); await mame(p);
+      p.mt = l; p.men = !p.pass && f.length > 2 ? Hantei.men(R.src, R.pg) : ''; L = L.filter(function (y) { return y.id !== p.id; }); L.push({ id: p.id, kind: R.kind, pg: R.pg, src: R.src, at: Date.now() }); await Pack.put('m5:' + J.w, L.slice(-80)); await chii(p); await mame(p);
     });
   }
 
@@ -126,13 +126,13 @@
   function pgOf(p) { return Pack.page(p.raw && p.raw.pg) || ''; }
   // 前に食べた紙・かんたんすぎる紙なら、その印を返す。同じ紙は p.dp＝{ id 前の番号, rid 同じ回の写真, kai 1＝同じ回に2枚 }。途中でやめた紙なら、続きから（新しく作らず、前のまとまりを使う）
   async function judge(p, J) {
-    var f = Hantei.fp(p.raw.src), fps = await Pack.get('fp') || {}, dup = J.p.filter(function (x) { return x !== p && !/^(off|ng)$/.test(x.st) && x.f && shurui(x) === shurui(p) && Hantei.same(x.f, f) && (!mk(p) || Hantei.tashika(x.f, f, pgOf(x), pgOf(p)) === 2); })[0]; if (dup && !J.all && !J.hon && !p.pass && Hantei.tashika(dup.f, f, pgOf(dup), pgOf(p)) === 2) { p.dp = { id: dup.id, rid: dup.rid0, kai: 1 }; return 'same'; } if (dup) return 'off';   // この回にもう撮った紙。だまって1枚にする
-    p.f = f; if (J.all) return Hantei.find(f, Pack.all().map(function (x) { return x.id; }), fps) ? 'had' : !J.hon && Hantei.easy(J.g, p.raw.grade || 0) ? 'low' : '';
+    var f = Hantei.fp(p.raw.src), fps = await Pack.get('fp') || {}, sr = await Pack.get('src') || {}, mn = Hantei.men(p.raw.src, pgOf(p)), dup = J.p.filter(function (x) { return x !== p && !/^(off|ng)$/.test(x.st) && x.f && shurui(x) === shurui(p) && Hantei.same(x.f, f) && (!mk(p) || Hantei.tashika(x.f, f, pgOf(x), pgOf(p), x.men, mn) === 2); })[0]; if (dup && !J.all && !J.hon && !p.pass && Hantei.tashika(dup.f, f, pgOf(dup), pgOf(p), dup.men, mn) === 2) { p.dp = { id: dup.id, rid: dup.rid0, kai: 1 }; return 'same'; } if (dup) return 'off';   // この回にもう撮った紙。だまって1枚にする
+    p.f = f; p.men = p.pass ? '' : mn; if (J.all) return Hantei.find(f, Pack.all().map(function (x) { return x.id; }), fps) ? 'had' : !J.hon && Hantei.easy(J.g, p.raw.grade || 0) ? 'low' : '';
     var s = await Yomu.kid(J.w), P = s && s.pack || {}, own = P.own || {}, id = Hantei.find(f, Object.keys(own).filter(function (x) { return !Pack.out(x) && shurui(p) === (!root.Gakkou || !Gakkou.of(s, x) ? 0 : Gakkou.red(s, x) ? 2 : 1) && (!mk(p) || !!(s.mt && s.mt.g && s.mt.g[x] != null)); }).sort(function (a, b) { return own[a] - own[b]; }), fps), k, st;
-    if (id && id !== p.id) { await Pack.own(); k = Pack.all().filter(function (x) { return x.id === id; })[0]; var ta = Hantei.tashika(fps[id], f, k && k.pg, pgOf(p)); }
-    if (id && id !== p.id && mk(p) && ta < 2 && !(ta && k && k.q.some(function (x, i) { return x && !((P.st || {})[id] || {})[i]; }))) { p.nita = ta; id = ''; }   // 似ているだけの紙（同じ式の並べかえ・ページ番号がちがう）は、止めない
+    if (id && id !== p.id) { await Pack.own(); k = Pack.all().filter(function (x) { return x.id === id; })[0]; var ta = Hantei.tashika(fps[id], f, k && k.pg, pgOf(p), sr[id] && Hantei.men(sr[id], k && k.pg), mn); }
+    if (id && id !== p.id && mk(p) && ta < 2 && !(ta && k && k.q.some(function (x, i) { return x && !((P.st || {})[id] || {})[i]; }))) { p.nita = ta && (f.length < 3 || k && k.pg && pgOf(p) === k.pg) ? 2 : 1; p.nid = id; id = ''; }   // 似ているだけの紙（同じ式の並べかえ・ページ番号がちがう）は、止めない
     if (id && id !== p.id) { st = (P.st || {})[id] || {}; var sg = root.Gakkou && Gakkou.of(s, id); if (k && (sg ? Gakkou.rest(s, sg).length : k.q.some(function (x, i) { return x && !st[i]; }))) { p.id = id; p.used = 1; p.n = k.q.length; maru(p, k); p.st = 'ok'; return ''; } p.dp = { id: id }; return 'same'; }
-    if (p.raw.out) return ''; var no = Hantei.easy(J.g, p.raw.grade || 0) ? 'easy' : p.sk ? '' : await think(p, J, P, own); return no === 'same' && p.nita != null ? '' : no;   // 学校の宿題は、子どもが選んだ紙ではないので、「かんたんな紙が続いている」とは言わない
+    if (p.raw.out) return ''; var no = Hantei.easy(J.g, p.raw.grade || 0) ? 'easy' : p.sk ? '' : await think(p, J, P, own); if (no === 'same' && p.nita === 2) p.dp = { id: p.nid }; return no === 'same' && p.nita === 1 ? '' : no;   // 学校の宿題は、子どもが選んだ紙ではないので、「かんたんな紙が続いている」とは言わない
   }
   // 裏のAIに、前の紙と比べてもらう。返事が無い時（電波・中継が古い・使いすぎ）は、上の決まりだけで進める（判定が止まっても、宿題は止めない）
   async function think(p, J, P, own) {
@@ -199,7 +199,8 @@
     // hold＝撮りためている間は、まだ読まない（何十ページも撮れるように、写真は端末の入れ物だけに置く）。kick で読み始める
     kick: async function () { if (J && J.hold) { J.hold = 0; await keep(); go(); } },
     add: async function (b, w, h, sel, sk, x) { var k = 'to' + hex(8), p = { id: 't' + day().slice(2).replace(/-/g, '') + (J.all ? J.id.slice(0, 4) + ('0' + (255 - J.p.length % 256).toString(16)).slice(-2) : hex(3)), rid0: k, rid: k, st: 'wait', raw: null, sel: sel || '' }, a = await b.arrayBuffer(); if (sk) p.sk = 1; if (x) Object.assign(p, x); var v = { b: a, w: w, h: h }; if (!J.hold) B[k] = v; J.p.push(p); await Pack.put('yomu:' + k, v).catch(function (e) { console.error(e); }); await keep(); go(); return p; },
-    drop: function (p) { p.st = 'off'; p.f = null; Pack.del('yomu:' + p.rid0).catch(function () {}); delete B[p.rid0]; keep(); tell(); },
+    // 同じ面が2枚あって、使う方を消した時は、残った方（重なり扱い・見送った方）を もう一度見る
+    drop: function (p) { p.st = 'off'; p.f = null; if (J) J.p.forEach(function (x) { if (x.st === 'same' && x.dp && x.dp.rid === p.rid0 || x.st === 'off' && x.by === p.rid0) { x.st = 'wait'; x.dp = null; x.by = ''; x.nx = 0; setTimeout(go, 0); } }); Pack.del('yomu:' + p.rid0).catch(function () {}); delete B[p.rid0]; keep(); tell(); },
     out: function (p) { if (!/^(ok|play)$/.test(p.st)) return Yomu.drop(p); p.st = 'off'; p.fin = 1; keep(); tell(); },   // もう済んだ紙。並びからは外すが、写真は残す（PDFで保存できるように）
     list: function () { return J ? J.p.filter(function (p) { return p.st !== 'off'; }) : []; },
     keep: keep,
