@@ -71,7 +71,7 @@
       });
     }
     function draw(cls, h, no, kyoku) {
-      clear(1); c.show('<div id="ma" class="' + cls + '"><div class="w">' + (no ? '<div id="ms" aria-hidden="true">' + ['えらぶ', 'ひく', 'そだつ', 'おはなし'].map(function (t, i) { return '<i class="' + (i + 1 < no ? 'd' : i + 1 === no ? 'n' : '') + '">' + t + '</i>'; }).join('') + '</div>' : '') + h + '</div></div>', 'idol'); fit();
+      clear(1); c.show('<div id="ma" class="' + cls + '"><div class="w">' + (no ? '<div id="ms" aria-hidden="true">' + ['えらぶ', 'ひく', 'そだつ', 'おはなし'].slice(0, no > 1 && !has(O().now) ? 3 : 4).map(function (t, i) { return '<i class="' + (i + 1 < no ? 'd' : i + 1 === no ? 'n' : '') + '">' + t + '</i>'; }).join('') + '</div>' : '') + h + '</div></div>', 'idol'); fit();
       T.push(setInterval(function () { if (c.stop()) hush(); }, 500));   // 夜・親のリモコンが出たら、声も止める
       if (woke) tune(kyoku || 'gemuchuu');
     }
@@ -148,7 +148,7 @@
     }
     // ひらいた話と、これから。聞き直せる
     function road() {
-      var o = O(), L = live(o); draw('stg', '<div class="road"><h2>ピアノを ひくと、つづきが ひらくよ</h2><ol>' + CO.map(function (id) { return '<li>' + face(id, 2) + '<span><b>' + N[id] + '</b><s class="ep">' + H.STORY[id].map(function (e, i) { return i < o.n[id] ? '<button data-s="' + id + ' ' + i + '" aria-label="' + (i + 1) + '話 ' + e.t + ' を きく">▶' + (i + 1) + '</button>' : '<i class="' + (i === o.n[id] ? 'x' : '') + '">' + (i === o.n[id] ? '？' : '🔒') + '</i>'; }).join('') + '</s></span></li>'; }).join('') + '<li class="lv1' + (L ? ' y' : '') + '"><div class="th">' + [0, 1, 2].map(function (i) { var id = L ? trio(o)[i] : did(o)[i]; return id ? '<img src="' + fig(id) + '" alt="">' : '<u>？</u>'; }).join('') + '</div><span>' + (L ? '<button class="go" id="lv">🎤 ライブを 見る</button>' : '<b>みんなで ライブ</b><small>3人と ひくと<br>ライブが できるよ</small>') + '</span></li></ol></div><div class="bx"><p class="sn">' + ALL.filter(function (x) { return !has(x); }).map(function (x) { return face(x, 2); }).join('') + '<span>おはなしは<br>じゅんびちゅう</span></p><button class="bk" id="g">◀ もどる</button><p class="vv">声 ' + H.koe + '</p></div>');
+      var o = O(), L = live(o); draw('stg', '<div class="road"><h2>ピアノを ひくと、つづきが ひらくよ</h2><ol>' + CO.map(function (id) { return '<li>' + face(id, 2) + '<span><b>' + N[id] + '</b><s class="ep">' + H.STORY[id].map(function (e, i) { return i < o.n[id] ? '<button data-s="' + id + ' ' + i + '" aria-label="' + (i + 1) + '話 ' + e.t + ' を きく">▶' + (i + 1) + '</button>' : '<i class="' + (i === o.n[id] ? 'x' : '') + '">' + (i === o.n[id] ? '？' : '🔒') + '</i>'; }).join('') + '</s></span></li>'; }).join('') + '<li class="lv1' + (L ? ' y' : '') + '"><div class="th">' + [0, 1, 2].map(function (i) { var id = L ? trio(o)[i] : did(o)[i]; return id ? '<img src="' + fig(id) + '" alt="">' : '<u>？</u>'; }).join('') + '</div><span>' + (L ? '<button class="go" id="lv">🎤 ライブを 見る</button>' : '<b>みんなで ライブ</b><small>3人 そだつと<br>ライブが できるよ</small>') + '</span></li></ol></div><div class="bx"><p class="sn">' + ALL.filter(function (x) { return !has(x); }).map(function (x) { return face(x, 2); }).join('') + '<span>おはなしは<br>じゅんびちゅう</span></p><button class="bk" id="g">◀ もどる</button><p class="vv">声 ' + H.koe + '</p></div>');
       on('#g', home); on('#lv', function () { clear(); c.live(); }); all('[data-s]', function (b) { b.onclick = function () { var x = b.dataset.s.split(' '); story(x[0], +x[1], road); }; });
     }
     // ライブの舞台（群舞は idol_raibu.js）。音は、歌なら song()、無ければ index.html の live() が鳴らす。まん中は きょうの子。おどっている間は 舞台だけを見せ、終わったら #l を出す
