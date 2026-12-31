@@ -36,7 +36,7 @@ async function cut(p, z, c) {
   await p.evaluate(async function (c) { var s = __t.save(); s.told = c; delete s.ten[c]; await __t.put(); }, c);
   if ((await open()).indexOf(head(T.e)) < 0) ng(z, '閉じた後に出ない'); await p.locator('.ov').last().click({ position: { x: 5, y: 5 } }); await p.waitForTimeout(500);
   if ((await open()).indexOf(head(T.e)) < 0) ng(z, '途中で閉じたら、もう出ない'); await through(); if (await open()) ng(z, '見終わったのに、また出る');
-  await p.evaluate(async function () { var s = __t.save(); s.hero.won = s.told = 10; s.ten = null; await __t.put(); });
+  await p.evaluate(async function () { if (window.Walk && Walk.now) Walk.now.stop(); var s = __t.save(); s.hero.won = s.told = 10; s.ten = null; await __t.put(); });
   for (var e of TEN.list.map(function (x) { return x.e; }).concat([TEN.fin])) { var t = await open(); if (t.indexOf(head(e)) < 0) ng(z, '古い記録', head(e), t); await through(); } if (await open()) ng(z, '古い記録：まだ出る');
   await p.evaluate(async function (c) { var s = __t.save(); s.ten = { 10: 1 }; s.ten[c] = 1; await __t.put(); }, c); console.log(z, '閉じる点検', c);
 }
