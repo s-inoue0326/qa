@@ -309,7 +309,10 @@
     C.newQuiz = function () { return { all: 0, ok: 0, sec: 0, fast: 0, seen: {}, days: {} }; };
     C.quizDay = function (s, day) { var D = s.quiz.days, k = Object.keys(D).sort(); if (!D[day]) { D[day] = { n: 0, ok: 0, sec: 0, play: 0, re: 0, reOk: 0 }; if (k.length >= 90) delete D[k[0]]; } return D[day]; };
     function eggNews(s, o) { if (o.hatch) { s.friends.push(o.hatch); news(s, 'hatch', o.hatch); } if (o.found) news(s, 'egg', '', o.found === 'review' ? 'rev' : 'first'); }
-    function pal(s, a) { if (C.evolves(s.friend) && T.palStep(s.hero, s.friend, a)) { news(s, 'grow', s.friend); var w = C.ownMove(s, s.friend), p = s.set[s.friend]; if (w && p && p.length < R.slots && p.indexOf(w.id) < 0) p.push(w.id); } }   // いっしょに解いた仲間が育つ
+    function grown(s, id) { news(s, 'grow', id); var w = C.ownMove(s, id), p = s.set[id]; if (w && p && p.length < R.slots && p.indexOf(w.id) < 0) p.push(w.id); }
+    function pal(s, a) { if (C.evolves(s.friend) && T.palStep(s.hero, s.friend, a)) grown(s, s.friend); }   // いっしょに解いた仲間が育つ
+    // a の進化の進みを、仲間の b へ引きつぐ（遠隔の u1〜u4）。解いた数は足し、日数と姿は多い方。a がまだ仲間にいる時は、a の姿ももどさず残す（地図でまた会って仲間になる事がある）。できなければ false で、何も変えない
+    C.palPass = function (s, a, b) { var P = s.hero.pal || {}, x = P[a], y = P[b] || { n: 0, d: 0, last: '' }, st = T.stage(s.hero, b); if (!x || a === b || s.friends.indexOf(b) < 0) return false; P[b] = { n: y.n + x.n, d: Math.max(y.d, x.d), last: x.last > y.last ? x.last : y.last, st: Math.max(st, T.stage(s.hero, a)) }; if (s.friends.indexOf(a) < 0) delete P[a]; if (P[b].st > st) grown(s, b); return true; };
     // ---- てきとうに答えても勝てないようにする（数字は rules.json の think） ----
     // 「早い」＝問題を読めないほど早い。疑うのは早い「まちがい」だけで、早い正解は疑わない。r.hasty は画面が C.fastSec で付ける
     // s.rush＝{ n: たまった早いまちがい, m: 続けてまちがえた数（早さは関係なし）, d: 日 }。考えて（早くなく）1回目で合うと 0 にもどる。戦いが変わっても続く

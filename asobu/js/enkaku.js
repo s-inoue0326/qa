@@ -26,14 +26,17 @@
   function has(s, id) { return s.en && s.en.log ? s.en.log.filter(function (x) { return x.id === id; })[0] || null : null; }
   function once(c) { return c.austop && Object.keys(c).length === 1; }   // 戻す物が無い依頼
   // たまごを1つ とどける（本人 12-30）＝{ friend: 't1' }。中継が通す形（英字1つと数字）を使うので、中継は変えずに送れる。t で始まる子は作らない。1日の数・敵が落とした数には入れない。もどせない
-  function tama(c) { return c.friend === 't1'; }
+  // 進化の進み（いっしょに解いた数・日数・姿）を、はじめの子 p1〜p4 から、今のはじめの仲間へ引きつぐ（本人 12-31）＝{ friend: 'u3' }（数字は渡す側）。中継は変えずに送れる。u で始まる子は作らない。もどせない
+  function tama(c) { return c.friend === 't1' || hiki(c); }
+  function hiki(c) { return /^u[1-4]$/.test(c.friend); }
   function side(c) { return Object.keys(c).every(function (k) { return k === 'nm' || k === 'oya'; }); }
   function starter(s) { return s.friends.filter(function (f) { return FIRST.indexOf(f) >= 0; })[0] || ''; }
   // 1つの依頼を記録 s に入れる。D＝{ C, Small, day }。返すのは { ok } か { ng: わけ }。同じ番号は2回入れない
   function apply(s, id, c, D) {
     if (has(s, id)) return { ok: 1, again: 1 }; if (!check(c)) return { ng: 'katachi' }; if (!s.friend || !Array.isArray(s.friends)) return { ng: 'mada' };
     if ('plan' in c && !('os' in c) && !Plan.can(s.small) || 'plan' in c && 'os' in c && c.os !== 'y5') return { ng: 'nenrei' };   // 5・6さい の冒険の子だけ
-    if (tama(c)) { if (Object.keys(c).length > 1) return { ng: 'katachi' }; if (!D.C.T.eggGet(s.hero, s.friends)) return { ng: 'ippai' }; if (D.C.kiro) D.C.kiro(s, D.C.kyou(), 'e', 'oya'); (s.news = s.news || []).push({ k: 'egg', id: '' }); }
+    if (tama(c) && Object.keys(c).length > 1) return { ng: 'katachi' }; if (hiki(c)) { if (!D.C.palPass(s, 'p' + c.friend[1], starter(s))) return { ng: 'nai' }; }
+    else if (tama(c)) { if (!D.C.T.eggGet(s.hero, s.friends)) return { ng: 'ippai' }; if (D.C.kiro) D.C.kiro(s, D.C.kyou(), 'e', 'oya'); (s.news = s.news || []).push({ k: 'egg', id: '' }); }
     var L = (s.en = s.en || { log: [] }).log, w = {}; if (tama(c)) w = {}; else if ('undo' in c) {
       var t = has(s, c.undo), last = L.filter(function (x) { return !x.off && !x.c.undo && !once(x.c) && !tama(x.c); }).pop(); if (!t || t.off || t.c.undo || tama(t.c)) return { ng: 'nai' }; if (t !== last) return { ng: 'jun' };   // 新しい物から順に戻す
       back(s, t, D); t.off = 1;

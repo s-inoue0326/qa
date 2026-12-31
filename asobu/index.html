@@ -660,7 +660,7 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 @media (orientation:landscape){.arena.hg:not(.bs) .ygi.ybt{right:auto;left:calc(50% + 4px);margin-left:0;top:2px}}@media (orientation:landscape) and (min-height:600px){.arena.hg:not(.bs) .ygi.ybt{left:84px}}   /* 大きい仲間（3の姿）の頭に、太陽神の札が重ならないように左へ */
 #ds small{display:block;font-size:13px}.fam:empty{display:none}.fam{width:100%;display:flex;justify-content:center}@media(min-width:600px) and (orientation:portrait){.ttl .gos:has(.fam:not(:empty)){max-width:720px}}.sumi{position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));z-index:2;display:flex;gap:8px}.sumi button{min-height:44px;font-size:15px;padding:2px 12px;border-width:3px;border-radius:12px;opacity:.92}.ttl:not(.nmt) .sb1{display:flex;justify-content:center;gap:10px}.ttl .sb1:empty{display:none}.ttl:not(.nmt) .kmn{margin-top:4px}.ttl:not(.nmt) .sb1 button{flex:none;width:auto;min-height:64px;font-size:20px;padding:4px 18px}.ttl:not(.nmt):has(.sumi){padding-bottom:calc(66px + env(safe-area-inset-bottom))}
 @media(orientation:landscape){.ttl:not(.nmt):has(.sumi){padding-bottom:18px}}@media(max-height:480px) and (orientation:landscape){.sumi button{min-height:38px;font-size:13px}.ttl:not(.nmt) .sb1{grid-column:1/3}.ttl:not(.nmt) .sb1 button{min-height:44px;font-size:15px}.ttl:not(.nmt):has(.sumi){padding-bottom:10px}.fam{grid-column:1/3}}
-.ttl .gos:has(.fam:not(:empty)) .kmn{display:none}.ttl #go .bkn{order:3}.ttl:not(.nmt) .sb1 #ds{min-width:190px;white-space:nowrap}
+.ttl .gos:has(.fam:not(:empty)) .kmn:not(.mada){display:none}.ttl #go .bkn{order:3}.ttl:not(.nmt) .sb1 #ds{min-width:190px;white-space:nowrap}
 @media(max-width:600px) and (orientation:portrait){.sumi button{min-height:36px;font-size:12px;padding:0 9px;opacity:.85}.ttl:not(.nmt):has(.sumi){padding-bottom:calc(86px + env(safe-area-inset-bottom))}}
 @media(max-height:480px) and (orientation:landscape){.ttl:not(.nmt) h1{justify-self:start}.ttl:not(.nmt) h1 img{max-width:calc(100% - 84px)}.ttl:not(.nmt):has(.sumi){padding-bottom:20px}.ttl:not(.nmt) .sb1 button{min-height:42px}#ds small{display:inline;margin-left:8px}}
 @media(max-height:480px) and (orientation:landscape){.oyg{grid-template-columns:repeat(4,1fr);margin-top:8px}.oyg:has(>:nth-child(5)){grid-template-columns:repeat(5,1fr);gap:7px}.oyt{min-height:84px}.oyt i{font-size:26px}}.oya .prt{text-align:center}
@@ -668,100 +668,100 @@ button:has(>.bkn){display:inline-flex;flex-direction:column;align-items:center;j
 </head>
 <body>
 <div id="app"></div>
-<script src="js/kagi.js?v=212"></script><script src="js/yoru.js?v=212" data-m="main"></script>
-<script src="js/kakudai.js?v=212"></script>
-<script src="js/engine.js?v=212"></script>
-<script src="js/naoshi.js?v=212"></script><script src="js/fuku.js?v=212"></script><script src="js/taiyo.js?v=212"></script><script src="js/gakkou.js?v=212"></script><script src="js/matomete.js?v=212"></script>
-<script src="js/oshi.js?v=212"></script><script src="js/grow.js?v=212"></script>
-<script src="js/wild.js?v=212"></script>
-<script src="js/sagashi.js?v=212"></script>
+<script src="js/kagi.js?v=214"></script><script src="js/yoru.js?v=214" data-m="main"></script>
+<script src="js/kakudai.js?v=214"></script>
+<script src="js/engine.js?v=214"></script>
+<script src="js/naoshi.js?v=214"></script><script src="js/fuku.js?v=214"></script><script src="js/taiyo.js?v=214"></script><script src="js/gakkou.js?v=214"></script><script src="js/matomete.js?v=214"></script>
+<script src="js/oshi.js?v=214"></script><script src="js/grow.js?v=214"></script>
+<script src="js/wild.js?v=214"></script>
+<script src="js/sagashi.js?v=214"></script>
 
-<script src="js/core.js?v=212"></script>
-<script src="js/save.js?v=212"></script>
-<script src="js/pixel.js?v=212"></script>
-<script src="js/clock.js?v=212"></script>
-<script src="js/loot.js?v=212"></script>
-<script src="js/tochu.js?v=212"></script><script src="js/tsuzuki.js?v=212"></script>
-<script src="js/hakoko.js?v=212"></script><script src="js/aida.js?v=212"></script><script src="js/mezura.js?v=212"></script>
-<script src="js/field.js?v=212"></script>
-<script src="js/tiles.js?v=212"></script>
-<script src="js/ookisa.js?v=212"></script>
-<script src="js/walk.js?v=212"></script>
-<script src="js/fx.js?v=212"></script>
-<script src="js/dress.js?v=212"></script>
-<script src="js/music.js?v=212"></script>
-<script src="js/story.js?v=212"></script>
-<script src="js/quiz.js?v=212"></script><script src="js/osu.js?v=212"></script>
-<script src="js/kyouka.js?v=212"></script>
-<script src="js/pack.js?v=212"></script>
-<script src="js/memo.js?v=212"></script>
-<script src="js/memo_yubi.js?v=212"></script><script src="js/memo_sasoi.js?v=212"></script>
-<script src="js/hissan.js?v=212"></script>
-<script src="js/taberu.js?v=212"></script>
-<script src="js/hantei.js?v=212"></script>
-<script src="js/yomikomi.js?v=212"></script>
-<script src="js/hint.js?v=212"></script>
-<script src="js/zu.js?v=212"></script><script src="js/hintbox.js?v=212"></script><script src="js/kurai.js?v=212"></script>
-<script src="js/yajirushi.js?v=212"></script><script src="js/kakezu.js?v=212"></script>
-<script src="js/kakekami.js?v=212"></script>
-<script src="js/dungeon.js?v=212"></script>
-<script src="js/cave.js?v=212"></script>
-<script src="js/pad.js?v=212"></script>
-<script src="js/obi.js?v=212"></script>
-<script src="js/build.js?v=212"></script>
-<script src="js/kanji.js?v=212"></script>
-<script src="js/write.js?v=212"></script>
-<script src="js/ruby.js?v=212"></script>
-<script src="js/yomi.js?v=212"></script>
-<script src="js/eoto.js?v=212"></script>
-<script src="js/kiroku.js?v=212"></script>
-<script src="js/a4.js?v=212"></script>
-<script src="js/insatsu.js?v=212"></script><script src="js/dasu.js?v=212"></script><script src="js/kabe.js?v=212"></script><script src="js/oboe.js?v=212"></script>
-<script src="js/bunseki.js?v=212"></script>
-<script src="js/san.js?v=212"></script>
-<script src="js/chiisai.js?v=212"></script>
-<script src="js/keikaku.js?v=212"></script>
-<script src="js/annai.js?v=212"></script>
-<script src="js/densetsu.js?v=212"></script>
-<script src="js/tsunagari.js?v=212"></script>
-<script src="js/yubi.js?v=212"></script>
-<script src="js/seicho.js?v=212"></script>
-<script src="js/koushin.js?v=212"></script>
-<script src="js/namae.js?v=212"></script>
-<script src="js/uta.js?v=212"></script>
-<script src="js/fukugen.js?v=212"></script>
-<script src="js/enkaku.js?v=212"></script>
-<script src="js/shisei.js?v=212"></script>
-<script src="js/tooku.js?v=212"></script>
-<script src="js/neka.js?v=212"></script>
-<script src="js/ki.js?v=212"></script><script src="js/shizu.js?v=212"></script><script src="js/ochi.js?v=212"></script><script src="js/yame.js?v=212"></script>
-<script src="js/owari.js?v=212"></script><script src="js/rimocon.js?v=212"></script>
-<script src="js/tameru.js?v=212"></script><script src="js/chuboss.js?v=212"></script>
-<script src="js/karuku.js?v=212"></script>
-<script src="js/takibi.js?v=212"></script>
+<script src="js/core.js?v=214"></script>
+<script src="js/save.js?v=214"></script>
+<script src="js/pixel.js?v=214"></script>
+<script src="js/clock.js?v=214"></script>
+<script src="js/loot.js?v=214"></script>
+<script src="js/tochu.js?v=214"></script><script src="js/tsuzuki.js?v=214"></script>
+<script src="js/hakoko.js?v=214"></script><script src="js/aida.js?v=214"></script><script src="js/mezura.js?v=214"></script>
+<script src="js/field.js?v=214"></script>
+<script src="js/tiles.js?v=214"></script>
+<script src="js/ookisa.js?v=214"></script>
+<script src="js/walk.js?v=214"></script>
+<script src="js/fx.js?v=214"></script>
+<script src="js/dress.js?v=214"></script>
+<script src="js/music.js?v=214"></script>
+<script src="js/story.js?v=214"></script>
+<script src="js/quiz.js?v=214"></script><script src="js/osu.js?v=214"></script>
+<script src="js/kyouka.js?v=214"></script>
+<script src="js/pack.js?v=214"></script>
+<script src="js/memo.js?v=214"></script>
+<script src="js/memo_yubi.js?v=214"></script><script src="js/memo_sasoi.js?v=214"></script>
+<script src="js/hissan.js?v=214"></script>
+<script src="js/taberu.js?v=214"></script>
+<script src="js/hantei.js?v=214"></script>
+<script src="js/yomikomi.js?v=214"></script>
+<script src="js/hint.js?v=214"></script>
+<script src="js/zu.js?v=214"></script><script src="js/hintbox.js?v=214"></script><script src="js/kurai.js?v=214"></script>
+<script src="js/yajirushi.js?v=214"></script><script src="js/kakezu.js?v=214"></script>
+<script src="js/kakekami.js?v=214"></script>
+<script src="js/dungeon.js?v=214"></script>
+<script src="js/cave.js?v=214"></script>
+<script src="js/pad.js?v=214"></script>
+<script src="js/obi.js?v=214"></script>
+<script src="js/build.js?v=214"></script>
+<script src="js/kanji.js?v=214"></script>
+<script src="js/write.js?v=214"></script>
+<script src="js/ruby.js?v=214"></script>
+<script src="js/yomi.js?v=214"></script>
+<script src="js/eoto.js?v=214"></script>
+<script src="js/kiroku.js?v=214"></script>
+<script src="js/a4.js?v=214"></script>
+<script src="js/insatsu.js?v=214"></script><script src="js/dasu.js?v=214"></script><script src="js/kabe.js?v=214"></script><script src="js/oboe.js?v=214"></script>
+<script src="js/bunseki.js?v=214"></script>
+<script src="js/san.js?v=214"></script>
+<script src="js/chiisai.js?v=214"></script>
+<script src="js/keikaku.js?v=214"></script>
+<script src="js/annai.js?v=214"></script>
+<script src="js/densetsu.js?v=214"></script>
+<script src="js/tsunagari.js?v=214"></script>
+<script src="js/yubi.js?v=214"></script>
+<script src="js/seicho.js?v=214"></script>
+<script src="js/koushin.js?v=214"></script>
+<script src="js/namae.js?v=214"></script>
+<script src="js/uta.js?v=214"></script>
+<script src="js/fukugen.js?v=214"></script>
+<script src="js/enkaku.js?v=214"></script>
+<script src="js/shisei.js?v=214"></script>
+<script src="js/tooku.js?v=214"></script>
+<script src="js/neka.js?v=214"></script>
+<script src="js/ki.js?v=214"></script><script src="js/shizu.js?v=214"></script><script src="js/ochi.js?v=214"></script><script src="js/yame.js?v=214"></script>
+<script src="js/owari.js?v=214"></script><script src="js/rimocon.js?v=214"></script>
+<script src="js/tameru.js?v=214"></script><script src="js/chuboss.js?v=214"></script>
+<script src="js/karuku.js?v=214"></script>
+<script src="js/takibi.js?v=214"></script>
 <script src="race/parts.js?r=14"></script>
 <script src="tochi/core.js?t=5"></script>
-<script src="js/mise.js?v=212"></script>
-<script src="js/scan.js?v=212"></script><script src="js/cam.js?v=212"></script>
-<script src="js/yosumi.js?v=212"></script>
-<script src="js/honsha.js?v=212"></script>
-<script src="js/honkoe.js?v=212"></script>
-<script src="js/honmon_core.js?v=212"></script>
-<script src="js/honmon.js?v=212"></script>
-<script src="js/benkyou.js?v=212"></script><script src="js/shu_machi.js?v=212"></script><script src="js/shuukan.js?v=212"></script><script src="js/shu_map.js?v=212"></script>
-<script src="js/hon.js?v=212"></script>
-<script src="js/neru.js?v=212"></script>
-<script src="js/yasu.js?v=212"></script>
-<script src="js/jiji.js?v=212"></script>
-<script src="js/kawatta.js?v=212"></script><script src="data/kawatta.js?v=212"></script>
-<script src="js/futari.js?v=212"></script><script src="js/koutai.js?v=212"></script><script src="js/gohan.js?v=212"></script><script src="js/tsukau.js?v=212"></script>
-<script src="js/soubi.js?v=212"></script>
-<script src="mini/tobira.js?v=212"></script><script src="mini/susume.js?v=212"></script><script src="js/mon.js?v=212"></script>
-<script src="js/houkoku.js?v=212"></script>
-<script src="js/oshi_e.js?v=212"></script><script src="js/issho.js?v=212"></script>
-<script src="js/kazukae.js?v=212"></script><script src="js/ui.js?v=212"></script>
-<script src="js/nobi.js?v=212"></script>
+<script src="js/mise.js?v=214"></script>
+<script src="js/scan.js?v=214"></script><script src="js/cam.js?v=214"></script>
+<script src="js/yosumi.js?v=214"></script>
+<script src="js/honsha.js?v=214"></script>
+<script src="js/honkoe.js?v=214"></script>
+<script src="js/honmon_core.js?v=214"></script>
+<script src="js/honmon.js?v=214"></script>
+<script src="js/benkyou.js?v=214"></script><script src="js/shu_machi.js?v=214"></script><script src="js/shuukan.js?v=214"></script><script src="js/shu_map.js?v=214"></script>
+<script src="js/hon.js?v=214"></script>
+<script src="js/neru.js?v=214"></script>
+<script src="js/yasu.js?v=214"></script>
+<script src="js/jiji.js?v=214"></script>
+<script src="js/kawatta.js?v=214"></script><script src="data/kawatta.js?v=214"></script>
+<script src="js/futari.js?v=214"></script><script src="js/koutai.js?v=214"></script><script src="js/gohan.js?v=214"></script><script src="js/tsukau.js?v=214"></script>
+<script src="js/soubi.js?v=214"></script>
+<script src="mini/tobira.js?v=214"></script><script src="mini/susume.js?v=214"></script><script src="js/mon.js?v=214"></script>
+<script src="js/houkoku.js?v=214"></script>
+<script src="js/oshi_e.js?v=214"></script><script src="js/issho.js?v=214"></script>
+<script src="js/kazukae.js?v=214"></script><script src="js/ui.js?v=214"></script>
+<script src="js/nobi.js?v=214"></script>
 <script>/* 夕方6時10分の自動印刷（seicho/ の #auto）と、夜の終わり（延ばした日はその時刻）の前後は、控えを短い間で送る */window.HikaeGap = function () { var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); var g = window.Yoru && Yoru.get ? Yoru.get() : {}, e = g.today && g.today < 1440 ? g.today : g.end || 1080; return m >= 1050 && m <= 1105 || m >= 1190 && m <= 1215 || m >= e - 30 && m <= e + 15 ? 3 : 10; };</script>
-<script src="../hikae/hikae.js?v=212" data-gap="10" async></script>
+<script src="../hikae/hikae.js?v=214" data-gap="10" async></script>
 </body>
 </html>
