@@ -155,6 +155,7 @@
       var s = JSON.parse(JSON.stringify(x.v)); C.upgrade(s); if (s.pack && !s.small && !s.oya) C.fk.seed(s, x.days, Kiroku.sum); return C.fk.sheet(s, KJ, KW, today());
     } });
   }
+  var NOW = null, went = false; Mikaesu.on($('m'), function () { return NOW; }, function () { draw(); });
   function draw() {
     if (!C) return; var S = shown(), x = S.filter(function (y) { return y.key === sel; })[0] || S.slice().sort(function (a, b) { return (b.v.quiz.all || 0) - (a.v.quiz.all || 0); })[0], m = $('m'), dup = {}; S.forEach(function (y) { dup[nm(y)] = (dup[nm(y)] || 0) + 1; });
     $('ks').hidden = S.length < 2; $('ks').innerHTML = S.map(function (y) { return '<button data-i="' + esc(y.key) + '" aria-pressed="' + (y === x) + '">' + esc(nm(y)) + (dup[nm(y)] > 1 ? '（' + esc(y.dev) + '）' : '') + '</button>'; }).join('');
@@ -162,9 +163,9 @@
     m.hidden = !x; if (x) {
       if (!busy) $('at').textContent = x.dev === 'この端末' ? 'この端末の記録です。' : x.dev + 'の記録です。' + x.at + ' に届いた分まで。'; if (!busy && dup[nm(x)] > 1) $('at').textContent += ' 同じ名前でも、端末ごとに別の記録です（足していません）。';
       var r = Seicho.make(JSON.parse(JSON.stringify(x.v)), x.days, { C: C, R: R, K: QuizKyouka, San: San, sum: Kiroku.sum, teach: Kiroku.teach, today: today() }); r.name = nm(x);
-      m.innerHTML = r.first ? head(r) + '<div class="g2"><div>' + total(r) + then(r) + '</div><div>' + next(r) + jiji(x.v) + amount(r) + '</div></div>' + map(r) + more(r) : '<section><p>まだ解いた問題がありません。</p></section>';
+      NOW = x; m.innerHTML = r.first ? head(r) + Mikaesu.html(x, { today: today(), full: Hikae.full() && /^[0-9a-f]{12}$/.test(dv(x)) }) + '<div class="g2"><div>' + total(r) + then(r) + '</div><div>' + next(r) + jiji(x.v) + amount(r) + '</div></div>' + map(r) + more(r) : '<section><p>まだ解いた問題がありません。</p></section>';
     } else if (!busy) $('at').textContent = '';
-    oboe(x);
+    oboe(x); if (!busy && !went && location.hash === '#mikaesu' && $('mikaesu')) { went = true; $('mikaesu').scrollIntoView(); }   // 親のリモコンの「まちがいを見返す」から来た時
     $('nt').innerHTML = busy ? '' : note === 'ipad' ? '<div class="box"><b>iPadの記録は、まだ届いていません。</b><p>iPadで「あそぶページ」を開き、1分ほどそのままにすると、自動で届きます。それでも届かない時は、<a href="../hikae/">端末の控え</a>の「つなぐリンクを作る」でつなぎます。</p></div>' : note === 'ng' ? '<div class="box">ほかの端末の記録を読めませんでした。電波を確かめて、上の「読み直す」を押してください。</div>' : note === 'link' && !L.length ? '<div class="box">ほかの端末の記録は、勉強アプリをつないだ端末（スマホ・PC）で開くと見られます。</div>' : '';
   }
   $('ks').onclick = function (e) { var b = e.target.closest('[data-i]'); if (!b) return; sel = b.dataset.i; put('qa_seichoSel', sel); draw(); scrollTo(0, 0); };
