@@ -2286,7 +2286,10 @@
       async function heya(k, o1) {
         var id = k.a + k.o + k.b; if (!r.kat || r.kat.id !== id) { r.kat = { id: id, at: 0 }; r.oita = {}; }
         var v = await Kurai.open(Object.assign({}, k, { KY: KY, at: r.kat.at, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, ng: function () { Sound.play('put'); } }, o1)), A = String(k.o === '-' ? k.a - k.b : k.a + k.b), n = 0; r.kat.at = v.done ? 0 : v.at;
-        v.ans.forEach(function (c, i) { if (c !== '' && i < A.length) { r.oita[i] = c; deki(c); n++; } }); if (n) { r.ket = A.length; var ny = cmd.nyu; if (ny && ny.V && ny.V.length === 1 && ny.V[0].length !== r.ket) ny.V[0] = ''; }   /* 入れかけの数を残すと、「2」の後の 82 が 28 になる */ v.nokori = A.length - n; return v;
+        var an = QuizKyouka.plain(x.a).match(/\d+(?:\.\d+)?/g), same = !!an && an.length === 1 && an[0] === A; v.ans.forEach(function (c, i) { if (c === '') return; deki(c); if (i < A.length) { n++; if (same) r.oita[i] = c; } });
+        // もどったら、入れかけは必ず空にする（残すと「2」の後の 82 が 28 に、筆算で「3」の後の 3・2・1 が 133 になる）。うすい数と赤いメモは残る
+        if (same) { r.ket = A.length; if (cmd.nyu && cmd.nyu.V) cmd.nyu.V = cmd.nyu.V.map(function () { return ''; }); if (window.Hissan) Hissan.wipe(HV.v); }
+        v.nokori = A.length - n; return v;
       }
       function heyaN(v) { return v.done ? '数《かぞ》えた 数《かず》を、ぜんぶ 入《い》れよう。' : v.ans.some(function (c) { return c !== ''; }) ? 'まだ とちゅうだよ。ヒントを おすと、つづきから 見《み》られるよ。' : ''; }
       // かけ算の文章題（1けた）の、絵を指で動かすヒント（kakezu.js）。いつでも押せて、経験値・攻撃は減らさない。記録には h:1 を残し、「自分だけで できた」には数えない（別の日に また出る）
@@ -2496,19 +2499,17 @@
         // r.oita＝位の部屋で数えた数。答えの箱（筆算は 答えのます）の その位に うすく出す（「55、4」のように、数えた1つだけを答えにしていた。2027-01-01）
         // 位の部屋を最後まで見た後は、答えの箱を 位の数だけ ならべる。1つだけ入れて「決定」を押しても、まちがいにせず、空いた箱を知らせる（本人 12-31「62なのに 6と言った」）
         function ket() { return r.ket > 1 && !HP && FM.length === 2; }
-        function tugau() { return !V[0].split('').every(function (c, j) { return r.oita && r.oita[r.ket - 1 - j] != null && String(r.oita[r.ket - 1 - j]) === c; }); }   // 入れかけの数が、数えた数と左から合っていない
-        function tarinai() { return r.ket > 1 && FM.length === 2 && V[0].length < r.ket; }   // 筆算・「だれが」の問題でも、けたが足りない間は 答え合わせをしない
-        var kae = false;
+        // 位の部屋を見た後は、けたの数が合う時だけ 答え合わせをする（筆算・「だれが」の問題でも）。足りない・多い数は、まちがいに数えず 入れ直し
+        function awanai() { return r.ket > 0 && FM.length === 2 && V[0].length !== r.ket; }
         function press(k) {
           if (cmd.classList.contains('hold')) return;
-          if (k === '決定') { if (!full(V[at]) || FM.who && FM.at < 0) return; if (tarinai()) { var ak = HP ? $$('.hsn [data-hs^=a]', cmd).filter(function (e) { return !e.textContent; }).pop() || $('.hsn [data-hs^=a]', cmd) : $('.ket s:not(.ari)', cmd); kae = !HP && tugau(); T.anim(ak, [{ transform: 'none' }, { transform: 'scale(1.35)', background: '#ffd84d' }, { transform: 'none' }], 700); return Sound.play('put'); } var n = V.findIndex(function (t) { return !full(t); }); if (n >= 0) { at = n; return draw(); } return answer(Quiz.typed(FM, V), okb()); }
+          if (k === '決定') { if (!full(V[at]) || FM.who && FM.at < 0) return; if (awanai()) { if (HP) hz.kara(); else { V[0] = ''; draw(); } var ak = $(HP ? '.hsn .a.on' : ket() ? '.ket s' : '[data-f]', cmd); if (ak) T.anim(ak, [{ transform: 'none' }, { transform: 'scale(1.35)', background: '#ffd84d' }, { transform: 'none' }], 700); return Sound.play('put'); } var n = V.findIndex(function (t) { return !full(t); }); if (n >= 0) { at = n; return draw(); } return answer(Quiz.typed(FM, V), okb()); }
           if (hz) { if (T.paused) return; hz.press(k); return Sound.play('tap'); }
-          if (kae) { if (k !== '消す') V[at] = ''; kae = false; }   // 「2」だけで決定した後の数字は、はじめから入れ直す
-          if (k === '消す') V[at] = V[at].slice(0, -1); else if (V[at].length < (ket() ? Math.max(r.ket, 1) : 9) && !(k === '.' && (!V[at] || V[at].indexOf('.') >= 0))) V[at] = V[at] === '0' && k !== '.' ? k : V[at] + k;
+          if (k === '消す') V[at] = V[at].slice(0, -1); else if (V[at].length < 9 && !(k === '.' && (!V[at] || V[at].indexOf('.') >= 0))) V[at] = V[at] === '0' && k !== '.' ? k : V[at] + k;
           Sound.play('tap'); draw();
         }
         if (FM.who) { FM.at = N0 && N0.V === V && N0.who >= 0 ? N0.who : -1; on('[data-w]', function (b) { if (cmd.classList.contains('hold')) return; FM.at = +b.dataset.w; Sound.play('tap'); draw(); }, cmd); }
-        on('[data-f]', function (b) { at = +b.dataset.f; draw(); }, cmd); push('[data-y]', function (b) { press(b.dataset.y); }, cmd); if (HP) { if (HV.k !== x.k) HV = { k: x.k, v: {} }; hz = Hissan.on($('.hsn', cmd), HP, HV.v, function () { if (hz) V[0] = hz.value(); draw(); }); V[0] = hz.value(); HV.again = hz.again; if (V[0] && (!(r.ket > 1) || V[0].length >= r.ket)) hz.again(); else hz.tugi(); } draw();
+        on('[data-f]', function (b) { at = +b.dataset.f; draw(); }, cmd); push('[data-y]', function (b) { press(b.dataset.y); }, cmd); if (HP) { if (HV.k !== x.k) HV = { k: x.k, v: {} }; hz = Hissan.on($('.hsn', cmd), HP, HV.v, function () { if (hz) V[0] = hz.value(); draw(); }); V[0] = hz.value(); HV.again = hz.again; if (V[0]) hz.again(); } draw();
         var box = $('.kyp', cmd);
         document.addEventListener('keydown', function kd(e) {     // キーボードでも入れられる
           if (!box.isConnected) return document.removeEventListener('keydown', kd); if (T.paused || document.querySelector('.ov:not(.qd)')) return;
