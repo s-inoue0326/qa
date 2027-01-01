@@ -172,6 +172,6 @@
     if (ng > all.length * 0.05) return false;
     function up(p, q) { return p - q; } m = all.sort(up)[all.length >> 1]; r = low.sort(up)[Math.min(2, low.length - 1)]; return !(r < 0.8 && r < m - 5 * (1 - m));
   }
-  var Scan = { print: print, alike: alike, check: check, best: best, live: live, cover: cover, light: light, find: find, gray: gray, warp: warp, move: move, pdf: pdf, wide: wide, ink: ink, rest: rest };
+  var Scan = { print: print, alike: alike, check: check, best: best, live: live, cover: cover, light: light, find: find, gray: gray, warp: warp, homo: homo, move: move, pdf: pdf, wide: wide, ink: ink, rest: rest };
   if (typeof module !== 'undefined') module.exports = Scan; else root.Scan = Scan;
 })(this);
