@@ -98,7 +98,7 @@
   function words(b) { var o = ''; (function w(n) { if (n.nodeType === 3) o += n.nodeValue; else if (n.nodeType === 1 && !/^(RT|RP|STYLE)$/.test(n.tagName)) n.childNodes.forEach(w); })(b); return o; }
   function put(b) {
     var own = b.dataset.ic; if (own != null && b.__ic !== own) return;   // 自分で書いた data-ic は、そのまま
-    var t = b.closest(NOT) || b.querySelector('svg,img,canvas') ? '' : words(b), k = t && !EMO.test(t) ? find(t) : '';
+    var t = b.closest(NOT) || b.querySelector('svg,img,canvas') ? '' : words(b), k = t && !EMO.test(t) ? find(t) || find((root.Ruby && Ruby.moto || {})[t.trim()] || '') : '';   // かなにしたボタンは、元の言葉でも探す
     if (k === (own || '')) return; if (k) { b.__ic = k; b.dataset.ic = k; } else { delete b.__ic; b.removeAttribute('data-ic'); }
   }
   function all(e) { if (e.matches('button')) put(e); else { var p = e.closest('button'); if (p) put(p); } e.querySelectorAll('button').forEach(put); }
