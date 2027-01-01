@@ -70,8 +70,9 @@ main.idol{max-width:none;padding:0}.idb{display:flex;align-items:center;gap:14px
   var WHY = [['はじめるのが めんどう', 'じゃあ、つぎも 2しょうせつだけに しよう。それで おしまいで いいよ。'], ['むずかしい', 'むずかしい ところは、先生か おうちの人に 「ここ」って 見せて みよう。'], ['きょくが つまらない', 'つぎは「すきな きょく」に しておくね。きょくの ことは、おうちの人にも そうだんしてね。'], ['ひとりだと さみしい', 'いっしょに いるよ。おうちの人にも 「きいて」って 言って みよう。'], ['いつ やるか わからない', 'おうちの人と、「なにの あとに ひくか」を きめて みよう。'], ['わからない', 'わかった。また こんど おしえてね。'], ['とくに ない', '']];
   var D = read(), cur = null, mic = null, tick = 0, lock = null, idle = 0, cap = 0, gen = 0;
   // 残す物は数字だけ。set＝いつもの選び方、days＝1回ずつの記録（60回まで）、why＝いちばん めんどうな事
-  function read() { try { var o = JSON.parse(localStorage.getItem(KEY)); if (o && o.days) return o; } catch (e) {} return { set: null, days: [], why: null }; }
-  function save() { D.days = D.days.slice(-60); try { localStorage.setItem(KEY, JSON.stringify(D)); return true; } catch (e) { console.error(e); return false; } }
+  function read() { try { var o = JSON.parse(localStorage.getItem(KEY)); if (o && o.days) { ['days', 'onpu'].forEach(function (k) { if (o[k] && !Array.isArray(o[k])) o[k] = []; }); return o; } } catch (e) {} return { set: null, days: [], why: null }; }
+  var ML = 0;   // 保存に失敗した時は、記録を持ったまま、3秒ごとに保存し直す
+  function save() { clearTimeout(ML); D.days = D.days.slice(-60); try { localStorage.setItem(KEY, JSON.stringify(D)); return true; } catch (e) { console.error(e); ML = setTimeout(save, 3000); return false; } }
   // モンタマ・ライブ！（idol.js）。D.idol.on の間だけ、はじめの画面・ひく・おんぷ・終わりが、そちらの場面になる。元の相棒（ユニコたち）へは、いつでも戻れる
   var ID = window.Idol && window.IdolHanashi ? Idol.ui({ V: V, D: function () { if (!D.idol || !D.idol.sec) D.idol = Idol.fix(D.idol); return D; }, save: save, show: show, stop: stop1, leave: top, oya: oya, back: location.hash === '#m' ? function () { location.href = '../'; } : null, begin: function (b, k, more) { begin(b, k, more ? lastTill : 0); }, notes: function (b, all) { all || mine().length ? erabu() : begin(b, Kyoku.list[0]); }, live: function () { var g = shown, n = gen, go = function (u) { if (g !== shown || n !== gen || document.hidden || busy === gen || stop1()) return; if (u && u.blob) return ID.song(u); var m = mine()[0]; live(m ? Kyoku.cut(m, m.part.length) : Kyoku.list[0]); }; if (window.Uta) Uta.get().then(go, function () { go(); }); else go(); } }) : null, lastTill = 0;
   // 開くたびに、はじめは必ずモンタマ・ライブ！（本人 12-31「アイドルは？」：相棒えらびが先に出て、入口に気づけなかった）。ユニコたちへ替えるのは、題の小さいボタンから、そのページを開いている間だけ
@@ -158,7 +159,7 @@ main.idol{max-width:none;padding:0}.idb{display:flex;align-items:center;gap:14px
     var c = cur, w = false; if (!c) return;
     if (c.idol && !c.paid) { var s = c.now ? c.now.R.sec : c.sec || 0; c.paid = w = true; ID.add(s); ID.gift(!!(c.on && c.i >= (c.tot || c.on.n.length)), s); if (c.now && s >= 1) c.now.keep(null); }
     if (c.on && (c.i || c.hn) && !c.did) { c.did = w = true; (D.onpu = (D.onpu || []).slice(-60)).push({ at: Date.now(), id: c.on.id, i: c.i, sec: Math.round(now() - c.from), hn: c.hn || 0, z: c.z || [], v: c.v || 0, te: c.te || 'r', h: c.h || [] }); }
-    if (c.now && c.now.R.n > 2) c.now.keep(null); if (c.r.length) { D.days.push(pack(c)); w = true; } if (w) save();
+    if (c.now && c.now.R.n > 2) c.now.keep(null); if (c.r.length) { D.days.push(pack(c)); w = true; } if (w && !save() && ID) ID.nopay();
   }
   function pack(c) { return { at: c.at, k: c.k, d: c.d, r: c.r, more: c.more, mood: null, dbg: c.dbg }; }
 

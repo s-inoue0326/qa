@@ -117,14 +117,14 @@
       return '<div id="ma" class="' + (O().n[id] > 1 ? 'stg' : 'kyo') + ' hk"><div class="w"><div class="pl" id="st">' + bl(id, 'all') + '</div><div class="bx"><div class="now" id="sy" aria-hidden="true"></div><p id="rd" class="rd" role="status"></p><div class="vu" id="vb" aria-hidden="true"><i id="vu"></i><u id="vt"></u></div>' + goal() + '<div id="ak"></div><button class="bk" id="x">おわりに する</button></div></div></div>';
     }
     function goal() { var o = O(), id = o.now; return '<div class="mt"><span id="mm">' + (o.n[id] >= max(id) ? 'いっしょに おどろう！' : has(id) ? '📖 ' + N[id] + 'の つぎの おはなしまで' : '🎁 ' + N[id] + 'が そだつまで') + '</span><div><i id="mi" style="width:' + Math.round(bar(o, id) * 100) + '%"></i></div></div>'; }
-    function start() { lit = false; dance(function () { return lit; }); fit(); }
+    function start() { lit = false; got = null; dance(function () { return lit; }); fit(); }
     function tick(y, sec) {   // sec＝この回に弾いた秒。いっぱいで、きょう ひらける時だけ、1度だけ本当を返す（もう今日の1話を見た子には「おはなしを 見る」を出さない）
       lit = y; var o = O(), v = bar(o, o.now, sec), e = q('#mi'); if (e) e.style.width = Math.round(v * 100) + '%'; if (v >= 1 && !base && o.n[o.now] < max(o.now)) { var can = Core.FREE || o.day[o.now] !== ymd(); base = can ? 1 : 2; if (q('#mm')) q('#mm').textContent = can ? has(o.now) ? '📖 おはなしが ひらくよ！' : '🎁 そだったよ！' : 'つぎの ぶんも たまったよ！'; return can; } return false;
     }
     function lab() { return has(O().now) ? '📖 おはなしを 見る' : '🎁 そだった！ 見る'; }
     function mini() { return '<i class="pet2 bm">' + bl(O().now, 'all') + '</i>'; }
     // 弾く画面が止まった時に1回だけ（index.html の stash）
-    function pay1(fin, sec) { got = { n: gift(O(), fin, sec, ymd()), fin: fin }; }   // 保存は index.html が、ほかの記録といっしょに1回でする
+    function pay1(fin, sec) { got = { n: gift(O(), fin, sec, ymd()), fin: fin }; }   // 保存は index.html が、ほかの記録といっしょに1回でする。できなかった時は nopay で見せない
     // 弾いた後・育った後（秒は index.html が add してある）。ここから すぐ、つぎの曲を えらべる
     function after(o1) {
       var o = O(), id = o.now; rec = o1; if (ready(o, id, ymd())) return grow(); var done = o.n[id] >= max(id), S = has(id), wt = full(o, id);
@@ -171,7 +171,7 @@
     }
     // 端末だけに届いた歌（js/uta.js の Uta。無ければ index.html の live() が、弾ける曲で鳴らす）。さわった時に開けた A で鳴らす
     function song(u) { draw('stg', hallin(u.name) + '<p class="cr">' + u.credit + '</p>'); var f = null, out = false, lt = 0, go = function () { if (!f) return load(); hush(); lt = 0; Oto.put(A, f); A.play().catch(function () {}); }; function load() { new Response(u.blob).arrayBuffer().then(function (b) { if (out) return; f = Oto.file(b, 'uta'); if (q('.cr') && q('#l') && !document.hidden) go(); }).catch(function (e) { console.error(e); }); } load();   /* 読めなかった時は「もう1かい」で読み直す */ odoru(function () { return A.paused || A.ended ? null : A.seeking || A.readyState < 2 ? lt : lt = A.currentTime; }, { sec: u.sec });   /* 大きさが変わって入れ直す間は、前の所で待つ（初めの場面に もどさない） */ on('#l', go); on('#e', function () { out = true; hush(); road(); Oto.free(f); }); }
-    return { on: function () { return !!(O() && O().on); }, home: home, hello: hello, stage: stage, start: start, tick: tick, mini: mini, lab: lab, goal: goal, after: after, hall: hall, song: song, dance: dance, odoru: odoru, off: off, fit: fit, road: road, clear: clear, hush: hush, full: function () { return base === 1; }, add: function (s) { add(O(), s); }, gift: pay1 };
+    return { on: function () { return !!(O() && O().on); }, home: home, hello: hello, stage: stage, start: start, tick: tick, mini: mini, lab: lab, goal: goal, after: after, hall: hall, song: song, dance: dance, odoru: odoru, off: off, fit: fit, road: road, clear: clear, hush: hush, full: function () { return base === 1; }, add: function (s) { add(O(), s); }, gift: pay1, nopay: function () { got = null; } };
   }
   Core.ui = ui; if (typeof module !== 'undefined') module.exports = Core; else g.Idol = Core;
 })(typeof window !== 'undefined' ? window : {});
