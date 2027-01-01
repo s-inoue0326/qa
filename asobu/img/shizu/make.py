@@ -102,6 +102,25 @@ elif K=='gyu2':   # 主人公の にぎった手のまわりの「ぎゅっ」�
             box(r*math.cos(q),0,r*math.sin(q),.25,.25,.25,c,.35,.05,ry=-q)
 elif K=='zz':vox(['zzzzz','...zz','..zz.','.zz..','zzzzz'],{'z':('#cfe0ff',1)},.4,.6,.35)
 elif K=='ya':vox(['...rrr...','...rrr...','...rrr...','...rrr...','.rrrrrrr.','..rrrrr..','...rrr...','....r....'],{'r':('#ff4a3a',1)},.27,.55,.2)
+elif K in('pad','pad0'):   # 両手で持った iPad（pad0 は手なし）。画面の所は ぬけている（下に、ゲームの絵を敷く）
+    W,H,B=2.5,1.9,.17
+    for z in(-1,1):box(0,0,z*(H-B)/2,W,.2,B,'#2b2340',bv=.06)
+    for x in(-1,1):box(x*(W-B)/2,0,0,B,.2,H-2*B+.04,'#3a3056',bv=.03)
+    c='#ffc79c'
+    for s in(-1,1) if K=='pad' else ():
+        x=s*(W/2+.06)
+        box(x+s*.1,.06,-.36,.34,.5,.78,c,bv=.12)
+        box(x-s*.12,-.26,-.2,.56,.24,.26,'#ffcfa8',bv=.09,ry=s*math.radians(24))
+        box(x+s*.2,.06,-.84,.44,.46,.16,'#ffffff',bv=.05,ry=-s*math.radians(24));box(x+s*.32,.06,-1.12,.42,.44,.48,'#6f9fe8',bv=.08,ry=-s*math.radians(24))
+elif K=='yuka':   # 落ちた先の ゆか（木のブロック）
+    for i in range(6):box((i-2.5)*.62,0,0,.6,.9,.42,['#a9713d','#bd8249','#9c6434'][i%3],bv=.06)
+elif K=='furu':   # 「ふった」の印：左右に向いた、ブロックの まがった矢印
+    R=1.75
+    for i in range(7):
+        a=math.radians(90+(i-3)*11.5);box(R*math.cos(a),0,R*math.sin(a)-1.3,.33,.34,.3,['#ff8a2e','#ffb04a'][i%2],.25,.05,ry=-(a-math.pi/2))
+    for s in(-1,1):
+        for j,h in enumerate((.92,.6,.28)):
+            a=math.radians(90-s*(45+j*7.6));box(R*math.cos(a),0,R*math.sin(a)-1.3,.235,.34,h,'#ff8a2e',.25,.04,ry=-(a-math.pi/2))
 elif K=='ic_gohan':
     def cy(z,r1,r2,h,c,n=20):
         bpy.ops.mesh.primitive_cone_add(vertices=n,radius1=r1,radius2=r2,depth=h,location=(0,0,z));fin(bpy.context.object,c,0,.04)
@@ -133,7 +152,8 @@ elif K=='ic_ie':
 cd=bpy.data.cameras.new('c');cam=bpy.data.objects.new('c',cd);sc.collection.objects.link(cam);el=math.radians(8 if K[:2]=='ta' or K in('ue','sita') else 14);az=0 if K[:2]=='ta' or K in('ue','sita') else math.radians(-16)
 if K[:4]=='maru':el,az=math.radians(52),0
 if K=='wa':el,az=math.radians(16),0
-cam.location=(9*math.sin(az)*math.cos(el),-9*math.cos(az)*math.cos(el),9*math.sin(el));cam.rotation_euler=(math.pi/2-el,0,az);cd.type='ORTHO';cd.ortho_scale=2.9 if K[:4]!='maru' else 2.6;sc.camera=cam
+if K in('pad','pad0','furu','yuka'):el,az=(math.radians(18) if K=='yuka' else 0),0
+cam.location=(9*math.sin(az)*math.cos(el),-9*math.cos(az)*math.cos(el),9*math.sin(el));cam.rotation_euler=(math.pi/2-el,0,az);cd.type='ORTHO';cd.ortho_scale=2.9 if K[:4]!='maru' else 2.6;cd.ortho_scale=3.9 if K in('pad','pad0','furu','yuka') else cd.ortho_scale;sc.camera=cam
 def sun(e,rx,rz,c='#ffffff',an=.3):
     l=bpy.data.lights.new('l','SUN');l.energy=e;l.color=rgb(c)[:3];l.angle=an;o=bpy.data.objects.new('l',l);o.rotation_euler=(math.radians(rx),0,math.radians(rz));sc.collection.objects.link(o)
 sun(2.6,42,-32,'#fff4e0');sun(1.1,70,50,'#cfe0ff');sun(1.6,-60,10,'#e8f0ff')
