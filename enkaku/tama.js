@@ -18,11 +18,12 @@
     return r ? '<div class="rg"><b>📄 同じページを また撮った</b>' + r + '</div>' : '';
   }
   // 本の登録に無くて、時間を預かっている紙（../asobu/js/kyoka.js）。控えが届くまでの間（数分）は、返事をした紙（通し番号 n まで・その日 d まで）を SENT に覚えて隠す。その後に待った紙は、すぐ出す
+  // 7日より古い控えではボタンを出さない（番号は999で一回りするので、昔の控えから送った返事が、今の紙に当たらないように）
   var SENT = {};
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function mati(l) {
     if (!O.ok) return ''; var r = l.map(function (k) {
-      var t = Na.tama(k.key, k.who), i = k.key + ':' + k.who, Z = SENT[i] = (SENT[i] || []).filter(function (z) { return Date.now() - z.at < 600000; }), z = Z[Z.length - 1], w = (t && t.kw || []).filter(function (x) { return !Z.some(function (z) { return z.d ? !x[5] && ymd(x[0]) <= z.d : x[4] <= z.n; }); }), nn = w.length; w = w.slice(0, Kyoka.N); if (z && !w.length) return '<p class="onj">' + k.label + '：' + z.t + '</p>'; if (!w.length) return '';
+      var t = Na.tama(k.key, k.who), i = k.key + ':' + k.who, Z = SENT[i] = (SENT[i] || []).filter(function (z) { return Date.now() - z.at < 600000; }), z = Z[Z.length - 1], w = (t && t.kw || []).filter(function (x) { return !Z.some(function (z) { return z.d ? !x[5] && ymd(x[0]) <= z.d : x[4] <= z.n; }); }), nn = w.length; w = w.slice(0, Kyoka.N); if (w.length && Date.now() - t.at > 7 * 864e5) return '<p class="onj">' + k.label + '：OKを待っている紙があります。iPadでゲームを開くと、ここで答えられます</p>'; if (z && !w.length) return '<p class="onj">' + k.label + '：' + z.t + '</p>'; if (!w.length) return '';
       return '<div class="kyo"><p><b>' + k.label + '</b>：OKを待っている紙が <b>' + nn + '</b>まい 待っています' + (nn > 50 ? '<small>（古い方から 50まいずつ）</small>' : '') + '</p><ul' + (w.length > 6 ? ' style="max-height:260px;overflow:auto"' : '') + '>' + w.map(function (x) { var d = new Date(x[0]); return '<li>' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm(d) + '　' + (esc(x[1]) || '本なし・プリント') + (x[2] ? '　' + esc(x[2]) + 'ページ' : '') + '　<b>' + x[3] + '分</b>' + (x[5] ? '<br><small>前と同じ紙か、確かめられませんでした</small>' : '') + '</li>'; }).join('') + '</ul><div class="r2"><button data-n="' + w[w.length - 1][4] + '" data-ky="c' + Kyoka.ban(w[w.length - 1][4]) + '" data-i="' + i + '">この ' + w.length + 'まいに 時間を付ける</button><button data-n="' + w[w.length - 1][4] + '" data-ky="v' + Kyoka.ban(w[w.length - 1][4]) + '" data-i="' + i + '">時間を 付けない</button><button style="grid-column:1/-1" data-ky="z" data-i="' + i + '">今日は このあとの紙も 全部OK</button></div></div>';
     }).join(''); return r ? '<div class="rg" style="margin-bottom:16px"><b>☀️ 紙の時間の OK待ち</b>' + r + '</div>' : '';
   }

@@ -23,15 +23,16 @@
   K.ok = function (s, p, day) {
     if (!K.on(s) || p.pass || s.mt && s.mt.ka === day) return true; var r = K.hon(s, p.bk), R = p.raw || {}, g;
     if (!r || r.m === 'o' || R.bk && R.bk !== p.bk.id) return false;   // 選んだ本と、AIが中身から見分けた本がちがう
-    if (r.m === 'p') { g = parseInt(String(p.pg || R.pg || '').normalize('NFKC').replace(/^\D+/, ''), 10); return g > r.n; } return true;
+    if (r.m === 'p') { if (p.pgm && R.pg && p.pgm !== R.pg) return false;   // 2回の読み取りで、ページ番号がちがう
+      g = parseInt(String(p.pg || R.pg || '').normalize('NFKC').replace(/^\D+/, ''), 10); return g > r.n; } return true;
   };
   // 時間を渡した後に呼ぶ。通さない紙の分は、渡した時間から引いて預かる。返す物＝本当に付いた秒
   K.azu = function (s, id, p, add, day) {
     var t = s.mt, o; if (!add || p.pass || !p.kn && K.ok(s, p, day)) return add; if (!p.kn) { if (!t.kf || t.kf.d !== day) t.kf = { d: day, id: id }; if (t.kf.id === id) return add; }
-    t.left = Math.max(0, t.left - add); t.top = Math.max(t.left, Math.min(t.top || 0, t.left)); t.w = t.w || {}; t.wn = (t.wn || 0) + 1; o = t.w[t.wn] = { i: id, s: add, a: Date.now(), t: p.bk ? String(p.bk.t).slice(0, 14) : '', p: p.pg || '' }; if (p.kn) o.k = 1; return 0;
+    t.left = Math.max(0, t.left - add); t.top = Math.max(t.left, Math.min(t.top || 0, t.left)); t.w = t.w || {}; do t.wn = (t.wn || 0) + 1; while (K.jun(t).some(function (i) { return K.ban(i) === K.ban(t.wn); }) && K.mati(s) < 999); o = t.w[t.wn] = { i: id, s: add, a: Date.now(), t: p.bk ? String(p.bk.t).slice(0, 14) : '', p: p.pg || p.pgm || '' }; if (p.kn) o.k = 1; return 0;
   };
   K.mati = function (s) { return s && s.mt && s.mt.w ? Object.keys(s.mt.w).length : 0; };
-  // 通し番号は ふえる一方。リモコンとの やり取りでは 1〜999 に なおす（中継が通す形が3けたまでのため）。並びは いつも通し番号の順
+  // 通し番号は ふえる一方。リモコンとの やり取りでは 1〜999 に なおす（中継が通す形が3けたまでのため）。並びは いつも通し番号の順。待っている紙と同じ番号になる時は飛ばす
   K.ban = function (n) { return (n - 1) % 999 + 1; };
   K.jun = function (t) { return Object.keys(t.w || {}).map(Number).filter(Boolean).sort(function (a, b) { return a - b; }); };
   K.N = 50;   // リモコンに一度に出す数（古い方から）
