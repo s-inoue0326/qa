@@ -107,10 +107,10 @@
     // 相手を3日待ったら、この章の扉だけは開ける（本人 2027-01-01「3日」。相手が遊ばない日が続くと、ずっと止まるため）。レベルは、開いた後も追い越さない。g.ake＝開けた章の上、g.mat＝{ c 章の上, d 待ち始めた日, l その時の相手のレベル, a 扉の前まで来たか }
     //   扉の前まで来ていれば、来た日から3日。まだなら（相手に並んで止まっている）、相手のレベルが動かなくなってから3日（相手が進めば自分も進めるので、数え直す）
     //   経験値は、開いた後も相手に並んでいる間は ごほうびへ（T.held は ake を見ない）。最後の999の扉も同じ
-    T.matsu = function (g, n, now) {   // n＝今日（日の通し番号）、now＝相手の数字が今日届いているか（扉の手前では、古い数字のまま開けない）。返す物＝開くまでの日数（待っていない時は 0）
-      var c = T.cap(g), a = T.eff(g) >= c ? 1 : 0, m = g.mat, r; if (g.ake === c || !(a && T.wait(g)) && !T.held(g)) { delete g.mat; return 0; }
+    T.matsu = function (g, n, now) {   // n＝今日（日の通し番号）、now＝相手の数字が今日届いているか（扉の手前では、届いていない数字だけでは まだ開けない。相手が進んだかもしれないため。届かないままでも、4日多く待ったら開ける＝通信が切れても、ずっとは止めない）。返す物＝開くまでの日数（待っていない時は 0）
+      var c = T.cap(g), a = T.eff(g) >= c ? 1 : 0, m = g.mat, r; if (g.won >= LAST || g.ake === c || !(a && T.wait(g)) && !T.held(g)) { delete g.mat; return 0; }
       if (!m || m.c !== c || m.a !== a || !a && m.l !== g.lim || n < m.d) m = g.mat = { c: c, d: n, l: g.lim, a: a };
-      r = R.level.matsu - (n - m.d); if (r > 0 || !a && !now) return Math.max(1, r); g.ake = c; delete g.mat; return 0;
+      r = R.level.matsu + (a || now ? 0 : 4) - (n - m.d); if (r > 0) return r; g.ake = c; delete g.mat; return 0;
     };
     T.door = function (g) { return g.won < LAST && (g.ake === T.cap(g) || T.eff(g) >= T.cap(g) && !T.wait(g)); };                         // ボスの扉が開いているか
     // ---- ボス＝テスト ----

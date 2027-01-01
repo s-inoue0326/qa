@@ -656,6 +656,7 @@
     // ---- 会話の場面（1日1話）。どれを選んだかは残さない。s.kaiwa＝n 場面ごとの回数・d 最後に聞いた日・id その場面・p そのひとこと・ask まだ「やってみた？」と聞いていない・y やってみた数・no まだの数 ----
     // ---- おすすめの設定（学年・年齢を選ぶだけ）。中身は rules.json の osusume。算数・漢字の始める所は、もう決めてある記録では変えない（keep） ----
     C.osusume = function (s, key, calm, Small) {
+      if (R.osusume[key] && R.osusume[key].small !== 5) { delete s.hero.mat; delete s.hero.ake; }   // 扉を3日で開けるのは5歳だけ（C.matsu）
       var o = R.osusume[key], keep = !!s.hero.grade && !s.small, cp = function (v) { return v == null ? null : JSON.parse(JSON.stringify(v)); };
       // 小さい子用と小学生用を行き来した時は、前の側（段・毎日の計画・算数と漢字の場所）を s.osK に控え、もどした時に続きからにする（12-28、設定が変わって5歳用の段が消えたため）
       var k0 = s.small ? 'y' + s.small.age : s.hero.grade ? 'g' : '', k1 = o.small ? 'y' + o.small : 'g', old = null, HG = ['grade', 'from', 'base', 'adv', 'now', 'bad', 'run', 'pass', 'up'];

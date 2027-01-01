@@ -81,7 +81,8 @@
       if (sm && !s.small && s.pack && !s.pack.g && o.pack) s.pack.g = o.pack;   // 間に端末で小さい子にした時は、学校の学年が 0 になっている。小学生にもどすなら、学年ももどす（自分で「出さない」にした 0 は、そのまま）
       if (s.san) put(s.san, 'on', o.san); if (o.hg.grade !== to.grade && copy(s.hero.grade) === to.grade) { HG.forEach(function (k) { put(s.hero, k, o.hg[k]); }); put(s, 'grade', o.grade); } }
   }
-  function setLim(s, n) { if (Number.isInteger(n) && n >= 1 && n <= 999) s.hero.lim = n; else if (n === null) ['lim', 'limd', 'mat', 'ake'].forEach(function (k) { delete s.hero[k]; }); }   // 形のちがう数字が届いた時は、前の数字のまま
+  function kazu(n) { return Number.isInteger(n) && n >= 1 && n <= 999; }   // 追い越さない相手のレベルとして使える数字か。この1か所で決める
+  function setLim(s, n) { if (kazu(n)) s.hero.lim = n; else if (n === null) ['lim', 'limd', 'mat', 'ake'].forEach(function (k) { delete s.hero[k]; }); }   // 形のちがう数字が届いた時は、前の数字のまま
   // 名前は、入れた後は中継へ返さない
   function noName(c) { if (!c || !('nm' in c)) return c; var o = copy(c); delete o.nm; o.oya = o.oya !== false; return o; }
   // 親の画面に出す、今の値。名前は入れない
@@ -103,7 +104,7 @@
   // きょうだいを追い越さないための数字（中継から、相手のレベルだけが届く）。電波が無い時は、記録に残っている最後の数字のまま
   // 数字が抜けて届いても、外さない（前の数字のまま）。中継の返事だけでは「組を外した」と「抜けた」を見分けられず、まちがえると扉が開いて追い越すため。外すのは、親の画面で「決めない」を押した時に届く { friend: 'l0' } だけ
   // 相手を選び直した後に届いた、前の「決めない」か（組がある返事と一緒に届いた物）。1度そう見た番号は端末に残し、開き直した後や、数字が抜けた返事と一緒に届いた時も入れない。中継には「入れない」と返すので、次の返事からは消える
-  function furui(q, lim, S) { if (!hazu(q.c)) return false; var l = (S.get() || '').split(',').filter(Boolean); if (l.indexOf(q.id) >= 0) return true; if (!lim || !Number.isInteger(lim[q.who])) return false; S.set(l.concat(q.id).slice(-20).join(',')); return true; }
+  function furui(q, lim, S) { if (!hazu(q.c)) return false; var l = (S.get() || '').split(',').filter(Boolean); if (l.indexOf(q.id) >= 0) return true; if (!lim || !kazu(lim[q.who])) return false; S.set(l.concat(q.id).slice(-20).join(',')); return true; }
   var ST = { get: function () { try { return localStorage.getItem('en_furui'); } catch (e) { return ''; } }, set: function (v) { try { localStorage.setItem('en_furui', v); } catch (e) {} } };
   function limit() { var s = LIM && O.save(); if (s && s.hero && LIM[O.id()] != null) setLim(s, LIM[O.id()]); }   // 届いた日（limd）は ask で付ける
   // 今の様子を送り、たまっている依頼をもらう
@@ -117,7 +118,7 @@
       var kids = S.slice(0, 8).map(function (k) { return state(k.id, k.v); }), j = JSON.stringify(kids.map(function (k) { return Object.assign({}, k, { at: 0 }); })), x = { dev: me.id, name: me.name, now: cur, done: done, snd: snd() }; if (j !== sent) x.kids = kids;
       var F = root.Fukugen; if (F) { await F.ready; if (F.done) x.bkd = F.done; if (BK) x.bk = BK; }   // 記録を控えへ戻す依頼（fukugen.js）
       var r = await H.call('enGet', [x]); if (x.kids) sent = j; if (r && r.want) sent = ''; var ids = done.map(function (d) { return d.id; });
-      BK = r && r.bk && r.bk.id || ''; if (F && r && r.bk) { if (r.bk.z) F.got(r.bk, H, O.rest, O.osi); else if (!F.done || F.done.id !== BK) setTimeout(ask, 1500); } if (r && r.lim && typeof r.lim === 'object') LIM = r.lim; limit(); if (r && r.lim && Number.isInteger(r.lim[O.id()])) O.save().hero.limd = O.C.kyou();
+      BK = r && r.bk && r.bk.id || ''; if (F && r && r.bk) { if (r.bk.z) F.got(r.bk, H, O.rest, O.osi); else if (!F.done || F.done.id !== BK) setTimeout(ask, 1500); } if (r && r.lim && typeof r.lim === 'object') LIM = r.lim; limit(); if (r && r.lim && kazu(r.lim[O.id()])) { O.save().hero.limd = O.C.kyou(); O.C.matsu(O.save(), O.C.kyou()); }
       Q = (r && Array.isArray(r.q) ? r.q : []).filter(function (q) { return q && /^[0-9a-z]{6,20}$/.test(q.id) && /^(main|p\d)$/.test(q.who) && ids.indexOf(q.id) < 0; }); Q.forEach(function (q) { since[q.id] = since[q.id] || Date.now(); if (furui(q, r && r.lim, ST)) bad[q.id] = 'furui'; });
       if (Q.some(function (q) { return S.some(function (k) { return k.id === q.who && has(k.v, q.id); }); })) setTimeout(ask, 1500);   // もう入れてある（前に、入れた知らせが届かなかった）。すぐ知らせ直す
     } catch (e) { wait = Date.now() + (/KEY_NG|NG_FN|不明|unknown/i.test(e && e.message) ? 600000 : 45000); } finally { busy = false; }
