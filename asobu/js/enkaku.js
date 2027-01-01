@@ -44,7 +44,7 @@
     if (tama(c) && Object.keys(c).length > 1) return { ng: 'katachi' }; if (hiki(c)) { if (!D.C.palPass(s, 'p' + c.friend[1], starter(s))) return { ng: 'nai' }; }
     else if (kyoka(c)) { var KO = typeof module !== 'undefined' ? require('./kyoka.js') : root.Kyoka, kd = D.C.kyou(); if (!KO) return { ng: 'nai' }; if (!KO.henji(s, c.friend, kd)) return { ng: 'katachi' }; }
     else if (jikan(c)) { var mt = s.mt = s.mt || { left: 0, g: {}, v: 2 }; mt.left = (mt.left || 0) + 600 * +c.friend.slice(1); mt.top = mt.left; mt.d = D.C.kyou(); delete mt.end; }
-    else if (tama(c)) { if (!D.C.T.eggGet(s.hero, s.friends)) return { ng: 'ippai' }; if (D.C.kiro) D.C.kiro(s, D.C.kyou(), 'e', 'oya'); (s.news = s.news || []).push({ k: 'egg', id: '' }); }
+    else if (tama(c)) { if (!D.C.T.eggGet(s.hero, D.C.ownKid(s))) return { ng: 'ippai' }; if (D.C.kiro) D.C.kiro(s, D.C.kyou(), 'e', 'oya'); (s.news = s.news || []).push({ k: 'egg', id: '' }); }
     var L = (s.en = s.en || { log: [] }).log, w = {}; if (tama(c)) w = {}; else if ('undo' in c) {
       var t = has(s, c.undo), last = L.filter(function (x) { return !x.off && !x.c.undo && !once(x.c) && !tama(x.c); }).pop(); if (!t || t.off || t.c.undo || tama(t.c)) return { ng: 'nai' }; if (t !== last) return { ng: 'jun' };   // 新しい物から順に戻す
       back(s, t, D); t.off = 1;
