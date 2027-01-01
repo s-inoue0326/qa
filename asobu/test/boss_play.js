@@ -13,7 +13,7 @@ async function one(br, c) {
     await p.goto('http://127.0.0.1:' + srv.address().port + '/asobu/'); await p.waitForSelector('#go');
     await p.evaluate(async function (a) {
       var g = function (f) { return fetch('data/' + f).then(function (r) { return r.json(); }); }, C = GameCore.make(await g('rules.json'), GameRules, await g('town.json'), QuizKyouka), s = C.newSave(77);
-      C.setMath(s, 2, 1); C.setKanji(s, 2, 0); C.initSub(s, 2); Object.assign(s.hero, { name: 'アオ', grade: 2, lv: a.c * 10, won: a.c - 1 }); s.friend = 'p3'; s.friends = ['p3']; s.ten = [1, 3, 4, 5, 6, 7, 8, 9].reduce(function (m, w) { if (w <= s.hero.won) m[w] = 1; return m; }, {}); s.clear = a.c > 1 ? 8 : 7; s.told = a.c - 1; s.gate = a.c - 1; if (a.c > 1) s.tale = { w: a.c - 1, i: 3, on: false, n: 0 }; s.ended = a.c > 1; s.opt.nokami = 1; s.opt.mode = 'easy';
+      C.setMath(s, 2, 1); C.setKanji(s, 2, 0); C.initSub(s, 2); Object.assign(s.hero, { name: 'アオ', grade: 2, lv: a.c * 10, won: a.c - 1 }); s.friend = 'p3'; s.friends = ['p3']; s.ten = [1, 3, 4, 5, 6, 7, 8, 9].reduce(function (m, w) { if (w <= s.hero.won) m[w] = 1; return m; }, { pal: 1 }); s.clear = a.c > 1 ? 8 : 7; s.told = a.c - 1; s.gate = a.c - 1; if (a.c > 1) s.tale = { w: a.c - 1, i: 3, on: false, n: 0 }; s.ended = a.c > 1; s.opt.nokami = 1; s.opt.mode = 'easy';
       s.seen = { intro: 1, craft: 1, walk: 1, adv: 1, quiz: 1, type: 1, fuse: 1, def: 1, cave: 1, home: 1, shop: 1 }; s.live = { k: 'battle', v: a.v, n: C.last, foes: [a.id], idx: 0, wild: false }; await GameSave.put(s);
     }, { id: id, v: V, c: c });
     await p.reload(); await p.click('#go'); await p.waitForSelector('.arena'); p.on('framenavigated', function (f) { if (f === p.mainFrame() && mine !== 1) nav++; });

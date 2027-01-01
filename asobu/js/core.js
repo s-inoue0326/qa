@@ -643,7 +643,8 @@
     C.taleAdd = function (s, kind) { var t = C.tale(s); if (t && t.phase === 'do' && t.ask.kind === kind) s.tale.n++; };      // 進んだ。ちがう種類の頼みなら何もしない
     C.taleReport = function (s) { if (C.tale(s).phase !== 'report') return 0; var c = Math.round(A.tale.coin * R.tiers.s.coin * C.coinMul(s.hero.lv) * C.mode(s).coin); s.tale.i++; s.tale.on = false; s.tale.n = 0; s.coin += c; return c; };
     // 7大天使（town.json の tale.ten）：その章の大ボスに勝った後に、まだ会っていない天使を順に。絵がそろった分（on）だけ。10章の後は、7人に会ってから終わりの話（fin、印は 10）。s.ten＝最後まで見た印。kami: 1＝紙を1回でも食べさせた子だけ（太陽神のはじまり）
-    C.tenDue = function (s) { var t = s.ten || {}, l = A.tale.ten.list.filter(function (x) { return x.on && x.w <= s.hero.won && !t[x.w] && C.kamiOk(s, x); }), f = C.tenFin(); return !l.length && f && s.hero.won >= R.boss.order.length && !t[10] ? [{ w: 10, e: f }] : l; };
+    C.tenDue = function (s) { var t = s.ten || {}, l = A.tale.ten.list.filter(function (x) { return x.on && x.w <= s.hero.won && !t[x.w] && C.kamiOk(s, x); }), f = C.tenFin(); if (!l.length && s.hero.won >= A.tale.ten.pal.w && !t.pal && C.hajime(s)) return [A.tale.ten.pal]; return !l.length && f && s.hero.won >= R.boss.order.length && !t[10] ? [{ w: 10, e: f }] : l; };
+    C.hajime = function (s) { return s.friends.filter(function (f) { return A.tale.ten.pal.p[f]; })[0]; };   // はじめに選んだ4体のうち、いっしょにいる子。「昔話の中から飛び出して来た」話（tale.ten.pal、3章の後に1回だけ、印は s.ten.pal）をする
     C.kamiOk = function (s, x) { return x.kami == null || !!x.kami === !!((s.ate || []).length || s.mt); };   // 太陽神に紙を食べさせた事がある子・無い子で、出す話を分ける
     C.tenFin = function () { return A.tale.ten.list.every(function (x) { return x.on; }) ? A.tale.ten.fin : null; };   // 全員の絵がそろうまでは、前の終わりの話（story.fin）
     C.records = function (s) { return [A.tale.first].concat(A.tale.list.map(function (c) { return c.end; })).slice(0, s.hero.won).map(function (e) { return e.filter(function (x) { return x.by === 'rec'; })[0].say; }); };   // 集めた伝説（伝説の本）

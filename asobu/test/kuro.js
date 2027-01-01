@@ -11,7 +11,7 @@ async function one(br, c, how) {
     await p.goto('http://127.0.0.1:' + srv.address().port + '/asobu/'); await p.waitForSelector('#go');
     await p.evaluate(async function (a) {
       var g = function (f) { return fetch('data/' + f).then(function (r) { return r.json(); }); }, C = GameCore.make(await g('rules.json'), GameRules, await g('town.json'), QuizKyouka), s = C.newSave(77); C.setMath(s, 2, 1); C.setKanji(s, 2, 0); C.initSub(s, 2);
-      Object.assign(s.hero, { name: 'アオ', grade: 2, lv: a.c > 1 ? (a.c - 1) * 10 + 2 : 5, won: a.c - 1 }); s.friend = 'p3'; s.friends = ['p3']; s.ten = {}; for (var i = 1; i < 11; i++) s.ten[i] = 1; if (a.c > 1) s.tale = { w: a.c - 1, i: a.after, on: false, n: 0 }; else s.clear = a.after;
+      Object.assign(s.hero, { name: 'アオ', grade: 2, lv: a.c > 1 ? (a.c - 1) * 10 + 2 : 5, won: a.c - 1 }); s.friend = 'p3'; s.friends = ['p3']; s.ten = { pal: 1 }; for (var i = 1; i < 11; i++) s.ten[i] = 1; if (a.c > 1) s.tale = { w: a.c - 1, i: a.after, on: false, n: 0 }; else s.clear = a.after;
       s.seen = { intro: 1, craft: 1, walk: 1, adv: 1, quiz: 1, type: 1, fuse: 1, def: 1, cave: 1, home: 1, shop: 1 }; s.seen['chu' + (a.c - 1) + (a.k ? '_' + a.k : '')] = 1; if (a.k) { s.chu = {}; s.chu[a.c - 1] = a.k; s.hero.lv = (a.c - 1) * 10 + a.lv; } await GameSave.put(s);
     }, { c: c, k: k, lv: M.lv, after: k ? 3 : M.after });
     await p.reload(); await p.click('#go'); await p.waitForSelector('#fd'); await p.waitForFunction(function () { return window.Walk && Walk.now && !document.querySelector('.iris') && __t.core().mid(__t.save()); }); await p.waitForTimeout(600);

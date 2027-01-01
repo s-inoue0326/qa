@@ -1000,7 +1000,7 @@
   // 言い伝え（den、巻物の印）と 本当の話（hon、石の印）。印と色を分けて、混ざらないようにする
   // e＝動く絵のお話（js/story.js）。ある章は、文だけの箱の代わりに これを見せる（本人 2026-12-29「文字だけだとイメージがつかない」）。{hero}・{pal} は今の主人公と はじめの仲間の絵
   function eKey(e) { var t = e.map(function (x) { return x.say.join(''); }).join(), h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 1e9; return 'e' + h.toString(36); }   // 話の名前（中の文ぜんぶから決まる）。始まりが同じでも、続きが違えば別の話
-  function ehon(e, k, land, key) { var h = { '{hero}': heroArt().idle, '{pal}': friendArt(s.friends[0]).idle }; return ohanashi(key || eKey(e), e.map(function (x) { return x.ac ? Object.assign({}, x, { ac: x.ac.map(function (a) { return h[a.i] ? Object.assign({}, a, { i: h[a.i] }) : a; }) }) : x; }), { tag: k, land: land, voice: s.opt.sound && !document.hidden }).then(function () { Bgm.play('field'); }); }
+  function ehon(e, k, land, key) { var h = { '{hero}': heroArt().idle, '{pal}': friendArt(C.hajime(s) || s.friends[0]).idle }; return ohanashi(key || eKey(e), e.map(function (x) { return x.ac ? Object.assign({}, x, { ac: x.ac.map(function (a) { return h[a.i] ? Object.assign({}, a, { i: h[a.i] }) : a; }) }) : x; }), { tag: k, land: land, voice: s.opt.sound && !document.hidden }).then(function () { Bgm.play('field'); }); }
   function lore(pages, k, e) { if (pages && e) return ehon(e, k, landOf()); return pages ? talk(pages, null, k === 'hon' ? '本当の話' : '言い伝え', 'lo ' + k) : Promise.resolve(); }
   // 伝説の合言葉（town.json の key）：城の扉の前で、聞いた言い伝えを思い出して選ぶ。遊びの動きなので、コイン・正答率・記録に入れない。まちがえたら、言い伝えをもう一度見て選び直す
   async function aikotoba(key, w) {   // w は loreOf と同じ
@@ -1021,7 +1021,7 @@
   function maou() { var n = C.mon(R.boss.order[9]).name; return C.adv(s) ? n.replace('大魔王', 'だいまおう') : n; }
   function tenSay(e) { return e.filter(function (x) { return C.kamiOk(s, x); }).map(function (x) { return Object.assign({}, x, { say: (C.adv(s) ? x.ss : x.say).map(function (l) { return l.replace('{maou}', maou()); }) }); }); }
   // 1回に1話だけ。印は見終わってから付けるので、途中で閉じたら、次に地図へ来た時にもう一度出る
-  async function tenshi(me) { var x = C.tenDue(s)[0]; if (!x) return true; await ehon(tenSay(x.e), '', null, 'ten' + x.w); if (me !== scene) return false; (s.ten = s.ten || {})[x.w] = 1; save(); return true; }
+  async function tenshi(me) { var x = C.tenDue(s)[0]; if (!x) return true; var k = x.k || x.w, p = x.p && x.p[C.hajime(s)]; await ehon(tenSay(p ? x.e.map(function (y) { return y.by === 'p' ? Object.assign({}, y, p) : y; }) : x.e), '', null, 'ten' + k); if (me !== scene) return false; (s.ten = s.ten || {})[k] = 1; save(); return true; }
   async function scenes(list, boss) {
     for (var i = 0; i < list.length; i++) { var x = list[i], me = scene, f = s.friends[0]; await talk(x.say, x.by === 'boss' ? monArt(boss).smile : x.by === 'sensei' ? ART.people.sensei.idle : x.by === 'pal' ? friendArt(f).idle : null, x.by === 'boss' ? C.nameOf(s, boss) : x.by === 'rec' ? '伝説の本' : x.by === 'sensei' ? A.people.sensei.name : x.by === 'pal' ? C.nameOf(s, f) : '', '', i < list.length - 1 ? 1 : 2); if (me !== scene) return; }
   }
