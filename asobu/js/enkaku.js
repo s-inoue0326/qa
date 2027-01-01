@@ -78,7 +78,7 @@
       if (s.san) put(s.san, 'on', o.san); if (o.hg.grade !== to.grade && copy(s.hero.grade) === to.grade) { HG.forEach(function (k) { put(s.hero, k, o.hg[k]); }); put(s, 'grade', o.grade); } }
   }
   function kazu(n) { return Number.isInteger(n) && n >= 1 && n <= 999; }   // 追い越さない相手のレベルとして使える数字か。この1か所で決める
-  function setLim(s, n) { if (kazu(n)) s.hero.lim = n; else if (n === null) ['lim', 'limd', 'mat', 'ake'].forEach(function (k) { delete s.hero[k]; }); }   // 形のちがう数字が届いた時は、前の数字のまま
+  function setLim(s, n) { if (kazu(n)) s.hero.lim = n; }   // 形のちがう数字が届いた時は、前の数字のまま
   // 名前は、入れた後は中継へ返さない
   function noName(c) { if (!c || !('nm' in c)) return c; var o = copy(c); delete o.nm; o.oya = o.oya !== false; return o; }
   // 親の画面に出す、今の値。名前は入れない
@@ -98,12 +98,9 @@
     });
   }
   // きょうだいを追い越さないための数字（中継から、相手のレベルだけが届く）。電波が無い時は、記録に残っている最後の数字のまま
-  // 数字が抜けて届いても、すぐには外さない（前の数字のまま）。中継の返事だけでは「組を外した」と「抜けた」を見分けられず、まちがえると追い越して、後で直せないため
-  //   親の画面で「決めない」を選ぶと、数字が届かなくなる。最後に届いた日（hero.limd）から7日たった後の返事にも無ければ、外す。その前に1度でも届けば、日は数え直し（扉は、5歳なら7日までに開く＝C.matsu）
-  function limit(l, id, h, day) {
-    if (!h || !l || typeof l !== 'object' || Array.isArray(l)) return; if (kazu(l[id])) { h.lim = l[id]; h.limd = day; return; } if (h.lim == null || id in l) return;
-    var n = (Date.parse(day) - Date.parse(h.limd)) / 864e5; if (n >= 7) setLim({ hero: h }, null); else if (!(n >= 0)) h.limd = day;   // 日が無い・今日より先（端末の時計が直った）なら、今日から数える
-  }
+  // 数字が抜けて届いても、外さない（前の数字のまま）。中継の返事だけでは「組を外した」と「抜けた」を見分けられず、まちがえると追い越して、後で直せないため。iPad が自分で外す仕組みは持たない
+  //   親の画面で「決めない」を選んでも、最後の数字は残る（扉は、5歳なら7日までに開く＝C.matsu）。レベルの止まる所を上げるのは、先にいる子を相手に選び直す
+  function limit(l, id, h, day) { if (h && l && kazu(l[id])) { h.lim = l[id]; h.limd = day; } }
   // 今の様子を送り、たまっている依頼をもらう
   async function ask() {
     if (busy || document.hidden || !H || Date.now() < wait) return; busy = true;
