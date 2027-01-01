@@ -25,13 +25,13 @@
   // 答えの札の下はし。札は小さい所から大きくなって出てくるので、動いている途中の scrollHeight では足りず、長い答えが下で少し切れた。動きを除いた場所（offset）で数える
   function soko(c) {
     var g = c.querySelector('.g4:not(.gone)'), b = g && g.lastElementChild; if (!b || !b.offsetHeight || b.offsetParent !== g.offsetParent || b.offsetTop - g.offsetTop + b.offsetHeight - g.offsetHeight < 2) return 0;   // 札が自分の箱に入っている時は数えない（数えると、箱をのばすたびに札ものびて、くり返し大きくなる）
-    return Math.ceil(g.getBoundingClientRect().top - c.getBoundingClientRect().top + c.scrollTop + b.offsetTop - g.offsetTop + b.offsetHeight + (parseFloat(getComputedStyle(c).paddingBottom) || 0));
+    var z = c.offsetHeight ? c.getBoundingClientRect().height / c.offsetHeight : 1; return Math.ceil((g.getBoundingClientRect().top - c.getBoundingClientRect().top) / (z || 1) + c.scrollTop + b.offsetTop - g.offsetTop + b.offsetHeight + (parseFloat(getComputedStyle(c).paddingBottom) || 0));
   }
   K.room = function () {
     raf = 0; [].forEach.call(document.querySelectorAll('.arena+.cmd,.snb+.cmd'), function (c) {
       var a = c.previousElementSibling, z = innerWidth + 'x' + innerHeight; if (c.dataset.z !== z) { c.dataset.z = z; c.style.minHeight = c.style.maxHeight = ''; c.classList.remove('scy'); }
       var need = Math.max(c.scrollHeight, soko(c)), over = need - c.clientHeight; if (over < 1) return; if (Math.abs(a.getBoundingClientRect().bottom - c.getBoundingClientRect().top) > 4) { c.classList.add('scy'); return; }   // 絵と箱が左右にならぶ低い画面では、広げられない
-      var h = c.offsetHeight + Math.min(over + 8, Math.max(0, a.offsetHeight - LEAST)); c.style.maxHeight = 'none'; c.style.minHeight = h + 'px'; c.classList.toggle('scy', c.scrollHeight - c.clientHeight > 1);
+      var h = c.offsetHeight + Math.min(over + 8, Math.max(0, a.offsetHeight - LEAST)); c.style.maxHeight = 'none'; c.style.minHeight = h + 'px'; c.classList.toggle('scy', Math.max(c.scrollHeight, soko(c)) - c.clientHeight > 1);
     });
   };
   function ask() { if (!raf) raf = requestAnimationFrame(K.room); }
