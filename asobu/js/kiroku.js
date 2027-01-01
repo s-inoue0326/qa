@@ -68,9 +68,10 @@
     clear: function (kid) { return tx('readwrite', function (s) { return s.delete(span(kid)); }).catch(function (x) { console.error(x); }); },
     // 古い日を消す（1人 KEEP 日分を残す）
     // 2027-01-01 の朝、ヒントが1つの位だけで終わり、数えたその数（「74人」の 4）を答えに入れて「ちがう」になった6回。確かめた記録だけ（時こく: 入れた数）を、「まちがい」（w の2つ目）から「とちゅうの数」（tn）へ移す。似た形の ほかの記録は、本当のまちがいかもしれないので動かさない
-    ASA: { 1798758632766: 4, 1798759001133: 2, 1798759191793: 8, 1798759313274: 5, 1798759399516: 5, 1798759753310: 2 },
-    asa: function (e) { var n = e && K.ASA[e.t]; if (!n || !Array.isArray(e.w) || e.w.length !== 2 || String(e.w[1]).replace(/《[^》]*》/g, '').match(/\d+/g) + '' !== n + '') return false; e.tn = [e.w.pop()]; return true; },
-    naosuAsa: function (kid) { return tx('readwrite', function (s) { var c = s.openCursor(IDBKeyRange.bound(kid + '|2027-01-01', kid + '|2027-01-02')); c.onsuccess = function () { var q = c.result; if (!q) return; var v = q.value; if (K.asa(v)) q.update(v); q.continue(); }; }).catch(function (x) { console.error(x); }); },
+    ASA: { 1798758632766: ['t261227574535:3', 4], 1798759001133: ['t26122883dee1:7', 2], 1798759191793: ['t26122796fb93:6', 8], 1798759313274: ['t261227574535:5', 5], 1798759399516: ['t26122796fb93:4', 5], 1798759753310: ['t26122883dee1:7', 2] },   // 時こく: [問題の番号, 入れた数]。3つとも合う時だけ。親が「合っていた」に直した記録は、控え（w0）の方を直す
+    asa: function (e) { var n = e && K.ASA[e.t], f = e && e.nao ? 'w0' : 'w', w = e && e[f]; if (!n || e.k !== n[0] || !Array.isArray(w) || w.length !== 2 || String(w[1]).replace(/《[^》]*》/g, '').match(/\d+/g) + '' !== n[1] + '') return false; e.tn = (e.tn || []).concat(w.pop()); return true; },
+    // 端末にいる子ども全員の記録から探す（起動の時に別の子を選んでいても直る）。2回目からは何も変えない
+    naosuAsa: function () { return tx('readwrite', function (s) { var q = s.getAllKeys(); q.onsuccess = function () { q.result.forEach(function (key) { var v = String(key).split('|'); if (v[1] !== '2027-01-01' || !K.ASA[v[2]]) return; var g = s.get(key); g.onsuccess = function () { if (K.asa(g.result)) s.put(g.result, key); }; }); }; }).catch(function (x) { console.error(x); }); },
     trim: function (kid) { return K.days(kid).then(function (l) { return Promise.all(l.slice(KEEP).map(function (d) { return tx('readwrite', function (s) { return s.delete(span(kid + '|' + d)); }); })); }).catch(function (x) { console.error(x); }); },
 
     // 1日分をまとめる（画面に触らない）。name(b, st)＝段の名前
