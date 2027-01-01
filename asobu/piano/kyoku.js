@@ -21,7 +21,7 @@
   function start(k, i) { return k.n.slice(0, i).reduce(function (a, n) { return a + n[1] + (n[2] || 0); }, 0); }   // i番目の音が、はじめから何拍目か
   function read(t) { try { var o = JSON.parse(t); return Array.isArray(o && o.list) ? o.list.slice(0, 12).filter(good).filter(function (k) { return !k.awase || !awase(k, k.awase).length; }) : []; } catch (e) { return []; } }
   // 曲の一部（part の i 番目。無ければ全部）を、弾く形にする
-  function cut(k, i) { var q = k.part[i]; if (!q) q = ['', 0, k.n.length]; var a = start(k, q[1]), b = start(k, q[2]); return { id: k.id + '-' + (i < k.part.length ? i : 'z'), name: k.name, pn: q[0] || 'ぜんぶ', bpm: k.bpm, ts: k.ts, up: k.up, n: k.n.slice(q[1], q[2]).map(function (n) { return n.slice(); }), l: k.l.filter(function (h) { return h[0] >= a && h[0] < b; }).map(function (h) { return [h[0] - a, h[1], h[2]]; }) }; }
+  function cut(k, i) { var q = k.part[i]; if (!q) q = ['', 0, k.n.length]; var a = start(k, q[1]), b = start(k, q[2]); return { id: k.id + '-' + (i < k.part.length ? i : 'z'), name: k.name, all: k, pn: q[0] || 'ぜんぶ', bpm: k.bpm, ts: k.ts, up: k.up, n: k.n.slice(q[1], q[2]).map(function (n) { return n.slice(); }), l: k.l.filter(function (h) { return h[0] >= a && h[0] < b; }).map(function (h) { return [h[0] - a, h[1], h[2]]; }) }; }
   var NAME = ['ド', 'ド♯', 'レ', 'レ♯', 'ミ', 'ファ', 'ファ♯', 'ソ', 'ソ♯', 'ラ', 'ラ♯', 'シ'];
   var UP = 2, AGAIN = 4, WI = 0.06, TP = 0.05, BACK = 0.7, SIDE = 5, JUMP = 1.3, NEAR = 0.1, GROW = 1.6, FLOOR = 0.0001, GAP = 0.12, STAY = 0.075, STEP = 0.04, LOW = 0.06, CUT = 0.18, FULL = 0.8;   // 何倍に強くなったら弾いたとするか、合った後に待つ秒、高さが動かないのを見る秒、見る間隔（短く切った音も落とさないよう、おどりの時より細かく）
   function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
@@ -67,6 +67,15 @@
         return false;
       }
     };
+  }
+  // 音と指の番号（1〜5）。k.yubi＝本の紙に印刷されている番号 [[手, 音, 指], …]。印刷が無い音は、手を動かさずに届く5つの白い鍵なら、並びから決めて sui（推測）に入れる。決められない手は出さない
+  function yubi(k) {
+    var R = { sui: {} }; [['r', k.n.map(function (n) { return n[0]; })], ['l', [].concat.apply([], (k.l || []).map(function (h) { return h[1]; }))]].forEach(function (a) {
+      var h = a[0], M = a[1], o = {}, bad = false; if (!M.length || M.some(kuro)) return; (Array.isArray(k.yubi) ? k.yubi : []).forEach(function (y) { if (!Array.isArray(y) || y[0] !== h || M.indexOf(y[1]) < 0 || !whole(y[2], 1, 5)) return; if (o[y[1]] && o[y[1]] !== y[2]) bad = true; o[y[1]] = y[2]; });
+      var W = M.map(white), lo = Math.floor(Math.min.apply(null, M) / 12) * 12, a0 = white(lo), ok = Math.max.apply(null, W) - a0 < 5; if (!ok || bad) return;   // ド〜ソの5つに収まる曲だけ（手を動かす曲は、絵の形が変わるので、まだ出さない）
+      for (var m = lo; m < lo + 8; m++) if (!kuro(m)) { var f = h === 'r' ? white(m) - a0 + 1 : 5 - (white(m) - a0); if (o[m] && o[m] !== f) return; }
+      for (m = lo; m < lo + 8; m++) if (!kuro(m)) { if (!o[m]) R.sui[h + m] = 1; o[m] = o[m] || (h === 'r' ? white(m) - a0 + 1 : 5 - (white(m) - a0)); } R[h] = o;
+    }); return R;
   }
   // 和音と、もう片方の手の倍音に重なる音のための、ゆるい聞き分け。「新しく鳴った」時に、その高さの山があれば合ったとする。
   // 両手だと、右手のドは左手のドの倍音と同じ高さになり、マイクの音だけでは本当に弾いたか決められない所がある。その時は、弾いたのに止まる方を避けて、合ったとする
@@ -128,5 +137,5 @@
   var SH = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6], LO = 21, HI = 108;   // 88鍵＝いちばん低いラ（A0）から、いちばん高いド（C8）まで
   function white(m) { return (Math.floor(m / 12) - 5) * 7 + SH[m % 12]; }   // まんなかのドを0として、白い鍵の何番目か
   function kuro(m) { return [1, 3, 6, 8, 10].indexOf(m % 12) >= 0; }
-  g.Kyoku = { awase: awase, ev: ev, go: go, white: white, kuro: kuro, LO: LO, HI: HI, NAKA: 60, list: KYOKU, read: read, cut: cut, good: good, start: start, name: function (m) { return NAME[m % 12]; }, STEP: STEP, hz: hz, make: make };
+  g.Kyoku = { awase: awase, yubi: yubi, ev: ev, go: go, white: white, kuro: kuro, LO: LO, HI: HI, NAKA: 60, list: KYOKU, read: read, cut: cut, good: good, start: start, name: function (m) { return NAME[m % 12]; }, STEP: STEP, hz: hz, make: make };
 })(typeof module !== 'undefined' ? module.exports : window);
