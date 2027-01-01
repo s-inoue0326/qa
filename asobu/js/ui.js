@@ -511,8 +511,8 @@
   function mtX(p) { return p.m5 || p.pass ? null : { p: Pack.page(p.raw && p.raw.pg) || '' }; }   // 問いの中身でも同じ面かを見る紙
   // 親のリモコンから届いた本の登録（kyoka.js）を、記録へ写す
   var KHN = '';
-  function mtHon() { if (!window.Kyoka || HOLD || !s || s.small || !s.pack || !s.pack.g) return; var l = Pack.hons(), k = GameSave.id() + ':' + l.length + ':' + (l[0] || {}).id; if (k === KHN) return; KHN = k; if (Kyoka.take(s, l.map(Kyoka.read).filter(Boolean), s.pack.g)) save(); }
-  function mtGive(id, l, p) { mtHon(); var a = Matomete.give(s, id, l, p.men, mtX(p)); if (a) s.mt.d = today(); return window.Kyoka ? Kyoka.azu(s, id, p, a, today()) : a; }   // d＝時間をもらった日・紙の問題を直した日（mtLeft。上限に届いた紙で 足す時間が0でも、直した日は使える）
+  function mtHon() { if (!window.Kyoka || HOLD || !s || s.small || !s.pack || !s.pack.g) return; var l = Pack.hons(), k = GameSave.id() + ':' + l.length + ':' + (l[0] || {}).id + ':' + s.pack.g; if (k === KHN) return; KHN = k; if (Kyoka.take(s, l.map(Kyoka.read).filter(Boolean), s.pack.g)) save(); }
+  function mtGive(id, l, p) { mtHon(); var t0 = s.mt && s.mt.top, a, r; id = Matomete.moto(s, id, p.men, l, mtX(p)); a = Matomete.give(s, id, l, p.men, mtX(p)); r = window.Kyoka ? Kyoka.azu(s, id, p, a, today()) : a; if (r) s.mt.d = today(); else if (a) { if (t0) s.mt.top = t0; else delete s.mt.top; } return r; }   // 預かる時も、時間を足す時と同じ面の番号（moto）を使う。預かっただけの時は、火の数も、前の日の残りも そのまま。d＝時間をもらった日・紙の問題を直した日（mtLeft。上限に届いた紙で 足す時間が0でも、直した日は使える）
   function mtSay(t) { if (s.opt.sound && Yomi.ok()) Yomi.say(t); }
   // 戦いの外で、紙で解いた問題を燃やす場面（ミニゲームの始め。本人 2026-12-31「ミニゲームもお願いします」。宝箱では燃やさない）。pic＝光が入る物の絵（主人公）。燃やす問題が無い時は、何も出さずに通す。さわると早送り
   async function moyaPop(pic, big) {
@@ -644,7 +644,7 @@
   // 線や丸で答える紙（p.kl＝できた数の一覧。yomikomi.js の kaita）の時間。丸つけの画面は出さず、食べた後に そのまま足す。1枚に1回だけ（p.ky）
   function mtKaki() {
     if (!window.Matomete || !s || HOLD || s.small || !s.friend || !mine()) return; var a = 0, w = 0, k = 0;
-    Yomu.list().forEach(function (p) { if (!p.kl || p.ky || !(p.st === 'play' || p.st === 'ok' && p.in)) return; var n = mtGive(p.id, p.kl, { men: '', m5: 1, pass: p.pass, bk: p.bk, raw: p.raw, pg: p.pg }); p.ky = 1; k++; a += n; w += p.st === 'play' ? Matomete.ato(p.kl).length : 0; log('kaki', p.kl.length, 'ok' + Matomete.ok(p.kl) + ' ' + n); s.mt.d = today(); if (!p.in) { p.in = 1; (s.ate = (s.ate || []).slice(-59)).push(p.id); } });
+    Yomu.list().forEach(function (p) { if (!p.kl || p.ky || !(p.st === 'play' || p.st === 'ok' && p.in)) return; var n = mtGive(p.id, p.kl, { men: p.men || '', m5: 1, pass: p.pass, bk: p.bk, raw: p.raw, pg: p.pg, kn: p.kn }); p.ky = 1; k++; a += n; w += p.st === 'play' ? Matomete.ato(p.kl).length : 0; log('kaki', p.kl.length, 'ok' + Matomete.ok(p.kl) + ' ' + n); if (!p.in) { p.in = 1; (s.ate = (s.ate || []).slice(-59)).push(p.id); } });
     if (!k) return; fed(); if (a) delete s.mt.end; Yomu.keep(); save(); var t = w ? 'まだの 所を 直して、もう一度 撮ると、ふえるよ' : '';
     if (a || t) toast(a ? '太陽の 光が ふえたよ！' + (t ? '<br>' + t : '') : t); if (a || t) mtSay((a ? 'たいようの ひかりが ふえたよ！' : '') + (t ? 'まだの ところを なおして、もういちど とると、ふえるよ。' : '')); goatPut(true); if (window.Kyoka && Kyoka.mati(s)) setTimeout(function () { if (s && !HOLD && spot() === 't' && !document.querySelector('.ov')) mtMati(); }, 800);
   }
@@ -3284,7 +3284,7 @@
       shown: function (c) {                        // 今の画面を、変わった記録で描き直す
         if (Enkaku.once(c)) { if (!AU) return; var b = $('#am') || $('#ax'); if (b) b.click(); AU = null; if (spot() === 'f') toast('自分で歩けるよ！'); return; }   // 「自分でやる」を押したのと同じ
         if (c.ne) { if (spot() === 't') title(); if (!/u$/.test(c.ne)) { if (spot() === 'f') hud(); neTell(); } return; } if (c.undo && Enkaku.has(s, c.undo) && Enkaku.has(s, c.undo).c.ne) { if (spot() === 't') title(); if (spot() === 'f') hud(); toast('コインが もとに もどったよ。'); return; } if (c.os || c.undo) nameFit(c.os && 'calmset' in c ? c.calmset : null);
-        if (Enkaku.tama(c)) { if (/^j/.test(c.friend)) { goatPut(true); toast('太陽の 光が ふえたよ！'); } if (spot() === 't') return title(); if (spot() === 'f') { AU = null; field(); } return; }   // 地図に着くと tellAll が「たまごを見つけた！」と、あたためるたまごを出す
+        if (Enkaku.tama(c)) { if (/^[jcz]\d/.test(c.friend)) { goatPut(true); if (c.friend[0] === 'j' || Kyoka.fue > 0) toast('太陽の 光が ふえたよ！'); } if (spot() === 't') return title(); if (spot() === 'f') { AU = null; field(); } return; }   // 地図に着くと tellAll が「たまごを見つけた！」と、あたためるたまごを出す
         apply(); soon = false; var k = spot(), a = c.austop || s.opt.noauto ? null : AU, only = c.austop || c.o_noauto && Object.keys(c).length === 1, m = only ? AU ? '自分で歩けるよ！' : '' : c.first && s.friend === c.first || c.friend ? C.nameOf(s, s.friend) + 'が、いっしょに行くよ！' : c.coin > 0 ? 'コイン ＋' + c.coin + ' が、とどいた！' : '遊び方が、少し変わったよ！';
         if (k === 't') return title(); if (k === 'f' || k === 's') { AU = a; field(); if (m) toast(esc(m)); }
       } });
