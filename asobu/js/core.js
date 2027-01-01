@@ -502,6 +502,9 @@
       h = h || O[k] === 2; c = O[k]; if (c || !r.cnt && e.ok !== day + '|' + k) C.eggAsk(s, { right: r.right && !h, hasty: h, early: r.early, probe: r.probe }, day); delete O[k]; e.ok = day + '|' + k; return c === 1;   // true＝とちゅうで閉じて、まだ数えていなかった1問（早押しの まちがい＝2 は数えない）
     }
     C.eggFin = function (s) { if (s.hero.egg) delete s.hero.egg.ok; };   // 「できた」の表示まで終わった・新しく1問を出した。次に同じ問題が出ても、新しい1問として数える（数字を変えられない問題が1問だけ残った時のため）
+    // 今、1回目で合えば 紙のコインが入るか（同じ問題は1日1回、まちがえた日と、答えの字を見た日は なし）。画面の「1回目の得」の絵も、これを使う
+    function tada(z, day) { return z.m !== day && (!z.r || z.d !== day); }
+    C.packTada = function (s, k, day) { var a = String(k).split(':'), z = s.pack && s.pack.st && s.pack.st[a[0]] && s.pack.st[a[0]][a[1]]; return !C.mitaOf(s, k, day) && tada(z || {}, day); };
     // 別の番号で取り込んだ同じ面の、もう数えた問い：ほうびは出さずに「解いた」にする（また出て、二重に育たないように）。今日1回できた物と同じ扱いなので、次の日の確かめは いつもどおり出る。r＝元の紙で もう進んでいた復習の数（matomete.js の motoR）
     C.packSumi = function (s, id, i, day, r) { var P = s.pack = s.pack || { g: 0, st: {} }, S = P.st[id] = P.st[id] || {}; if (S[i]) return; GK.mark(s, id, i, day, C.packOf(s)); S[i] = { r: r || 1, d: day, n: 1, w: 0 }; };
     C.packDone = function (s, r, day) {
@@ -512,7 +515,7 @@
       if (!z.d && C.packs && C.packs().some(function (p) { return p.id === a[0] && p.hon; })) { var H1 = P.h1 = P.h1 || {}, hk = Object.keys(H1); H1[a[0]] = day; if (hk.length > 80) delete H1[hk[0]]; }   // 1冊の紙：はじめての問題を解いた、いちばん新しい日（honDake が、今日進んだページを数える）
       var mada = eggPk(s, r, day);
       if (r.cnt) { if (mada && C.kamiOn(s)) try { eggNews(s, T.eggStep(s.hero, { paper: true, rev: old, step: 0, k: r.k, right: false, day: day }, C.ownKid(s))); } catch (x) { console.error(x); } /* まちがえて閉じ、開き直して解けた1問も、あたためている たまごに数える */ delete s.pend; z.q = 0; z.d = day; if (z.c !== day && (now || s.ow.k !== 'pk')) C.owAdd(s, 'pk|' + r.k, false, day); z.c = day; T.gain(s.hero, e); return e; }   // まちがいは もう数えてある（途中で もどった問題の続き。ui.js）
-      sodate(s, C.packSub(r.k), r, day, !!z.m && z.m !== day && !z.r, old); C.solved(s, r, day); delete s.pend; z.n++; if (r.right) { if (!r.mita && z.m !== day && (!z.r || !again)) { if (!(r.ezu || r.hint) || !z.r) z.r++; s.coin += R.pack.coin; r.coin = R.pack.coin; }   /* ヒントを見て合った日は「1回目の できた」まで。別の日に、ヒントなしで合うまで また出る */ } else { z.w++; z.r = 0; z.m = day; if (r.quit) delete z.c; else z.c = day; } z.q = r.quit ? 1 : 0; z.d = day; if (r.mita) z.v = day; if (!r.quit && (now || s.ow.k !== 'pk')) C.owAdd(s, 'pk|' + r.k, r.right, day); paperStep(s, r, day, !now, old);
+      sodate(s, C.packSub(r.k), r, day, !!z.m && z.m !== day && !z.r, old); C.solved(s, r, day); delete s.pend; z.n++; if (r.right) { if (!r.mita && tada(z, day)) { if (!(r.ezu || r.hint) || !z.r) z.r++; s.coin += R.pack.coin; r.coin = R.pack.coin; }   /* ヒントを見て合った日は「1回目の できた」まで。別の日に、ヒントなしで合うまで また出る */ } else { z.w++; z.r = 0; z.m = day; if (r.quit) delete z.c; else z.c = day; } z.q = r.quit ? 1 : 0; z.d = day; if (r.mita) z.v = day; if (!r.quit && (now || s.ow.k !== 'pk')) C.owAdd(s, 'pk|' + r.k, r.right, day); paperStep(s, r, day, !now, old);
       if (C.kamiOn(s) && !r.hasty && !r.early) { var px = !r.like && (C.packs ? C.packs() : []).filter(function (x) { return x.id === a[0]; })[0]; FU.math(s, r.like || px && px.q[a[1]] && px.q[a[1]][0], r.right && !r.hint && !r.ezu && !r.quit, day); }   // 種類ごとの「できた」（fuku.js）
       d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right && !r.mita ? 1 : 0); d.sec += r.sec || 0; T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right, quit: r.quit }); KR.log(s, r, day, R.karuku); return e;
     };
@@ -650,7 +653,8 @@
     C.taleAdd = function (s, kind) { var t = C.tale(s); if (t && t.phase === 'do' && t.ask.kind === kind) s.tale.n++; };      // 進んだ。ちがう種類の頼みなら何もしない
     C.taleReport = function (s) { if (C.tale(s).phase !== 'report') return 0; var c = Math.round(A.tale.coin * R.tiers.s.coin * C.coinMul(s.hero.lv) * C.mode(s).coin); s.tale.i++; s.tale.on = false; s.tale.n = 0; s.coin += c; return c; };
     // 7大天使（town.json の tale.ten）：その章の大ボスに勝った後に、まだ会っていない天使を順に。絵がそろった分（on）だけ。10章の後は、7人に会ってから終わりの話（fin、印は 10）。s.ten＝最後まで見た印。kami: 1＝紙を1回でも食べさせた子だけ（太陽神のはじまり）
-    C.tenDue = function (s) { var t = s.ten || {}, l = A.tale.ten.list.filter(function (x) { return x.on && x.w <= s.hero.won && !t[x.w] && C.kamiOk(s, x); }), f = C.tenFin(); return !l.length && f && s.hero.won >= R.boss.order.length && !t[10] ? [{ w: 10, e: f }] : l; };
+    C.tenDue = function (s) { var t = s.ten || {}, l = A.tale.ten.list.filter(function (x) { return x.on && x.w <= s.hero.won && !t[x.w] && C.kamiOk(s, x); }), f = C.tenFin(); if (!l.length && s.hero.won >= A.tale.ten.pal.w && !t.pal && C.hajime(s)) return [A.tale.ten.pal]; return !l.length && f && s.hero.won >= R.boss.order.length && !t[10] ? [{ w: 10, e: f }] : l; };
+    C.hajime = function (s) { return s.friends.filter(function (f) { return A.tale.ten.pal.p[f]; })[0]; };   // はじめに選んだ4体のうち、いっしょにいる子。「昔話の中から飛び出して来た」話（tale.ten.pal、3章の後に1回だけ、印は s.ten.pal）をする
     C.kamiOk = function (s, x) { return x.kami == null || !!x.kami === !!((s.ate || []).length || s.mt); };   // 太陽神に紙を食べさせた事がある子・無い子で、出す話を分ける
     C.tenFin = function () { return A.tale.ten.list.every(function (x) { return x.on; }) ? A.tale.ten.fin : null; };   // 全員の絵がそろうまでは、前の終わりの話（story.fin）
     C.records = function (s) { return [A.tale.first].concat(A.tale.list.map(function (c) { return c.end; })).slice(0, s.hero.won).map(function (e) { return e.filter(function (x) { return x.by === 'rec'; })[0].say; }); };   // 集めた伝説（伝説の本）

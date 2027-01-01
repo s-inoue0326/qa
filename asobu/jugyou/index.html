@@ -6,12 +6,12 @@
 <title>短い授業（見本）</title>
 <link rel="icon" href="data:,">
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#eef3f7;font:700 18px/1.45 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}#b{position:fixed;inset:0}</style>
-<script src="../js/yoru.js?v=230"></script>
+<script src="../js/yoru.js?v=231"></script>
 </head>
 <body>
 <div id="b"></div>
 <!-- おうちの人が、授業だけを見るためのページ。記録もコインも付かない。#fast で「さきに1もん とく」、#check で次の日の1問。#hako で2本目、#kake で3本目（#hako,fast など） -->
-<script src="jugyou.js?v=230"></script>
+<script src="jugyou.js?v=231"></script>
 <script>
 (function go() { var h = location.hash, id = (/hako|kake/.exec(h) || ['kuri'])[0]; Jugyou.play({ box: document.getElementById('b'), dir: '', v: '?v=1', id: id, fast: /fast/.test(h), mode: /check/.test(h) ? 'check' : 'all', onDone: function (r) { window.__r = r; return ''; } }).then(go); })();
 </script>
