@@ -24,7 +24,7 @@
   }
   var NO = {}, OY = false;
   function say(c) { return Object.keys(c).map(function (k) { return label(k, c[k]); }).filter(Boolean).join('、'); }
-  var NG = { zumi: 'もう返事が入っているため', nakama: 'その仲間を、今は連れていないため', nai: '記録が見つからないため', jun: '後から変えた物が先にあるため', mada: 'まだ遊び始めていないため', ippai: 'まっている たまごが いっぱいか、もう全員に会ったため' };
+  var NG = { zumi: 'もう返事が入っているため', nakama: 'その仲間を、今は連れていないため', nai: '記録が見つからないため', jun: '後から変えた物が先にあるため', mada: 'まだ遊び始めていないため', ippai: 'まっている たまごが いっぱいか、もう全員に会ったため', furui: '相手を選び直した後に届いた、前の依頼' };
   function now(k, x) { return x === 'os' || x === 'coin' ? null : x === 'calmset' ? !!k.opt.calm : x.slice(0, 2) === 'o_' ? !!k.opt[x.slice(2)] : k[x]; }
   function btns(key, k, x, l) { var v = ed[key] && x in ed[key] ? ed[key][x] : now(k, x); return '<div class="op" role="group">' + l.map(function (o) { return '<button data-s="' + x + '" data-v="' + esc(JSON.stringify(o[0])) + '" aria-pressed="' + (o[0] === v) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>'; }
   function nameOf(key) { var z = find(key.replace('_', '|')); return z.k ? Na.rec(z.d.dev, z.k.id, z.d.now === z.k.id) || Na.player(z.d.dev, z.k.id) || (z.k.kind === 'girl' ? '女の子' : '男の子') + 'の主人公・レベル' + z.k.lv : ''; }
@@ -54,7 +54,7 @@
     var key = d.dev + '|' + k.id, n = Na.rec(d.dev, k.id, d.now === k.id), pn = Na.player(d.dev, k.id), t = Date.now(), on = d.now === k.id && t - d.at < 330000, who = (k.kind === 'girl' ? '女の子' : '男の子') + 'の主人公', q = d.q.filter(function (x) { return x.who === k.id; }), r = d.r.filter(function (x) { return x.who === k.id; }).slice(-3).reverse();
     var h = '<section data-key="' + key + '"><h2>' + esc(n || pn || who + '・レベル' + k.lv) + '<button data-n>' + (n ? '名前を直す' : '名前を付ける') + '</button></h2>' + (edit === key ? '<form class="nf"><input maxlength="12" value="' + esc(n || '') + '" aria-label="名前"><button>決める</button></form><p class="sub">名前は、この端末の中だけに残ります。</p>' : '');
     h += '<p class="sub">' + esc([pn ? 'ゲームの中の名前は「' + pn + '」' : '', who + '・レベル' + k.lv, mon(k.friend) + 'と冒険中', 'コイン' + k.coin, k.sch ? '宿題は' + k.sch + '年' : '', k.small ? '小さい子の問題' : '', d.name].filter(Boolean).join('・')) + '</p><p class="st' + (on ? ' on' : '') + '"><i></i><span>' + (on ? 'いま開いています' : '最後に開いていたのは ' + hm(d.now === k.id ? d.at : k.at || d.at)) + '</span></p>';
-    if (k.pair) h += '<p class="sub">' + esc(nameOf(k.pair.to)) + ' のレベルを追い越しません。</p>'; else { var tl = Na.tama(d.dev, k.id); if (tl && tl.lim) h += '<p class="sub"><b>追い越さない相手は いませんが、iPad には前の決まり（レベル' + esc(tl.lim) + 'で止まる）が残っています。下の設定の「決めない」で外せます。</b></p>'; }
+    if (k.pair) h += '<p class="sub">' + esc(nameOf(k.pair.to)) + ' のレベルを追い越しません。</p>'; else if (k.pair !== undefined) { var tl = Na.tama(d.dev, k.id); if (tl && tl.lim) h += '<p class="sub"><b>追い越さない相手は いませんが、iPad には前の決まり（レベル' + esc(tl.lim) + 'で止まる）が残っています。下の設定の「決めない」で外せます。</b></p>'; }
     h += neru(d, k);
     q.forEach(function (x) { h += '<div class="wt"><span>' + esc(say(x.c)) + '<br><span class="sub" style="color:inherit">' + hm(x.at) + ' に送りました。' + (on ? '戦いの合間に、自動で変わります。' : 'この子が次に遊ぶ時に、自動で変わります。') + '</span></span><button data-cut="' + esc(x.id) + '">取り消す</button></div>'; });
     var last = k.log.filter(function (x) { return !x.off && !x.c.undo && !K.once(x.c) && !K.tama(x.c); }).pop(); r.forEach(function (x) { h += '<div class="wt' + (x.ng ? '' : ' ok') + '"><span>' + esc(x.c.undo ? '元に戻す' : say(x.c)) + '<br><span class="sub" style="color:inherit">' + hm(x.end) + (x.ng ? ' 変えられませんでした' + (NG[x.ng] ? '（' + NG[x.ng] + '）' : '') : x.c.undo ? ' 元に戻しました' : ' 変わりました') + '</span></span></div>'; });

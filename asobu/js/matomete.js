@@ -110,6 +110,8 @@
   // もう数えた面を、別の番号の紙として取り込んだ時：前に できた問いの番号（一覧 l の何番目か）。小学生の紙の1問ずつの育ち・扉を、二重に数えないため
   M.sumi = function (s, id, l, men, x) { var k = M.moto(s, id, men, l, x), y = k !== id && s.mt.f && s.mt.f[k]; if (k !== id && !y && s.mt.g[k] >= M.MEN) return l.map(function (z, i) { return i; });   // 問いの印は60面まで。もう無い面でも、全部できていた面なら全部
     return y ? l.map(function (z, i) { return y.o.indexOf(shi([z], function () { return true; })[0]) >= 0 ? i : -1; }).filter(function (i) { return i >= 0; }) : []; };
+  // その問い z が、同じ面と分かった元の紙で どこまで進んでいるか（s.pack.st の r）。of(番号)＝紙。見つからなければ 0
+  M.motoR = function (s, id, l, men, x, z, of) { var k = M.moto(s, id, men, l, x), p = k !== id && of(k), h = shi([z], function () { return true; })[0], S = s.pack && s.pack.st[k] || {}, r = 0; if (p) p.q.forEach(function (y, i) { if (y && S[i] && shi([{ q: y[0], c: y[1] }], function () { return true; })[0] === h) r = Math.max(r, S[i].r || 0); }); return r; };
   M.had = function (s, id, men, l, x) { id = M.moto(s, id, men, l, x); return s && s.mt && s.mt.g && s.mt.g[id] || 0; };
   // できた数だけ時間を渡す。返す物＝今回ふえた秒。番号がちがっても、同じ面に もう渡していれば、その面の分に入れる＝何枚撮っても、1つの面の時間は いちばん良い結果の分だけ
   // 面の一部だけを撮った時は、撮った分だけの満点にせず、前に見た面の全部の問いのうち、これまでに できた数で決める
