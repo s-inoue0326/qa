@@ -35,10 +35,6 @@
   var K = {
     // 記録の番号。元の計算の一部だけの小さい問題（pack.js の part、bu）は、元の問題とも、ほかの小さい問題とも分ける
     kof: function (x) { return x.bu ? x.k + ':b:' + x.q : x.k; },
-    // 2027-01-01 の朝、ヒントが1つの位だけで終わり、数えたその数（「74人」の 4）を答えに入れて「ちがう」になった6回。確かめた記録だけ（時こく: 入れた数）を、「まちがい」（w の2つ目）から「とちゅうの数」（tn）へ移す。似た形の ほかの記録は、本当のまちがいかもしれないので動かさない
-    ASA: { 1798758632766: 4, 1798759001133: 2, 1798759191793: 8, 1798759313274: 5, 1798759399516: 5, 1798759753310: 2 },
-    asa: function (e) { var n = e && K.ASA[e.t]; if (!n || !Array.isArray(e.w) || e.w.length !== 2 || String(e.w[1]).replace(/《[^》]*》/g, '').match(/\d+/g) + '' !== n + '') return false; e.tn = [e.w.pop()]; return true; },
-    naosu: function (kid) { return tx('readwrite', function (s) { var c = s.openCursor(IDBKeyRange.bound(kid + '|2027-01-01', kid + '|2027-01-02')); c.onsuccess = function () { var q = c.result; if (!q) return; var v = q.value; if (K.asa(v)) q.update(v); q.continue(); }; }).catch(function (x) { console.error(x); }); },
     // 問題に1回答えるたびに呼ぶ。e＝前の返事（同じ問題の2回目から）。miss＝まちがえて選んだ答え（合ったら null）
     ans: function (e, kid, day, o, miss) {
       if (!e) { var x = o.x; e = stamp(kid, day, { b: o.b || 'ma', st: o.st, k: K.kof(x), q: x.q, a: x.a, c: x.c, see: x.see, w: [], ok: 0 }); if (x.bu) e.bu = 1; if (o.pt) e.pt = o.pt; if (o.m) e.m = o.m; if (o.bk) e.bk = o.bk; if (o.pg) e.pg = o.pg; if (o.r) e.r = 1; if (x.like) e.sim = 1; if (o.ts) e.ts = 1; if (x.only) { e.on = 1; e.fg = x.fig; } if (o.sec) e.s = Math.round(o.sec * 10) / 10; if (o.wk) e.wk = Math.round(o.wk * 10) / 10; }
