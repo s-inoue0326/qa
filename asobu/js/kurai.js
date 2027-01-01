@@ -141,7 +141,7 @@
         if (p.t === 'toru') { var c = d.querySelectorAll('.k' + p.i + ' .krt .kg > *'), M = [].slice.call(d.querySelectorAll('.k' + p.i + ' .krb .kg.k > *')), N2 = [].slice.call(d.querySelectorAll('.k' + p.i + ' .krb .kg:not(.k) > *')), kx = Math.min(p.v, M.length), F = M.slice(0, kx).concat(p.v > kx ? N2.slice(N2.length - (p.v - kx)) : []); await Promise.all(F.map(function (e, j) { return yasumi(j * Math.min(90, 400 / F.length)).then(function () { return fly(e, c[j], 500); }); })); }
         if (dead) return; go(R, p); if (p.t === 'kazu') R[p.i].ans = p.a; at++; var last = at >= S.length || one && S[at].i !== o.only;
         if (one && last) { at = S.length; draw(); $('.krf').innerHTML = '<div class="kwq">' + KY('この へやは できた！ つぎは、ぜんぶの 数《かず》を 入《い》れよう。') + '</div>'; await yasumi(1700); return end({ done: true }); }
-        draw(); if (p.t === 'kazu' && !last) { $('.krf').innerHTML = '<div class="kwq" role="status">' + KY('つぎは ' + NA[S[at].i] + 'の へや') + ' <i class="ya">➜</i></div>'; size(); await yasumi(1100); if (dead) return; shitaE(shita(S[at])); osuru(S[at]); }
+        draw(); if (p.t === 'kazu' && !last) { $('.krf').innerHTML = '<div class="kwq" role="status">' + KY('つぎは ' + NA[S[at].i] + 'の へや') + ' <i class="ya r">➜</i></div>'; size(); await yasumi(1100); if (dead) return; shitaE(shita(S[at])); osuru(S[at]); }
         if (p.t === 'kari') $('.krm .k' + p.to).classList.add('kita'); if (p.t === 'age') $('.krm .k' + (p.i + 1)).classList.add('kita'); await yasumi(p.t === 'kari' || p.t === 'age' ? 900 : p.t === 'kazu' && !last ? 0 : 300); busy = false;
       }
       addEventListener('resize', size); draw();
