@@ -40,7 +40,7 @@
     if (has(s, id)) return { ok: 1, again: 1 }; if (!check(c)) return { ng: 'katachi' }; if (!s.friend || !Array.isArray(s.friends)) return { ng: 'mada' };
     if ('plan' in c && !('os' in c) && !Plan.can(s.small) || 'plan' in c && 'os' in c && c.os !== 'y5') return { ng: 'nenrei' };   // 5・6さい の冒険の子だけ
     if (tama(c) && Object.keys(c).length > 1) return { ng: 'katachi' }; if (hiki(c)) { if (!D.C.palPass(s, 'p' + c.friend[1], starter(s))) return { ng: 'nai' }; }
-    else if (hazu(c)) setLim(s, null);
+    else if (hazu(c)) { if (s.hero.lim) s.hero.hz = D.C.kyou(); }
    
     else if (tama(c)) { if (!D.C.T.eggGet(s.hero, s.friends)) return { ng: 'ippai' }; if (D.C.kiro) D.C.kiro(s, D.C.kyou(), 'e', 'oya'); (s.news = s.news || []).push({ k: 'egg', id: '' }); }
     var L = (s.en = s.en || { log: [] }).log, w = {}; if (tama(c)) w = {}; else if ('undo' in c) {
@@ -82,7 +82,7 @@
       if (s.san) put(s.san, 'on', o.san); if (o.hg.grade !== to.grade && copy(s.hero.grade) === to.grade) { HG.forEach(function (k) { put(s.hero, k, o.hg[k]); }); put(s, 'grade', o.grade); } }
   }
   function kazu(n) { return Number.isInteger(n) && n >= 1 && n <= 999; }   // 追い越さない相手のレベルとして使える数字か。この1か所で決める
-  function setLim(s, n) { if (kazu(n)) s.hero.lim = n; else if (n === null) ['lim', 'limd', 'mat', 'ake'].forEach(function (k) { delete s.hero[k]; }); }   // 形のちがう数字が届いた時は、前の数字のまま
+  function setLim(s, n) { if (kazu(n)) s.hero.lim = n; else if (n === null) ['lim', 'limd', 'mat', 'ake', 'hz'].forEach(function (k) { delete s.hero[k]; }); }   // 形のちがう数字が届いた時は、前の数字のまま
   // 名前は、入れた後は中継へ返さない
   function noName(c) { if (!c || !('nm' in c)) return c; var o = copy(c); delete o.nm; o.oya = o.oya !== false; return o; }
   // 親の画面に出す、今の値。名前は入れない
@@ -90,11 +90,11 @@
     var o = {}; OPT.forEach(function (k) { o[k] = s.opt && s.opt[k] ? 1 : 0; });
     return { id: id, kind: s.hero && s.hero.kind === 'girl' ? 'girl' : 'boy', lv: s.hero && s.hero.lv || 1, coin: s.coin || 0, friend: s.friend || '', first: s.friends ? starter(s) : '', friends: (s.friends || []).slice(0, 220).join(','), ans: s.ans && s.ans.m || 'step', rq: s.restQ && s.restQ.m || 'norm', mode: s.opt && s.opt.mode || 'normal', opt: o, small: s.small && s.small.age || 0, sch: s.pack && s.pack.g || 0, at: s.at || 0, ne: s.opt && s.opt.noneru ? '' : (s.neL || []).slice(-7).map(function (x) { return x.d + x.k + (x.c ? 1 : 0) + (x.v || '-'); }).join(','), log: (s.en && s.en.log || []).slice(-6).map(function (x) { return { id: x.id, at: x.at, off: x.off ? 1 : 0, c: noName(x.c) }; }) };
   }
-  var X = { KEYS: KEYS, OPT: OPT, FIRST: FIRST, check: check, apply: apply, state: state, has: has, once: once, tama: tama, setLim: setLim, haya: haya, hazu: hazu, furui: furui, matsu: matsu };
+  var X = { KEYS: KEYS, OPT: OPT, FIRST: FIRST, check: check, apply: apply, state: state, has: has, once: once, tama: tama, setLim: setLim, haya: haya, hazu: hazu, limit: limit };
   if (typeof module !== 'undefined') { module.exports = X; return; }
   root.Enkaku = X;
 
-  var H = null, O = null, me = null, Q = [], since = {}, bad = {}, dirty = false, busy = false, doing = false, wait = 0, sent = '', LIM = null, GOT = 0, NASI = {}, BK = '', EVERY = 20000;
+  var H = null, O = null, me = null, Q = [], since = {}, bad = {}, dirty = false, busy = false, doing = false, wait = 0, sent = '', BK = '', EVERY = 20000;
   function keepCopy(who, id, s) {                  // 変える前の写し。作れなくても、変える前の値は s.en に残るので進める
     return new Promise(function (ok) {
       setTimeout(ok, 3000); var q = indexedDB.open('kids_save_en', 1); q.onupgradeneeded = function () { q.result.createObjectStore('save'); }; q.onerror = function () { ok(); };
@@ -103,16 +103,9 @@
   }
   // きょうだいを追い越さないための数字（中継から、相手のレベルだけが届く）。電波が無い時は、記録に残っている最後の数字のまま
   // 数字が抜けて届いても、外さない（前の数字のまま）。中継の返事だけでは「組を外した」と「抜けた」を見分けられず、まちがえると扉が開いて追い越すため。外すのは、親の画面で「決めない」を押した時に届く { friend: 'l0' } だけ
-  // 相手を選び直した後に届いた、前の「決めない」か（組がある返事と一緒に届いた物）。1度そう見た番号は端末に残し、開き直した後や、数字が抜けた返事と一緒に届いた時も入れない。中継には「入れない」と返すので、次の返事からは消える
-  function furui(q, lim, S) { if (!hazu(q.c)) return false; var l = (S.get() || '').split(',').filter(Boolean); if (l.indexOf(q.id) >= 0) return true; if (!lim || !kazu(lim[q.who])) return false; S.set(l.concat(q.id).slice(-20).join(',')); return true; }
-  // 組があるのか無いのか はっきりしない返事（lim の項目が無い・使えない数字）の時は、「決めない」を入れずに次の返事を待つ
-  //   「組が無い」と はっきり分かる返事が、1分より長く・3回つづくまでも待つ。1回の返事だけで外すと、遅れて届いた返事や、途中で親が選び直した時に、ためた経験値でいくつもレベルを追い越すため。M＝{ 番号: { n 回数, t 初めの時 } }
-  function matsu(q, lim, M, t) {
-    if (!hazu(q.c)) return false; if (!lim || typeof lim !== 'object' || Array.isArray(lim) || q.who in lim) { delete M[q.id]; return true; }
-    var m = M[q.id] = M[q.id] || { n: 0, t: t }; m.n++; return m.n < 3 || t - m.t < 60000;
-  }
-  var ST = { get: function () { try { return localStorage.getItem('en_furui'); } catch (e) { return ''; } }, set: function (v) { try { localStorage.setItem('en_furui', v); } catch (e) {} } };
-  function limit() { var s = LIM && O.save(); if (s && s.hero && LIM[O.id()] != null) setLim(s, LIM[O.id()]); }   // 届いた日（limd）は ask で付ける
+  // 「決めない」が届いた日（hero.hz）は、まだ外さない。次の日からの返事で、組が無いと分かったら外す。その間に1度でも数字が届けば（親が選び直していれば）、外すのをやめる
+  //   その日に外すと、古い「決めない」・遅れた返事・親の選び直しの行きちがいで、ためた経験値の分だけ何レベルも追い越し、後で直せないため。待つ間も扉は3日で開く（C.matsu）
+  function limit(l, id, h, day) { if (!h || !l || typeof l !== 'object' || Array.isArray(l)) return; if (kazu(l[id])) { h.lim = l[id]; h.limd = day; delete h.hz; } else if (h.hz && h.hz < day && !(id in l)) setLim({ hero: h }, null); }
   // 今の様子を送り、たまっている依頼をもらう
   async function ask() {
     if (busy || document.hidden || !H || Date.now() < wait) return; busy = true;
@@ -124,9 +117,8 @@
       var kids = S.slice(0, 8).map(function (k) { return state(k.id, k.v); }), j = JSON.stringify(kids.map(function (k) { return Object.assign({}, k, { at: 0 }); })), x = { dev: me.id, name: me.name, now: cur, done: done, snd: snd() }; if (j !== sent) x.kids = kids;
       var F = root.Fukugen; if (F) { await F.ready; if (F.done) x.bkd = F.done; if (BK) x.bk = BK; }   // 記録を控えへ戻す依頼（fukugen.js）
       var r = await H.call('enGet', [x]); if (x.kids) sent = j; if (r && r.want) sent = ''; var ids = done.map(function (d) { return d.id; });
-      BK = r && r.bk && r.bk.id || ''; if (F && r && r.bk) { if (r.bk.z) F.got(r.bk, H, O.rest, O.osi); else if (!F.done || F.done.id !== BK) setTimeout(ask, 1500); } if (r && r.lim && typeof r.lim === 'object') LIM = r.lim; limit(); if (r && r.lim && kazu(r.lim[O.id()])) { O.save().hero.limd = O.C.kyou(); O.C.matsu(O.save(), O.C.kyou()); }
-      Q = (r && Array.isArray(r.q) ? r.q : []).filter(function (q) { return q && /^[0-9a-z]{6,20}$/.test(q.id) && /^(main|p\d)$/.test(q.who) && ids.indexOf(q.id) < 0; }); Q.forEach(function (q) { since[q.id] = since[q.id] || Date.now(); if (furui(q, r && r.lim, ST)) bad[q.id] = 'furui'; }); Q = Q.filter(function (q) { return bad[q.id] || !matsu(q, r && r.lim, NASI, Date.now()); }).sort(function (a, b) { return hazu(a.c) - hazu(b.c); });   // 「決めない」は最後に（待つ間も、ほかの依頼は止めない）
-      if (r) GOT++;
+      BK = r && r.bk && r.bk.id || ''; if (F && r && r.bk) { if (r.bk.z) F.got(r.bk, H, O.rest, O.osi); else if (!F.done || F.done.id !== BK) setTimeout(ask, 1500); } if (r) { limit(r.lim, O.id(), O.save().hero, O.C.kyou()); O.C.matsu(O.save(), O.C.kyou()); }
+      Q = (r && Array.isArray(r.q) ? r.q : []).filter(function (q) { return q && /^[0-9a-z]{6,20}$/.test(q.id) && /^(main|p\d)$/.test(q.who) && ids.indexOf(q.id) < 0; }); Q.forEach(function (q) { since[q.id] = since[q.id] || Date.now(); });
       if (Q.some(function (q) { return S.some(function (k) { return k.id === q.who && has(k.v, q.id); }); })) setTimeout(ask, 1500);   // もう入れてある（前に、入れた知らせが届かなかった）。すぐ知らせ直す
     } catch (e) { wait = Date.now() + (/KEY_NG|NG_FN|不明|unknown/i.test(e && e.message) ? 600000 : 45000); } finally { busy = false; }
   }
@@ -134,8 +126,7 @@
   async function put1() {
     if (doing || busy || document.hidden || !Q.length || dirty) return; var z = Q.filter(function (x) { return x.who !== O.id() && side(x.c) && !bad[x.id] && !since['s' + x.id]; })[0]; if (z) return other(z); var cur = O.id(), s = O.save(), q = Q.filter(function (x) { return x.who === cur && !bad[x.id] && !has(s, x.id); })[0]; if (!q || !O.ready(Date.now() - since[q.id] > 60000, q.c)) return;
     doing = true; try {
-      await keepCopy(cur, q.id, s); if (hazu(q.c)) { var g0 = GOT; await ask(); if (GOT === g0) return; }   // 「決めない」だけは、入れる直前に中継へもう一度たずねる（受け取ってから戦いが終わるまでの間に、親が選び直したかもしれない）。返事が無ければ待つ
-      if (O.save() !== s || O.id() !== cur || !O.ready(true, q.c) || bad[q.id] || !Q.some(function (x) { return x.id === q.id; })) return;   // 写しを作る間に、古いと分かった・取り消された依頼は入れない
+      await keepCopy(cur, q.id, s); if (O.save() !== s || O.id() !== cur || !O.ready(true, q.c) || bad[q.id] || !Q.some(function (x) { return x.id === q.id; })) return;   // 写しを作る間に、古いと分かった・取り消された依頼は入れない
       var r = apply(s, q.id, q.c, O); if (r.ng) { bad[q.id] = r.ng; return; } dirty = true; try { O.shown(q.c); } catch (e) { console.error(e); } dirty = !await O.put();
     } catch (e) { console.error(e); bad[q.id] = 'dame'; } finally { doing = false; if (!dirty) ask(); }
   }
