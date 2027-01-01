@@ -24,10 +24,13 @@
   function tx(mode, f) { return open().then(function (db) { return new Promise(function (ok, ng) { var t = db.transaction(ST, mode), r = f(t.objectStore(ST)); t.oncomplete = function () { ok(r && r.result); }; t.onerror = t.onabort = function () { ng(t.error); }; }); }); }
   function span(a) { return IDBKeyRange.bound(a + '|', a + '|\uffff'); }
   // 同じ問題をもう一度書く時（2回目の答えなど）は、付いている印（os・au）を引きつぐ。印を変えるのは mark・marks だけ
-  function put(e) { var key = e.id, v = JSON.parse(JSON.stringify(e)); delete v.id; return tx('readwrite', function (s) { var q = s.get(key); q.onsuccess = function () { var o = q.result; if (o && o.os) v.os = 1; if (o && o.au) v.au = 1; s.put(v, key); }; }).catch(function (x) { console.error(x); }); }
+  function put(e) { var key = e.id, v = JSON.parse(JSON.stringify(e)); delete v.id; return tx('readwrite', function (s) { var q = s.get(key); q.onsuccess = function () { var o = q.result; if (o && o.os) v.os = 1; if (o && o.au) v.au = 1; if (o && o.nao) naoOn(v); s.put(v, key); }; }).catch(function (x) { console.error(x); }); }
   function stamp(kid, day, e) { e.t = last = Math.max(Date.now(), last + 1); Object.defineProperty(e, 'id', { value: kid + '|' + day + '|' + e.t, enumerable: true, configurable: true }); return e; }
 
   function keep(e) { put(e); return e; }
+  // 「合っていた」（親が後で見返して直した印。nao: 1）。元の答えと結果は w0・ok0 に残し、いつでも戻せる
+  function naoOn(v) { if (v.nao) return; v.nao = 1; v.w0 = v.w; v.ok0 = v.ok; v.w = []; v.ok = 1; }
+  function naoOff(v) { if (!v.nao) return; v.w = v.w0 || []; v.ok = v.ok0; delete v.nao; delete v.w0; delete v.ok0; }
 
   var K = {
     // 記録の番号。元の計算の一部だけの小さい問題（pack.js の part、bu）は、元の問題とも、ほかの小さい問題とも分ける
@@ -49,6 +52,10 @@
     kana: function (kid, day, w, r) { return keep(stamp(kid, day, { b: 'kn', w: w.word, pic: w.pic, l: r.list.map(function (a) { return { k: a.k, g: a.g, od: a.order == null ? undefined : a.order ? 1 : 0, jr: a.jl ? a.jr ? 1 : 0 : undefined, pk: a.peek ? 1 : 0, fs: a.first ? 1 : 0, ms: a.miss ? 1 : undefined, f: a.f ? a.f.t : undefined, ink: a.ink, ink2: a.ink2 }; }) })); },
     // 「教えた」の印（oshi.js）を、残した記録に付ける・外す。key＝記録の鍵（返した物の id）
     mark: function (key, on, au) { return tx('readwrite', function (s) { var q = s.get(key); q.onsuccess = function () { var v = q.result; if (!v) return; if (on) v.os = 1; else delete v.os; if (on && au) v.au = 1; else delete v.au; s.put(v, key); }; }).catch(function (x) { console.error(x); }); },
+    // まちがいになった問題を「合っていた」にする・元に戻す。t＝その記録の時こく。直した記録を返す（鍵 id 付き。無い・直せない時は null）
+    nao: function (kid, t, on) {
+      return tx('readwrite', function (s) { var o = { result: null }, q = s.openCursor(span(kid)); q.onsuccess = function () { var c = q.result; if (!c) return; if (String(c.key).split('|')[2] !== String(t)) return c.continue(); var v = c.value; if (!Array.isArray(v.w) || !v.nao && !v.w.length) return; if (on) naoOn(v); else naoOff(v); c.update(v); o.result = Object.assign({ id: c.key }, v); }; return o; });
+    },
     // まとめて付ける・外す（後から届いた分。fukugen.js）。人の印なので、自動の印（au）は消す。途中で止まったら、1つも変えない
     marks: function (keys, on) { return tx('readwrite', function (s) { keys.forEach(function (key) { var q = s.get(key); q.onsuccess = function () { var v = q.result; if (!v) return; if (on) v.os = 1; else delete v.os; delete v.au; s.put(v, key); }; }); }); },
     // 「教わりながら」の単元（u＝s.osu）ごとに：n＝印の付いた数、run＝今までで いちばん新しい所から続けて、ヒント・たすけ・まちがい無しで合った数（親が押した印の問題と、まちがえて もどった問題の続きで切れる）、may＝OK 問以上・DAY 日以上 続いた（1人でできたかも）、day＝そうなった日

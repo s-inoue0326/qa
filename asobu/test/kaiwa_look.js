@@ -1,5 +1,6 @@
 // 会話の場面の点検：町の子に話しかけて5話を終わりまで進め、切れ・ふりがな・記録・コインを見て写真を撮る。
 // PLAYWRIGHT=… node asobu/test/kaiwa_look.js <qaフォルダ> <出力先> [360x640 など。無ければ全部]
+require('./tobasu.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_kaiwa', bad = 0;
 var D = JSON.parse(fs.readFileSync(ROOT + '/asobu/data/kaiwa.json', 'utf8')), SIZE = process.argv[4] ? [process.argv[4]] : ['360x640', '412x915', '810x1010', '1080x810', '844x390', '667x375'];
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
