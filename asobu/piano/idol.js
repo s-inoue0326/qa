@@ -10,12 +10,12 @@
   function ymd(t) { return new Date((t == null ? Date.now() : t) + 9 * 3600000).toISOString().slice(0, 10); }
   function fix(o) {   // こわれた・欠けた記録でも止まらない
     var r = { on: 0, intro: 0, mute: 0, now: CO[1], sec: {}, n: {}, day: {} }, b = function (x) { return x && typeof x === 'object' ? x : {}; }; o = b(o); r.on = o.on ? 1 : 0; r.intro = o.intro ? 1 : 0; r.mute = o.mute ? 1 : 0; if (ALL.indexOf(o.now) >= 0) r.now = o.now;
-    ALL.forEach(function (c) { r.sec[c] = Math.max(0, +b(o.sec)[c] || 0); r.n[c] = Math.max(0, Math.min(max(c), Math.floor(+b(o.n)[c] || 0))); if (typeof b(o.day)[c] === 'string') r.day[c] = b(o.day)[c]; }); if (typeof b(o.gf).d === 'string') r.gf = { d: o.gf.d, n: Math.max(0, +o.gf.n || 0) }; return r;
+    ALL.forEach(function (c) { r.sec[c] = Math.max(0, +b(o.sec)[c] || 0); r.n[c] = Math.max(0, Math.min(max(c), Math.floor(+b(o.n)[c] || 0))); if (typeof b(o.day)[c] === 'string') r.day[c] = b(o.day)[c]; }); Object.keys(b(o.gt)).forEach(function (k) { var x = Math.floor(+o.gt[k]); if (x > 0 && x < 1e7) (r.gt = r.gt || {})[k] = x; }); if (typeof b(o.gf).d === 'string') r.gf = { d: o.gf.d, n: Math.max(0, +o.gf.n || 0) }; return r;
   }
   function add(o, sec) { sec = Math.round(sec); if (sec > 0) o.sec[o.now] += sec; }
-  // 1回ひくごとの ごほうび（本人 2027-01-01「練習が1回終わったごとに、ちょっとした報酬を」）。モンタマの コイン。えらんだ曲の所を さいごまで ひいたら FIN、とちゅうや「すきに ひく」は SEC秒 鳴っていたら MID。1日 PER回まで。モンタマへは kids_piano_coin に置いて、地図が開いた時に受け取る（ui.js の pianoCoin）
+  // 1回ひくごとの ごほうび（本人 2027-01-01「練習が1回終わったごとに、ちょっとした報酬を」）。モンタマの コイン。えらんだ曲の所を さいごまで ひいたら FIN、とちゅうや「すきに ひく」は SEC秒 鳴っていたら MID。1日 PER回まで。あげた合計 gt（モンタマの記録の名前ごと）を、練習の記録といっしょに1回で保存する。モンタマは、自分の記録にある「受け取った合計」との差だけを受け取る（ui.js の pianoCoin）。だから、とちゅうで閉じても、保存に失敗しても、二重にも 無くなりもしない
   var COIN = { FIN: 10, MID: 3, SEC: 20, PER: 5 };
-  function gift(o, fin, sec, day) { var n = fin ? COIN.FIN : sec >= COIN.SEC ? COIN.MID : 0, d = o.gf && o.gf.d === day ? o.gf : { d: day, n: 0 }; if (!n || d.n >= COIN.PER) return 0; d.n++; o.gf = d; return n; }
+  function gift(o, fin, sec, day, who) { var n = fin ? COIN.FIN : sec >= COIN.SEC ? COIN.MID : 0, d = o.gf && o.gf.d === day ? o.gf : { d: day, n: 0 }; if (!n || d.n >= COIN.PER) return 0; o.gf = { d: day, n: d.n + 1 }; o.gt = Object.assign({}, o.gt); o.gt[who] = (o.gt[who] || 0) + n; return n; }
   function full(o, c) { return o.n[c] < max(c) && o.sec[c] >= NEED[o.n[c]]; }
   function ready(o, c, d) { return full(o, c) && (Core.FREE || o.day[c] !== d); }   // FREE＝さわれる見本だけ
   function open(o, c, d) { if (!ready(o, c, d)) return false; o.n[c]++; o.day[c] = d; return true; }
@@ -122,8 +122,8 @@
     }
     function lab() { return has(O().now) ? '📖 おはなしを 見る' : '🎁 そだった！ 見る'; }
     function mini() { return '<i class="pet2 bm">' + bl(O().now, 'all') + '</i>'; }
-    // 弾く画面が止まった時に1回だけ（index.html の stash）。c.coin＝モンタマへ渡す所
-    function pay1(fin, sec) { got = gift(O(), fin, sec, ymd()); if (got) c.coin(got); }
+    // 弾く画面が止まった時に1回だけ（index.html の stash）。保存できた時だけ「あげた」と見せる
+    function pay1(fin, sec) { var o = O(), a = o.gf, b = o.gt; got = gift(o, fin, sec, ymd(), c.who()); if (got && !c.save()) { got = 0; o.gf = a; o.gt = b; } }
     // 弾いた後・育った後（秒は index.html が add してある）。ここから すぐ、つぎの曲を えらべる
     function after(o1) {
       var o = O(), id = o.now; rec = o1; if (ready(o, id, ymd())) return grow(); var done = o.n[id] >= max(id), S = has(id), wt = full(o, id);

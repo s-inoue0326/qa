@@ -19,7 +19,7 @@
     if (!c) return ['紙を数えた物が無い']; eq('五線の数', L.length ? 2 : 1, c.dan); eq('小節', start(k, k.n.length) / k.ts, c.sho); eq('右手', [k.n[0][0], k.n[k.n.length - 1][0], k.n.length], c.r); if (c.dan === 2) eq('左手', L.length ? [S(L[0]), S(L[L.length - 1]), L.length] : [], c.l); eq('のばす長さの合計', [sum(k.n.map(function (n) { return n[1]; })), sum(L.map(function (h) { return h[2]; }))], c.haku); return o;
   }
   function start(k, i) { return k.n.slice(0, i).reduce(function (a, n) { return a + n[1] + (n[2] || 0); }, 0); }   // i番目の音が、はじめから何拍目か
-  function read(t) { try { var o = JSON.parse(t); return Array.isArray(o && o.list) ? o.list.slice(0, 12).filter(good) : []; } catch (e) { return []; } }
+  function read(t) { try { var o = JSON.parse(t); return Array.isArray(o && o.list) ? o.list.slice(0, 12).filter(good).filter(function (k) { return !k.awase || !awase(k, k.awase).length; }) : []; } catch (e) { return []; } }
   // 曲の一部（part の i 番目。無ければ全部）を、弾く形にする
   function cut(k, i) { var q = k.part[i]; if (!q) q = ['', 0, k.n.length]; var a = start(k, q[1]), b = start(k, q[2]); return { id: k.id + '-' + (i < k.part.length ? i : 'z'), name: k.name, pn: q[0] || 'ぜんぶ', bpm: k.bpm, ts: k.ts, up: k.up, n: k.n.slice(q[1], q[2]).map(function (n) { return n.slice(); }), l: k.l.filter(function (h) { return h[0] >= a && h[0] < b; }).map(function (h) { return [h[0] - a, h[1], h[2]]; }) }; }
   var NAME = ['ド', 'ド♯', 'レ', 'レ♯', 'ミ', 'ファ', 'ファ♯', 'ソ', 'ソ♯', 'ラ', 'ラ♯', 'シ'];
@@ -71,11 +71,11 @@
   // 和音と、もう片方の手の倍音に重なる音のための、ゆるい聞き分け。「新しく鳴った」時に、その高さの山があれば合ったとする。
   // 両手だと、右手のドは左手のドの倍音と同じ高さになり、マイクの音だけでは本当に弾いたか決められない所がある。その時は、弾いたのに止まる方を避けて、合ったとする
   function soft(ms, X) {
-    var H = [], up = -9, oto = -9, from = -9, two = 0, old = [], done = false;
+    var H = [], up = -9, oto = -9, from = -9, two = 0, old = ms.map(function () { return []; }), done = false;   // old＝音ごとの記録（和音でまぜない）
     return {
       wait: function (t) { from = t; },
       step: function (r, t) {
-        if (done) return false; var P = ms.map(function (m) { var q = ms.some(function (x) { return x !== m && Math.abs(x - m) < 5; }) || kasa(m, X) ? 4 : 15, f = hz(m), a = r.at(f), b = r.at(2 * f); return [a[0] + b[0], a[1] > q && cents(a[2] || 1, f) < 45 || b[1] > q * 2 && cents(b[2] || 1, 2 * f) < 35 && (f < 210 || q < 15), hikui(r, f, X, old, t)]; }), v = P.reduce(function (a, q) { return a + q[0]; }, 0);
+        if (done) return false; var P = ms.map(function (m, z) { var q = ms.some(function (x) { return x !== m && Math.abs(x - m) < 5; }) || kasa(m, X) ? 4 : 15, f = hz(m), a = r.at(f), b = r.at(2 * f); return [a[0] + (b[0] || 0), a[1] > q && cents(a[2] || 1, f) < 45 || b[1] > q * 2 && cents(b[2] || 1, 2 * f) < 35 && (f < 210 || q < 15), hikui(r, f, X, old[z], t)]; }), v = P.reduce(function (a, q) { return a + q[0]; }, 0);
         H.push([t, v]); while (H[0][0] < t - 0.3) H.shift(); if (t < from) return false;
         var j = r.jump(); if (j > 1.25) oto = t; if (r.vol > FLOOR && t - oto < 0.2 && t - up > 0.5 && (v > 1.6 * Math.min.apply(null, H.map(function (h) { return h[1]; })) || j > 1.5)) up = t;   // oto＝音ぜんたいが急に大きくなった時。部屋のざーっという音のゆれを、弾いたと数えないため
        
@@ -109,7 +109,7 @@
     }
     function hold(r, t) {
       on.forEach(function (h) {
-        if (h.end) return; var v = h.ps.reduce(function (z, p) { return z + [1, 2, 3, 4].reduce(function (a, n) { return a + Math.sqrt(r.at(n * hz(p.m))[0]); }, 0); }, 0), q; h.s.push([t, v]); while (h.s[0][0] < t - 0.35) h.s.shift(); q = h.s.filter(function (o) { return o[0] < t - 0.1; }).map(function (o) { return o[1]; });
+        if (h.end) return; var v = h.ps.reduce(function (z, p) { return z + [1, 2, 3, 4].reduce(function (a, n) { return a + (Math.sqrt(r.at(n * hz(p.m))[0]) || 0); }, 0); }, 0), q; h.s.push([t, v]); while (h.s[0][0] < t - 0.35) h.s.shift(); q = h.s.filter(function (o) { return o[0] < t - 0.1; }).map(function (o) { return o[1]; });
         h.w = t - h.t > 0.3 && q.length && v < CUT * Math.max.apply(null, q) ? h.w + 1 : 0; h.g = Math.min(h.p.len, (t - h.t) / beat); if (h.w > 1) { h.g = Math.max(0, h.g - 0.15 / beat); h.end = 'up'; } if (h.g >= h.p.len * FULL) { h.g = h.p.len; h.end = 'full'; }
       });
     }
@@ -117,7 +117,8 @@
       get i() { return i; }, get on() { return on; }, get got() { return got.map(function (o) { return o.m; }); }, get beat() { return beat; },
       step: function (r, t) {
         hold(r, t); if (i >= E.length) return false; if (!W) W = wait(0); var n = got.length, e = E[i];
-        W.forEach(function (o) { if (o.ok) return; var a = o.M.step(r, t), b = o.S && o.S.step(r, t); if (b) o.b = t; if (!a) { if (!o.b || t - o.b > 0.4 || !naru(r, o.X, o.ps[0].m)) return; RM.skip(t); } o.ok = 1; o.ps.forEach(function (p) { got.push(p); }); on.forEach(function (h) { if (h.p.h === o.ps[0].h && !h.end) h.end = 'next'; }); on.push({ p: o.ps[0], ps: o.ps, t: t - 0.12, g: 0, s: [], w: 0, end: '' }); on = on.slice(-4); });
+        W.forEach(function (o) { if (o.ok) return; var a = o.M.step(r, t), b = o.S && o.S.step(r, t); if (b) o.b = t; if (!a) { if (o.b && t - o.b > 0.4) { o.b = 0; o.S = soft([o.ps[0].m], mae(i)); }   // 片方の手だけ先に弾いた・ちがう鍵盤だった。弾き直しを聞けるよう、聞き分けを新しくする
+          if (!o.b || t - o.b > 0.4 || !naru(r, o.X, o.ps[0].m)) return; RM.skip(t); } o.ok = 1; o.ps.forEach(function (p) { got.push(p); }); on.forEach(function (h) { if (h.p.h === o.ps[0].h && !h.end) h.end = 'next'; }); on.push({ p: o.ps[0], ps: o.ps, t: t - 0.12, g: 0, s: [], w: 0, end: '' }); on = on.slice(-4); });
         if (!n && got.length) first = t; if (W.some(function (o) { return !o.ok; })) return got.length > n ? 'part' : false;
         if (i) { var q = (first - pt) / (e.b - E[i - 1].b); if (q > 0.35 && q < 1.5) beat = (beat + q) / 2; } pt = first; i++; got = []; W = i < E.length ? wait(t + 0.15) : null; return 'next';
       }

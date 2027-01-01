@@ -1369,7 +1369,8 @@
   // 右下の丸いボタンの Y。上にも「仲間」があるので、ごはんの画面（gohan）ができたら「ごはん」になる（本人 12-28）
   function canEat() { return typeof gohan === 'function'; }
   // ピアノ（piano/）の練習で もらったコインを、地図が開いた時に受け取る。保存できた時だけ、むこうの数を消す（できなければ、もらう前に戻して次の時に）
-  var PCW = false; function pianoCoin() { var n = PCW ? 0 : GameSave.pianoCoin(), w = s; if (!n) return; PCW = true; s.coin = (s.coin || 0) + n; save().then(function (ok) { if (ok) GameSave.pianoCoin(n); else w.coin -= n; PCW = false; if (ok && s === w) { toast('ピアノの れんしゅうで　コイン ＋' + n, 3500); hud(); } }); }
+  // s.pcn＝もう受け取った合計。コインと同じ記録に、1回で保存する（とちゅうで閉じても、失敗しても、二重にならない）。1回に500まで、残りは次に
+  function pianoCoin() { var g = GameSave.pianoCoin(), n = Math.min(500, g - (s.pcn || 0)), w = s; if (n < 0) { s.pcn = g; return; } if (!n) return; s.coin = (s.coin || 0) + n; s.pcn = (s.pcn || 0) + n; save().then(function (ok) { if (ok && s === w) { toast('ピアノの れんしゅうで　コイン ＋' + n, 3500); hud(); } }); }
   function field() {
     KT = 0; C.haraDay(s, today()); C.matsu(s, today());
     if (needPaper() && !(mine() && Yomu.bad().some(function (p) { return !p.told; }))) return mine() && Yomu.of('play').length ? yubiKami() : s.ow && s.ow.d === today() && s.ow.k === 'pk' && s.ow.n && !s.ow.end ? owEnd() : title();   // 前の日の残りを今解き終わった時は、「できた！」を見せてから
