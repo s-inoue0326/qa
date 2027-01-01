@@ -2395,8 +2395,8 @@
           if (!H && !o.boss && !r.blank && !x.only) { r.blank = 1; keepMiss(); Sound.play('put'); var mj = Naoshi.moji(x.a, x.c); note = x.kz ? Quiz.kzNote(x.kz, 1) : mj && KK ? '「' + mj + '」の □も 考えて、全部《ぜんぶ》 入れよう。' : mj ? '答えは「' + mj + '」。□に入る字は？' : 'もう一度、問題をよく見てみよう。'; put(x.c.filter(function (c) { return c !== v; })); return; }
           // 紙の問題は、2回まちがえたら「先生に きく」のボタンを、絵のヒントのボタンの となりに出す（入力も ヒントも ふさがない。押すまで何も起きない）
           var at0 = !r.atb; if (H && !r.atb && pk1 && !o.boss && !quick && (!o.tugi || o.tugi(x))) r.atb = C.atAble(s, x, today());
-          // くり下がりのある引き算で、一の位を続けてまちがえた時：10の箱で、一の位だけを一緒に（1問に1回。dojo/ju.js）。答えは出さず、同じ問題へもどる。「絵で ヒント」（zu.js）より先
-          if (jt && r.jn > 1 && juCan(jt)) { r.jut = 1; keepMiss(); lock = 0; T.speed(1); var jo = await juTasuke(jt[0], jt[1]); if (!cmd.isConnected) return; note = !jo ? '' : jt[0] < 20 ? '今《いま》 出《だ》した 数《かず》を 入《い》れよう。' : '一の位《くらい》は ' + (10 + jt[0] % 10 - jt[1] % 10) + 'だったね。十の位《くらい》は、1へって いるよ。'; put(x.c); return; }
+          // くり下がりのある引き算で、一の位を続けてまちがえた時：10の箱で、一の位だけを一緒に（1問に1回。dojo/ju.js）。答えは出さず、同じ問題へもどる。位の部屋（kr1）が使える問題では はさまない：一の位だけで終わるので（本人 2027-01-01）
+          if (jt && r.jn > 1 && !kr1() && juCan(jt)) { r.jut = 1; keepMiss(); lock = 0; T.speed(1); var jo = await juTasuke(jt[0], jt[1]); if (!cmd.isConnected) return; note = !jo ? '' : jt[0] < 20 ? '今《いま》 出《だ》した 数《かず》を 入《い》れよう。' : '一の位《くらい》は ' + (10 + jt[0] % 10 - jt[1] % 10) + 'だったね。十の位《くらい》は、1へって いるよ。'; put(x.c); return; }
           // 絵を最後まで見た後の2回目のまちがい：答えを見せる前に、「先生に きく」を選べる画面を1回はさむ
           if (at0 && r.atb && hs.done) { keepMiss(); note = 'もう1かい やって みよう。先生《せんせい》にも きけるよ。'; put(x.c); return; }
           if ((H || YA) && !hs.done && hs.x < 4) { note = ''; lock = 0; await hint(true); if (cmd.isConnected) put(Quiz.shuffle(x.c, rnd)); return; }
