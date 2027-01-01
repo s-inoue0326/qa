@@ -1,5 +1,6 @@
 // 名前などを文字の表で入れる画面（ui.js の naming）。どの文字も押せて、下のボタンの列と重ならないか。 node asobu/test/moji_look.js ルート [絵の出力先]
 // 2026-12-27 本人の写真「画面のバグ」：iPad の Safari で、下に貼り付ける（position:sticky）ボタンの列が表の真ん中に出た。貼り付けはやめ、表だけがスクロールする作りにした
+require('./tobasu.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0;
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
