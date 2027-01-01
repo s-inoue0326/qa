@@ -21,8 +21,9 @@
   function shiki(q) { var t = han(q).replace(/\s/g, ''), m = /^\D{0,8}(\d{1,3})([-+])(\d{1,3})(?:は|=|の答えは)?[□?]?$/.exec(t); return m ? { x: +m[1], o: m[2], y: +m[3] } : null; }
   // かけ算の文：「1さらに 4こ … 3さら」「4こずつ … 3さら」だけ。1つ分が どちらか はっきり決まらない文は null
   function bun(q, z) {
-    var t = han(q).replace(/\s/g, ''), n, m, one, l = (t.match(/\d+/g) || []).map(Number); m = /(\d+)(こ|個|ひき|匹|まい|枚|ほん|本|にん|人|さつ|冊|円)ずつ/.exec(t); n = /1(さら|皿|はこ|箱|ふくろ|袋|つ|まい|枚|だい|台|れつ|列)(?:の\D{1,8})?に[^\d。]{0,12}(\d+)(こ|個|ひき|匹|まい|枚|ほん|本|にん|人|さつ|冊)/.exec(t);
-    one = m ? +m[1] : n ? +n[2] : 0; if (!one) return null; if (l[0] === 1 && l.length === 3) l.shift(); if (l.length !== 2) return null; l.splice(l.indexOf(one), 1); return one > 0 && one < 10 && l[0] > 1 && l[0] < 10 && one * l[0] === z ? { x: one, y: l[0], tani: (m ? m[2] : n[3]), ire: (new RegExp(l[0] + '(さら|皿|はこ|箱|ふくろ|袋|つ|まい|枚|だい|台|れつ|列)').exec(t) || [])[1] || 'つ' } : null;
+    var t = han(q).replace(/\s/g, ''), n, m, one, t2, l = (t.match(/\d+/g) || []).map(Number); m = /(\d+)(こ|個|ひき|匹|まい|枚|ほん|本|にん|人|さつ|冊|円)ずつ/.exec(t); n = /1(さら|皿|はこ|箱|ふくろ|袋|つ|まい|枚|だい|台|れつ|列)(?:の\D{1,8})?に[^\d。]{0,12}(\d+)(こ|個|ひき|匹|まい|枚|ほん|本|にん|人|さつ|冊)/.exec(t);
+    one = m ? +m[1] : n ? +n[2] : 0; if (!one) return null; if (l[0] === 1 && l.length === 3) l.shift(); if (l.length !== 2) return null; l.splice(l.indexOf(one), 1); t2 = t.replace((m || n)[0], function (x) { return x.replace(/\d/g, '#'); });   /* 「3まいずつ 3人に」の「3まい」を、いくつ分の方と まちがえない */
+    return one > 0 && one < 10 && l[0] > 1 && l[0] < 10 && one * l[0] === z ? { x: one, y: l[0], tani: (m ? m[2] : n[3]), ire: (new RegExp(l[0] + '(さら|皿|はこ|箱|ふくろ|袋|つ|まい|枚|だい|台|れつ|列|人|にん)').exec(t2) || [])[1] || 'つ' } : null;
   }
   function miru(q, a, k) {
     var s = shiki(q), z = kazu(a), v = kazu(k), r, H, L, i; if (z == null || v == null || v === z) return null;
@@ -30,7 +31,7 @@
     if (s && s.o === '-' && s.x > 10 && s.x < 1000 && s.x - s.y === z && z >= 0) {
       H = hyou(s.x, s.y); L = String(s.x).length; r = { t: 'hiku', x: s.x, y: s.y, z: z, H: H, jugyou: s.x > 99 ? H.kari[0] ? 'hiku3-2' : 'hiku3-1' : 'kuri' }; var aru = H.kari.indexOf(true);
       if (v === s.x + s.y) { r.kata = 'shirushi'; r.i = 0; r.say = 'この しるしは「ひく」。へらして みよう。'; }
-      else if (aru >= 0 && d(v, aru) !== d(z, aru) && v === keta(function (j) { return Math.abs(d(s.x, j) - d(s.y, j)); }, L)) { r.kata = 'gyaku'; r.i = aru; var ue = d(s.x, aru) - H.kashi[aru]; r.say = ue + 'から ' + d(s.y, aru) + 'は ひけない。となりから 10 かりて、ひこう。'; if (d(s.x, aru + 1) - H.kashi[aru + 1] < 1 && aru + 2 < L) { r.zero = 1; r.say = 'となりは 0。もう 1つ となりから かりよう。'; } }
+      else if (aru >= 0 && d(v, aru) !== d(z, aru) && v === keta(function (j) { return Math.abs(d(s.x, j) - d(s.y, j)); }, L)) { r.kata = 'gyaku'; r.i = aru; var ue = d(s.x, aru) - H.kashi[aru]; r.say = ue + 'から ' + d(s.y, aru) + 'は ひけない。となりから 10 かりて、ひこう。'; if (!d(s.x, aru + 1) && aru + 2 < L) { r.zero = 1; r.say = 'となりは 0。もう 1つ となりから かりよう。'; } }
       else if (aru >= 0 && keta(function (j) { return (d(s.x, j) - d(s.y, j) + 10) % 10; }, L) % 1000 === v || H.kashi.some(function (b, j) { return b && j < L && v - z === Math.pow(10, j); })) { r.kata = 'heru'; r.i = H.kashi.map(function (b, j) { return b && j < L && d(v, j) !== d(z, j); }).indexOf(true); if (r.i < 0) r.i = aru + 1; r.say = d(s.x, r.i) + 'は、1つ かしたから ' + (d(s.x, r.i) - 1) + 'だよ。'; if (!d(s.x, r.i)) { r.kata = 'kurai'; } }
       else r.kata = 'kurai';
       if (r.kata === 'kurai') { r.i = chigau(v, z, L); r.say = H.kari[r.i] && !kyu(r, r.i) ? NA[r.i] + 'の くらいを もう 1かい。まず 10から ひこう。' : NA[r.i] + 'の くらいを もう 1かい ひいて みよう。'; }
@@ -45,7 +46,7 @@
     }
     if (r = bun(q, z)) {
       r.t = 'kake'; r.z = z; r.i = 0; r.jugyou = 'osara'; r.kata = v === r.x + r.y ? 'tashita' : Math.abs(v - z) === r.x ? 'hitotsu' : 'kazoe';
-      r.say = '1' + r.ire + 'に ' + r.x + r.tani + '。それが ' + r.y + r.ire + '。ぜんぶ 数えよう。'; return r;
+      r.say = (/人|にん/.test(r.ire) ? 'ひとり' : '1' + r.ire) + 'に ' + r.x + r.tani + '。それが ' + r.y + r.ire + '。ぜんぶ 数えよう。'; return r;
     }
     return null;
   }
@@ -95,24 +96,27 @@
     return '<svg viewBox="0 ' + -top + ' ' + W + ' ' + (292 + top) + '" role="img">' + o + T(38, 196, 46, tasu ? '＋' : '−') + '<path d="M14 220H' + (W - 6) + '" stroke="#2b2340" stroke-width="5" stroke-linecap="round"/></svg>';
   }
   function itte(r) { return r.t === 'kake' ? osara(r, 0) : hissan(r); }
+  // r.mita＝答えに つながる所まで見た（位の部屋で1つでも進んだ・かけ算は最後の数まで出た）。見た時点で o.mita を呼ぶ（書く前に閉じても残るように）
   async function tsuzuki(r, box, o) {
-    if (r.t !== 'kake') { var K = root.Kurai; if (!K || !K.plan(r.x, r.t === 'hiku' ? '-' : '+', r.y)) return false; return (await K.open({ a: r.x, o: r.t === 'hiku' ? '-' : '+', b: r.y, KY: o.KY, owari: '答《こた》えを 書《か》く', tap: o.tap, ok: o.ok, ng: o.ng })).done; }
+    function mi() { if (r.mita) return; r.mita = true; if (o.mita) o.mita(); }
+    if (r.t !== 'kake') { var K = root.Kurai; if (!K || !K.plan(r.x, r.t === 'hiku' ? '-' : '+', r.y)) return false; var v = await K.open({ a: r.x, o: r.t === 'hiku' ? '-' : '+', b: r.y, KY: o.KY, owari: '答《こた》えを 書《か》く', tap: o.tap, ok: o.ok, ng: o.ng }); if (v.done || v.at > 0) mi(); return v.done; }
     for (var i = 1; i <= r.y; i++) { box.innerHTML = osara(r, i); o.tap(); await o.wait(i === r.y ? 700 : 1300); if (!box.isConnected) return false; }
-    for (i = 1; i <= r.x; i++) { box.innerHTML = osara(r, r.y, i); o.tap(); await o.wait(i === r.x ? 900 : 520); if (!box.isConnected) return false; } o.ok(); return true;
+    for (i = 1; i <= r.x; i++) { if (i === r.x) mi(); box.innerHTML = osara(r, r.y, i); o.tap(); await o.wait(i === r.x ? 900 : 520); if (!box.isConnected) return false; } o.ok(); return true;
   }
   // ゲームの「なおす」（ui.js の mtFix）で、問題の箱の前に出す札。絵（どこを見るか）を見て「自分で なおす」か、何も押さなければ そのまま自動で「いっしょに」＝答えまで通す（続きのボタンは無い）
-  //   o＝{ q 問題の文, KY, tap, ok, ng, wait, hold() 止めている間か }。返す物：true＝いっしょに見た（直した点は 0.5）、false＝自分で
+  //   o＝{ q 問題の文, KY, tap, ok, ng, wait, hold() 止めている間か, mita() 答えに つながる所まで見た時 }。返す物：true＝いっしょに見た（直した点は 0.5）、false＝自分で（すぐ閉じた時も）
   var CSS = '.mtf+.cmd.cmd.nhc{display:flex;flex-direction:column;align-items:stretch;gap:6px;flex:none;height:auto;max-height:none;color:#2b2340}.mtf:has(+.nhc) .mt-f>div:last-child{display:none}.nhc .nh-c{background:#fffdf6;border:4px solid #4a3a28;border-radius:18px;padding:8px 12px;display:flex;flex-direction:column;gap:2px}.nhc .nh-q{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 16px;font-size:clamp(18px,3.4vmin,28px);font-weight:800;text-align:center;word-break:keep-all}.nhc .nh-s{margin:0;text-align:center;font-weight:800;font-size:clamp(17px,3.2vmin,26px);line-height:1.5;word-break:keep-all}.nhc .nh-e{display:flex;justify-content:center}.nhc .nh-e svg{width:100%;max-height:min(31vh,330px)}.nhc .nh-e text{font-weight:800}.nhc .nh-b{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nhc .nh-b.one{grid-template-columns:1fr}.nhc .nh-b button{position:relative;overflow:hidden;min-height:58px;font-size:20px}.nhc .now{animation:nhn .9s ease-in-out infinite alternate}@keyframes nhn{to{opacity:.55}}@media(max-height:480px) and (orientation:landscape){.nhc .nh-c{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:0 12px;padding:4px 10px}.nhc .nh-e{grid-column:1;grid-row:1/3}.nhc .nh-e svg{max-height:38vh}.nhc .nh-b button{min-height:48px;font-size:17px}}';
   function fuda(cmd, r, o) {
-    var d = root.document, c = d.getElementById('nhcss'), B, left = 6000, tm, hi = Date.now(); if (!c) { c = d.createElement('style'); c.id = 'nhcss'; c.textContent = CSS; d.head.appendChild(c); } cmd.classList.add('nhc');
+    var d = root.document, c = d.getElementById('nhcss'), B, left = 6000, tm, owa = false, hi = Date.now(); if (!c) { c = d.createElement('style'); c.id = 'nhcss'; c.textContent = CSS; d.head.appendChild(c); } cmd.classList.add('nhc');
     function say(t) { cmd.querySelector('.nh-s').innerHTML = o.KY(t.replace(/数え/g, '数《かぞ》え').replace(/数(?!《)/g, '数《かず》').replace(/書/g, '書《か》').replace(/見/g, '見《み》')).replace(/([。？！])(?=.)/g, '$1<br>'); }
     cmd.innerHTML = '<div class="nh-c"><div class="nh-q"><span>' + o.q + '</span></div><p class="nh-s"></p><div class="nh-e">' + itte(r) + '</div></div><div class="nh-b"><button data-h="0">✏️ 自分で なおす</button><button data-h="1" class="go">👀 いっしょに 見る</button></div>'; say(r.say); B = cmd.querySelector('.nh-b');
     return new Promise(function (ok) {
-      function end(v) { clearInterval(tm); B.onclick = null; cmd.classList.remove('nhc'); cmd.innerHTML = ''; ok(v); }
+      function end(v) { owa = true; clearInterval(tm); B.onclick = null; cmd.classList.remove('nhc'); cmd.innerHTML = ''; ok(v); }
       async function miseru() {
-        clearInterval(tm); B.onclick = null; B.style.visibility = 'hidden'; var E = cmd.querySelector('.nh-e'); if (r.t === 'kake') say(r.x + r.tani + 'ずつ ふえるよ。いっしょに 数えよう。');
-        var z = await tsuzuki(r, E, o); if (!cmd.isConnected) return; if (z) E.innerHTML = zenbu(r); say(z ? 'さいごまで 見たね。こたえを 書こう。' : 'こたえを 書こう。');
-        B.className = 'nh-b one'; B.innerHTML = '<button data-h="2" class="go">✏️ こたえを かく</button>'; B.style.visibility = ''; B.onclick = function (e) { if (e.target.closest('button')) { o.tap(); end(true); } };
+        clearInterval(tm); B.onclick = null; var E = cmd.querySelector('.nh-e'); if (r.t !== 'kake') B.style.visibility = 'hidden'; else { B.className = 'nh-b one'; B.innerHTML = '<button data-h="0">✏️ 自分で なおす</button>'; B.onclick = function (e) { if (e.target.closest('button')) { o.tap(); end(!!r.mita); } }; }   // かけ算は 絵が自分で進むので、考えている途中でも 自分で なおすへ もどれる
+        if (r.t === 'kake') say(r.x + r.tani + 'ずつ ふえるよ。いっしょに 数えよう。');
+        var z = await tsuzuki(r, E, o); if (owa || !cmd.isConnected) return; if (z) E.innerHTML = zenbu(r); say(z ? 'さいごまで 見たね。こたえを 書こう。' : 'こたえを 書こう。');
+        B.className = 'nh-b one'; B.innerHTML = '<button data-h="2" class="go">✏️ こたえを かく</button>'; B.style.visibility = ''; B.onclick = function (e) { if (e.target.closest('button')) { o.tap(); end(!!r.mita); } };
       }
       B.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; o.tap(); if (b.dataset.h === '0') return end(false); miseru(); };
       tm = setInterval(function () { var n = Date.now(); if (!cmd.isConnected || !cmd.querySelector('.nh-b')) return clearInterval(tm); if (!o.hold()) left -= Math.min(300, n - hi); hi = n; if (left <= 0) miseru(); }, 100);

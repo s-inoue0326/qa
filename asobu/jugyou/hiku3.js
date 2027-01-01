@@ -87,7 +87,9 @@
       function junban() { var c = s.sel; if ((c === 'o' || c === 't') && s.oshi && ari(q, s, c) && s.v[c] == null && s.v['r' + c] == null && !s.jika[c]) s.sel = 'r' + c; }
       // 番が変わった時だけ、文も その番の物に替える
       function bun(no) { if (!E.at) E.say_().style.display = 'none'; E.hint(no); }   // 始めの文（となりに さわると…）は、番が進んだら消す
-      function lit() { s.tap = 1; junban(); draw(); var n = dk(), mada = s.oshi && n[0] === 'k'; k.classList.toggle('mada', !!mada); E.sign(mada ? '👆' : '✏️'); if (n !== dan) { dan = n; if (s.oshi && n) bun(n === 'kt' ? 'hqn' : n === 'kh' ? 'hqp' : n[0] === 'h' && s.v['r' + n[1]] != null ? 'hqs' : 'hqo'); } var b = k.querySelector('.go'); if (b) b.classList.toggle('lit', s.v.o != null && s.v.t != null); } junban(); dan = dk(); lit();
+      // 目印を出している時：一の位を じかに正しく入れた子にも、十の位の 3→2 を先に見せる（無いと、十の位の道すじが出ないまま 終われる）。「？」を とばした時は、十の位の前に もどる。返す物＝「？」へ もどしたか
+      function soroe() { if (!s.oshi || K1 || s.sel !== 't' && s.sel !== 'rt' || s.v.o == null) return false; if (!s.k1) { if (s.v.o !== q.zo) return false; s.k1 = 1; s.v.b = q.t - 1; s.nw = 'k'; } else if (s.v.b == null) { s.sel = 'b'; return true; } return false; }
+      function lit() { s.tap = 1; var mo = soroe(); junban(); draw(); var n = dk(), mada = s.oshi && n[0] === 'k'; k.classList.toggle('mada', !!mada); E.sign(mada ? '👆' : '✏️'); if (n !== dan) { dan = n; if (s.oshi && n) bun(n === 'kt' ? 'hqn' : n === 'kh' ? 'hqp' : n[0] === 'h' && s.v['r' + n[1]] != null ? 'hqs' : 'hqo'); } var b = k.querySelector('.go'); if (b) b.classList.toggle('lit', s.v.o != null && s.v.t != null); if (mo) bun('hqj'); } soroe(); junban(); dan = dk(); lit();
       return new Promise(function (ok) {
         function done(x) { k.onclick = box.onclick = null; k.classList.remove('mada'); E.te(); E.none(); s.tap = 0; s.sel = ''; ok(x); }
         box.onclick = async function (e) {
