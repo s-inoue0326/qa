@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=222', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=224', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
   // 夜の終わり（yoru.js）。古い index.html のままで読まれていない時は、何もしない代わりを使う
   var Yoru = window.Yoru || { on: function () { return false; }, late: function () { return false; }, turn: function () { return null; }, start: function () {}, adult: function () {} };
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
@@ -106,7 +106,13 @@
   }
   function kidArt(id, st, foe) { var k = function (p) { return kidPic(id, st, p); }; return { wild: k(foe ? 'foe' : 'idle'), smile: k('idle'), attack: k('attack'), joy: k('joy'), hit: k('hit'), ko: k('ko'), lay: 1, wd: 1, st: st }; }
   function scenery(k) { return 'img/bg/' + (k || ART.bg.title) + '.webp'; }   // 背景の絵。どのマスでどれを使うかは art.json の bg
-  function load(list) { return Promise.all(list.map(function (u) { return shots[u] || (shots[u] = new Promise(function (ok) { var i = new Image(); i.onload = i.onerror = function () { (i.decode ? i.decode() : Promise.resolve()).then(ok, ok); }; i.src = u; shots[u + '#'] = i; })); })); }
+  // 絵を読む。どれか1枚の返事が来なくても、待つのは MATU まで（来ないと、地図が暗くなったまま戦いが始まらず、何もできなかった。2027-01-01）。間に合わなかった絵・読めなかった絵は覚えておかず、次に使う時にもう一度取りに行く。返すのは、そろわなかった絵の一覧
+  var MATU = 5000;
+  function load(list) {
+    return Promise.all(list.map(function (u) {
+      return shots[u] || (shots[u] = new Promise(function (ok) { var i = new Image(); function bad() { if (shots[u + '#'] === i) delete shots[u]; ok(u); } var tm = setTimeout(bad, MATU); i.onerror = function () { clearTimeout(tm); bad(); }; i.onload = function () { clearTimeout(tm); tm = setTimeout(function () { ok(); }, 2000); (i.decode ? i.decode() : Promise.resolve()).catch(function () {}).then(function () { clearTimeout(tm); ok(); }); }; i.src = u; shots[u + '#'] = i; }));
+    })).then(function (l) { return l.filter(Boolean); });
+  }
   function unit(cls, a, style) { return '<div class="u idle ' + cls + (a.flip ? ' flip' : '') + (a.lay ? ' lay' : '') + (a.wd ? ' wd' : '') + '" style="' + style + '"><div class="in' + (a.body ? ' bd" style="--ox:' + (3.1 + a.body[0] * 93.8) + '%;--oy:' + a.body[1] * 100 + '%;--tx:' + (46.9 - a.body[0] * 93.8) + '%;--z:' + a.body[3] : '') + '">' + (cls === 'friend' && window.Nobi ? Nobi.back(s.hero.lv, C.mon(s.friend).type) : '') + ['idle', 'attack', 'hit', 'joy', 'out', 'guard', 'dodge'].filter(function (k) { return a[k]; }).map(function (k) { return '<img data-p="' + k + '" class="' + (k === 'idle' ? 'on' : '') + '" src="' + a[k] + '" alt="">'; }).join('') + (a.hk && window.Yasu ? Yasu.glow(a.hk) : '') + (cls === 'friend' && window.Nobi ? Nobi.front(s.hero.lv, C.mon(s.friend).type, a.idle, a.flip) : '') + '</div></div>'; }
   function pose(u, p) { var im = $$('img', u), h = im.filter(function (i) { return i.dataset.p === p; })[0]; if (h) im.forEach(function (i) { i.classList.toggle('on', i === h); }); return !!h; }   // その動きの絵が無ければ何もしない
 
@@ -350,7 +356,7 @@
       C.osusume(s, 'g' + kg, !!kid.c, Chiisai); s.friend = A.starters[0].id; s.friends = [s.friend]; s.seen.fast = 1; log('start', 0); apply(); gradeSet(); await dressUp(); await save(); if (me === scene) homework();
     });
   }
-  // 前の版（?v=222 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
+  // 前の版（?v=224 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
   function late() { var here = '.title:not(.nmt) .gos', g = $(here); if (g && !$('#lt')) Pack.get('draft').then(function (d) { if (!d || !d.q || !d.q.length || g !== $(here) || $('#lt')) return; var b = el('<button id="lt">作った問題が 残っています<small>押すと、食べて始まる（' + d.q.length + '問）</small></button>'); b.addEventListener('click', async function () { b.disabled = true; var D = today(), id = 't' + D.slice(2).replace(/-/g, '') + ('00000' + Math.floor(Math.random() * 16777216).toString(16)).slice(-6); await Pack.add({ id: id, d: D, g: d.g, t: QuizKyouka.plain(d.t || '').slice(0, 24) || '宿題', q: d.q }); await Pack.put('draft', null); EAT = id; feed(); }); g.insertBefore(b, g.firstChild); }).catch(function () {}); }
   // 宿題を撮るページへ。だれの宿題か（記録の番号）を渡す。学校の学年は、紙の判定に使うので、まだなら先に聞く
   async function toToru() {
@@ -969,7 +975,7 @@
   function fieldState() { var h = homesOn(), x = []; FM.F.plots.forEach(function (p, i) { if (h[i]) [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function (d) { x.push([p[0] + d[0], p[1] + d[1]]); }); }); return { done: isDone, extra: x, hide: hidden, wait: waits, aim: aim }; }
   // 頼みごと（2章から）の行き先。undefined＝いつもの行き先（次のマス）、null＝決まった場所が無い（外で戦う・問題を解く）
   function midArt(id) { return C.isKid(id) || id === 'isonade' ? kidArt(id, 3, true) : foeArt(id); }   // 中ボスの絵。たまごの子は最後の姿
-  function midGo() { return s.seen['chx' + s.hero.won] ? null : C.mid(s); }   // 「やめておく」を選んだ中ボスは、案内だけやめる（地図には居るので、いつでも戦える）
+  function midGo() { return s.seen['chx' + C.midKey(s)] ? null : C.mid(s); }   // 「やめておく」を選んだ中ボスは、案内だけやめる（地図には居るので、いつでも戦える）
   function aim() {
     if (midGo()) return FM.F.ev.filter(function (e) { return e.kind === 'chu'; })[0];
     var t = C.tale(s); if (!t || t.phase === 'over' || t.phase === 'wait') return undefined;
@@ -1202,9 +1208,9 @@
       await talk(t.ask.done, a.joy, nm); await lore(t.ask.hon, 'hon', t.ask.eh || t.ask.e); var c = C.taleReport(s); Sound.play('win'); await save(); hud(); prize({ coin: c }); await ask('お礼をもらった！<br>' + coins('＋' + c), ['やったー！']); field();
     },
     chu: async function (e) {                     // 中ボス：どんな相手か（絵のお話）→ 戦う？ → 戦い
-      var m = C.mid(s), a = midArt(e.mon), k = 'chu' + s.hero.won, me = scene; if (!m) return; if (!s.seen[k]) { await ehon(m.e, m.tag, landOf()); if (me !== scene) return; s.seen[k] = 1; save(); }
-      await talk(m.say, a.wild, m.n); if (me !== scene || await ask('中ボス<br><b>' + esc(m.n) + '</b>と 戦う？<div class="sub">HPとMPを全回復してから始まる。</div>', ['戦う！', 'やめておく'])) { if (me === scene) { s.seen['chx' + s.hero.won] = 1; await save(); field(); } return; } delete s.seen['chx' + s.hero.won]; C.heal(s); log('chu', s.hero.won); await iris();
-      if (await battle(C.sotoNode(s), [m.id], 0, true, C.midBattle(s)) === 'win') { await save(); field(); }
+      var m = C.mid(s), a = midArt(e.mon), k = 'chu' + C.midKey(s), me = scene; if (!m) return; load([a.wild, a.attack, a.ko, a.hit].filter(Boolean)); /* 話の間に、戦いの絵を先に取る */ if (!s.seen[k]) { await ehon(m.e, m.tag, landOf()); if (me !== scene) return; s.seen[k] = 1; save(); }
+      await talk(m.say, a.wild, m.n); if (me !== scene || await ask('中ボス<br><b>' + esc(m.n) + '</b>と 戦う？<div class="sub">HPとMPを全回復してから始まる。</div>', ['戦う！', 'やめておく'])) { if (me === scene) { s.seen['chx' + C.midKey(s)] = 1; await save(); field(); } return; } delete s.seen['chx' + C.midKey(s)]; C.heal(s); log('chu', s.hero.won); await iris();
+      if (await battle(C.sotoNode(s), [m.id], 0, true, function () { return C.midBattle(s); }) === 'win') { await save(); field(); }
     },
     found: async function () { var t = C.tale(s); Sound.play('win'); await talk(t.ask.found); C.taleAdd(s, 'find'); await save(); field(); },
     record: async function () {                   // 町長：集めた伝説を読み返す
@@ -1793,12 +1799,13 @@
   }
   // 戦いの途中でプログラムが失敗しても、「いけー！」のまま止まらないようにする。地図へもどし、減ったHPやコインはそのまま、相手とはまた会える
   function battle(n, foes, idx, wild, B0) {
-    delete s.back; return battle1(n, foes, idx, wild, B0).catch(function (x) { console.error(x); log('err', String(x && x.message).slice(0, 80)); if (!$('.arena')) return 'left'; AU = null; T.speed(1); quiet = 0; delete s.live; return save().then(function () { field(); return 'left'; }); });
+    delete s.back; var me0 = scene; return battle1(n, foes, idx, wild, B0).catch(function (x) { console.error(x); log('err', String(x && x.message).slice(0, 80)); if (me0 !== scene && !$('.arena')) return 'left'; AU = null; T.speed(1); quiet = 0; delete s.live; var mo = function () { field(); return 'left'; }; return save().then(mo, mo); });
   }
   async function battle1(n, foes, idx, wild, B0) {         // wild＝急に出会った相手・もういちどの しょうぶ（マスの進み方は変わらない）
+    if (typeof B0 === 'function') B0 = B0();   // 中ボスの支度。ここで失敗しても、battle() が地図へもどす
     var id = foes[idx], boss = C.isBoss(id), ne0 = C.neNow(s, today()), B = B0 ? C.copy(B0) : C.startBattle(s, n, id, wild), mid = B.mid ? C.midOf(B) : null, HA = heroArt(), FA = friendArt(s.friend, (B.fs || {})[s.friend]), MA = boss ? bossArt(id) : mid ? midArt(mid.art || id) : foeArt(id), rk = boss || mid ? '' : C.W.kind(id), fnm = mid ? mid.n : C.nameOf(s, id), gs = !B0 && !boss && !rk && (C.W.guests(s, C.chap(s)).indexOf(id) >= 0 ? '前' : C.W.ahead(s, C.chap(s)).indexOf(id) >= 0 ? '先' : ''), type = C.mon(id).type, ftype = C.mon(s.friend).type; s.met[id] = 1; if (hima()) B.hm = 1; B.kabau = 1; C.neHit(s, B, id); var pw = !B0 && window.Shizu && Shizu.power(); if (pw) { B.pw = { d: new Date().toDateString(), u: B.up || 0 }; B.up = Math.max(B.up || 0, R.shizu.up); } else if (B.pw && B.pw.d !== new Date().toDateString()) { if (B.up === R.shizu.up) B.up = B.pw.u; delete B.pw; }   /* ふしぎな玉のパワー（shizu.js）：最初に当たる攻撃1回だけ */
     if (!B0) C.kiro(s, today(), 'b'); if (!B0 && boss && B.lamp && s.keepB && s.keepB.id === id) { B.lamp.ok = B.lamp.asked = Math.min(s.keepB.ok, B.lamp.need); B.enemy.hp = Math.max(1, Math.round(B.enemy.s.hp * s.keepB.hp)); if (s.keepB.ren) B.ren = 1; } save();   // s.keepB＝途中でやめたボスの、ついたランプと残りのHP（続きから戦う）
-    await load([scenery(bgOf(n)), MA.wild, MA.attack, MA.ko, MA.hit, HA.idle, HA.attack, HA.hit, HA.joy, HA.guard, HA.dodge, HA.ko, HA.dance, FA.idle, FA.attack, FA.joy, FA.out].concat(boss ? [MA.intro] : []).filter(Boolean));
+    var me1 = scene, mada = await load([scenery(bgOf(n)), MA.wild, MA.attack, MA.ko, MA.hit, HA.idle, HA.attack, HA.hit, HA.joy, HA.guard, HA.dodge, HA.ko, HA.dance, FA.idle, FA.attack, FA.joy, FA.out].concat(boss ? [MA.intro] : []).filter(Boolean)); if (me1 !== scene) return 'left'; if (mada.length) log('mada', mada.length, mada[0].slice(-60));   // そろわない絵があっても始める。mada＝どの絵が来なかったか（控えで見る）
     function fudaF() { return '<b></b><div class="hpn"></div><div class="bar"><i></i></div><div class="bar mp"><i></i></div>' + (C.fuseGauge(s) != null ? '<div class="fg"><i></i></div>' : '') + naka().hts(s.friend); }
     function fpOf() { return [ART.fuse.join, ART.fuse.hit].concat(girl ? [Dress.stand(s.hero.wear, s.hero.hair).replace('_stand', '_body')] : [boyPic('idle'), ART.fuse.join.replace('{g}', '_girl')]).map(function (u) { return u.replace('{id}', s.friend).replace('{g}', girl ? '_girl' : ''); }); }
     var bg = scenery(bgOf(n)), k = Pixel;
@@ -1835,7 +1842,7 @@
     }
     function over(b) { var r = document.createRange(); r.selectNodeContents(b); return r.getBoundingClientRect().width > b.getBoundingClientRect().width + 0.05; }   // 1px未満のはみ出しでも「…」になるので、小数まで見る
     function fit() { ['hero', 'friend', 'enemy'].forEach(function (k) { var b = $('b', P[k]), z = 17; b.classList.remove('two'); b.style.fontSize = z + 'px'; while (over(b) && z > 13) b.style.fontSize = (--z) + 'px'; if (over(b)) b.classList.add('two'); }); }   // 長い名前は字を小さくし、それでも入らなければ2行にする
-    place(); var ro = new ResizeObserver(place); ro.observe(ar);
+    place(); var ro = new ResizeObserver(place); ro.observe(ar); mada.forEach(function (u) { var i = shots[u + '#']; if (i && !i.naturalWidth) i.addEventListener('load', place); });   /* 遅れて来た絵で、大きさを決め直す */
     function names() { $('b', P.hero).textContent = s.hero.name + ' Lv' + s.hero.lv; $('b', P.friend).innerHTML = blk(ftype) + ' ' + esc(C.nameOf(s, s.friend)) + (B.gk ? Neru.mark('a') : ne0 === 'c' ? Neru.mark('c') : ''); $('b', P.enemy).innerHTML = blk(type) + ' ' + esc(fnm) + ' <span>Lv' + B.enemy.s.lv + '</span>'; fit(); }
     function bars(X) { ['hero', 'friend', 'enemy'].forEach(function (k) { var u = X[k], r = u.hp / u.s.hp, b = $('.bar', P[k]); $('i', b).style.width = r * 100 + '%'; if (k !== 'enemy') { b.classList.toggle('low', r < 0.35); $('.hpn', P[k]).textContent = 'HP ' + u.hp + '／' + u.s.hp; mpBar(k, X); } }); gauge(); }
     function gauge() { var g = $('.fg', P.friend); if (g) { if (FP && C.fuseGauge(s) >= 0.5) load(FP); var v = B.fuse ? B.fuse.left / R.fuse.turns : C.fuseGauge(s); $('i', g).style.width = v * 100 + '%'; g.classList.toggle('full', v >= 1); } }   // 合体のゲージ。合体中は のこりの手番
@@ -2054,7 +2061,7 @@
         cmd.innerHTML = '<div class="hd"><span class="grow">' + (who === 'hero' ? esc(s.hero.name) : esc(C.nameOf(s, s.friend))) + 'はどうする？</span>' + (who === 'hero' ? '<button id="tl" aria-label="道具"' + (tlN() ? '' : ' class="usu"') + '><img src="' + ART.item.pot + '" alt=""><span>道具</span><i class="tln noruby">' + tlN() + '</i></button>' : '') + '<span class="mpn">MP ' + u.mp + '<small>／' + u.s.mp + '</small></span></div><div class="g4' + (list.length > 4 ? ' m5' : list.length === 3 ? ' m3' : '') + '">' + list.map(function (m) { return '<button data-m="' + m.id + '"' + (C.adv(s) ? ' data-yo="' + esc(m.n) + '"' : '') + (m.off ? ' disabled' : '') + (m.hot ? ' class="hot"' : '') + '>' + (m.rt > 1 ? '<i class="efb up noruby">効果ばつぐん</i>' : m.rt < 1 ? '<i class="efb dn noruby">いまひとつ</i>' : '') + '<span class="in1">' + m.ic + '<span' + (m.n.length > 7 && m.n.indexOf('ノ') < 0 ? ' class="ln"' : '') + '>' + (m.br ? m.n.slice(0, m.br) + '<wbr>' + m.n.slice(m.br) : m.n.replace(/ノ(?=.{3})/, 'ノ<wbr>')) + '</span></span><small class="ms">' + m.d + (m.hot ? '' : '<b' + (m.off ? ' class="no"' : '') + '>MP ' + m.c + '</b>') + '</small></button>'; }).join('') + '</div>';
         T.speed(1); on('[data-m]', function (b) { $$('button', cmd).forEach(function (x) { x.disabled = true; }); fin(b.dataset.m); }, cmd); on('#tl', async function () {
           var hint = DW; DW = null; tk().off(); if (!tlN()) return mise().dame();   // 持っていない時も押せて、わけが絵と声で出る
-          var pk = mise().pick(R.tools.list.map(function (t) { var w = C.toolWhy(s, B, t.id); return { id: t.id, off: w === 'none' ? '持っていない' : w ? t.rate || t.mp ? '満タン' : '使用中' : '' }; }).sort(function (a, b) { return (a.off === '持っていない') - (b.off === '持っていない'); })); if (hint) tk().point('dg2', document.querySelector('.pck [data-g="' + hint.id + '"]')); var id = await pk; tk().off(); if (!id || me !== scene || B.over) return; var t = C.tool(id), k = ''; if (t.rate || t.mp) { k = await mise().dare(id, dareL(t, B.hero, B.friend, 'friend')); if (!k || me !== scene || B.over) return; } var r = C.toolUse(s, B, id, k); if (!r) return; Dougu.tsukau(s, B); keep(); save(); Sound.play(t.shield ? 'guard' : t.up ? 'charge' : 'heal');
+          var pk = mise().pick(R.tools.list.map(function (t) { var w = C.toolWhy(s, B, t.id); return { id: t.id, no: w === 'none', off: w === 'none' ? s.small ? 'もって いない' : '持っていない' : w ? t.rate || t.mp ? s.small ? 'まんタン' : '満タン' : s.small ? 'つかっているよ' : '使用中' : '' }; }).sort(function (a, b) { return a.no - b.no; })); if (hint) tk().point('dg2', document.querySelector('.pck [data-g="' + hint.id + '"]')); var id = await pk; tk().off(); if (!id || me !== scene || B.over) return; var t = C.tool(id), k = ''; if (t.rate || t.mp) { k = await mise().dare(id, dareL(t, B.hero, B.friend, 'friend')); if (!k || me !== scene || B.over) return; } var r = C.toolUse(s, B, id, k); if (!r) return; Dougu.tsukau(s, B); keep(); save(); Sound.play(t.shield ? 'guard' : t.up ? 'charge' : 'heal');
           ['hero', 'friend'].forEach(function (k) { if (t.rate && r[k][0]) num(k, '＋' + r[k][0], 'heal', '回復'); else if (t.mp && r[k][1]) num(k, '＋' + r[k][1], 'heal', 'MP'); else if (t.shield) num(k, '守り', 'heal', 'ダメージ軽減'); else if (t.up && k === 'hero') num(k, 'パワーアップ', 'up', '次の攻撃'); }); bars(B); kesu(); ok(choose(who, first));
         }, cmd);
         // 道具のお知らせ：使うとよい道具を持っている時だけ、太陽神が言って、道具のボタンが光る（ほかの説明が出ている時は出さない）

@@ -46,12 +46,12 @@
   function dir(P, x, top, z, v) { var n = v.n, p = 0.17; return function (i) { return [x + z * (p + (1 - p * 2) * (i % n) / (n - 1)), top + z * (p + (1 - p * 2) * Math.floor(i / n) / (n - 1))]; }; }
   function grid(P, v, x, y, z, lines) { var at = dir(P, x, y, z, v), i, g = P.g; P.box(x, y, z, z, { s: SUB, lw: 2 }); if (lines) { g.lineCap = 'round'; v.e.forEach(function (k) { var a = at(+k.split('-')[0]), b = at(+k.split('-')[1]); P.line(a[0], a[1], b[0], b[1], INK, Math.max(5, z * 0.022)); }); g.lineCap = 'butt'; } for (i = 0; i < v.n * v.n; i++) { var c = at(i); dot(P, c[0], c[1], Math.max(4, z * 0.024)); } }
   function tie(P, v, x, y, w, h, ans) {
-    var k = v.a.length, rh = (h - 10 * (k - 1)) / k, cw = w * 0.62, nw = w * 0.17, i, j, mx = Math.max.apply(null, v.a); for (i = 0; i < k; i++) {
-      var t = y + i * (rh + 10), n = v.a[i], per = mx > 10 ? 10 : 5, ro = Math.ceil(n / per), z = Math.min((cw - 16) / (per > 5 ? 10.5 : Math.min(per, Math.max(n, 3))), (rh - 10) / ro, 100); P.box(x, t, cw, rh, { s: SUB, lw: 2 }); P.box(x + w - nw, t, nw, rh, { s: SUB, lw: 2 });
+    var k = v.a.length, rh = (h - 10 * (k - 1)) / k, kb = v.b.length, rb = (h - 10 * (kb - 1)) / kb, cy = function (q) { return y + q * (rb + 10) + rb / 2; }, cw = w * 0.62, nw = w * 0.17, i, j, mx = Math.max.apply(null, v.a); for (i = 0; i < k; i++) {
+      var t = y + i * (rh + 10), n = v.a[i], per = mx > 10 ? 10 : 5, ro = Math.ceil(n / per), z = Math.min((cw - 16) / (per > 5 ? 10.5 : Math.min(per, Math.max(n, 3))), (rh - 10) / ro, 100); P.box(x, t, cw, rh, { s: SUB, lw: 2 });
       for (j = 0; j < n; j++) { var m = Math.min(per, n); emo(P, v.th[i], x + cw / 2 + (j % per - (m - 1) / 2 + (per > 5 ? (j % 10 > 4 ? 0.25 : -0.25) : 0)) * z, t + rh / 2 + (Math.floor(j / per) - (ro - 1) / 2) * z, z * 0.78); }
-      emo(P, String(v.b[i]), x + w - nw / 2, t + rh / 2, Math.min(rh * 0.6, 70, nw * 0.72)); dot(P, x + cw + 14, t + rh / 2, 7); dot(P, x + w - nw - 14, t + rh / 2, 7);
-      if (ans) { var q = v.b.indexOf(n); P.line(x + cw + 14, t + rh / 2, x + w - nw - 14, y + q * (rh + 10) + rh / 2, INK, 5); }
+      dot(P, x + cw + 14, t + rh / 2, 7); var q = ans ? v.b.indexOf(n) : -1; if (q >= 0) P.line(x + cw + 14, t + rh / 2, x + w - nw - 14, cy(q), INK, 5);   // 絵が1つ余る問題では、その絵に線は無い
     }
+    for (i = 0; i < kb; i++) { P.box(x + w - nw, cy(i) - rb / 2, nw, rb, { s: SUB, lw: 2 }); emo(P, String(v.b[i]), x + w - nw / 2, cy(i), Math.min(rb * 0.6, 70, nw * 0.72)); dot(P, x + w - nw - 14, cy(i), 7); }
   }
   function key(a, b) { return a < b ? a + '-' + b : b + '-' + a; }
   function road(v) { var from = {}, q = [v.s], i, c; from[v.s] = -1; for (i = 0; i < q.length && from[v.g] === undefined; i++) { c = q[i]; [c % v.w ? c - 1 : -1, c % v.w < v.w - 1 ? c + 1 : -1, c - v.w, c + v.w].forEach(function (d) { if (d >= 0 && from[d] === undefined && v.open[key(c, d)]) { from[d] = c; q.push(d); } }); } var l = [], p = v.g; while (p >= 0 && p !== undefined) { l.push(p); p = from[p]; } return l.reverse(); }
@@ -74,7 +74,7 @@
     await P.put(104, function (y) { P.text(ch ? 'きょうの もんだい' : '今日の問題', L, y, IW * 0.55, 60, { b: 1 }); P.text(D.name + 'さん', L + IW * 0.5, y, IW * 0.5, 34, { al: 'r', b: 1, noruby: true }); P.text(ch ? d[1] + 'がつ ' + d[2] + 'にち' : d[1] + '月' + d[2] + '日', L + IW * 0.5, y + 50, IW * 0.5, 28, { al: 'r', c: SUB, noruby: true }); });
     if (R.star) await P.put(66, function (y) { emo(P, '★', L + 20, y + 32, 38); P.text(ch ? 'は、まえに まちがえた もんだい' : 'は、まちがえた問題', L + 46, y + (ch ? 8 : 0), IW - 60, 28, { b: 1 }); });
     if (R.sm.length) { await P.put(62, function (y) { P.text('あう ものに ○を つけよう', L, y, IW, 34, { b: 1, noruby: true }); }, 400); await rows(R.sm, 3, function (e, x, y, w, h) { small(P, e, x, y, w, h); }, function (r) { return r.some(function (e) { return (e.x.show || []).length > 5; }) ? 480 : r.some(function (e) { return (e.x.show || []).length; }) ? 420 : 320; }); }
-    if (R.yb.length) await rows(R.yb, 2, function (e, x, y, w, h) { yubi(P, e, x, y, w, h); }, function (r) { return r.every(function (e) { return e.st === 'ten'; }) ? 420 : r.some(function (e) { return e.st === 'meiro' && e.x.w * e.x.h > 60; }) ? 700 : r.some(function (e) { return e.st === 'musubi' && e.x.a.length > 3; }) ? 620 : 536; });
+    if (R.yb.length) await rows(R.yb, 2, function (e, x, y, w, h) { yubi(P, e, x, y, w, h); }, function (r) { return r.every(function (e) { return e.st === 'ten'; }) ? 420 : r.some(function (e) { return e.st === 'meiro' && e.x.w * e.x.h > 60; }) ? 700 : r.some(function (e) { return e.st === 'musubi' && e.x.a.length > 4; }) ? 700 : r.some(function (e) { return e.st === 'musubi' && e.x.a.length > 3; }) ? 620 : 536; });
     for (var G of R.G) {
       if (G.name) await P.head(G.name, G.l.some(function (q) { return q.pick; }) ? '答えを書こう。言葉がならんでいる時は、あう物に○をつけよう。' : '', 200);
       await rows(G.l, 2, function (q, x, y, w, h) {
