@@ -148,3 +148,5 @@
 @media(max-width:480px){#ma .sn .fc{width:36px;height:36px}#ma .sn{font-size:12px;gap:3px}}
 #ma .rb{background:#1c2142}
 #ma .rb{border-radius:0}#ma .rb~.cr{color:#fff;text-shadow:0 0 4px #000}
+#ma .bks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}#ma .bks .bk{margin:0}
+#ma .pay{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0 0;font-weight:700}#ma .pay img{width:40px;height:40px;object-fit:contain}#ma .pay b{font-size:28px}#ma .pay span{font-size:16px}

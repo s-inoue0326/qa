@@ -10,9 +10,12 @@
   function ymd(t) { return new Date((t == null ? Date.now() : t) + 9 * 3600000).toISOString().slice(0, 10); }
   function fix(o) {   // こわれた・欠けた記録でも止まらない
     var r = { on: 0, intro: 0, mute: 0, now: CO[1], sec: {}, n: {}, day: {} }, b = function (x) { return x && typeof x === 'object' ? x : {}; }; o = b(o); r.on = o.on ? 1 : 0; r.intro = o.intro ? 1 : 0; r.mute = o.mute ? 1 : 0; if (ALL.indexOf(o.now) >= 0) r.now = o.now;
-    ALL.forEach(function (c) { r.sec[c] = Math.max(0, +b(o.sec)[c] || 0); r.n[c] = Math.max(0, Math.min(max(c), Math.floor(+b(o.n)[c] || 0))); if (typeof b(o.day)[c] === 'string') r.day[c] = b(o.day)[c]; }); return r;
+    ALL.forEach(function (c) { r.sec[c] = Math.max(0, +b(o.sec)[c] || 0); r.n[c] = Math.max(0, Math.min(max(c), Math.floor(+b(o.n)[c] || 0))); if (typeof b(o.day)[c] === 'string') r.day[c] = b(o.day)[c]; }); if (typeof b(o.gf).d === 'string') r.gf = { d: o.gf.d, n: Math.max(0, +o.gf.n || 0) }; return r;
   }
   function add(o, sec) { sec = Math.round(sec); if (sec > 0) o.sec[o.now] += sec; }
+  // 1回ひくごとの ごほうび（本人 2027-01-01「練習が1回終わったごとに、ちょっとした報酬を」）。モンタマの コイン。えらんだ曲の所を さいごまで ひいたら FIN、とちゅうや「すきに ひく」は SEC秒 鳴っていたら MID。1日 PER回まで。モンタマへは kids_piano_coin に置いて、地図が開いた時に受け取る（ui.js の pianoCoin）
+  var COIN = { FIN: 10, MID: 3, SEC: 20, PER: 5 };
+  function gift(o, fin, sec, day) { var n = fin ? COIN.FIN : sec >= COIN.SEC ? COIN.MID : 0, d = o.gf && o.gf.d === day ? o.gf : { d: day, n: 0 }; if (!n || d.n >= COIN.PER) return 0; d.n++; o.gf = d; return n; }
   function full(o, c) { return o.n[c] < max(c) && o.sec[c] >= NEED[o.n[c]]; }
   function ready(o, c, d) { return full(o, c) && (Core.FREE || o.day[c] !== d); }   // FREE＝さわれる見本だけ
   function open(o, c, d) { if (!ready(o, c, d)) return false; o.n[c]++; o.day[c] = d; return true; }
@@ -20,7 +23,7 @@
   function did(o) { return ALL.filter(function (c) { return o.n[c] > 0; }); }   // 1つでも 育った子
   function live(o) { return did(o).length > 2; }
   function trio(o, all) { var a = [o.now].concat(did(o).sort(function (x, y) { return o.sec[y] - o.sec[x]; }), CO); return a.filter(function (c, i) { return (all || RS.indexOf(c) >= 0) && a.indexOf(c) === i; }).slice(0, 3); }   // ライブに出る3人。まん中は きょうの子
-  var Core = { CO: CO, ALL: ALL, RS: RS, max: max, did: did, trio: trio, NEED: NEED, ymd: ymd, fix: fix, add: add, full: full, ready: ready, open: open, bar: bar, live: live };
+  var Core = { CO: CO, ALL: ALL, RS: RS, max: max, did: did, trio: trio, NEED: NEED, ymd: ymd, fix: fix, add: add, full: full, ready: ready, open: open, bar: bar, live: live, COIN: COIN, gift: gift };
 
   // ---- 場面 ---- c＝{ V, show, D, save, begin, erabu, mine, oya, leave, stop, live, mood }
   function ui(c) {
@@ -103,8 +106,8 @@
     // 弾く前。すきな曲（宿題の曲でもよい）か、おんぷを見て弾くか
     function hello() {
       var id = O().now, k = 'p_' + id, l = H.DAI[k] || [id, 2, 'いっしょに おどろう！ きみの ピアノが なると、おどれるよ。']; if (has(id)) pre(['g_' + id, 'm_' + id, id + '_' + Math.min(5, O().n[id] + 1)]);
-      draw(O().n[id] > 1 ? 'stg' : 'kyo', '<div class="pp one"><img src="' + fig(id) + '" alt=""><div class="tw"><b>おどる ときは<br>この すがた！</b>' + bl(id, 'idle') + '</div></div>' + box(id, l[1], l[2], '🎹 すきな きょくを ひく', '<button class="go n" id="n">🎵 おんぷを 見て ひく</button><button class="bk" id="b">◀ ほかの 子に する</button>'), 2); dance(); if (has(id)) say(k); else cut();
-      on('#g', function () { hush(); c.begin(this); }); on('#n', function () { hush(); c.notes(this); }); on('#b', pick);
+      draw(O().n[id] > 1 ? 'stg' : 'kyo', '<div class="pp one"><img src="' + fig(id) + '" alt=""><div class="tw"><b>おどる ときは<br>この すがた！</b>' + bl(id, 'idle') + '</div></div>' + box(id, l[1], l[2], '🎵 きょくを えらんで ひく', '<div class="bks"><button class="bk" id="n">🎹 すきに ひく</button><button class="bk" id="b">◀ ほかの 子に する</button></div>'), 2); dance(); if (has(id)) say(k); else cut();
+      on('#g', function () { hush(); c.notes(this, 1); }); on('#n', function () { hush(); c.begin(this); }); on('#b', pick);
     }
     // 弾いている画面（音の聞き取りは index.html の round。ここは見た目だけ）
     var lit = false, base = 0;
@@ -119,12 +122,16 @@
     }
     function lab() { return has(O().now) ? '📖 おはなしを 見る' : '🎁 そだった！ 見る'; }
     function mini() { return '<i class="pet2 bm">' + bl(O().now, 'all') + '</i>'; }
-    // 弾いた後（秒は index.html が add してある）
+    // 弾く画面が止まった時に1回だけ（index.html の stash）。c.coin＝モンタマへ渡す所
+    function pay1(fin, sec) { got = gift(O(), fin, sec, ymd()); if (got) c.coin(got); }
+    // 弾いた後・育った後（秒は index.html が add してある）。ここから すぐ、つぎの曲を えらべる
     function after(o1) {
       var o = O(), id = o.now; rec = o1; if (ready(o, id, ymd())) return grow(); var done = o.n[id] >= max(id), S = has(id), wt = full(o, id);
-      draw(o.n[id] > 1 ? 'stg' : 'kyo', '<div class="pl">' + bl(id, 'all') + '</div>' + box(id, 2, done ? 'きみの ピアノで おどるの、大すき！' : wt ? S ? 'もう つぎの ぶんまで たまったよ！ つづきは、べつの 日に ひらくね。' : 'もう つぎの ぶんまで たまったよ！ また べつの 日に そだつね。' : S ? 'ひいて くれて ありがとう！ もう すこしで おはなしが ひらくよ。' : 'ひいて くれて ありがとう！ きみの ピアノ、だいすき。', '🎹 もっと ひく', goal() + faces() + '<button class="bk" id="b">おしまい</button>'), S ? 2 : 0); dance(); mood();
-      on('#g', function () { c.begin(this, 0, 1); }); on('#b', S || live(o) ? road : home);
+      draw(o.n[id] > 1 ? 'stg' : 'kyo', '<div class="pl">' + bl(id, 'all') + '</div>' + box(id, 2, done ? 'きみの ピアノで おどるの、大すき！' : wt ? S ? 'もう つぎの ぶんまで たまったよ！ つづきは、べつの 日に ひらくね。' : 'もう つぎの ぶんまで たまったよ！ また べつの 日に そだつね。' : S ? 'ひいて くれて ありがとう！ もう すこしで おはなしが ひらくよ。' : 'ひいて くれて ありがとう！ きみの ピアノ、だいすき。', '🎵 きょくを えらんで ひく', pay() + goal() + faces() + '<div class="bks"><button class="bk" id="n">🎹 すきに ひく</button><button class="bk" id="b">おしまい</button></div>'), S ? 2 : 0); dance(); mood();
+      on('#g', function () { hush(); c.notes(this, 1); }); on('#n', function () { c.begin(this, 0, 1); }); on('#b', S || live(o) ? road : home);
     }
+    // もらった コイン（1回だけ 見せる）
+    var got = 0; function pay() { var n = got; got = 0; return n ? '<p class="pay"><img src="../../game/items/coin.webp" alt="コイン"><b>＋' + n + '</b><span>モンタマで つかえるよ</span></p>' : ''; }
     // 気もち（おしても おさなくてもよい。おうちの方への記録に残る）
     var rec = null; function faces() { return rec ? '<div class="md"><span>どうだった？</span><button data-m="2" aria-label="たのしい">😊</button><button data-m="1" aria-label="ふつう">😐</button><button data-m="0" aria-label="いやだった">😞</button></div>' : ''; }
     function mood() { all('[data-m]', function (e) { e.onclick = function () { rec.mood = +e.dataset.m; c.save(); all('[data-m]', function (b) { b.classList.toggle('on', b === e); }); }; }); }
@@ -134,7 +141,7 @@
       function pane(k) { return n === 4 ? '<img class="ff" src="' + P + (k ? 's_' : 'k_') + id + '.webp" alt="">' : bl(id, n === 1 && !k ? 'idle' : D4[Math.min(3, n - 1 + k)]); }
       var a = [['音が なくて<br>おどれない', 'きみの 音で<br>おどれる！'], ['きょうしつで<br>れんしゅう', 'ステージに<br>立てた！'], ['ステージの<br>れんしゅう', '新しい おどりが<br>できた！'], ['いつもの<br>ふく', 'ステージの<br>ふく！'], ['はじめは<br>おどれなかった', 'もう アイドル<br>だね！']][n - 1];
       if (n === 5) pane = function (k) { return k ? bl(id, 'dance_D') : bl(id, 'idle'); };
-      draw('kyo', '<div class="gr"><h2>🎉 ' + N[id] + 'が そだった！</h2><div class="two2"><div class="' + (n === 3 || n === 4 ? 'b2' : 'b1') + '">' + pane(0) + '<em>まえ</em><u>' + a[0] + '</u></div><div class="b2">' + pane(1) + '<em>いま</em><u>' + a[1] + '</u></div></div>' + (nx && n < max(id) ? '<div class="nx"><img src="' + P + (n > 2 ? 's_' : 'k_') + id + '.webp" alt=""><span><small>つぎに そだつと</small>' + (n === 1 ? 'ステージで おどれるよ' : n === 2 ? 'もう1つ おどりを おぼえるよ' : n === 3 ? 'ステージの 服を きるよ' : 'さいごの おはなしが ひらくよ') + '</span></div>' : '') + '</div>' + box(id, 3, v, S ? '📖 おはなしを 見る' : 'つぎへ ▶', faces()), 3); dance(); mood(); if (!S) cut(); else if (n < 4) say('g_' + id); on('#g', function () { if (!S) return after(null); story(id, n - 1, function () { next(id, n); }); });
+      draw('kyo', '<div class="gr"><h2>🎉 ' + N[id] + 'が そだった！</h2><div class="two2"><div class="' + (n === 3 || n === 4 ? 'b2' : 'b1') + '">' + pane(0) + '<em>まえ</em><u>' + a[0] + '</u></div><div class="b2">' + pane(1) + '<em>いま</em><u>' + a[1] + '</u></div></div>' + (nx && n < max(id) ? '<div class="nx"><img src="' + P + (n > 2 ? 's_' : 'k_') + id + '.webp" alt=""><span><small>つぎに そだつと</small>' + (n === 1 ? 'ステージで おどれるよ' : n === 2 ? 'もう1つ おどりを おぼえるよ' : n === 3 ? 'ステージの 服を きるよ' : 'さいごの おはなしが ひらくよ') + '</span></div>' : '') + '</div>' + box(id, 3, v, S ? '📖 おはなしを 見る' : 'つぎへ ▶', pay() + faces()), 3); dance(); mood(); if (!S) cut(); else if (n < 4) say('g_' + id); on('#g', function () { if (!S) return after(null); story(id, n - 1, function () { next(id, n); }); });
     }
     // 物語。声と いっしょに せりふが進む。おしても進める
     function story(id, no, back) {
@@ -145,7 +152,7 @@
       on('#g', function () { var i = k + 1; if (!L[i]) return back(); if (A.ontimeupdate) { A.currentTime = L[i][0] + 0.01; if (A.paused) A.play().catch(function () {}); } show(i); });
     }
     function next(id, n) {   // 次の話の予告で終わる
-      var S = H.STORY[id][n]; draw(n > 1 ? 'stg' : 'kyo', '<div class="pp one"><img src="' + fig(id) + '" alt=""></div>' + box(id, 2, n === 1 ? H.DAI['m_' + id][2] : S ? 'またね！ つぎの おはなしは、「' + S.t + '」だよ。' : 'おはなし、ぜんぶ 見て くれて ありがとう！ これからも いっしょに おどろう。', 'つぎへ ▶'), 4); if (n === 1) say('m_' + id); on('#g', road);
+      var S = H.STORY[id][n]; draw(n > 1 ? 'stg' : 'kyo', '<div class="pp one"><img src="' + fig(id) + '" alt=""></div>' + box(id, 2, n === 1 ? H.DAI['m_' + id][2] : S ? 'またね！ つぎの おはなしは、「' + S.t + '」だよ。' : 'おはなし、ぜんぶ 見て くれて ありがとう！ これからも いっしょに おどろう。', '🎵 もう 1かい ひく', '<button class="bk" id="b">おわりに する</button>'), 4); if (n === 1) say('m_' + id); on('#g', hello); on('#b', road);
     }
     // ひらいた話と、これから。聞き直せる
     function road() {
@@ -163,7 +170,7 @@
     }
     // 端末だけに届いた歌（js/uta.js の Uta。無ければ index.html の live() が、弾ける曲で鳴らす）。さわった時に開けた A で鳴らす
     function song(u) { draw('stg', hallin(u.name) + '<p class="cr">' + u.credit + '</p>'); var f = null, out = false, lt = 0, go = function () { if (!f) return load(); hush(); lt = 0; Oto.put(A, f); A.play().catch(function () {}); }; function load() { new Response(u.blob).arrayBuffer().then(function (b) { if (out) return; f = Oto.file(b, 'uta'); if (q('.cr') && q('#l') && !document.hidden) go(); }).catch(function (e) { console.error(e); }); } load();   /* 読めなかった時は「もう1かい」で読み直す */ odoru(function () { return A.paused || A.ended ? null : A.seeking || A.readyState < 2 ? lt : lt = A.currentTime; }, { sec: u.sec });   /* 大きさが変わって入れ直す間は、前の所で待つ（初めの場面に もどさない） */ on('#l', go); on('#e', function () { out = true; hush(); road(); Oto.free(f); }); }
-    return { on: function () { return !!(O() && O().on); }, home: home, hello: hello, stage: stage, start: start, tick: tick, mini: mini, lab: lab, goal: goal, after: after, hall: hall, song: song, dance: dance, odoru: odoru, off: off, fit: fit, road: road, clear: clear, hush: hush, full: function () { return base === 1; }, add: function (s) { add(O(), s); } };
+    return { on: function () { return !!(O() && O().on); }, home: home, hello: hello, stage: stage, start: start, tick: tick, mini: mini, lab: lab, goal: goal, after: after, hall: hall, song: song, dance: dance, odoru: odoru, off: off, fit: fit, road: road, clear: clear, hush: hush, full: function () { return base === 1; }, add: function (s) { add(O(), s); }, gift: pay1 };
   }
   Core.ui = ui; if (typeof module !== 'undefined') module.exports = Core; else g.Idol = Core;
 })(typeof window !== 'undefined' ? window : {});
