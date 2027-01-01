@@ -78,10 +78,11 @@
     if (buf) o.push([buf]); return o;
   }
   // HTMLの文の漢字を かなにする（タグの中は変えない）。小さい子の店とごはんの画面で使う
-  function kana(h) { var b = ''; return String(h).split(/(<[^>]*>)/).map(function (x, i) { if (i % 2 || !x) return x; var r = parse(x, null, b).map(function (p) { return p[1] || p[0]; }).join(''); b = x.slice(-4); return r; }).join('').replace(/[12１２]((?:<[^>]*>)*)(ひとり|ふたり)/g, '$1$2'); }   // 「2人」は ふたり（2ふたり にしない）
+  var MOTO = {};   // かなにした短い言葉 → 元の言葉。ボタンの絵（eoto.js）が、かなのボタンにも同じ絵を付けるため
+  function kana(h) { var b = ''; return String(h).split(/(<[^>]*>)/).map(function (x, i) { if (i % 2 || !x) return x; var r = parse(x, null, b).map(function (p) { return p[1] || p[0]; }).join(''); b = x.slice(-4); if (r !== x && x.length < 14) MOTO[r.trim()] = x.trim(); return r; }).join('').replace(/おおきな(?=[ぁ-ん])/g, 'おおきな ').replace(/[12１２]((?:<[^>]*>)*)(ひとり|ふたり)/g, '$1$2'); }   // 「2人」は ふたり（2ふたり にしない）
   // 画面の道具 E の el・show・ask を、小さい子の時だけ かなにして出す
   function kanaE(E) { var k = function (h) { return E.s().small ? kana(h) : h; }; return Object.assign({}, E, { kana: k, el: function (h) { return E.el(k(h)); }, show: function (h) { return E.show(k(h)); }, ask: function (h, b, c) { return E.ask(k(h), b.map(k), c); } }); }
-  var Ruby = { on: true, parse: parse, HAN: HAN, dup: DUP, kana: kana, kanaE: kanaE };
+  var Ruby = { on: true, parse: parse, HAN: HAN, dup: DUP, kana: kana, kanaE: kanaE, moto: MOTO };
   if (typeof module !== 'undefined') { module.exports = Ruby; return; }
   var SKIP = 'ruby,r-b,.noruby,.wr,select,script,style,svg';
   // すぐ前に続けて見えている字。色だけの箱（b・i・span）をまたぐ。ふりがなの字は数えない

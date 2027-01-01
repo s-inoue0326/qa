@@ -34,7 +34,7 @@
       var D = o.sum(days[day], o.unit);
       D.qs.forEach(function (q) {
         var good = q.mark === 'o' ? 1 : 0, uk = q.b + '|' + q.st, u = U[uk]; n++; ok += good; if (!good) tot[q.mark]++;
-        if (!u) units.push(u = U[uk] = { k: uk, name: q.unit, b: q.b, l: [], sec: [], last: '' }); u.l.push(good); u.last = day; if (q.s) u.sec.push(q.s);
+        if (!u) units.push(u = U[uk] = { k: uk, name: q.unit, b: q.b, l: [], sec: [], last: '' }); u.l.push(good); u.last = day; if (q.s && !q.ho) u.sec.push(q.s);
         var g = GROUP.filter(function (x) { return q.b === 'ma' ? x.ma && x.ma.indexOf(+q.st) >= 0 : x.b === q.b; })[0]; if (g) (P[g.id] = P[g.id] || []).push(good);
         var key = [q.b, q.st, q.k].join('|'), a = A[key] = A[key] || { q: q.q, a: q.a, unit: q.unit, b: q.b, n: 0, miss: 0, pick: {}, last: 1, day: day }; a.n++; a.last = good; a.day = day; if (!good) a.miss++; q.w.forEach(function (w) { a.pick[w] = (a.pick[w] || 0) + 1; });
         if (q.b === 'ma' && q.w.length && q.c) {   // 1回目にえらんだ まちがいだけ。まちがいの選択肢の種類がちがう時に、どちらを選んだか
