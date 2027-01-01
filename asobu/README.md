@@ -1852,6 +1852,7 @@
 - **進み方**：1人で1問できた → 木に実（at 1）→ 次の日の1問で仲間が生まれる（at 2）→ 1週間後の1問で終わり（at 3）。日にちは `hodoNext`。後回しにした問題（`s.ow.at`）があれば、授業の後すぐ その問題へ（`atAgain`）。「できた」は、次の日に ヒントなしで解けた時に数える（保護者のページの記録）。
 - 足す時：`hodo` に番号を1つ、`C.jgKind` に見分け方、`ui.js` の `JGN` に名前、`hodo()` の `les`。先生の授業の一覧・古い案内（`jgAsk`・`jgDue`・`jgNext`）には出ない。
 - `hodoki.js` の `les`：`kara`（からの数）・`al`（始めから紙を出す）・`kami`（紙の高さ）・`tama: false`（黒い たまごを出さない）・`toi`（始めに出す式の文字）。`Hodoki.tree({ stage, mc3: true })`＝下のしるしを3つに。
+- **ka1 の文の見分けを直したら、必ず `node asobu/test/kakebun_hyou.js .`（文の形×九九63組×数の書き方の固定の表）。まちがえた文は、直す前に表へ足す。**
 - 点検：`test/hodo.js`（`KYO=1` で教室だけ、`BUN=1` で かけ算の文だけ）・`test/hiku3.js`（`KATA=1`）・`test/kake22.js`。
 
 ## 書き順を見る（`Kanji.jun`・`write.js` の `lesson`、2026-12-30）
