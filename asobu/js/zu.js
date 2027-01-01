@@ -266,7 +266,7 @@ var d = p.e === q.e;   // 置きかえは1回だけ（物の名前が「オレ�
     if ((m = new RegExp('^(?:(はし|となり)がいい、?)?(?:' + NM + 'は、?)?(右|左)から(?:何|なん)番目(?:ですか)?$').exec(q))) { w = m[1] || ''; d = m[3]; if (say && m[2] && na(m[2]) !== na(say) || w && !m[2] || iru(m[2] || say)) return null; ko = m[2] || say; } else if ((m = /^(?:のこり|残り)は、?(?:(右|左)から)?(?:何|なん)番目(?:ですか)?$/.exec(q))) { w = 'のこり'; d = m[1] || d; if (!d) return null; } else return null;
     if (end && w || !end && !w) return null;
     function aki(S) { for (var l = [], i = 1; i <= n; i++) if (!S(i) && (end ? i === at(end, 1) : w === 'はし' ? i === 1 || i === n : w === 'となり' ? S(i - 1) || S(i + 1) : true)) l.push(i); return l; }
-    a = a.replace(/ひだり/g, '左').replace(/みぎ/g, '右'); if (/右|左/.test(a.split(d + 'から').join(''))) return null; if (/\d(?!番目|$)/.test(a) || w !== 'のこり' && (doubutsu(a).match(new RegExp(NAMAE, 'g')) || []).some(function (v) { return na(v) !== na(ko) && iru(v); })) return null;   // 答えに書いてある向きが、聞かれた向きと ちがう
+    a = a.replace(/ひだり/g, '左').replace(/みぎ/g, '右'); if (/右|左/.test(a.split(d + 'から').join(''))) return null; if (/\d(?!(?:番|ばん)(?:目|め)|人目|人め|$)/.test(a) || w !== 'のこり' && (doubutsu(a).match(new RegExp(NAMAE, 'g')) || []).some(function (v) { return na(v) !== na(ko) && iru(v); })) return null;   // 答えに書いてある向きが、聞かれた向きと ちがう
     // U の1つずつを「すわっている」「空いている」の両方で読み、場所が1つに決まる読み方を全部集める。読み方で場所が変わる時は、ちがう所へ さそうので絵を出さない。答えと比べるのは その後
     var K = Object.keys(U), b; for (C = [], b = 0; b < 1 << K.length; b++) { var l = aki(function (k) { return !!P[k] && (!U[k] || !!(b >> K.indexOf(String(k)) & 1)); }); if (l.length === 1 && C.indexOf(l[0]) < 0) C.push(l[0]); }
     if (C.length !== 1 || at(d, C[0]) !== z) return null; var DK = d === '左' ? '左《ひだり》' : '右《みぎ》';
