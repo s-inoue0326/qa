@@ -151,30 +151,38 @@
     // r.like＝数字を変えた問題の文。元の問題と番号（k）が同じなので、文が違えば別の1問に数える（数えないと、宿題が終わった後は 何問解いてもブロック・岩・家が進まない）
     C.matsu = function (s, day) { var h = s.hero; if (!s.small || s.small.age !== 5) { delete h.mat; delete h.ake; return 0; } return T.matsu(h, dayNo(day), h.limd === day); };   // ボスの扉で、追い越さない相手を待つ日数。本人が決めたのは5歳だけ
     C.solved = function (s, r, day) { s.solve = (s.solve || 0) + 1; if (r && day && r.sub !== 'pk') C.eggAsk(s, r, day); if (r && r.right && !r.quit && !r.same) { if (C.tane(s, r.small || !r.k ? '' : (r.sub || 'ma') + '|' + r.k + (r.like ? '|' + r.like : ''), day)) s.digok = (s.digok || 0) + 1, s.ieok = (s.ieok || 0) + 1; } C.gift(s); };
-    // 正解の数 s.tane（減らない）。自分の家の材料と、まわりの町が、これで増える。1回目で合った時だけ・同じ問題は1日1回だけ数える（覚えた答えの連打で増やさないため。コインと同じ考え）
+    // 正解の数 s.tane（減らない）。家の材料と町は、下の s.iet で増える。1回目で合った時だけ・同じ問題は1日1回だけ数える（覚えた答えの連打で増やさないため。コインと同じ考え）
     // 正解した所から呼ぶのは、ここ1か所。k＝問題を見分ける字（'' なら毎回数える）、n＝まとめて数える時の数
-    C.tane = function (s, k, day, n) { if (k) { var d = s.taneD = s.taneD && s.taneD.d === day ? s.taneD : { d: day, k: {} }; if (d.k[k]) return false; d.k[k] = 1; } s.tane = (s.tane || 0) + (n == null ? 1 : n); return true; };
-    C.taneHas = function (s, k, day) { return !!(s.taneD && s.taneD.d === day && s.taneD.k[k]); };   // その問題は、今日もう数えたか
+    C.tane = function (s, k, day, n) {
+      var h = C.ieNow(), m = n == null ? 1 : n, d; C.ieTane(s);
+      if (k) { d = s.taneD = s.taneD && s.taneD.d === day ? s.taneD : { d: day, k: {} }; if (h && !(d.h = d.h || {})[k]) { d.h[k] = 1; s.iet += m; } if (d.k[k]) return false; d.k[k] = 1; } else if (h) s.iet += m;
+      s.tane = (s.tane || 0) + m; return true;
+    };
+    // 家のブロック・特別な材料・町の力は、自分の家（まわりの町・外の世界も）で解いた正解 s.iet だけで増える。冒険・ミニゲーム・レースの正解では増えない（本人 2027-01-01）。
+    // 前の記録は、その時までの正解 s.tane から始める＝今ある分は1つも減らない。C.ieNow＝今 家にいるか（ui.js が入れる）
+    C.ieNow = function () { return false; };
+    C.ieTane = function (s) { if (s.iet == null) { s.iet = s.tane || 0; s.iem = 5 * (s.clear || 0) + 3 * Object.keys(s.kagu || {}).reduce(function (n, k) { return n + (s.kagu[k] || 0); }, 0); } return s.iet; };
+    C.taneHas = function (s, k, day) { return !!(s.taneD && s.taneD.d === day && s.taneD.h && s.taneD.h[k]); };   // その問題は、今日もう家で数えたか
     // 特別な材料（rules.json の zai）。正解 per 問ごとに1箱、中身は list の順（くじではない）。注文のお礼の部品は s.zai に足す。置いても減らない（置ける数＝持っている数−置いた数）
-    C.zaiBox = function (s) { return Math.floor((s.tane || 0) / R.zai.per); };
+    C.zaiBox = function (s) { return Math.floor(C.ieTane(s) / R.zai.per); };
     C.zaiAt = function (i) { return R.zai.list[i % R.zai.list.length]; };
     C.zaiHave = function (s) { var o = Object.assign({}, s.zai), i; for (i = C.zaiBox(s) - 1; i >= 0; i--) { var z = C.zaiAt(i); o[z.k] = (o[z.k] || 0) + z.n; } return o; };
-    C.zaiNext = function (s) { var z = C.zaiAt(C.zaiBox(s)); return { k: z.k, n: z.n, name: z.name, per: R.zai.per, on: (s.tane || 0) % R.zai.per }; };
+    C.zaiNext = function (s) { var z = C.zaiAt(C.zaiBox(s)); return { k: z.k, n: z.n, name: z.name, per: R.zai.per, on: C.ieTane(s) % R.zai.per }; };
     // 外の世界（tochi/soto.js）。勝った時の材料、宝箱、その土地に見えているモンスター（出る子は W.pick。見るだけなので記録は変えない）、戦うマスの番号
     function sotoPut(s, z, n) { s.zai = s.zai || {}; s.zai[z.k] = (s.zai[z.k] || 0) + n; return { k: z.k, n: n, name: z.name }; }
-    // 自分の家のブロック。はじめて来た時に、もう置いてある分＋start こ。あとは1回目の正解1つで per こ ふえる（へらない）。「何こ いる？」に当てた時も同じ per こ
-    C.bricks = function (s, used) { var t = s.tochi = s.tochi || {}, B = R.zai.brick; if (!t.br) t.br = { b: (used || 0) + B.start, t: s.tane || 0, s: null, v: 2 }; else if (!t.br.v) brickCut(s, used || 0); return t.br.b + (t.hako || 0) + Math.max(0, (s.tane || 0) - t.br.t) * B.per; };
+    // 自分の家のブロック。はじめて来た時に、もう置いてある分＋start こ。あとは家で解いた1回目の正解1つで per こ ふえる（へらない）。「何こ いる？」に当てた時も同じ per こ
+    C.bricks = function (s, used) { var t = s.tochi = s.tochi || {}, B = R.zai.brick; if (!t.br) t.br = { b: (used || 0) + B.start, t: C.ieTane(s), s: null, v: 2 }; else if (!t.br.v) brickCut(s, used || 0); return t.br.b + (t.hako || 0) + Math.max(0, C.ieTane(s) - t.br.t) * B.per; };
     C.hako = function (s, m) { var t = s.tochi = s.tochi || {}, n = m || R.aida.give; t.hako = (t.hako || 0) + n; return n; };   // 仲間が運んで来た宝箱（js/aida.js）の中身。家のブロックが いつも同じ数だけ ふえる（くじにしない）
     // はじめに 150こ 渡していた記録を、一度だけ直す（本人 2026-12-28「多すぎる。使っていない分は大幅に減らして」）。減らすのは、ただで渡した分の残りだけ。
     // 建てた物・正解で ふえた分・「何こ いる？」で もらった分は減らさない。もらった分が はっきりしない時（前の日の分）は、減らさない
     function brickCut(s, used) {
       var t = s.tochi, r = t.br, B = R.zai.brick, e = t.e || { l: [] }, est = e.l.reduce(function (n, k) { var m = /^([a-z]+)(\d+)x(\d+)(?:x(\d+))?$/.exec(k); return n + (!m ? 0 : m[4] ? ((+m[2] + +m[3]) * 2 - 4) * m[4] : m[2] * m[3]); }, 0), left = r.b - est - used;   // left＝ただで渡した分の残り
-      r.v = 2; r.b += Math.max(0, (s.tane || 0) - r.t) * B.old8; r.t = Math.max(r.t, s.tane || 0);   // もう ふえた分は、前の数（1問8こ）のまま受け取る
+      r.v = 2; r.b += Math.max(0, C.ieTane(s) - r.t) * B.old8; r.t = Math.max(r.t, C.ieTane(s));   // もう ふえた分は、前の数（1問8こ）のまま受け取る
       if ((t.eo || 0) <= e.l.length) r.b -= Math.max(0, Math.min(B.old, left) - B.start);
     }
     // 「ブロックには数がある」と はじめに1回だけ知らせる（使い放題だった子が、急に減ったと驚かないように）
     C.brickHi = function (s) { var r = s.tochi.br; if (r.hi) return false; r.hi = 1; return true; };
-    C.brickUp = function (s) { var r = s.tochi.br, n = s.tane || 0, u = r.s == null ? 0 : Math.max(0, n - r.s) * R.zai.brick.per; r.s = n; return u; };   // 前に来た時から ふえた数
+    C.brickUp = function (s) { var r = s.tochi.br, n = C.ieTane(s), u = r.s == null ? 0 : Math.max(0, n - r.s) * R.zai.brick.per; r.s = n; return u; };   // 前に来た時から ふえた数
     // 地下の光る石（tochi/chika.js）。問題を1つ解いたら、めずらしい材料を R.soto.chika の順に。B＝その石に出した問題の記録（n は解いた数）
     C.chikaGem = function (s, B) { if (!B || !(B.n > 0) || B.over) throw new Error('といていない'); var l = R.soto.chika, t = s.tochi = s.tochi || {}, z = l[(t.gn || 0) % l.length]; B.over = 'win'; t.gn = (t.gn || 0) + 1; return sotoPut(s, z, z.n); };
     // 海の底の貝（tochi/umi.js）。B＝その貝に出した問題の記録。同じ貝は 1日1回
@@ -193,7 +201,7 @@
     C.sotoNode = function (s) { for (var n = Math.min(s.clear, C.last); n > 0 && A.nodes[n].kind !== 'battle'; n--); return n; };
     C.sotoFoes = function (s, b, n) { var q = JSON.parse(JSON.stringify(s)), l = [], i, k = C.sotoNode(s), r = G.rng((s.clear + 1) * 7919 + (s.sotoN || 0) * 31 + b.length * 101 + b.charCodeAt(0)); W.st(q).got = []; for (i = 0; i < 9 && l.length < (n || 3); i++) { var id = W.pick(q, { c: C.chap(q), i: C.foeIdx(q, k), tile: b }, r); if (l.indexOf(id) < 0) l.push(id); } return l; };
     C.zaiGift = function (s, give) { var l = R.zai.gift, z = l[(s.zaiN || 0) % l.length]; if (give) { s.zaiN = (s.zaiN || 0) + 1; s.zai = s.zai || {}; s.zai[z.k] = (s.zai[z.k] || 0) + z.n; } return z; };   // 注文のお礼。give＝渡す（無ければ、次の物を見るだけ）
-    C.machi = function (s) { return (s.tane || 0) + 5 * (s.clear || 0) + 3 * Object.keys(s.kagu || {}).reduce(function (n, k) { return n + (s.kagu[k] || 0); }, 0); };   // 町の力＝正解1・冒険の章の中の1マス5・買った家具3
+    C.machi = function (s) { return C.ieTane(s) + (s.iem || 0); };   // 町の力＝家にいる間の正解 s.iet（下の数は、この形にする前に冒険のマス・買った家具で付いた分。減らさない。本人 2027-01-01「冒険では増やさない」）
     // 岩をほる：お話を進める1回は いつでも。2回目からは、問題を digNeed 問 正解するごとに1回。とちゅうの岩は つづきから。あと何問かを返す（0＝ほれる）
     C.digLeft = function (s, n) { return n === s.clear || s.dig[n] ? 0 : Math.max(0, R.digNeed - (s.digok || 0)); };
     C.digStart = function (s, n) { if (s.dig[n]) return s.dig[n]; if (C.digLeft(s, n)) return null; if (n !== s.clear) s.digok -= R.digNeed; return s.dig[n] = { w: C.wall(s), hp: null, got: [] }; };
