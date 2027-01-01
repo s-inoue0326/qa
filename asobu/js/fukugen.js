@@ -9,7 +9,7 @@
   // now＝今の記録、old＝控えの記録。名前・大人の記録の印・遠隔の控え（同じ依頼を2回入れないため）・追い越さない数字は、今のまま
   function merge(now, old) {
     var o = JSON.parse(JSON.stringify(old)); if (now.hero && now.hero.name) o.hero.name = now.hero.name; ['en', 'oya'].forEach(function (k) { if (now[k] === undefined) { if (k !== 'en') delete o[k]; } else o[k] = JSON.parse(JSON.stringify(now[k])); });
-    if (now.hero && now.hero.lim != null) o.hero.lim = now.hero.lim; else delete o.hero.lim; if (o.hero) ['mat', 'ake', 'limd', 'hz'].forEach(function (k) { delete o.hero[k]; }); o.at = (now.at || 0) + 1; o.sv = 1; return o;   // at を1つ進める＝開いたままの古い画面が、戻した記録を上書きしないため（save.js の newer）
+    if (now.hero && now.hero.lim != null) o.hero.lim = now.hero.lim; else delete o.hero.lim; if (o.hero) ['mat', 'ake', 'limd'].forEach(function (k) { delete o.hero[k]; }); o.at = (now.at || 0) + 1; o.sv = 1; return o;   // at を1つ進める＝開いたままの古い画面が、戻した記録を上書きしないため（save.js の newer）
   }
   // to より後に遊んだか。ks＝1問ごとの記録の鍵（番号|日付|時こく）
   function later(now, ks, to) { return ks.some(function (k) { return +k.split('|')[2] >= to; }) || (now.log || []).some(function (e) { return e.t >= to; }); }

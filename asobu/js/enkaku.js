@@ -27,9 +27,7 @@
   function once(c) { return c.austop && Object.keys(c).length === 1; }   // 戻す物が無い依頼
   // たまごを1つ とどける（本人 12-30）＝{ friend: 't1' }。中継が通す形（英字1つと数字）を使うので、中継は変えずに送れる。t で始まる子は作らない。1日の数・敵が落とした数には入れない。もどせない
   // 進化の進み（いっしょに解いた数・日数・姿）を、はじめの子 p1〜p4 から、今のはじめの仲間へ引きつぐ（本人 12-31）＝{ friend: 'u3' }（数字は渡す側）。中継は変えずに送れる。u で始まる子は作らない。もどせない
-  function tama(c) { return c.friend === 't1' || hiki(c) || hazu(c); }
-  // 追い越さない決まりを外す（親の画面の「決めない」と一緒に送る）＝{ friend: 'l0' }。中継は変えずに送れる。l で始まる子は作らない。もどすのは、親の画面で相手を選び直す
-  function hazu(c) { return c.friend === 'l0'; }
+  function tama(c) { return c.friend === 't1' || hiki(c); }
   function hiki(c) { return /^u[1-4]$/.test(c.friend); }
   // 仲間の育つ速さの倍率（本人 2027-01-01）＝{ friend: 'v15' }（1.5倍。v1〜v30、v0＝学年の決まりにもどす）。中継は変えずに送れる。v で始まる子は作らない。もどせる
   function haya(c) { return /^v([0-9]|[12]\d|30)$/.test(c.friend); }
@@ -40,8 +38,6 @@
     if (has(s, id)) return { ok: 1, again: 1 }; if (!check(c)) return { ng: 'katachi' }; if (!s.friend || !Array.isArray(s.friends)) return { ng: 'mada' };
     if ('plan' in c && !('os' in c) && !Plan.can(s.small) || 'plan' in c && 'os' in c && c.os !== 'y5') return { ng: 'nenrei' };   // 5・6さい の冒険の子だけ
     if (tama(c) && Object.keys(c).length > 1) return { ng: 'katachi' }; if (hiki(c)) { if (!D.C.palPass(s, 'p' + c.friend[1], starter(s))) return { ng: 'nai' }; }
-    else if (hazu(c)) { if (s.hero.lim) s.hero.hz = D.C.kyou(); }
-   
     else if (tama(c)) { if (!D.C.T.eggGet(s.hero, s.friends)) return { ng: 'ippai' }; if (D.C.kiro) D.C.kiro(s, D.C.kyou(), 'e', 'oya'); (s.news = s.news || []).push({ k: 'egg', id: '' }); }
     var L = (s.en = s.en || { log: [] }).log, w = {}; if (tama(c)) w = {}; else if ('undo' in c) {
       var t = has(s, c.undo), last = L.filter(function (x) { return !x.off && !x.c.undo && !once(x.c) && !tama(x.c); }).pop(); if (!t || t.off || t.c.undo || tama(t.c)) return { ng: 'nai' }; if (t !== last) return { ng: 'jun' };   // 新しい物から順に戻す
@@ -82,7 +78,7 @@
       if (s.san) put(s.san, 'on', o.san); if (o.hg.grade !== to.grade && copy(s.hero.grade) === to.grade) { HG.forEach(function (k) { put(s.hero, k, o.hg[k]); }); put(s, 'grade', o.grade); } }
   }
   function kazu(n) { return Number.isInteger(n) && n >= 1 && n <= 999; }   // 追い越さない相手のレベルとして使える数字か。この1か所で決める
-  function setLim(s, n) { if (kazu(n)) s.hero.lim = n; else if (n === null) ['lim', 'limd', 'mat', 'ake', 'hz'].forEach(function (k) { delete s.hero[k]; }); }   // 形のちがう数字が届いた時は、前の数字のまま
+  function setLim(s, n) { if (kazu(n)) s.hero.lim = n; else if (n === null) ['lim', 'limd', 'mat', 'ake'].forEach(function (k) { delete s.hero[k]; }); }   // 形のちがう数字が届いた時は、前の数字のまま
   // 名前は、入れた後は中継へ返さない
   function noName(c) { if (!c || !('nm' in c)) return c; var o = copy(c); delete o.nm; o.oya = o.oya !== false; return o; }
   // 親の画面に出す、今の値。名前は入れない
@@ -90,7 +86,7 @@
     var o = {}; OPT.forEach(function (k) { o[k] = s.opt && s.opt[k] ? 1 : 0; });
     return { id: id, kind: s.hero && s.hero.kind === 'girl' ? 'girl' : 'boy', lv: s.hero && s.hero.lv || 1, coin: s.coin || 0, friend: s.friend || '', first: s.friends ? starter(s) : '', friends: (s.friends || []).slice(0, 220).join(','), ans: s.ans && s.ans.m || 'step', rq: s.restQ && s.restQ.m || 'norm', mode: s.opt && s.opt.mode || 'normal', opt: o, small: s.small && s.small.age || 0, sch: s.pack && s.pack.g || 0, at: s.at || 0, ne: s.opt && s.opt.noneru ? '' : (s.neL || []).slice(-7).map(function (x) { return x.d + x.k + (x.c ? 1 : 0) + (x.v || '-'); }).join(','), log: (s.en && s.en.log || []).slice(-6).map(function (x) { return { id: x.id, at: x.at, off: x.off ? 1 : 0, c: noName(x.c) }; }) };
   }
-  var X = { KEYS: KEYS, OPT: OPT, FIRST: FIRST, check: check, apply: apply, state: state, has: has, once: once, tama: tama, setLim: setLim, haya: haya, hazu: hazu, limit: limit };
+  var X = { KEYS: KEYS, OPT: OPT, FIRST: FIRST, check: check, apply: apply, state: state, has: has, once: once, tama: tama, setLim: setLim, haya: haya, limit: limit };
   if (typeof module !== 'undefined') { module.exports = X; return; }
   root.Enkaku = X;
 
@@ -102,10 +98,12 @@
     });
   }
   // きょうだいを追い越さないための数字（中継から、相手のレベルだけが届く）。電波が無い時は、記録に残っている最後の数字のまま
-  // 数字が抜けて届いても、外さない（前の数字のまま）。中継の返事だけでは「組を外した」と「抜けた」を見分けられず、まちがえると扉が開いて追い越すため。外すのは、親の画面で「決めない」を押した時に届く { friend: 'l0' } だけ
-  // 「決めない」が届いた日（hero.hz）は、まだ外さない。次の日からの返事で、組が無いと分かったら外す。その間に1度でも数字が届けば（親が選び直していれば）、外すのをやめる
-  //   その日に外すと、古い「決めない」・遅れた返事・親の選び直しの行きちがいで、ためた経験値の分だけ何レベルも追い越し、後で直せないため。待つ間も扉は3日で開く（C.matsu）
-  function limit(l, id, h, day) { if (!h || !l || typeof l !== 'object' || Array.isArray(l)) return; if (kazu(l[id])) { h.lim = l[id]; h.limd = day; delete h.hz; } else if (h.hz && h.hz < day && !(id in l)) setLim({ hero: h }, null); }
+  // 数字が抜けて届いても、すぐには外さない（前の数字のまま）。中継の返事だけでは「組を外した」と「抜けた」を見分けられず、まちがえると追い越して、後で直せないため
+  //   親の画面で「決めない」を選ぶと、数字が届かなくなる。最後に届いた日（hero.limd）から7日たった後の返事にも無ければ、外す。その前に1度でも届けば、日は数え直し（扉は、5歳なら7日までに開く＝C.matsu）
+  function limit(l, id, h, day) {
+    if (!h || !l || typeof l !== 'object' || Array.isArray(l)) return; if (kazu(l[id])) { h.lim = l[id]; h.limd = day; return; } if (h.lim == null || id in l) return;
+    var n = (Date.parse(day) - Date.parse(h.limd)) / 864e5; if (n >= 7) setLim({ hero: h }, null); else if (!(n >= 0)) h.limd = day;   // 日が無い・今日より先（端末の時計が直った）なら、今日から数える
+  }
   // 今の様子を送り、たまっている依頼をもらう
   async function ask() {
     if (busy || document.hidden || !H || Date.now() < wait) return; busy = true;
