@@ -1,5 +1,6 @@
 // 「問題だけを先に見せる」（「わかった！」を押すと答えの札が出る）の画面の点検。node asobu/test/yonde_look.js <qaフォルダ> <出力先>。SIZES=412x780,… で大きさを選べる
 // 種類：osu＝「わかった！」を押す、sugu＝出てすぐ押す、oto0＝効果音を切っている、kage＝かくれた札が十字キーなどで押された、matsu＝押さずに待つ（45秒で出る）、hinto＝押す前にヒントを見て もどる、memo＝押す前に計算メモを開く
+require('./tobasu.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_yonde', bad = 0;
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });

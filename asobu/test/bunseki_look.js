@@ -1,4 +1,5 @@
 // node asobu/test/bunseki_look.js <qaフォルダ> <出力先> … ステータスの「できたブロック」と、おうちの方への「弱点の分析」を、作った記録で開いて写真を撮る
+require('./tobasu.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_bunseki', KID = '/tmp/seicho_kids.json', bad = 0; require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'seicho.js'), KID, new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10)]); fs.mkdirSync(OUT, { recursive: true });
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 function ok(k, c, x) { if (!c) bad++; console.log(c ? 'ok' : 'NG', k, c ? '' : x); }

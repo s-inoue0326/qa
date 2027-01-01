@@ -1,7 +1,7 @@
 // 画面。ルールの計算は engine.js / core.js、絵の場所は data/art.json、話は data/town.json。ここには数字を書かない。
 (function () {
   'use strict';
-  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=219', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
+  var app = document.getElementById('app'), R, A, ART, DEX, KAN, WORDS, ALLK, KW, ALLW, C, s, T = Clock, V = '?v=220', GIRL = null, KIDS = [], shots = {}, scene = 0, rested = false, NM = [], OWN = '';   // NM＝名前の一覧、OWN＝この端末を使う子の記録（namae.js の own）
   // 夜の終わり（yoru.js）。古い index.html のままで読まれていない時は、何もしない代わりを使う
   var Yoru = window.Yoru || { on: function () { return false; }, late: function () { return false; }, turn: function () { return null; }, start: function () {}, adult: function () {} };
   function el(html) { var d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; }
@@ -350,7 +350,7 @@
       C.osusume(s, 'g' + kg, !!kid.c, Chiisai); s.friend = A.starters[0].id; s.friends = [s.friend]; s.seen.fast = 1; log('start', 0); apply(); gradeSet(); await dressUp(); await save(); if (me === scene) homework();
     });
   }
-  // 前の版（?v=219 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
+  // 前の版（?v=220 まで）で作って、届け忘れた問題（draft）。ここから食べられるようにする
   function late() { var here = '.title:not(.nmt) .gos', g = $(here); if (g && !$('#lt')) Pack.get('draft').then(function (d) { if (!d || !d.q || !d.q.length || g !== $(here) || $('#lt')) return; var b = el('<button id="lt">作った問題が 残っています<small>押すと、食べて始まる（' + d.q.length + '問）</small></button>'); b.addEventListener('click', async function () { b.disabled = true; var D = today(), id = 't' + D.slice(2).replace(/-/g, '') + ('00000' + Math.floor(Math.random() * 16777216).toString(16)).slice(-6); await Pack.add({ id: id, d: D, g: d.g, t: QuizKyouka.plain(d.t || '').slice(0, 24) || '宿題', q: d.q }); await Pack.put('draft', null); EAT = id; feed(); }); g.insertBefore(b, g.firstChild); }).catch(function () {}); }
   // 宿題を撮るページへ。だれの宿題か（記録の番号）を渡す。学校の学年は、紙の判定に使うので、まだなら先に聞く
   async function toToru() {
@@ -3183,6 +3183,12 @@
     if (!document.querySelector('[data-jk]')) return; var d = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10), draw = function (e) { return '<svg viewBox="0 0 109 109" width="56" height="56" style="background:#fff;border:1px solid #b9ab90;border-radius:6px;vertical-align:middle">' + e.map(function (l) { return '<polyline points="' + Kanji.unpack(l).map(function (p) { return p.join(','); }).join(' ') + '" fill="none" stroke="#2b2340" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'; }).join('') + '</svg>'; };
     Kiroku.since(GameSave.id(), d).then(function (D) { var I = {}; Object.keys(D).sort().forEach(function (k) { D[k].sort(function (a, b) { return a.t - b.t; }).forEach(function (e) { if (e.b === 'kj' && e.ink) (I[e.k] = I[e.k] || []).push(e.ink); }); }); document.querySelectorAll('[data-jk]').forEach(function (td) { var l = I[td.dataset.jk]; td.innerHTML = !l ? '−' : draw(l[0]) + (l.length > 1 ? ' → ' + draw(l[l.length - 1]) : ''); }); }).catch(function (e) { console.error(e); });
   }
+  // 親が「合っていた」にした問題を、くわしい記録と紙の印に当てる（oshi.js の naoDue・naoDone）。1つずつ。記録に書けてから覚えるので、途中で閉じても次に続きから当たる
+  var naoB = false;
+  async function naoshita(m) {
+    var v = s, id = GameSave.id(), l = OS.naoDue(s, m), c = 0; if (naoB || HOLD || !l.length) return; naoB = true;
+    try { for (var d of l) { var e = await Kiroku.nao(id, d.t, d.on); if (s !== v || GameSave.id() !== id) return; OS.naoDone(s, m, d, e); c++; } } catch (x) { console.error(x); } finally { naoB = false; if (c && s === v) keepAll(); }
+  }
   function weakHtml(box) {
     if (!box) return; var pc = function (v) { return v == null ? '−' : Math.round(v * 100) + '%'; }, md = function (d) { return +d.slice(5, 7) + '/' + +d.slice(8); };
     weakData(true).then(function (r) {
@@ -3290,7 +3296,7 @@
   }
   // ---- 親のリモコン（js/rimocon.js）---- 止める・終わる時間・音。どの場面でも効く
   function rimocon() {
-    Rimocon.start({ os: function () { return s ? { w: GameSave.id(), l: OS.board(s, today()) } : null; }, mark: function (m) { var o = {}, w = s && GameSave.id() + ':'; if (!s) return false; Object.keys(m).forEach(function (k) { if (!k.indexOf(w)) o[k.slice(w.length)] = m[k]; }); if (!OS.far(s, o)) return false; keepAll(); OshiE.draw(); return true; }, mid: tateru, machi: machi, tsu: tsuzuki, save: function () { return s; }, put: keepAll, ready: nightOk, stop: function () { Yomi.stop(); return halt(); }, place: function () { return s ? doko() : 't'; },
+    Rimocon.start({ os: function () { return s ? { w: GameSave.id(), l: OS.board(s, today()) } : null; }, mark: function (m) { var o = {}, w = s && GameSave.id() + ':'; if (!s) return false; Object.keys(m).forEach(function (k) { if (!k.indexOf(w)) o[k.slice(w.length)] = m[k]; }); naoshita(o); if (!OS.far(s, o)) return false; keepAll(); OshiE.draw(); return true; }, mid: tateru, machi: machi, tsu: tsuzuki, save: function () { return s; }, put: keepAll, ready: nightOk, stop: function () { Yomi.stop(); return halt(); }, place: function () { return s ? doko() : 't'; },
       pal: function () { if (!s || !s.friend) return null; var a = friendArt(s.friend), t = ART.starters[s.friend]; return { n: s.friend, idle: a.idle, joy: a.joy || a.idle, sleep: C.stage(s, s.friend) < 2 && t && (t.sleep || t.nemu) || '', flip: a.flip }; },
       good: function (t) { if (s && Ochi.good(s, t)) save(); },   // 「しずめる」の記録に、おちつけたまでの秒を足す（ochi.js）
       heart: function (d) { var r = s && C.homeru(s, d), a = r && friendArt(s.friend); if (!r) return null; keepAll(); return Object.assign(r, { pic: a.joy || a.idle, flip: a.flip }); },

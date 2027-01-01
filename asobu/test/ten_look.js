@@ -1,5 +1,6 @@
 // 7大天使の話を、本物の流れ（大ボスに勝った後）で通して写す。絵がまだの天使は、出る事だけ見る（ONB=1 で全員を出したつもりで見る）
 // PLAYWRIGHT=… [SMALL=1] [ONB=1] [CH=3,6,9,10] node asobu/test/ten_look.js <qaフォルダ> <出力先> [810x1080,…]
+require('./tobasu.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/ten', bad = 0, B = process.env.ONB, SM = !!process.env.SMALL;
 var A = JSON.parse(fs.readFileSync(ROOT + '/asobu/data/town.json', 'utf8')), R = JSON.parse(fs.readFileSync(ROOT + '/asobu/data/rules.json', 'utf8')), TEN = A.tale.ten, MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 if (B) TEN.list.forEach(function (x) { x.on = 1; }); var ALL = TEN.list.every(function (x) { return x.on; }), CH = (process.env.CH || '3,6,9,10').split(',').map(Number); fs.mkdirSync(OUT, { recursive: true });

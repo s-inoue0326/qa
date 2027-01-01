@@ -1,4 +1,5 @@
 // 画面の拡大とずれ：大きくなっても全部が見え、押した所がずれず、2本指で歩き出さないか。PLAYWRIGHT=… node asobu/test/kakudai.js <qaフォルダ> <出力先>
+require('./tobasu.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_kakudai', bad = 0;
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); if (f.endsWith('asobu/index.html')) b = Buffer.from(String(b).replace(', maximum-scale=1', '')); r.end(b); }); });   // Safari は maximum-scale を守らないことがあるので、無い時を試す
