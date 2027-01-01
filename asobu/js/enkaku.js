@@ -94,7 +94,7 @@
   if (typeof module !== 'undefined') { module.exports = X; return; }
   root.Enkaku = X;
 
-  var H = null, O = null, me = null, Q = [], since = {}, bad = {}, dirty = false, busy = false, doing = false, wait = 0, sent = '', LIM = null, GOT = 0, BK = '', EVERY = 20000;
+  var H = null, O = null, me = null, Q = [], since = {}, bad = {}, dirty = false, busy = false, doing = false, wait = 0, sent = '', LIM = null, GOT = 0, NASI = {}, BK = '', EVERY = 20000;
   function keepCopy(who, id, s) {                  // 変える前の写し。作れなくても、変える前の値は s.en に残るので進める
     return new Promise(function (ok) {
       setTimeout(ok, 3000); var q = indexedDB.open('kids_save_en', 1); q.onupgradeneeded = function () { q.result.createObjectStore('save'); }; q.onerror = function () { ok(); };
@@ -106,7 +106,11 @@
   // 相手を選び直した後に届いた、前の「決めない」か（組がある返事と一緒に届いた物）。1度そう見た番号は端末に残し、開き直した後や、数字が抜けた返事と一緒に届いた時も入れない。中継には「入れない」と返すので、次の返事からは消える
   function furui(q, lim, S) { if (!hazu(q.c)) return false; var l = (S.get() || '').split(',').filter(Boolean); if (l.indexOf(q.id) >= 0) return true; if (!lim || !kazu(lim[q.who])) return false; S.set(l.concat(q.id).slice(-20).join(',')); return true; }
   // 組があるのか無いのか はっきりしない返事（lim の項目が無い・使えない数字）の時は、「決めない」を入れずに次の返事を待つ
-  function matsu(q, lim) { return hazu(q.c) && (!lim || typeof lim !== 'object' || Array.isArray(lim) || q.who in lim && !kazu(lim[q.who])); }
+  //   「組が無い」と はっきり分かる返事が、1分より長く・3回つづくまでも待つ。1回の返事だけで外すと、遅れて届いた返事や、途中で親が選び直した時に、ためた経験値でいくつもレベルを追い越すため。M＝{ 番号: { n 回数, t 初めの時 } }
+  function matsu(q, lim, M, t) {
+    if (!hazu(q.c)) return false; if (!lim || typeof lim !== 'object' || Array.isArray(lim) || q.who in lim) { delete M[q.id]; return true; }
+    var m = M[q.id] = M[q.id] || { n: 0, t: t }; m.n++; return m.n < 3 || t - m.t < 60000;
+  }
   var ST = { get: function () { try { return localStorage.getItem('en_furui'); } catch (e) { return ''; } }, set: function (v) { try { localStorage.setItem('en_furui', v); } catch (e) {} } };
   function limit() { var s = LIM && O.save(); if (s && s.hero && LIM[O.id()] != null) setLim(s, LIM[O.id()]); }   // 届いた日（limd）は ask で付ける
   // 今の様子を送り、たまっている依頼をもらう
@@ -121,7 +125,8 @@
       var F = root.Fukugen; if (F) { await F.ready; if (F.done) x.bkd = F.done; if (BK) x.bk = BK; }   // 記録を控えへ戻す依頼（fukugen.js）
       var r = await H.call('enGet', [x]); if (x.kids) sent = j; if (r && r.want) sent = ''; var ids = done.map(function (d) { return d.id; });
       BK = r && r.bk && r.bk.id || ''; if (F && r && r.bk) { if (r.bk.z) F.got(r.bk, H, O.rest, O.osi); else if (!F.done || F.done.id !== BK) setTimeout(ask, 1500); } if (r && r.lim && typeof r.lim === 'object') LIM = r.lim; limit(); if (r && r.lim && kazu(r.lim[O.id()])) { O.save().hero.limd = O.C.kyou(); O.C.matsu(O.save(), O.C.kyou()); }
-      Q = (r && Array.isArray(r.q) ? r.q : []).filter(function (q) { return q && /^[0-9a-z]{6,20}$/.test(q.id) && /^(main|p\d)$/.test(q.who) && ids.indexOf(q.id) < 0; }); Q.forEach(function (q) { since[q.id] = since[q.id] || Date.now(); if (furui(q, r && r.lim, ST)) bad[q.id] = 'furui'; }); Q = Q.filter(function (q) { return bad[q.id] || !matsu(q, r && r.lim); }); if (r) GOT++;
+      Q = (r && Array.isArray(r.q) ? r.q : []).filter(function (q) { return q && /^[0-9a-z]{6,20}$/.test(q.id) && /^(main|p\d)$/.test(q.who) && ids.indexOf(q.id) < 0; }); Q.forEach(function (q) { since[q.id] = since[q.id] || Date.now(); if (furui(q, r && r.lim, ST)) bad[q.id] = 'furui'; }); Q = Q.filter(function (q) { return bad[q.id] || !matsu(q, r && r.lim, NASI, Date.now()); }).sort(function (a, b) { return hazu(a.c) - hazu(b.c); });   // 「決めない」は最後に（待つ間も、ほかの依頼は止めない）
+      if (r) GOT++;
       if (Q.some(function (q) { return S.some(function (k) { return k.id === q.who && has(k.v, q.id); }); })) setTimeout(ask, 1500);   // もう入れてある（前に、入れた知らせが届かなかった）。すぐ知らせ直す
     } catch (e) { wait = Date.now() + (/KEY_NG|NG_FN|不明|unknown/i.test(e && e.message) ? 600000 : 45000); } finally { busy = false; }
   }
