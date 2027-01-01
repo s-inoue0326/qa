@@ -245,14 +245,14 @@
     load: async function (hon) { if (J) return J; var o = await Pack.get(KEY).catch(function () {}); if (J) return J; if (o) SV[o.sv || ''] = 1; if (o && o.p && !o.end && furui(o)) await azukeru(o); if (J) return J; if (!o || !o.p || !o.p.length || o.end || furui(o) || o.hon && o.hon !== hon) return null; J = o; LAST = moji(o); soon(); return J; },
     // hold＝撮りためている間は、まだ読まない（何十ページも撮れるように、写真は端末の入れ物だけに置く）。kick で読み始める
     kick: async function () { if (J && J.hold) { J.hold = 0; await keep(); go(); } },
-    // y＝見開きのもう1ページ { b, w, h }。写真を端末に残してから、一覧に並べる（間で開き直しても、写真の無い紙・片方だけの紙が残らない）。端末がいっぱいなどで残せなかった時は、今まで通り、この画面の間だけで読む（B にある）。その紙は kt を付けず、控えが残っていれば使う
+    // y＝見開きのもう1ページ { b, w, h }。写真を端末に残してから、一覧に並べる（間で開き直しても、写真の無い紙・片方だけの紙が残らない）。端末がいっぱいなどで残せなかった時は、今まで通り、この画面の間だけで読む（B にある）。1枚も残せなかった時だけ kt を付けず、控えが残っていれば使う（片方でも残せたら付ける：もう一度聞くと、残せた方が二重になる）
     add: async function (b, w, h, sel, sk, x, y) {
       var my = J, l = [], ng = 0, i, o, k, p; for (i = 0; i < (y ? 2 : 1); i++) {
         o = i ? y : { b: b, w: w, h: h }; k = 'to' + hex(8); p = { id: 't' + day().slice(2).replace(/-/g, '') + (my.all ? my.id.slice(0, 4) + ('0' + (255 - (my.p.length + i) % 256).toString(16)).slice(-2) : hex(3)), rid0: k, rid: k, st: 'wait', raw: null, sel: sel || '' }; if (sk) p.sk = 1; if (x) Object.assign(p, x); if (y) p.mi = 1;
         o = { b: await o.b.arrayBuffer(), w: o.w, h: o.h }; if (!my.hold) B[k] = o; l.push(p);
-        await Pack.put('yomu:' + k, o).catch(function (e) { console.error(e); ng = 1; });
+        await Pack.put('yomu:' + k, o).catch(function (e) { console.error(e); ng++; });
       }
-      if (ng) l.forEach(function (x) { delete x.kt; }); [].push.apply(my.p, l); if (my.oku) my.oku = 0; await keep(); go(); return l[0];
+      if (ng === l.length) l.forEach(function (x) { delete x.kt; }); [].push.apply(my.p, l); if (my.oku) my.oku = 0; await keep(); go(); return l[0];
     },
     // 同じ面が2枚あって、使う方を消した時は、残った方（重なり扱い・見送った方）を もう一度見る
     drop: function (p) { p.st = 'off'; p.f = null; if (J) J.p.forEach(function (x) { if (x.st === 'same' && x.dp && x.dp.rid === p.rid0 || x.st === 'off' && x.by === p.rid0) { x.st = 'wait'; x.dp = null; x.by = ''; x.nx = 0; setTimeout(go, 0); } }); Pack.del('yomu:' + p.rid0).catch(function () {}); delete B[p.rid0]; keep(); tell(); },
