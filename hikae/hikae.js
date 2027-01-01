@@ -78,8 +78,9 @@
     var d = await collect(), t = JSON.stringify(d), sum = hash(t);
     if (!Object.keys(d.ls).length && !(d.kids && d.kids.length) && !(d.moshi && d.moshi.length)) return { no: 'empty' };   // 記録が消えた端末の「空」を控えとして送らない
     if (gap && sum === last.sum) { last.chk = Date.now(); await put('last', last); return { no: 'same' }; }
-    var p = await pack(t), m = await me(); if (p.z.length > MAX) throw new Error('控えが大きすぎます');
-    await call('bkPut', [{ dev: m.id, name: m.name, sum: sum, n: t.length, enc: p.enc, z: p.z }]);
+    var p = await pack(t), m = await me(), s2 = sum; if (p.z.length > MAX && d.ls.kids_kyoku) { delete d.ls.kids_kyoku; t = JSON.stringify(d); s2 = hash(t); p = await pack(t); }   // 上限に近い時は、曲より記録を先に送る
+    if (p.z.length > MAX) throw new Error('控えが大きすぎます');
+    await call('bkPut', [{ dev: m.id, name: m.name, sum: s2, n: t.length, enc: p.enc, z: p.z }]);
     await put('last', { at: Date.now(), sum: sum }); return { ok: 1 };
   }
   // 失敗は残しておき、控えのページとあそぶページに出す

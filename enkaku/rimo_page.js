@@ -12,11 +12,12 @@
   // 「ピアノを ためす」：お子さんの iPad だけに届いた教本の曲を、いちばん新しい控えから写して、お試し（piano/tameshi.js の控え）に入れてから開く。曲だけで、記録は写さない。読めない時は、曲なしで開く
   if (full && $('pia')) $('pia').addEventListener('click', function (e) {
     if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); var a = this, s = a.querySelector('small'), t = s.textContent; if (a.dataset.on) return; a.dataset.on = 1; s.textContent = 'お子さんの曲を写しています…';
+    var m = {}; try { m = JSON.parse(sessionStorage.getItem('oya_piano')) || {}; } catch (x) { } delete m.kids_kyoku; sessionStorage.setItem('oya_piano', JSON.stringify(m));   // 前に写した曲を、今の曲として出さない
     function go() { if (!a.dataset.on) return; delete a.dataset.on; s.textContent = t; location.href = a.href; }
     var w = setTimeout(go, 15000); (async function () {
       var did = {}, l = (await H.call('bkList', [])).filter(function (b) { if (did[b.dev] || !Na.child(b.dev)) return false; return did[b.dev] = 1; }), at = localStorage.getItem('qa_rimo_ky'); l.sort(function (x, y) { return (y.dev === at) - (x.dev === at); });
-      for (var i = 0; i < Math.min(l.length, 5); i++) { var k = (await H.unpack(await H.call('bkGet', [l[i].id]))).ls.kids_kyoku; if (!k) continue; if (!a.dataset.on) return; var m = {}; try { m = JSON.parse(sessionStorage.getItem('oya_piano')) || {}; } catch (x) { } m.kids_kyoku = k; sessionStorage.setItem('oya_piano', JSON.stringify(m)); localStorage.setItem('qa_rimo_ky', l[i].dev); return; }
-    })().catch(function (x) { console.error(x); }).then(function () { clearTimeout(w); go(); });
+      for (var i = 0; i < Math.min(l.length, 5); i++) { var k = ''; try { k = (await H.unpack(await H.call('bkGet', [l[i].id]))).ls.kids_kyoku; } catch (x) { console.error(x); } if (!k) continue; if (!a.dataset.on) return; m.kids_kyoku = k; sessionStorage.setItem('oya_piano', JSON.stringify(m)); localStorage.setItem('qa_rimo_ky', l[i].dev); return 1; }
+    })().catch(function (x) { console.error(x); }).then(function (ok) { clearTimeout(w); if (ok) return go(); s.textContent = 'お子さんの曲は、まだ写せません。曲なしで開きます'; setTimeout(go, 2500); });
   });   // お子さんの続きで試す（asobu/tameshi.html）。控えを読める鍵のスマホだけ
   // タブを閉じて終わったお試しの写し（oyatm_ の入れ物）が残っていたら、片付ける。お試し中（鍵を持つタブがある時）は触らない
   if (navigator.locks && indexedDB.databases) navigator.locks.request('oyatm', { ifAvailable: true }, function (l) { return l && indexedDB.databases().then(function (a) { a.forEach(function (d) { if (/^oyatm_/.test(d.name)) indexedDB.deleteDatabase(d.name); }); }); }).catch(function () { });
