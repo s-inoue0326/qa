@@ -286,3 +286,5 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
   .tc .tc-kazari .c button.big{gap:3px;padding:3px 6px}
   .tc .tc-kazari .big .tc-gift canvas{width:27px;height:27px}
 }
+.tc-yubi{position:absolute;width:116px;height:116px;margin:-112px 0 0 -70px;z-index:4;pointer-events:none;transform:rotate(180deg);filter:drop-shadow(2px 0 0 #2b2340) drop-shadow(-2px 0 0 #2b2340) drop-shadow(0 2px 0 #2b2340) drop-shadow(0 -2px 0 #2b2340);animation:tcYubi .9s ease-in-out infinite}.tc-yubi.still{animation:none}@keyframes tcYubi{0%,100%{transform:translateY(-16px) rotate(180deg)}50%{transform:translateY(2px) rotate(180deg)}}
+.tc .ar-s.tc-sasu{box-shadow:0 0 0 6px #ffd84d,0 0 0 9px rgba(43,35,64,.5)}
