@@ -4,6 +4,56 @@
     "rank": [0, 20, 60, 150],
     "name": ["村《むら》", "町《まち》", "大《おお》きな町《まち》", "都市《とし》"],
     "limit": 30, "signs": 5, "pave": 10, "roadMax": 300,
+    "near": 6,
+    "pairs": [
+      ["home","pan",3], ["home","kouen",4], ["mise","hatake",3], ["shokudo","ike",2],
+      ["tosho","home",2], ["fune","shokudo",4], ["fusha","hatake",2], ["koubou","kajiba",3]
+    ],
+    "groups": { "home": ["ie","ie2"], "shop": ["pan","mise","shokudo"], "park": ["kouen","ike"] },
+    "monuments": [[20,"hanamon"],[60,"izumi"],[100,"akari"],[150,"hoshitou"]],
+    "stars": [
+      { "home": 3, "shop": 2, "park": 1 },
+      { "road": 40, "pairs": 3, "level": 2 },
+      { "built": 15, "pairs": 6, "level": 6 }
+    ],
+    "decoration": {
+      "cost": [12, 24],
+      "patterns": {
+        "ie": [["hoshi", "ほしの まど"], ["yukihana", "ゆきの やね"]],
+        "pan": [["kin", "きんの かんばん"], ["yukihana", "ゆきの パンや"]],
+        "mise": [["niji", "にじの ひさし"], ["fuyumi", "ふゆの みのり"]],
+        "kouen": [["tairu", "タイルの はなだん"], ["seihyo", "こおりの おしろ"]],
+        "fusha": [["dairi", "しろい とうもん"], ["shimo", "しもの かざり"]]
+      }
+    },
+    "_trade": "重さは1問を6とした目安。わたす種類、数、もらう種類、数。3つ目はなかよし2から。",
+    "tradeLove": 2,
+    "weight": {
+      "tairu": 5, "irop": 5, "irob": 5, "dairi": 5, "kin": 5, "hoshi": 5, "kori": 5, "niji": 5, "hikaru": 8,
+      "hashira": 6, "entotsu": 12, "gaitou": 6, "hata": 12, "mon": 12, "takara": 12,
+      "kinoko": 6, "suisho": 6, "kai": 3, "himawari": 6, "kirikabu": 6, "yukidaruma": 6,
+      "yashi": 6, "hanawa": 6, "oya": 3, "gomu": 3,
+      "yukihana": 5, "shimo": 5, "fuyumi": 5, "seihyo": 5
+    },
+    "trade": {
+      "ie": [["tairu",2,"irop",2], ["dairi",3,"entotsu",1], ["hashira",2,"mon",1]],
+      "hatake": [["kai",2,"himawari",1], ["kinoko",1,"kirikabu",1], ["himawari",2,"hanawa",2]],
+      "mise": [["irop",2,"irob",2], ["suisho",2,"hata",1], ["yashi",1,"kai",2]],
+      "kouen": [["kori",2,"niji",2], ["tairu",2,"gaitou",1], ["kirikabu",2,"yukidaruma",2]],
+      "ike": [["irob",2,"kai",3], ["kai",2,"suisho",1], ["suisho",2,"yashi",2]],
+      "pan": [["tairu",1,"dairi",1], ["irop",3,"entotsu",1], ["kinoko",2,"gaitou",2]],
+      "fusha": [["dairi",2,"hashira",1], ["niji",3,"hata",1], ["hata",1,"himawari",2]],
+      "tosho": [["hoshi",2,"hikaru",1], ["kin",2,"dairi",2], ["hikaru",3,"takara",2]],
+      "tokei": [["hikaru",1,"kin",1], ["dairi",2,"hoshi",2], ["kin",3,"mon",1]],
+      "ie2": [["niji",1,"irop",1], ["hanawa",1,"himawari",1], ["irop",2,"hoshi",2]],
+      "shokudo": [["gomu",2,"kinoko",1], ["kirikabu",1,"tairu",1], ["kinoko",2,"entotsu",1]],
+      "fune": [["kai",4,"hata",1], ["yashi",1,"gomu",2], ["hata",1,"takara",1]],
+      "koubou": [["oya",2,"kirikabu",1], ["kirikabu",1,"hashira",1], ["hashira",2,"hata",1]],
+      "pool": [["irob",1,"tairu",1], ["kori",2,"irob",2], ["yukidaruma",1,"gomu",2]],
+      "onshitsu": [["irop",2,"himawari",1], ["himawari",1,"irop",1], ["hanawa",2,"mon",1]],
+      "kajiba": [["suisho",1,"kin",1], ["kin",2,"hikaru",1], ["entotsu",1,"oya",4]],
+      "butai": [["hoshi",1,"niji",1], ["hikaru",1,"gaitou",1], ["takara",1,"hanawa",2]]
+    },
     "price": {
       "ie": [9, 22, 44], "hatake": [6, 16, 33], "mise": [7, 17, 35],
       "kouen": [5, 15, 30], "ike": [6, 16, 32], "pan": [10, 23, 47],
@@ -291,6 +341,17 @@
  },
  "coinPerFoeLv": 0.1,
  "zai": {"_": "自分の家の特別な材料。正解 per 問で1箱、list の順に入る（くじにしない）。gift＝注文のお礼の部品。k は tochi/core.js の zai: 1 の物", "per": 5, "brick": {"_": "基本のブロック。start＝はじめに もらう数。old＝?v=94〜98 で はじめに渡していた数（使っていない分だけを start まで減らす）、old8＝その時の per、per＝1回目の正解1つで ふえる数", "start": 30, "old": 150, "old8": 8, "per": 8},
+  "seasons": [
+    {"months":[1,2,3], "name":"ふゆ", "list":[
+      {"k":"yukihana", "name":"ゆきの はな", "n":6},
+      {"k":"shimo", "name":"しもばしら", "n":6},
+      {"k":"fuyumi", "name":"ふゆの み", "n":6},
+      {"k":"seihyo", "name":"あおい こおり", "n":6}
+    ]},
+    {"months":[4,5,6], "name":"はる", "list":[]},
+    {"months":[7,8,9], "name":"なつ", "list":[]},
+    {"months":[10,11,12], "name":"あき", "list":[]}
+  ],
   "list": [{"k": "tairu", "n": 6, "name": "青いタイル"}, {"k": "irop", "n": 6, "name": "ピンクのガラス"}, {"k": "dairi", "n": 6, "name": "つるつるの石"}, {"k": "kin", "n": 6, "name": "金のブロック"}, {"k": "irob", "n": 6, "name": "青いガラス"}, {"k": "hoshi", "n": 6, "name": "星のブロック"}, {"k": "hikaru", "n": 4, "name": "光るブロック"}, {"k": "kori", "n": 6, "name": "氷のブロック"}, {"k": "niji", "n": 6, "name": "にじのブロック"}],
   "gift": [{"k": "hashira", "n": 2, "name": "白い柱"}, {"k": "entotsu", "n": 1, "name": "えんとつ"}, {"k": "gaitou", "n": 2, "name": "外の明かり"}, {"k": "hata", "n": 1, "name": "旗"}, {"k": "mon", "n": 1, "name": "門"}, {"k": "takara", "n": 1, "name": "宝箱"}]},
  "soto": {"_": "自分の家の町の外の世界（tochi/soto.js）。gift＝その土地のモンスターに勝つともらえる材料、box＝宝箱（はじめて開けた時 first 個、次の日からは1日1回 again 個）。すごい物は無く、かざりだけ。ko＝その場の戦いでもらう コインと石の、冒険とくらべた割合", "chika": [{"k": "suisho", "n": 1, "name": "水晶"}, {"k": "kin", "n": 2, "name": "金のブロック"}, {"k": "hikaru", "n": 1, "name": "光るブロック"}, {"k": "hoshi", "n": 2, "name": "星のブロック"}, {"k": "kori", "n": 2, "name": "氷のブロック"}, {"k": "niji", "n": 2, "name": "にじのブロック"}], "ko": 0.5, "win": 2, "first": 2, "again": 1,

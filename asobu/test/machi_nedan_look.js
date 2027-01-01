@@ -2,8 +2,10 @@
 // 通信は全リクエストをファイルに置き換える。実際の記録は読まない。
 'use strict';
 const fs = require('fs'), path = require('path'), pw = require(process.env.PLAYWRIGHT || 'playwright');
-const root = path.resolve(process.argv[2] || '.'), out = path.resolve(process.argv[3] || 'shots/machi_nedan_r4');
+const root = path.resolve(process.argv[2] || '.'), out = path.resolve(process.argv[3] || 'shots/machi_nedan_r5');
 const M = require('../tochi/machi.js'), rule = require('../data/rules.json').machi;
+const zai = require('../data/rules.json').zai;
+const winter = zai.list.concat(zai.seasons[0].list);
 const mime = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp' };
 let bad = 0;
 async function run(browser, size) {
@@ -21,12 +23,38 @@ async function run(browser, size) {
     try { body = await fs.promises.readFile(file); } catch (e) { return route.fulfill({ status: 404 }); }
     if (file.endsWith('/tochi/index.html')) body = body.toString().replace('<body>', '<body><script>window.TOWN=' +
       JSON.stringify(town) + ';window.POWER=window.TANE=' + tane + ';</script>');
+    if (file.endsWith('/tochi/index.html')) body = body.replace('have: window.HAVE', `
+      have: { tairu: 6, hashira: 2, kin: 12, yukihana: 24 },
+      boxMenu: function () { return ${JSON.stringify(winter)}; },
+      chooseBox: function (k) { window.wanted = k; return true; },
+      nextBox: function () {
+        var items = ${JSON.stringify(winter)};
+        return Object.assign({ on: 2, per: 5 }, items.find(a => a.k === window.wanted) || items[0]);
+      }`).replace("town: { day:", `town: {
+        decorate: function (t, i, slot, on, left) {
+          var change = t.decorate(i, slot, on, left);
+          if (change) window.TOWN = JSON.parse(JSON.stringify(t.d));
+          return change;
+        },
+        exchange: function () { return function () { return true; }; }, day:`);
     // 撮影時だけ、候補の絵と同じ関数で3段を並べる。
-    if (file.endsWith('/tochi/tochi.js')) body = body.toString().replace('root.Tochi.now = {', 'root.Tochi.now = { shotThumb: thumb, get stats() { return ren.info; },');
+    if (file.endsWith('/tochi/tochi.js')) body = body.toString().replace('root.Tochi.now = {', 'root.Tochi.now = { shotThumb: thumb, lessons: opt.seen, get stats() { return ren.info; },');
     return route.fulfill({ body, contentType: mime[path.extname(file)] || 'application/octet-stream' });
   });
   async function shot(name) {
     await p.waitForTimeout(350);
+    check(name + ' 案内は1つまで・操作に重ならない', await p.evaluate(() => {
+      const guides = document.querySelectorAll('.tc-dk');
+      if (!guides.length) return true;
+      const scope = document.querySelector('.tc-ov') || document.querySelector('.tc-r4') || document.querySelector('.tc');
+      const card = guides[0], r = card.getBoundingClientRect();
+      return guides.length === 1 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight &&
+        Array.from(scope.querySelectorAll('button,.ar-s,.ar-b')).every(b => {
+          if (card.contains(b) || !b.offsetWidth || getComputedStyle(b).visibility === 'hidden') return true;
+          const a = b.getBoundingClientRect();
+          return r.right <= a.left || a.right <= r.left || r.bottom <= a.top || a.bottom <= r.top;
+        });
+    }));
     check(name + ' 画面内', await p.evaluate(() => {
       const panel = document.querySelector('.tc-ov>div');
       return !panel || panel.scrollHeight <= panel.clientHeight + 1 &&
@@ -51,37 +79,59 @@ async function run(browser, size) {
   }
   const pick = i => p.click('.tc-ov [data-i="' + i + '"]');
   const read = () => p.evaluate(() => window.TOWN);
-  async function grass(x, z) {
-    const r = await p.locator('.tc-r4>canvas').boundingBox(), scale = Math.min(r.width / 99, r.height / 84);
+  async function mapPoint(x, z) {
+    const map = p.locator('.tc-r4>canvas'), r = await map.boundingBox();
+    const [cx, cy, scale] = (await map.getAttribute('data-projection')).split(',').map(Number);
     const cs = 20 / Math.hypot(6, 20), sn = cs * 0.3, pitch = 28 / Math.hypot(28, 20, 6);
-    await p.mouse.click(r.x + r.width / 2 + (x * cs - z * sn) * scale, r.y + r.height / 2 + (x * sn + z * cs) * scale * pitch);
+    return [r.x + cx + (x * cs - z * sn) * scale, r.y + cy + (x * sn + z * cs) * scale * pitch];
+  }
+  async function grass(x, z) { await p.mouse.click(...await mapPoint(x, z)); }
+  async function drag(x, z, xx, zz) {
+    await p.mouse.move(...await mapPoint(x, z)); await p.mouse.down();
+    await p.mouse.move(...await mapPoint(xx, zz), { steps: 7 }); await p.mouse.up();
   }
   async function frames(label) {
+    await p.keyboard.down('ArrowRight');
     const result = await p.evaluate(async () => {
-      const intervals = [], triangles = [], a = Tochi.now.walk();
+      const intervals = [], triangles = [], a = Tochi.now.walk(), start = a.player.x;
       let last = 0;
       for (let i = 0; i < 85; i++) {
         const t = await new Promise(requestAnimationFrame);
         if (i >= 25) { intervals.push(t - last); triangles.push(Tochi.now.stats.render.triangles); }
-        last = t; a.pad.x = 0.7;
+        last = t;
       }
-      a.pad.x = 0;
       intervals.sort((a, b) => a - b);
-      return { medianMs: intervals[30], p95Ms: intervals[56], triangles: Math.max(...triangles) };
+      return { moved: Math.abs(a.player.x - start), medianMs: intervals[30], p95Ms: intervals[56], triangles: Math.max(...triangles) };
     });
+    await p.keyboard.up('ArrowRight');
+    check(label + ' 歩行中', result.moved > 0);
     console.log(size, label, result);
   }
   try {
     const start = M.make({ v: 1, b: { 1: ['ie', 2] }, w: [], p0: 380, k2: 1, free: 0, rank: 1, fete: 1 }, 380, 2);
     await enter(start.d, 380);
+    await p.waitForSelector('.tc-dk[data-lesson=town]');
     await shot('00_walk');
+    await p.click('.tc-dk button:last-child');
+    check('わかっただけでは記録しない', await p.evaluate(() => !Tochi.now.lessons.dk_town));
+    await p.evaluate(() => Tochi.now.walk().player.put(0.5, 0.02, 14.5));
+    await p.waitForSelector('.tc-r4open[hidden]', { state: 'attached' });
+    await p.waitForTimeout(450);
+    await p.evaluate(() => Tochi.now.walk().player.put(0.5, 0.02, 18));
+    await p.waitForSelector('.tc-dk[data-lesson=town]');
+    check('未完了で再入場', await p.locator('.tc-dk').count() === 1);
     await p.click('.tc-r4open');
     check('17種類と道', await p.locator('.tc-r4 footer button').count() === 18);
+    await p.waitForSelector('.tc-dk[data-lesson=pick]');
     await shot('01_candidates');
+    check('町をつくる完了、建物はまだ', await p.evaluate(() => Tochi.now.lessons.dk_town && !Tochi.now.lessons.dk_pick));
     await p.click('[data-kind=pan]');
-    await grass(0, 0);
+    await grass(0.5, 0.5);
     const build = p.locator('.tc-r4 section button').nth(5);
     check('赤', await build.isDisabled()); await shot('02_red');
+    await drag(0.5, 0.5, -11.5, -25.5);
+    check('家とパンの店がつながる', await p.getAttribute('.tc-r4>canvas', 'data-pairs') === '1');
+    await shot('02_pair');
     await grass(-25.5, 25.5);
     check('緑', await build.isEnabled()); await shot('03_green');
     await build.click(); await p.waitForSelector('.tc-machie');
@@ -91,27 +141,150 @@ async function run(browser, size) {
       await pick(0); await p.waitForSelector('.tc-machie');
       if (i === 5 || i === 10) { await p.waitForTimeout(850); await shot(i === 5 ? '05_half' : '06_built'); }
     }
+    check('実行した説明だけ完了', await p.evaluate(() => {
+      const s = Tochi.now.lessons;
+      return s.dk_town && s.dk_pick && s.dk_place && s.dk_sign && s.dk_finish && !s.dk_move && !s.dk_road;
+    }));
     check('10問で完成', (await read()).plots[16].n === 1);
     await pick(0); await grass(-25.5, 25.5); await pick(0);
     await shot('07_upgrade'); await pick(1);
+    await p.click('.tc-r4 header .tc-r5box');
+    await p.waitForSelector('.tc-zpick');
+    check('箱の材料は通常9種と冬4種', await p.locator('[data-zai]').count() === winter.length);
+    await shot('r5_01_box');
+    await p.click('[data-zai=kin]'); await pick(0);
+    const ornaments = async (x, z) => {
+      await grass(x, z);
+      await p.locator('.tc-machie [data-i]').filter({ hasText: 'かざる' }).click();
+      await p.waitForSelector('.tc-kazari');
+    };
+    await ornaments(-25.5, 25.5);
+    await shot('r5_02_before');
+    await p.locator('.tc-kazari [data-action=decor]').first().click();
+    await shot('r5_03_blocks');
+    await p.waitForSelector('.tc-r5fly', { state: 'detached' });
+    await ornaments(-25.5, 25.5);
+    await shot('r5_04_gold');
+    await p.click('.tc-kazari [data-action=decor]');
+    await p.waitForTimeout(1050);
+    check('金と雪を両方付ける', (await read()).decorations[16].map(a => a.k).join() === 'kin,yukihana');
+    await ornaments(-25.5, 25.5);
+    await shot('r5_05_winter');
+    await p.locator('.tc-kazari [data-action=remove]').first().click();
+    check('外したのは金だけ', !(await read()).decorations[16][0] && (await read()).decorations[16][1].k === 'yukihana');
+    await ornaments(0.5, -25.5);
+    await shot('r5_06_short');
+    await p.locator('.tc-kazari [data-action=want]').first().click();
+    await pick(0);
+    check('足りない材料を選んで3つの案内が完了', await p.evaluate(() => {
+      const s = Tochi.now.lessons;
+      return window.wanted === 'hoshi' && s.dk_want && s.dk_decor && s.dk_remove;
+    }));
     await p.click('[data-kind=road]'); await p.locator('.tc-r4 section button').nth(2).click();
     await pick(0); await pick(0);
-    await grass(25, 25); await shot('08_road');
-    for (const n of [16, 30]) {
+    check('道を自動拡大', Number((await p.getAttribute('.tc-r4>canvas', 'data-projection')).split(',')[2]) >= 30);
+    await drag(1.5, 20.5, 4.5, 20.5);
+    check('なぞった道と案内の完了', Object.keys((await read()).paths).length === 4 && await p.evaluate(() => Tochi.now.lessons.dk_road));
+    await shot('08_road');
+    await p.locator('.tc-r4 header button').first().click();
+    await p.waitForTimeout(450);
+    check('完了した町の説明は出ない', await p.locator('.tc-dk[data-lesson=town]').count() === 0);
+    await p.evaluate(() => {
+      const a = Tochi.now.walk(), f = TochiMachi.front(TochiMachi.LOTS[1]);
+      a.player.put(f[0], 0.02, f[1] + 1); a.cam.snap(0);
+    });
+    await p.click('.tc-act:not([hidden])'); await pick(0);
+    await p.waitForSelector('.tc-koukan');
+    check('なかよし2の交換3つ', await p.locator('.tc-koukan').count() === 3);
+    await shot('09_trade'); await pick(0); await shot('09_confirm'); await pick(0); await shot('09_undo'); await pick(1);
+    for (const mode of ['16', 'r5', '30']) {
+      const decorated = mode === 'r5', n = decorated ? 30 : Number(mode);
+      const kinds = decorated ? Object.keys(rule.decoration.patterns) : M.KIND.map(b => b.k);
       const d = { v: 1, b: {}, w: [], k2: 1, free: 30, rank: 3, fete: 3 };
       if (n === 16) M.LOTS.forEach(l => { d.b[l.i] = [M.KIND[l.i].k, 0]; });
       const t = M.make(d, 380, 2);
       if (n === 30) {
         for (let z = -38; z <= 29; z++) for (let x = -38; x <= 29; x++) for (let r = 0; r < 4; r++)
-          if (t.place(M.KIND[t.count() % 17].k, x, z, (r + 2) % 4)) break;
+          if (t.place(kinds[t.count() % kinds.length], x, z, (r + 2) % 4)) break;
         for (const l of t.lots()) for (let j = 0; j < 2; j++) {
           t.upgrade(l.i); while (l.job) t.answer(l.i);
         }
-      }
+        for (let z = -38; z <= 29; z++) for (let x = -38; x <= 29; x++) for (let r = 0; r < 4; r++) {
+          const gift = t.medals().find(l => l.stored);
+          if (!gift || t.move(gift.i, x, z, (r + 2) % 4)) break;
+        }
+        t.claim();
+        for (let j = 0; j < 4; j++) { t.roadStart(); t.roadFinish(); }
+        for (let z = -38; z < 38 && t.tiles(); z++) for (let x = -38; x < 38 && t.tiles(); x++) t.pave(x, z);
+        if (decorated) {
+          const buildings = t.lots().filter(l => !l.special);
+          for (const l of buildings) {
+            l.b[1] = 3;
+            for (const slot of [0, 1]) t.decorate(l.i, slot, true, () => rule.decoration.cost[slot]);
+          }
+          check('30棟に60個の飾りと記念4棟', buildings.length === 30 && t.lots().length === 34 &&
+            buildings.every(l => l.n === 3 && t.adorn(l).every(Boolean)));
+          t.claim();
+        } else check('30棟と記念4棟・星3つ', t.lots().length === 34 && t.d.stars === 3);
+      } else t.claim();
       await enter(t.d, 380);
-      await frames(n + '棟');
-      if (n === 30) { await p.click('.tc-r4open'); await shot('10_limit'); }
+      if (decorated) {
+        await frames('r5 30棟60飾り＋記念4棟');
+        await p.click('.tc-r4open');
+        await shot('r5_08_full');
+        continue;
+      }
+      if (n === 30) {
+        await p.waitForSelector('.tc-matsuri');
+        await shot('10_festival');
+        await pick(0);
+        await p.waitForSelector('.tc-matsuri', { state: 'detached' });
+      }
+      await frames(n === 30 ? '30棟と記念4棟' : '16棟');
+      if (n === 30) {
+        await p.click('.tc-r4open');
+        check('上限の操作と建物の列', await p.locator('.tc-r4 section button').count() === 2 &&
+          await p.locator('.tc-r4 footer button:disabled').count() === 17);
+        await shot('10_limit');
+        await p.locator('.tc-r4 section button').last().click();
+        await shot('10_store');
+      }
     }
+    const gifts = rule.monuments.map(row => row[1]);
+    for (const k of gifts) {
+      const l = Object.values((await read()).places);
+      check('記念の建物がすべて残る', l.length === 4);
+      await p.evaluate(k => {
+        const box = document.createElement('div');
+        box.id = 'award';
+        box.style.cssText = 'position:fixed;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:8px;background:#e3f2ff;color:#34291d;text-align:center;font:bold 24px sans-serif';
+        box.textContent = TochiMachi.SPECIAL[k].n.replace(/[一-龥]+《([^》]+)》/g, '$1');
+        const pic = Tochi.now.shotThumb(k, 1, 0, 1);
+        pic.style.width = 'min(80vw,65vh,480px)';
+        box.appendChild(pic); document.body.appendChild(box);
+      }, k);
+      await shot('11_' + k);
+      await p.evaluate(() => document.getElementById('award').remove());
+    }
+    await p.evaluate(patterns => {
+      const box = document.createElement('section');
+      box.id = 'ornaments';
+      box.style.cssText = 'position:fixed;inset:0;z-index:1000;display:grid;grid-template-columns:repeat(3,auto);place-content:center;justify-items:center;gap:3px;background:#fff3d3;color:#563b1d;font:bold 17px sans-serif';
+      for (const title of ['もとの すがた', 'いつもの', 'いつもの＋ふゆ']) {
+        const b = document.createElement('b'); b.textContent = title; box.appendChild(b);
+      }
+      for (const [k, pair] of Object.entries(patterns)) {
+        const [a, b] = pair.map(p => p[0]);
+        for (const adorn of [null, [a, null], [a, b]]) {
+          const pic = Tochi.now.shotThumb(k, 1, 0, 1, 0, adorn);
+          pic.style.width = 'min(31vw,18vh)'; box.appendChild(pic);
+        }
+      }
+      document.body.appendChild(box);
+    }, rule.decoration.patterns);
+    await shot('r5_07_gallery');
+    await p.evaluate(() => document.getElementById('ornaments').remove());
+    if (size !== '1080x810') return;
     for (let i = 0; i < M.KIND.length; i++) {
       const visible = await p.evaluate(i => {
         const k = TochiMachi.KIND[i], box = document.createElement('section');
@@ -120,13 +293,12 @@ async function run(browser, size) {
         box.textContent = k.n.replace(/《[^》]+》/g, '');
         document.body.appendChild(box);
         const row = document.createElement('div');
-        row.style.cssText = 'display:flex;justify-content:center;gap:8px;flex-direction:' + (innerWidth < 500 ? 'column' : 'row');
+        row.style.cssText = 'display:flex;justify-content:center;gap:8px';
         box.appendChild(row);
         for (let n = 1; n <= 3; n++) {
           const pic = Tochi.now.shotThumb(k.k, n, 0, 1), item = document.createElement('div');
           item.textContent = 'レベル' + n;
           pic.style.cssText = 'display:block;margin:auto;width:min(29vw,300px);height:auto';
-          if (innerWidth < 500) pic.style.width = 'min(55vw,26vh)';
           item.appendChild(pic); row.appendChild(item);
           if (!pic.getContext('2d').getImageData(0, 0, pic.width, pic.height).data.some((v, j) => j % 4 === 3 && v)) return false;
         }

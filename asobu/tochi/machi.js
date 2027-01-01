@@ -7,7 +7,8 @@
   var LOTS = [[-4, 21, 2], [-4, -30, 0], [-30, -4, 1], [21, -4, 3], [-30, 21, 2], [21, 21, 2], [-30, -30, 0], [21, -30, 0],
     // ここから 新しい区画（12-29、本人「町に人が増えるのを喜んでいた。広がりがほしい」）。はじめの8つがうまると開く。南の2つは、地下と海の家の入口（z 21.5）を さけて奥
     [-16, 27, 2], [7, 27, 2], [-16, -30, 0], [7, -30, 0], [-30, -16, 1], [-30, 7, 1], [21, -16, 3], [21, 7, 3]].map(function (l, i) { return { i: i, x: l[0], z: l[1], r: l[2] }; });
-  function front(l) { var o = [[4.5, 9.5], [9.5, 4.5], [4.5, -0.5], [-0.5, 4.5]][l.r]; return [l.x + o[0], l.z + o[1]]; }   // 場所の前（住人が立つ所・道のそば）
+  // 場所の前（住人が立つ所・道のそば）
+  function front(l) { var o = [[4.5, 9.5], [9.5, 4.5], [4.5, -0.5], [-0.5, 4.5]][l.r]; return [l.x + o[0], l.z + o[1]]; }
   // ---- 建物：put(x,y,z,名前,向き) で 9×9 の中に積む。手前（家のほう）が z＝8 ----
   function house(p, wall, roof, top) {
     var x, y, z; for (x = 1; x < 8; x++) for (z = 1; z < 7; z++) p(x, 0, z, 'ita');
@@ -35,6 +36,69 @@
     { k: 'kajiba', n: 'かじ屋《や》の 仕事場《しごとば》', who: 'kajiya', p: 2, f: function (p) { var x, y, z; for (x = 1; x < 8; x++) for (z = 1; z < 7; z++) p(x, 0, z, 'ishidatami'); for (x = 1; x < 8; x++) for (y = 1; y < 4; y++) p(x, y, 1, 'ishi'); for (z = 2; z < 4; z++) for (y = 1; y < 4; y++) { p(1, y, z, 'ishi'); p(7, y, z, 'ishi'); } p(1, 1, 6, 'maruta'); p(1, 2, 6, 'maruta'); p(1, 3, 6, 'maruta'); p(7, 1, 6, 'maruta'); p(7, 2, 6, 'maruta'); p(7, 3, 6, 'maruta'); for (x = 0; x < 9; x++) for (z = 1; z < 7; z++) if (!(x === 6 && z === 2)) p(x, 4, z, 'c_kuro'); for (y = 1; y < 7; y++) p(6, y, 2, 'renga'); p(5, 1, 2, 'hikaru'); p(5, 2, 2, 'renga'); p(3, 1, 4, 'c_kuro'); p(3, 0, 8, 'lamp'); } },
     { k: 'butai', n: 'おまつりの 舞台《ぶたい》', who: 'yado', p: 2, f: function (p) { var x, y, z; for (x = 0; x < 9; x++) for (z = 1; z < 6; z++) p(x, 0, z, 'ita'); [[0, 1], [8, 1], [0, 5], [8, 5]].forEach(function (c) { for (y = 1; y < 5; y++) p(c[0], y, c[1], 'c_aka'); }); for (x = 1; x < 8; x++) for (y = 1; y < 5; y++) p(x, y, 1, y === 4 ? 'c_ki' : y === 3 && x % 2 === 0 ? 'hoshi' : 'c_murasaki'); for (x = 0; x < 9; x++) { p(x, 5, 5, x % 2 ? 'c_aka' : 'shiro'); p(x, 5, 1, 'c_aka'); for (z = 2; z < 5; z++) p(x, 5, z, 'akayaneb'); } p(1, 1, 5, 'lamp'); p(7, 1, 5, 'lamp'); [2, 4, 6].forEach(function (x) { p(x, 0, 7, 'kirikabu'); }); } }
   ], BY = {}; KIND.forEach(function (k) { BY[k.k] = k; });
+  // 記念品は通常の17種と別に保つ。回転と描画は同じ cells を通す。
+  var SPECIAL = {
+    hanamon: { n: '花《はな》の 門《もん》', f: function (p) {
+      [1, 7].forEach(function (x) {
+        for (var y = 0; y < 6; y++) {
+          p(x, y, 4, y === 0 || y === 5 ? 'kin' : 'dairi');
+          p(x, y, 3, 'ha');
+        }
+        p(x, 0, 6, 'himawari'); p(x, 0, 2, 'himawari');
+        [0, 2].forEach(function (a) { p(x - 1 + a, 0, 5, 'hana'); });
+      });
+      for (var x = 0; x <= 8; x++) {
+        var h = 8 - Math.floor(Math.abs(x - 4) / 2);
+        for (var y = x < 3 || x > 5 ? 6 : 7; y <= h; y++) p(x, y, 4, 'ha');
+        p(x, h, 5, x % 2 ? 'c_pink' : 'c_aka');
+        if (x % 2) p(x, h + 1, 4, 'hana');
+      }
+      p(4, 9, 4, 'kin'); p(4, 10, 4, 'c_pink');
+      p(3, 9, 4, 'c_pink'); p(5, 9, 4, 'c_pink'); p(4, 9, 5, 'c_pink');
+    } },
+    izumi: { n: 'にじの 噴水《ふんすい》', f: function (p) {
+      for (var x = 0; x < 9; x++) for (var z = 0; z < 9; z++) {
+        var r = Math.hypot(x - 4, z - 4);
+        if (r <= 4.3) p(x, 0, z, r > 3.4 ? 'dairi' : 'mizu');
+        if (r <= 2.3) p(x, 3, z, r > 1.5 ? 'niji' : 'mizu');
+        if (r === 2) for (var y = 1; y < 3; y++) p(x, y, z, 'mizu');
+      }
+      for (var j = 1; j <= 6; j++) p(4, j, 4, j === 3 ? 'kin' : 'dairi');
+      [3, 5].forEach(function (a) { p(a, 6, 4, 'niji'); p(4, 6, a, 'niji'); });
+      p(4, 7, 4, 'funsui');
+    } },
+    akari: { n: '灯《あか》りの 広場《ひろば》', f: function (p) {
+      for (var x = 0; x < 9; x++) for (var z = 0; z < 9; z++) {
+        if (Math.abs(x - 4) + Math.abs(z - 4) < 7) p(x, 0, z, x === 4 || z === 4 ? 'kin' : 'tairu');
+      }
+      [1, 7].forEach(function (x) {
+        [1, 7].forEach(function (z) {
+          for (var y = 1; y < 6; y++) p(x, y, z, 'maruta');
+          p(x, 6, z, 'gaitou');
+        });
+        for (var i = 2; i <= 6; i++) {
+          p(x, 5, i, 'ita'); p(i, 5, 1, 'ita');
+          if (!(i % 2)) { p(x, 4, i, 'hikaru'); p(i, 4, 1, 'hikaru'); }
+        }
+      });
+      [3, 5].forEach(function (x) { p(x, 1, 3, 'isu'); });
+      p(4, 1, 4, 'kin'); p(4, 2, 4, 'gaitou');
+    } },
+    hoshitou: { n: '星《ほし》の 塔《とう》', f: function (p) {
+      for (var y = 0; y <= 11; y++) {
+        var w = y < 2 ? 3 : y < 5 || y === 8 ? 2 : 1;
+        for (var x = -w; x <= w; x++) for (var z = -w; z <= w; z++) {
+          if (Math.abs(x) + Math.abs(z) > w + 1) continue;
+          p(4 + x, y, 4 + z, y === 1 || y === 8 || y === 11 ? 'kin' :
+            (y === 3 || y === 9 || y === 10) && (!x || !z) ? 'irob' : 'dairi');
+        }
+      }
+      [0, 8].forEach(function (a) { p(4, 0, a, 'hana'); p(a, 0, 4, 'hana'); });
+      p(4, 12, 4, 'kin'); p(4, 13, 4, 'hoshi');
+    } }
+  };
+  Object.keys(SPECIAL).forEach(function (k) { BY[k] = SPECIAL[k]; });
+
   // 屋根裏・庭・塔などを積み足す。手前の中央は入口。
   function grow(k, n, p) {
     var x, y, z, high = n === 3;
@@ -58,6 +122,10 @@
     switch (k) {
     case 'ie': case 'ie2': case 'pan': case 'koubou':
       var wood = k === 'koubou', pink = k === 'ie2', bread = k === 'pan', h = wood ? 7 : 6;
+      if (wood) pair(0, function (a) {
+        p(a, 4, 2, 'maruta'); p(a, 4, 5, 'maruta');
+        p(a, 5, 3, 'maruta'); p(a, 5, 4, 'maruta');
+      });
       loft(bread ? 1 : 2, bread ? 4 : 6, h, 4, wood ? 'ita' : pink ? 'c_pink' : bread ? 'c_ki' : 'shiro', pink || wood ? 'kawara' : 'akayane');
       if (!high) break;
       if (bread) {
@@ -78,8 +146,10 @@
         row(3, 5, 9, 4, 'c_murasaki'); p(4, 10, 4, 'hoshi');
       } else {
         pair(1, function (a) { post(a, 7, 0, 2, 'maruta'); p(a, 4, 7, 'kin'); });
-        deck(1, 7, 3, 7, 8, 'ita');
-        row(2, 6, 4, 8, 'shiro'); p(4, 5, 8, 'hoshi');
+        pair(1, function (a) {
+          p(a, 3, 7, 'ita'); p(a, 3, 8, 'akayane');
+          p(a < 4 ? 2 : 6, 3, 7, 'ita');
+        });
         pennant(4, 9, 4, 'c_aka');
       }
       break;
@@ -109,7 +179,7 @@
     case 'kouen':
       pair(1, function (a) { post(a, 7, 0, 4, 'maruta'); });
       row(1, 7, 5, 7, 'c_mizu'); row(2, 6, 6, 7, 'c_ki'); row(3, 5, 7, 7, 'c_aka');
-      if (high) { deck(5, 7, 5, 1, 3, 'ita'); pair(1, function (a) { post(a === 1 ? 5 : 7, 2, 6, 6, 'maruta'); }); gable(4, 8, 7, 2, 'akayane'); pennant(6, 8, 2, 'c_ki'); p(4, 8, 7, 'hoshi'); }
+      if (high) { deck(5, 7, 5, 1, 3, 'ita'); [5, 7].forEach(function (a) { p(a, 6, 2, 'maruta'); }); gable(4, 8, 7, 2, 'akayane'); pennant(6, 8, 2, 'c_ki'); p(4, 8, 7, 'hoshi'); }
       break;
     case 'ike':
       pair(3, function (a) { [2, 6].forEach(function (j) { post(a, j, 1, 3, 'c_aka'); }); });
@@ -139,7 +209,8 @@
       break;
     case 'tokei':
       for (x = 3; x <= 5; x++) for (z = 3; z <= 5; z++) if (x !== 4 || z !== 4) post(x, z, 6, 7, x === 4 ? 'renga' : 'ishi');
-      for (x = 3; x <= 5; x++) for (y = 4; y <= 6; y++) p(x, y, 6, x === 4 && y > 4 || x === 5 && y === 5 ? 'c_kuro' : 'shiro');
+      row(3, 5, 4, 6, 'shiro');
+      row(3, 5, 5, 6, 'shiro'); row(3, 5, 6, 6, 'shiro');
       if (high) {
         pair(2, function (a) { post(a, 6, 3, 7, 'kin'); });
         row(3, 5, 3, 6, 'kin'); row(3, 5, 7, 6, 'kin');
@@ -169,10 +240,23 @@
       }
       break;
     case 'kajiba':
+      var eave = high ? 6 : 5;
+      for (y = 4; y < eave; y++) {
+        row(1, 7, y, 1, 'renga');
+        pair(1, function (a) { p(a, y, 6, 'maruta'); p(a, y, 2, 'ishi'); p(a, y, 3, 'ishi'); });
+      }
+      row(1, 7, eave - 1, 6, 'maruta');
+      for (x = 0; x <= 8; x++) {
+        for (z = 1; z <= 6; z++) {
+          var trim = x % 4 === 0;
+          p(x, eave, z, z === 6 || z === 1 ? (trim ? 'akayane' : 'kawara') : (trim ? 'renga' : 'kawarab'), z === 1 ? 2 : 0);
+        }
+        if (high) { p(x, 7, 3, 'akayane', 2); p(x, 7, 4, 'akayane'); }
+      }
       for (x = 5; x <= 6; x++) for (z = 1; z <= 2; z++) post(x, z, 1, high ? 10 : 8, 'renga');
       for (x = 4; x <= 7; x++) post(x, 3, 1, 3, 'ishi');
       p(5, 1, 3, 'hikaru'); p(6, 1, 3, 'c_daidai');
-      if (high) { row(4, 7, 3, 3, 'kin'); deck(5, 6, 11, 1, 2, 'c_kuro'); pair(1, function (a) { p(a, 5, 6, 'hata'); }); }
+      if (high) { row(4, 7, 3, 3, 'kin'); deck(5, 6, 11, 1, 2, 'c_kuro'); pair(1, function (a) { p(a, 4, 6, 'kin'); }); }
       break;
     case 'butai':
       pair(0, function (a) { post(a, 2, 6, 9, 'maruta'); post(a === 0 ? 1 : 7, 2, 7, 9, 'c_aka'); });
@@ -199,9 +283,11 @@
       deck(2, 6, 5, 0, 2, 'shiro');
       if (high) {
         p(2, 6, 1, 'hata');
-        for (z = 3; z <= 7; z++) {
-          row(3, 5, 7 - z, z, 'c_mizu');
-          for (x = 3; x <= 5; x++) p(x, 8 - z, z, x === 4 ? 'kawara' : 'akayane');
+        row(3, 6, 6, 0, 'saku');
+        post(6, 2, 1, 4, 'shiro');
+        for (z = 2; z <= 6; z++) {
+          row(5, 6, 6 - z, z, 'c_mizu');
+          row(5, 6, 7 - z, z, 'akayane');
         }
       } else row(3, 5, 5, 3, 'c_ao');
       break;
@@ -227,10 +313,84 @@
     function put(x, y, z, k, t) { var b = C.KEY[k], q = spin(x, z), v = (t || 0) + r & 3; o[q[0] + ',' + y + ',' + q[1]] = b.id * 4 + (b.s ? v : 0); if (b.tall) o[q[0] + ',' + (y + 1) + ',' + q[1]] = C.FILL * 4 + (b.pass ? 1 : 0); if (b.long) { var d = C.DIR[v]; o[(q[0] - d[0]) + ',' + y + ',' + (q[1] - d[2])] = C.FILL * 4; } }
     BY[kind].f(function (x, y, z, k, t) {
       if (dan > 1 && (kind === 'fusha' && (y >= 6 || z === 5) ||
-          kind === 'tokei' && (y >= 6 || z === 6) || kind === 'fune' && y >= 3 ||
-          kind === 'onshitsu' && y === 3 || kind === 'hatake' && dan === 3 && x <= 3 && z <= 2)) return;
+          kind === 'tokei' && (y >= 6 || z === 6) || kind === 'fune' && (y >= 3 || x === 4 && y === 2) ||
+          kind === 'kajiba' && y === 4 || kind === 'onshitsu' && y === 3 || kind === 'hatake' && dan === 3 && x <= 3 && z <= 2)) return;
       put(x, y, z, k, t);
     }); if (dan > 1) grow(kind, dan, put); [[0, 8], [8, 8], [2, 8]].slice(0, love || 0).forEach(function (c) { put(c[0], 0, c[1], 'hana'); }); return memo[key] = o;
+  }
+
+  // 飾りは表示用の写しにだけ積む。元の形・通れる場所・積み上げの順は共通。
+  function dressed(base, kind, r, adorn) {
+    if (!adorn || !adorn[0] && !adorn[1]) return base;
+    var out = Object.assign({}, base), normal = adorn[0], winter = adorn[1];
+    function put(x, y, z, k) {
+      for (var i = 0; i < r; i++) { var a = x; x = z; z = 8 - a; }
+      out[x + ',' + y + ',' + z] = C.KEY[k].id * 4 + (C.KEY[k].s ? r : 0);
+    }
+    function sides(x, fn) { fn(x); fn(8 - x); }
+    var x, y;
+    if (kind === 'ie' || kind === 'pan') {
+      if (winter) Object.keys(base).forEach(function (k) {
+        var b = C.BY[base[k] >> 2];
+        if (b && (b.k === 'akayane' || b.k === 'akayaneb')) out[k] = C.KEY[winter].id * 4;
+      });
+      if (normal && kind === 'ie') {
+        sides(2, function (x) {
+          put(x, 0, 6, normal); put(x, 2, 6, normal);
+          put(x, 1, 6, 'hikaru'); put(x, 3, 6, normal);
+        });
+        for (x = 3; x <= 5; x++) put(x, 2, 6, normal);
+      }
+      if (normal && kind === 'pan') {
+        for (x = 2; x <= 6; x++) put(x, 3, 7, normal);
+        sides(3, function (x) { put(x, 2, 7, normal); });
+        put(4, 2, 7, normal); put(4, 2, 8, 'pankan');
+        sides(1, function (x) { put(x, 1, 6, normal); put(x, 2, 6, normal); });
+      }
+    } else if (kind === 'mise') {
+      if (normal) for (x = 1; x <= 7; x++) {
+        put(x, 3, 6, normal); put(x, 4, 5, x % 2 ? normal : 'shiro');
+        if (x % 2) put(x, 2, 6, normal);
+      }
+      if (winter) sides(1, function (x) {
+        for (y = 0; y < 3; y++) put(x, y, 6, winter);
+        put(x, 0, 7, 'ita'); put(x, 1, 7, winter); put(x, 2, 7, 'ha');
+        put(x, 3, 2, winter); put(x, 4, 2, winter); put(x, 5, 2, 'ha');
+      });
+    } else if (kind === 'kouen') {
+      if (normal) sides(2, function (x) {
+        for (var j = x - 1; j <= x + 1; j++) {
+          put(j, 0, 8, normal); put(j, 1, 8, 'hana');
+        }
+        put(x, 0, 7, normal); put(x, 1, 7, 'ueki');
+      });
+      if (winter) {
+        for (x = 0; x < 5; x++) {
+          for (y = 0; y <= (x % 2 ? 1 : 3); y++) put(x, y, 0, winter);
+          if (!(x % 2)) put(x, 4, 0, 'yukihana');
+        }
+        put(2, 5, 0, 'hoshi');
+      }
+    } else if (kind === 'fusha') {
+      if (normal) {
+        sides(3, function (x) {
+          for (y = 0; y < 4; y++) { put(x, y, 4, normal); put(x, y, 2, normal); }
+          put(x, 0, 5, normal); put(x, 1, 5, 'lamp');
+        });
+        put(4, 2, 4, normal);
+      }
+      if (winter) {
+        Object.keys(base).forEach(function (k) {
+          var b = C.BY[base[k] >> 2];
+          if (b && (b.k === 'kawara' || b.k === 'kawarab')) out[k] = C.KEY[winter].id * 4;
+        });
+        sides(2, function (x) {
+          for (y = 0; y <= 2; y++) put(x, y, 2, winter);
+          put(x, 3, 2, 'yukihana');
+        });
+      }
+    }
+    return out;
   }
 
   // ---- お願い・注文 ---- 建てる動きが、そのまま数・形の問題になる。lv＝0 5・6さい（計算なし）、1〜4 学年
@@ -316,7 +476,7 @@
     return '';
   }
   function integer(n, max) { return Number.isSafeInteger(n) && n >= 0 && n <= max; }
-  function kind(k) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(BY, k); }
+  function kind(k) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(BY, k) && !SPECIAL[k]; }
   function resident(b) { return Array.isArray(b) && kind(b[0]) && integer(b[1], 3); }
   function make(d, power, lv, tane, rule) {
     if (!rule && typeof require !== 'undefined') rule = require('../data/rules.json').machi;
@@ -360,17 +520,98 @@
     var fixed = M.fixed = streets(LOTS.slice(0, d.x == null ? FIRST : LOTS.length));
     M.lots = function () { return active; };
     M.get = function (i) { return by[i]; };
-    M.count = function () { return active.length; };
+    M.count = function () { return active.filter(function (l) { return !l.special; }).length; };
     M.signs = function () { return active.reduce(function (n, l) { return n + (l.job ? 1 : 0); }, d.roadJob ? 1 : 0); };
-    M.stored = function () { return Object.values(by).filter(function (l) { return l.stored; }); };
-    M.stock = function () { return d.free + M.stored().length; };
+    M.stored = function () { return Object.values(by).filter(function (l) { return l.stored && !l.special; }); };
+    M.stock = function () { return d.free + M.stored().length + medals.filter(function (l) { return l.stored; }).length; };
     M.price = function (k, n) { return n === 1 && d.free ? 0 : rule.price[k][n - 1]; };
     M.cost = function (l) { return rule.price[l.k][l.n]; };
     M.left = function (l) { return M.cost(l) - l.paid; };
-    M.pop = function () {
-      return Object.values(by).reduce(function (n, l) { return l.n ? n + BY[l.k].p * (1 << (l.n - 1)) + l.b[1] : n; }, 0);
+    var population, links = [], medals = [], places = map('places'), hint;
+    ['awards', 'shown', 'stars', 'lit'].forEach(function (key) {
+      if (integer(d[key], key === 'stars' || key === 'lit' ? rule.stars.length : rule.monuments.length)) return;
+      if (d[key] != null) bad(key, d[key]);
+      d[key] = 0;
+    });
+    d.awards = Math.max(d.awards, d.shown); d.stars = Math.max(d.stars, d.lit);
+    M.pop = function () { return population; };
+    M.links = function () { return links; };
+    M.medals = function () { return medals; };
+    M.nextGift = function () { return rule.monuments[d.awards]; };
+    M.nextStar = function () { return hint; };
+    function is(k, category) {
+      return rule.groups[category] ? rule.groups[category].indexOf(k) >= 0 : k === category;
+    }
+    function near(a, b) {
+      return Math.hypot(Math.max(0, Math.abs(a.x - b.x) - S), Math.max(0, Math.abs(a.z - b.z) - S)) <= rule.near;
+    }
+    // 1行ごとに一対一。相手を選び直せばもう1組できる時は、先に置いた順で損をしないようにする。
+    function pairs(list) {
+      var out = [];
+      rule.pairs.forEach(function (row, j) {
+        var right = list.filter(function (l) { return is(l.k, row[1]); }), used = [];
+        function match(a, seen) {
+          return right.some(function (b, i) {
+            if (seen[i] || !near(a, b)) return false;
+            seen[i] = true;
+            if (used[i] && !match(used[i], seen)) return false;
+            used[i] = a; return true;
+          });
+        }
+        list.forEach(function (a) { if (is(a.k, row[0])) match(a, []); });
+        used.forEach(function (a, i) { out.push({ a: a, b: right[i], row: j, plus: row[2] }); });
+      });
+      return out;
+    }
+    function built(l) { return l.n && !l.special; }
+    function order(a, b) { return a.i - b.i; }
+    M.preview = function (k, x, z, skip) {
+      if (!kind(k)) return [];
+      var list = active.filter(function (l) { return built(l) && l.i !== skip; }).sort(order);
+      var test = { i: skip == null ? next() : skip, x: x, z: z, k: k };
+      var base = pairs(list), after = pairs(list.concat(test).sort(order)), gain = [];
+      base.forEach(function (p) { gain[p.row] = (gain[p.row] || 0) - 1; });
+      after.forEach(function (p) { gain[p.row] = (gain[p.row] || 0) + 1; });
+      return after.filter(function (p) { return gain[p.row] && (p.a === test || p.b === test); })
+        .map(function (p) { return { other: p.a === test ? p.b : p.a, plus: p.plus }; });
     };
-    function rank() { var n = M.pop(); while (n >= rule.rank[d.rank + 1]) d.rank++; }
+    function stars(list) {
+      var total = { built: list.length, pairs: links.length, road: nRoad, level: 0 };
+      Object.keys(rule.groups).forEach(function (k) { total[k] = list.filter(function (l) { return is(l.k, k); }).length; });
+      list.forEach(function (l) { if (l.n >= 2) total.level++; });
+      hint = null;
+      rule.stars.every(function (goal, i) {
+        var k = Object.keys(goal).find(function (k) { return total[k] < goal[k]; });
+        if (k) {
+          if (d.stars < rule.stars.length) hint = { key: k, left: goal[k] - total[k] };
+          return false;
+        }
+        d.stars = Math.max(d.stars, i + 1); return true;
+      });
+    }
+    function rank() {
+      var list = active.filter(built).sort(order);
+      links = pairs(list);
+      population = Object.values(by).reduce(function (n, l) { return built(l) ? n + BY[l.k].p * (1 << (l.n - 1)) + l.b[1] : n; }, 0);
+      links.forEach(function (p) { population += p.plus; });
+      while (population >= rule.rank[d.rank + 1]) d.rank++;
+      while (M.nextGift() && population >= M.nextGift()[0]) d.awards++;
+      while (medals.length < d.awards) {
+        var index = medals.length, k = rule.monuments[index][1];
+        var l = { i: 1000000001 + index, special: true, k: k, n: 1, b: [k, 0], stored: true }, v = places[k];
+        if (v && M.can(v.x, v.z, v.r)) {
+          l.x = v.x; l.z = v.z; l.r = v.r; delete l.stored;
+        } else if (v !== undefined) { bad('places.' + k, v); delete places[k]; }
+        medals.push(l); add(l);
+      }
+      stars(list);
+    }
+    M.news = function () { return d.shown < d.awards || d.lit < d.stars; };
+    M.claim = function () {
+      if (!M.news()) return null;
+      var note = { gift: d.shown < d.awards ? medals[d.awards - 1].k : null, stars: d.lit < d.stars ? d.stars : 0 };
+      d.shown = d.awards; d.lit = d.stars; return note;
+    };
     M.celebrate = function () { return d.fete < d.rank ? d.fete = d.rank : 0; };
     // 入口側の1列は通れる状態を保つ。道と通路は重ねてよい。
     function rect(l, frontOnly) {
@@ -379,7 +620,7 @@
     function overlaps(a, b) { return a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]; }
     function blocked(a, entry) {
       for (var x = a[0]; x < a[0] + a[2]; x++) for (var z = a[1]; z < a[1] + a[3]; z++) {
-        if (terrain(x, z) || !entry && (fixed[x + ',' + z] || paths[x + ',' + z])) return true;
+        if (terrain(x, z) || !entry && (fixed[x + ',' + z] || !restoring && paths[x + ',' + z])) return true;
       }
       return false;
     }
@@ -398,6 +639,11 @@
     // 元の区画は移動するまで b の配列をそのまま使う。増築の情報だけ別欄。
     function save(l) {
       delete cache[l.i];
+      if (l.special) {
+        if (l.stored) delete places[l.k];
+        else places[l.k] = { x: l.x, z: l.z, r: l.r };
+        return;
+      }
       if (d.b[l.i]) stages[l.i] = { n: l.n, paid: l.paid, job: l.job };
       else plots[l.i] = l;
     }
@@ -415,14 +661,52 @@
     d.w.forEach(function (b, i) {
       add({ i: -1 - i, k: b[0], b: b, n: integer((d.dan || {})[b[0]], 3) && d.dan[b[0]] || 1, paid: 0, job: false, stored: true });
     });
+    // 復元では建物を優先する。重なった道だけを退避し、石だたみは手元に戻す。
+    var restoring = true;
     Object.keys(plots).forEach(function (i) {
       var l = plots[i];
-      if (!l || !integer(l.i, 1e9) || String(l.i) !== i || by[i] || !resident(l.b) || l.k !== l.b[0] || !valid(l) ||
-          (l.stored ? !l.n || l.job : !M.can(l.x, l.z, l.r) || active.length >= rule.limit || l.job && M.signs() >= rule.signs)) {
+      if (!l || !integer(l.i, 1e9) || String(l.i) !== i || by[i] || l.special || !resident(l.b) || l.k !== l.b[0] || !valid(l) ||
+          (l.stored ? !l.n || l.job : !M.can(l.x, l.z, l.r) || M.count() >= rule.limit || l.job && M.signs() >= rule.signs)) {
         bad('plots.' + i, l); delete plots[i]; return;
       }
       add(l);
     });
+    restoring = false;
+    // 区画から自由配置への引っ越しでも建物番号はそのまま。外す時は預かった実数を返す。
+    var decorations = map('decorations');
+    M.patterns = function (l) { return l && l.n && !l.special && rule.decoration.patterns[l.k] || null; };
+    Object.keys(decorations).forEach(function (i) {
+      var pair = decorations[i], patterns = M.patterns(by[i]);
+      if (!patterns || !Array.isArray(pair) || pair.length !== 2) {
+        bad('decorations.' + i, pair); delete decorations[i]; return;
+      }
+      pair.forEach(function (a, slot) {
+        if (a !== null && (!a || a.k !== patterns[slot][0] || a.n !== rule.decoration.cost[slot])) {
+          bad('decorations.' + i + '.' + slot, a); pair[slot] = null;
+        }
+      });
+    });
+    M.adorn = function (l) {
+      var pair = l && decorations[l.i];
+      return pair ? pair.map(function (a) { return a && a.k; }) : [null, null];
+    };
+    M.decorate = function (i, slot, attach, left) {
+      var l = by[i], patterns = M.patterns(l), pair = decorations[i] || [null, null];
+      if (!patterns || l.stored || slot !== 0 && slot !== 1 || typeof attach !== 'boolean' || !!pair[slot] === attach) return null;
+      var k = patterns[slot][0], n = attach ? rule.decoration.cost[slot] : pair[slot].n;
+      if (attach && !(left(k) >= n)) return null;
+      pair[slot] = attach ? { k: k, n: n } : null;
+      if (pair[0] || pair[1]) decorations[i] = pair;
+      else delete decorations[i];
+      return { k: k, delta: attach ? -n : n };
+    };
+    M.nearDecor = function (q) {
+      function dist(l) { return Math.hypot(l.x + 4.5 - q.x, l.z + 4.5 - q.z); }
+      return active.filter(function (l) {
+        var pair = decorations[l.i];
+        return M.patterns(l) && (!pair || !pair[0] || !pair[1]);
+      }).sort(function (a, b) { return dist(a) - dist(b) || a.i - b.i; }).slice(0, 2);
+    };
     var nRoad = 0;
     Object.keys(paths).forEach(function (k) {
       var a = k.split(',').map(Number);
@@ -435,9 +719,9 @@
     M.tiles = function () { return d.tiles - nRoad; };
     M.pave = function (x, z, erase) {
       var key = x + ',' + z;
-      if (erase && paths[key]) { delete paths[key]; nRoad--; return true; }
+      if (erase && paths[key]) { delete paths[key]; nRoad--; stars(active.filter(built)); return true; }
       if (erase || paths[key] || !M.tiles() || !roadOK(x, z)) return false;
-      paths[key] = 1; nRoad++; return true;
+      paths[key] = 1; nRoad++; stars(active.filter(built)); return true;
     };
     M.roadStart = function () {
       if (d.tiles >= rule.roadMax || M.signs() >= rule.signs || d.roadJob) return false;
@@ -457,7 +741,7 @@
       save(l);
     }
     M.place = function (k, x, z, r) {
-      if (!kind(k) || active.length >= rule.limit || !M.can(x, z, r)) return null;
+      if (!kind(k) || M.count() >= rule.limit || !M.can(x, z, r)) return null;
       var free = d.free > 0, paid = free ? 0 : (bank[k] || 0) + d.carry;
       if (!free && paid < rule.price[k][0] && M.signs() >= rule.signs) return null;
       var l = { i: next(), k: k, x: x, z: z, r: r, b: [k, 0], n: free ? 1 : 0, paid: paid, job: !free };
@@ -466,7 +750,7 @@
     };
     M.upgrade = function (i) {
       var l = by[i];
-      if (!l || l.stored || l.job || !l.n || l.n === 3 || d.rank < l.n || M.signs() >= rule.signs) return false;
+      if (!l || l.special || l.stored || l.job || !l.n || l.n === 3 || d.rank < l.n || M.signs() >= rule.signs) return false;
       l.job = true; save(l); return true;
     };
     M.answer = function (i) {
@@ -496,20 +780,21 @@
     }
     M.store = function (i) {
       var l = by[i]; if (!l || l.stored || !l.n) return false;
-      detach(l); active.splice(active.indexOf(l), 1); l.stored = true; l.job = false; save(l); return true;
+      detach(l); active.splice(active.indexOf(l), 1); l.stored = true; l.job = false; save(l); rank(); return true;
     };
     M.move = function (i, x, z, r) {
       var l = by[i];
-      if (!l || l.stored && active.length >= rule.limit || !M.can(x, z, r, i)) return false;
+      if (!l || !l.special && l.stored && M.count() >= rule.limit || !M.can(x, z, r, i)) return false;
       detach(l); if (l.stored) active.push(l);
-      l.x = x; l.z = z; l.r = r; delete l.stored; save(l); return true;
+      l.x = x; l.z = z; l.r = r; delete l.stored; save(l); rank(); return true;
     };
     M.at = function (i) {
-      var l = by[i]; if (!l || l.stored || !l.n) return null;
+      var l = by[i]; if (!l || l.special || l.stored || !l.n) return null;
       return { kind: BY[l.k], love: l.b[1], dan: l.n, cells: cells(l.k, l.r, l.b[1], l.n) };
     };
     M.site = function (i) {
       var l = by[i]; if (!l || l.stored) return null;
+      if (l.special) return cells(l.k, l.r, 0, 1);
       return cache[i] || (cache[i] = l.job ? pile(l.k, l.r, l.b[1], l.n + 1, l.paid / M.cost(l)) : M.at(i).cells);
     };
     M.solid = function (x, y, z) {
@@ -526,7 +811,7 @@
       }
       return false;
     };
-    function available(l, day) { return l && l.n && !l.stored && !(day && l.b[3] === day && l.b[4] >= DAY); }
+    function available(l, day) { return l && !l.special && l.n && !l.stored && !(day && l.b[3] === day && l.b[4] >= DAY); }
     M.ask = function (i, day) {
       var l = by[i]; if (!available(l, day) || !M._w) return null;
       return pickAsk(M._w, M.lv, (i + 1) * 31 + (l.b[2] || 0) * 13 + l.k.charCodeAt(0) * 7 + l.k.length * 101);
@@ -545,8 +830,11 @@
       var owner = Object.values(by).find(function (l) { return l.n && l.k === d.q.k; });
       if (owner) d.client = owner.i;
     }
+    rule.monuments.forEach(function (a, i) {
+      if (places[a[1]] && SPECIAL[a[1]]) d.awards = Math.max(d.awards, i + 1);
+    });
     rank(); return M;
   }
-  root.TochiMachi = { streets: streets, terrain: terrain, LOTS: LOTS, FIRST: FIRST, SIGN: SIGN, KIND: KIND, BY: BY, SIZE: S, STEP: STEP, front: front, make: make, pile: pile, cells: cells, size: size, check: check, PLAN: PLAN, pickAsk: pickAsk };
+  root.TochiMachi = { streets: streets, terrain: terrain, LOTS: LOTS, FIRST: FIRST, SIGN: SIGN, KIND: KIND, SPECIAL: SPECIAL, BY: BY, SIZE: S, STEP: STEP, front: front, make: make, dressed: dressed, pile: pile, cells: cells, size: size, check: check, PLAN: PLAN, pickAsk: pickAsk };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.TochiMachi;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -37,7 +37,48 @@
     23: function (x) { ['#ff6b6b', '#ffa64d', '#ffe066', '#69cf6d', '#5fb4f5', '#a685e8'].forEach(function (c, i) { bevel(x, c, 0, i * 64 / 6, 64, 64 / 6, 0.7); }); },
     // 旅先の材料：大谷石＝うすい黄緑に、茶色い あなの はん点（本物の「みそ」）と こまかい つぶ。ゴム＝うすい あめ色の 板に、ななめの みぞ
     24: function (x, r) { bevel(x, '#d3d5b2', 0, 0, 64, 64, 0.38); specks(x, r, 34, ['#c9cca4', '#dee0c4', '#bfc49a', '#d9d9ba'], 2, 6); [[12, 14, 7, 4], [41, 25, 5, 5], [21, 44, 8, 4]].forEach(function (q) { x.fillStyle = '#b39c6a'; x.fillRect(q[0], q[1], q[2], q[3]); x.fillStyle = '#9a8152'; x.fillRect(q[0], q[1], q[2], 1.5); }); x.fillStyle = '#c2ae7e'; [[50, 11], [31, 9], [9, 33], [52, 47], [34, 34]].forEach(function (q) { x.fillRect(q[0], q[1], 3, 2.500); }); },
-    25: function (x) { bevel(x, '#f3d7a4', 0, 0, 64, 64, 0.9); x.lineJoin = 'round'; [['#a8452c', 13], ['#ff7d4d', 8]].forEach(function (q) { x.strokeStyle = q[0]; x.lineWidth = q[1]; [30, 48].forEach(function (y) { x.beginPath(); x.moveTo(15, y); x.lineTo(32, y - 15); x.lineTo(49, y); x.stroke(); }); }); x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(8, 6, 14, 4); x.fillRect(6, 8, 4, 12); }
+    25: function (x) { bevel(x, '#f3d7a4', 0, 0, 64, 64, 0.9); x.lineJoin = 'round'; [['#a8452c', 13], ['#ff7d4d', 8]].forEach(function (q) { x.strokeStyle = q[0]; x.lineWidth = q[1]; [30, 48].forEach(function (y) { x.beginPath(); x.moveTo(15, y); x.lineTo(32, y - 15); x.lineTo(49, y); x.stroke(); }); }); x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(8, 6, 14, 4); x.fillRect(6, 8, 4, 12); },
+    26: function (x) {
+      x.fillStyle = '#d49630'; x.fillRect(0, 0, 64, 64);
+      x.fillStyle = '#fffae6'; x.beginPath(); x.arc(32, 32, 29, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#a95a20';
+      for (var j = 0; j < 12; j++) {
+        var a = j * Math.PI / 6;
+        x.fillRect(30 + Math.cos(a) * 24, 30 + Math.sin(a) * 24, 4, 4);
+      }
+      x.lineWidth = 5; x.strokeStyle = '#283964'; x.lineCap = 'round';
+      x.beginPath(); x.moveTo(20, 24); x.lineTo(32, 32); x.lineTo(46, 18); x.stroke();
+      x.fillStyle = '#e45544'; x.beginPath(); x.arc(32, 32, 4, 0, Math.PI * 2); x.fill();
+    },
+    27: function (x) {
+      bevel(x, '#e5f8ff', 0, 0, 64, 64, 0.9);
+      x.strokeStyle = '#81bfdf'; x.lineWidth = 4; x.lineCap = 'round';
+      for (var i = 0; i < 6; i++) {
+        x.save(); x.translate(32, 32); x.rotate(i * Math.PI / 3);
+        x.beginPath(); x.moveTo(0, 0); x.lineTo(0, 22); x.moveTo(-6, 17); x.lineTo(0, 11); x.lineTo(6, 17); x.stroke(); x.restore();
+      }
+    },
+    28: function (x) {
+      bevel(x, '#8171c6', 0, 0, 64, 64, 0.8);
+      for (var i = 0; i < 5; i++) {
+        var a = 3 + i * 12;
+        x.fillStyle = i % 2 ? '#d6faff' : '#b7acef'; x.beginPath(); x.moveTo(a, 4); x.lineTo(a + 11, 4);
+        x.lineTo(a + 4, i % 2 ? 57 : 34); x.fill();
+      }
+    },
+    29: function (x) {
+      bevel(x, '#207869', 0, 0, 64, 64, 0.8);
+      [[21, 23], [41, 24], [32, 42]].forEach(function (p) {
+        x.fillStyle = '#b22a4c'; x.beginPath(); x.arc(p[0], p[1], 11, 0, 2 * Math.PI); x.fill();
+        x.fillStyle = '#f65363'; x.beginPath(); x.arc(p[0], p[1] - 2, 9, 0, 2 * Math.PI); x.fill();
+        x.fillStyle = '#ffedce'; x.fillRect(p[0] - 5, p[1] - 7, 5, 4);
+      });
+    },
+    30: function (x) {
+      bevel(x, '#52bce0', 0, 0, 64, 64, 1);
+      x.fillStyle = '#a6ecfd'; x.beginPath(); x.moveTo(4, 46); x.lineTo(35, 4); x.lineTo(59, 4); x.lineTo(18, 59); x.lineTo(4, 59); x.fill();
+      x.fillStyle = '#ecffff'; x.fillRect(10, 10, 18, 4); x.fillRect(10, 14, 4, 10); x.fillRect(39, 48, 14, 4);
+    },
   };
   function atlas(T3) {
     var c = document.createElement('canvas'), t = document.createElement('canvas'), g; c.width = COLS * CELL; c.height = ROWS * CELL; t.width = t.height = IN; g = c.getContext('2d'); var x = t.getContext('2d');
@@ -149,10 +190,61 @@
     V.kit = { Out: Out, geo: geo, rgb: rgb, F: F, M: M, G: G, mat: mat };                      // soto.js が 同じ絵・同じ明るさで作るため
 
     // ---- まわりの町：道・建物（machi.js）。建物1つ＝メッシュ1つ（ガラスと水は別）で、変わった場所だけ作り直す ----
-    V.lot = function (cells, soil, lit) {                                                // soil＝空いている場所。地面を 土の色にする
+    // 町の見本の羽根と時計。元のマスの記録を変えず、手前の面に合わせる。
+    function detail(o, lot) {
+      var mill = lot.k === 'fusha', h = (lot.n === 1 ? 3.5 : 5.5) + Number(mill);
+      function world(x, y, z) {
+        for (var i = 0; i < lot.r; i++) { var t = x; x = z; z = 9 - t; }
+        return [x, y, z];
+      }
+      if (!mill) {
+        o.face([[3, -1.5], [6, -1.5], [6, 1.5], [3, 1.5]].map(function (p) {
+          return world(p[0], h + p[1], 7.01);
+        }), 26, [1, 1, 1], [1, 1, 1, 1], [0, 0, 0, 0]);
+        return;
+      }
+      for (var i = 0; i < 4; i++) {
+        var angle = i * Math.PI / 2 + Math.PI / 4, sn = Math.sin(angle), cs = Math.cos(angle);
+        F.forEach(function (side) {
+          var shade = side.l, tex = i % 2 ? 20 : 7;
+          o.face(side.v.map(function (a) {
+            var u = 0.25 + a[0] * (lot.n === 1 ? 2.9 : 3.9), v = (a[1] - 0.5) * (0.25 + a[0] * 0.86);
+            return world(4.5 + u * cs - v * sn, h + u * sn + v * cs, 5.48 + 0.35 * a[2]);
+          }), tex, i % 2 ? [1, 1, 1] : [1, 0.38, 0.36], [shade, shade, shade, shade], [0, 0, 0, 0]);
+        });
+      }
+    }
+    V.lot = function (cells, soil, lit, lot) {                                                // soil＝空いている場所。地面を 土の色にする
       var w = { v: function (x, y, z) { return cells[x + ',' + y + ',' + z]; }, info: function (x, y, z) { var v = w.v(x, y, z); return v == null ? null : C.BY[v >> 2] || null; }, rot: function (x, y, z) { return w.v(x, y, z) & 3; }, id: function (x, y, z) { var v = w.v(x, y, z); return v == null ? 0 : v >> 2; }, opaque: function (x, y, z) { return y < 0 || C.solidCube(w.info(x, y, z)); } }, top = {}, o = new Out(), og = new Out(), g = new T3.Group();
       Object.keys(cells).forEach(function (s) { var p = s.split(',').map(Number); if (w.opaque(p[0], p[1], p[2])) top[p[0] + ',' + p[2]] = Math.max(top[p[0] + ',' + p[2]] || 0, p[1]); }); var L = function (x, y, z) { var t = top[x + ',' + z]; return t == null || y > t ? 1 : 0.6; }, D = lit ? function (x, y, z) { var d = Math.hypot(lit[0] - x, lit[1] - y, lit[2] - z); return d < 7 ? 1.1 * Math.pow(1 - d / 7, 1.2) : 0; } : function () { return 0; };   // lit＝人が住む建物の、夜の明かりの場所
-      Object.keys(cells).forEach(function (s) { var p = s.split(',').map(Number); emit(w, p[0], p[1], p[2], o, og, L, D); }); if (soil) for (var a = 0; a < 9; a++) for (var b = 0; b < 9; b++) o.face([[a, 0.02, b + 1], [a + 1, 0.02, b + 1], [a + 1, 0.02, b], [a, 0.02, b]], 4, [1, 1, 1], [1, 1, 1, 1], [0, 0, 0, 0]); if (o.i.length) g.add(new T3.Mesh(geo(o), M)); if (og.i.length) { var m = new T3.Mesh(geo(og), G); m.renderOrder = 2; g.add(m); } g.tris = (o.i.length + og.i.length) / 3; return g;
+      var garden = lot && (lot.picture || lot.n > 1) && (lot.k === 'fusha' || lot.k === 'tokei');
+      var mill = lot && lot.k === 'fusha' && lot.n < 3 && (lot.picture || lot.n > 1) && !lot.job;
+      Object.keys(cells).forEach(function (s) {
+        var p = s.split(',').map(Number), id = cells[s] >> 2;
+        if (mill && (id === C.KEY.c_aka.id || id === C.KEY.c_ki.id)) return;
+        if (garden && !p[1] && (id === C.KEY.hana.id || id === C.KEY.lamp.id)) {
+          var start = o.p.length;
+          emit(w, p[0], p[1], p[2], o, og, L, D);
+          var x = p[0], z = p[2];
+          for (var i = 0; i < lot.r; i++) { var t = x; x = 8 - z; z = t; }
+          var dx = z === 7 ? (x < 4 ? 2 : 6) - x : (x < 4 ? x / 2 + 1 : 7) - x;
+          var dz = (lot.k === 'fusha' ? 4 : 5) + (z === 8 ? 1 : 0) - z;
+          for (i = 0; i < lot.r; i++) { t = dx; dx = dz; dz = -t; }
+          for (i = start; i < o.p.length; i += 3) { o.p[i] += dx; o.p[i + 2] += dz; }
+        } else emit(w, p[0], p[1], p[2], o, og, L, D);
+      });
+      if (mill || lot && lot.k === 'tokei' && !lot.job && (lot.picture || lot.n > 1)) detail(o, lot);
+      if (lot && lot.k === 'pool') {
+        // 水面と歩く高さは保ち、ふちの外側だけを低く面取りする。
+        for (var j = 0; j < o.p.length; j += 3) {
+          if (o.p[j + 1] !== 1) continue;
+          var x = o.p[j], z = o.p[j + 2];
+          for (var i = 0; i < lot.r; i++) { var t = x; x = 9 - z; z = t; }
+          if (x === 0 || x === 9 || z === 0 || z === 8) o.p[j + 1] = 0.45;
+        }
+        g.pool = true;
+      }
+      if (soil) for (var a = 0; a < 9; a++) for (var b = 0; b < 9; b++) o.face([[a, 0.02, b + 1], [a + 1, 0.02, b + 1], [a + 1, 0.02, b], [a, 0.02, b]], 4, [1, 1, 1], [1, 1, 1, 1], [0, 0, 0, 0]); if (o.i.length) g.add(new T3.Mesh(geo(o), M)); if (og.i.length) { var m = new T3.Mesh(geo(og), G); m.renderOrder = 2; g.add(m); } g.tris = (o.i.length + og.i.length) / 3; return g;
     };
     // 町の歩行用。建物を東西・南北から見る9通りの索引を、建てる時だけ作る。
     // 横から見て必ず裏を向く面だけ省く。上下面や斜面、カメラが幅の中にある軸はそのまま。
@@ -195,7 +287,8 @@
         if (!b || b.pass && !b.door) return;
         var x = a[0] >> 1, z = a[2] >> 1, key = x + ',' + z;
         var c = columns[key] || (columns[key] = { x: x, z: z, h: 0 });
-        if (a[1] >= c.h) { c.h = a[1] + 1; c.top = b; }
+        var height = a[1] + (g.pool ? 0.5 : 1);
+        if (height > c.h) { c.h = height; c.top = b; }
         if (a[1] <= 2 && !b.s) c.wall = b;
       });
       Object.values(columns).forEach(function (c) {
@@ -217,6 +310,11 @@
       };
     };
     V.unlot = function (g) { if (!g) return; if (g.parent) g.parent.remove(g); g.children.forEach(function (m) { m.geometry.dispose(); }); };
+    V.mapTile = function (n) {
+      var c = document.createElement('canvas'); c.width = c.height = 64;
+      TILE[n](c.getContext('2d'), rnd(n * 97 + 11));
+      return c;
+    };
     V.road = function (lots) {                                                   // 土地のまわりの道と、門・場所の前の道
       var o = new Out(), done = {}, w = [1, 1, 1], q = function (x, z) { var k = x + ',' + z; if (done[k]) return; done[k] = 1; o.face([[x, 0.03, z + 1], [x + 1, 0.03, z + 1], [x + 1, 0.03, z], [x, 0.03, z]], 16, w, [1, 1, 1, 1], [0, 0, 0, 0]); }, i, j;
       if (Array.isArray(lots)) lots = root.TochiMachi.streets(lots);
