@@ -123,7 +123,7 @@
         if (p.t === 'age') return q('10こ できた！ となりへ おくろう', bt('', '<i class="ya r">➜</i> ' + KY('10こを となりへ'), 'go'));
         if (p.t === 'toru') return q('引《ひ》けるね。[' + p.v + '] とろう', bt('', '<b>' + p.v + '</b> とる', 'go'));
         if (p.t === 'noko') return '<div class="kwq ksiki k' + p.i + '" role="status"><small>' + KY('まず、10から ひこう') + '</small><b>10</b> − <b>' + p.v + '</b> ＝ <u>？</u></div><div class="krc">' + p.c.map(function (n) { return bt(n, n, 'nu'); }).join('') + '</div>';
-        if (R[p.i].noko) return '<div class="kwq ksiki k' + p.i + '" role="status"><small>' + KY('のこりと 上《うえ》の 数《かず》を、たそう') + '</small><b>' + (R[p.i].d - 10) + '</b> ＋ <b class="krnk">' + R[p.i].noko + '</b> ＝ <u>？</u></div><div class="krc">' + p.c.map(function (n) { return bt(n, n, 'nu'); }).join('') + '</div>';
+        if (R[p.i].noko) return '<div class="kwq ksiki k' + p.i + '" role="status"><small>' + KY('赤《あか》い わくの 2つを、たそう') + '</small><b>' + (R[p.i].d - 10) + '</b> ＋ <b class="krnk">' + R[p.i].noko + '</b> ＝ <u>？</u></div><div class="krc">' + p.c.map(function (n) { return bt(n, n, 'nu'); }).join('') + '</div>';
         if (hiku && B[p.i]) return '<div class="kwq ksiki k' + p.i + '" role="status"><b>' + R[p.i].d + '</b> − <b>' + B[p.i] + '</b> ＝ <u>？</u></div><div class="krc">' + p.c.map(function (n) { return bt(n, n, 'nu'); }).join('') + '</div>';
         return q(hiku && !o.kura ? 'のこりは いくつ？' : NA[p.i] + 'の へやに いくつ ある？', p.c.map(function (n) { return bt(n, n, 'nu'); }).join(''));
       }
