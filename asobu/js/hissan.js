@@ -28,7 +28,7 @@
     }
     // 右のますから続けて入っている時だけ、答えになる（とちゅうが空いていたら ''）
     function value() { var t = '', gap = false; for (var j = 0; j < n; j++) { var c = v['a' + j]; if (!c) gap = true; else if (gap) return ''; else t = c + t; } return t && String(+t); }
-    draw(); return { press: press, value: value, v: v, again: function () { at = 'a0'; was = ''; re = !!v.a0; draw(); } };
+    draw(); return { press: press, value: value, v: v, tugi: function () { at = ans(); was = ''; re = false; draw(); }, again: function () { at = 'a0'; was = ''; re = !!v.a0; draw(); } };
   }
   function used(v) { return !!v && Object.keys(v).some(function (k) { return k[0] === 'm' && v[k]; }); }
   function wipe(v) { if (v) Object.keys(v).forEach(function (k) { if (k[0] === 'a') delete v[k]; }); }   // まちがえた後：メモは残し、答えだけ空ける
