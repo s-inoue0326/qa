@@ -309,7 +309,7 @@
     // 段と経験値は grow.js（T.answer）が決める。はじめの1問だけ、もらえるキラが変わる。B が無いときは とっくん。入った経験値を返す
     C.newQuiz = function () { return { all: 0, ok: 0, sec: 0, fast: 0, seen: {}, days: {} }; };
     C.quizDay = function (s, day) { var D = s.quiz.days, k = Object.keys(D).sort(); if (!D[day]) { D[day] = { n: 0, ok: 0, sec: 0, play: 0, re: 0, reOk: 0 }; if (k.length >= 90) delete D[k[0]]; } return D[day]; };
-    function eggNews(s, o) { if (o.hatch) { s.friends.push(o.hatch); news(s, 'hatch', o.hatch); } }   // o.found（はじめ・復習の たまご）は、この後の戦いで落ちる（grow.js の eggYo）
+    function eggNews(s, o) { if (o.hatch && s.friends.indexOf(o.hatch) < 0) { s.friends.push(o.hatch); news(s, 'hatch', o.hatch); } }   // o.found（はじめ・復習の たまご）は、この後の戦いで落ちる（grow.js の eggYo）
     function grown(s, id) { news(s, 'grow', id); var w = C.ownMove(s, id), p = s.set[id]; if (w && p && p.length < R.slots && p.indexOf(w.id) < 0) p.push(w.id); }
     function pal(s, a) { if (C.evolves(s.friend) && T.palStep(s.hero, s.friend, a)) grown(s, s.friend); }   // いっしょに解いた仲間が育つ
     // a の進化の進みを、仲間の b へ引きつぐ（遠隔の u1〜u4）。解いた数は足し、日数と姿は多い方。a がまだ仲間にいる時は、a の姿ももどさず残す（地図でまた会って仲間になる事がある）。できなければ false で、何も変えない
@@ -677,27 +677,29 @@
     C.mjOn = function (s) { return !!(s.small && s.small.age >= 5); };
     C.mjAsk = function (s, day) {
       var L = Object.keys(R.jugyou.hodo || {}).filter(function (k) { return C.hdOf(k).moji; }), x = function (k) { return C.jgOf(s, k) || {}; }, id; if (s.jg && s.jg.hd === day) return null;
-      if (id = L.filter(function (k) { return x(k).nx && day >= x(k).nx; })[0]) return { id: id, mode: 'check' };
+      if (id = L.filter(function (k) { return x(k).nx && day >= x(k).nx; }).sort(function (a, b) { var p = x(a), q = x(b); return p.nx < q.nx ? -1 : p.nx > q.nx ? 1 : (p.as || '') < (q.as || '') ? -1 : 1; })[0]) return { id: id, mode: 'check' };
       if (L.filter(function (k) { return x(k).at === 1; }).length >= R.jugyou.mojiMax) return null; id = L.filter(function (k) { return !x(k).at; })[0]; return id ? { id: id, mode: 'all' } : null;
     };
     C.hdAsk = function (s, day) {
       if (C.mjOn(s)) return C.mjAsk(s, day);
-      var j = s.jg, L = Object.keys(R.jugyou.hodo || {}), g = function (a) { return Math.round((new Date(day + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 864e5); }, f = function (t) { return L.filter(function (k) { var x = C.jgOf(s, k); return x && t(x); })[0]; }, no = function (x) { return !x.no || (x.no.n < 2 ? x.no.d < day : g(x.no.d) >= R.jugyou.hodoOff); }, id; if (!j || s.small || j.hd === day || j.ask === day || j.at0 === day || j.hn && j.hn.n > 1 && g(j.hn.d) < R.jugyou.hodoOff) return null;   /* j.hn＝さそい全体で、続けて何回 断られたか。2回続いたら、どの授業も しばらく さそわない */
+      var j = s.jg, L = Object.keys(R.jugyou.hodo || {}).filter(function (k) { return !C.hdOf(k).moji; }), g = function (a) { return Math.round((new Date(day + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 864e5); }, f = function (t) { return L.filter(function (k) { var x = C.jgOf(s, k); return x && t(x); })[0]; }, no = function (x) { return !x.no || (x.no.n < 2 ? x.no.d < day : g(x.no.d) >= R.jugyou.hodoOff); }, id; if (!j || s.small || j.hd === day || j.ask === day || j.at0 === day || j.hn && j.hn.n > 1 && g(j.hn.d) < R.jugyou.hodoOff) return null;   /* j.hn＝さそい全体で、続けて何回 断られたか。2回続いたら、どの授業も しばらく さそわない */
       if (id = f(function (x) { return x.nx && day >= x.nx && no(x); })) return { id: id, mode: 'check' };
       id = f(function (x) { return !x.nx && (x.w && g(x.w) < 2 || x.no && x.no.n < 2 && x.no.d < day) && no(x) && !(x.l && x.l[0][0] === day); }); return id ? { id: id, mode: 'all' } : null;
     };
     // 見せた時に「断った」と同じ印を先に付ける（n＝何回目か）。解けた時だけ hdDone が消す。だから、断った・途中でやめた・そのまま閉じた の どれでも、次の日に もう一度だけになる
-    C.hdShow = function (s, id, day) { var x = C.jgOf(s, id, 1); s.jg.hd = day; x.no = { d: day, n: x.no && x.no.n < 2 ? x.no.n + 1 : 1 }; s.jg.hn = { d: day, n: s.jg.hn && s.jg.hn.n < 2 ? s.jg.hn.n + 1 : 1 }; delete x.w; };
+    C.hdShow = function (s, id, day) { var x = C.jgOf(s, id, 1); s.jg.hd = day; x.as = day; x.no = { d: day, n: x.no && x.no.n < 2 ? x.no.n + 1 : 1 }; s.jg.hn = { d: day, n: s.jg.hn && s.jg.hn.n < 2 ? s.jg.hn.n + 1 : 1 }; delete x.w; };
     // 終わった時。r＝Hodoki.play の返す物 { at, sub, clear, n, solo, help, skip }。x.at＝1（実がなった）・2（生まれた）・3（1週間後もできた）。返す物＝{ coin, exp, bonus, step }（step＝今すすんだ所。進まなければ0）
     C.hdDone = function (s, id, r, day, mode) {
       var x = C.jgOf(s, id, 1), H = C.hdOf(id).moji ? R.jugyou.mojiNext : R.jugyou.hodoNext, z = { id: id, mode: mode === 'check' ? 'check' : 'all', n: r.n, ok: r.solo, last: !!r.clear }, c, d = function (n) { var t = new Date(day + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
-      if (C.hdOf(id).moji && mode !== 'check') { if (r.skip && !r.sub) x.sk = 1; else delete x.sk; }   // 前に「やめる」で出た。次は、からが1まい われるまで「やめる」を出さない（ホームへは いつでも出られる）
+      if (C.hdOf(id).moji && mode !== 'check') { if (r.sub || r.clear) delete x.sk; else if (r.skip) x.sk = 1; }   // 前に「やめる」で出た。次は、からが1まい われるまで「やめる」を出さない（ホームへは いつでも出られる）
       if (x.at > 1) x.bo = 1; if (s.jg.hn && s.jg.hn.d === day && (r.clear || !r.skip && r.n)) delete s.jg.hn;   /* さそいに こたえて解いた日だけ。休みの間に自分で受けても、休みは そのまま */ if (!r.clear && !x.no) x.no = { d: day, n: 1 };   /* 問題の画面から入って 途中でやめた時も、次の日に もう一度だけ さそう */ if (mode === 'check' && !r.skip && r.n) delete x.no;   /* 最後まで やって解けなかったのは、断ったのではない */ if (!r.n && !r.clear) { if (r.sub) x.sub = r.sub; return { coin: 0, exp: 0, bonus: 0, step: 0 }; } c = C.jgDone(s, z, day); delete x.nx; delete x.sub; z.step = 0;
-      if (r.clear) { x.at = mode === 'check' ? Math.min(3, (x.at || 1) + 1) : 1; z.step = x.bo && x.at < 3 ? 0 : x.at; if (x.at > 1) x.bo = 1;   /* bo＝もう生まれた。同じ授業を もう一度受けても、木の実も 仲間も 2回目は出さない */ delete x.no; if (H[x.at - 1]) x.nx = d(H[x.at - 1]); } else if (mode === 'check') x.nx = d(1); else if (r.sub) x.sub = r.sub;
+      if (r.clear) { x.at = mode === 'check' ? Math.min(3, (x.at || 1) + 1) : 1; z.step = x.bo && x.at < 3 ? 0 : x.at; if (x.at > 1) x.bo = 1;   /* bo＝もう生まれた。同じ授業を もう一度受けても、木の実も 仲間も 2回目は出さない */ delete x.no; if (H[x.at - 1]) x.nx = d(H[x.at - 1]); } else if (mode === 'check') x.nx = d(C.hdOf(id).moji ? 2 : 1);   /* ひらがなは1日あける。毎日だと、書けない字1つで ほかの字が出なくなる */ else if (r.sub) x.sub = r.sub;
       return { coin: c, exp: z.exp, bonus: z.bonus, step: z.step };
     };
     // 実から生まれる子（決まった順で、まだ仲間でない子）。みんな仲間なら ''
-    C.hdKid = function (s, id) { var x = C.jgOf(s, id, 1); if (x.at > 1) x.bo = 1; if (!x.kid || s.friends.indexOf(x.kid) >= 0 && !x.bo) x.kid = C.hdOf(id).kids.filter(function (k) { return s.friends.indexOf(k) < 0 && !Object.keys(s.jg.m || {}).some(function (n) { return n !== id && s.jg.m[n].kid === k; }); })[0] || ''; return x.kid; };
+    C.hdKid = function (s, id) { var x = C.jgOf(s, id, 1); if (x.at > 1) x.bo = 1; if (!x.kid || s.friends.indexOf(x.kid) >= 0 && !x.bo) x.kid = C.hdOf(id).kids.filter(function (k) { return s.friends.indexOf(k) < 0 && (s.hero.egg || {}).id !== k && !Object.keys(s.jg.m || {}).some(function (n) { return n !== id && s.jg.m[n].kid === k; }); })[0] || ''; return x.kid; };
+    // もう仲間の子と、授業の木の実から生まれる約束の子。たまごを えらぶ時は、この子たちを外す（同じ子が2人 生まれないように）
+    C.ownKid = function (s) { var m = s.jg && s.jg.m || {}; return s.friends.concat(Object.keys(m).map(function (k) { return m[k].kid; }).filter(function (k) { return k && s.friends.indexOf(k) < 0; })); };
     C.hdBorn = function (s, id) { var x = C.jgOf(s, id, 1); if (!x.kid || s.friends.indexOf(x.kid) >= 0) return ''; s.friends.push(x.kid); s.met[x.kid] = 1; return x.kid; };
     C.jgKind = function (s, q, a) {
       var z = function (t) { return String(t == null ? '' : t).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }); }, m, n, x, y, o1, t1, id; q = z(q); if (s.small) return false;

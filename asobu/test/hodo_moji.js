@@ -9,7 +9,14 @@ var s = mk(5); is('断っても 毎日1回 さそう', [1, 1, 2, 3, 4].map(funct
 C.hdDone(s, 'mj1', { n: 0, solo: 0, clear: false, skip: true, sub: 0 }, D(4), 'all'); is('「やめる」で出た印', C.jgOf(s, 'mj1').sk, 1); C.hdDone(s, 'mj1', { n: 1, solo: 1, clear: false, skip: true, sub: 1 }, D(5), 'all'); is('からが われたら 消える・続きから', [C.jgOf(s, 'mj1').sk, C.jgOf(s, 'mj1').sub], [undefined, 1]);
 // 毎日 受けた時の ならび
 s = mk(5); var ev = []; for (var d = 1; d < 40; d++) { var r = A(s, d); if (r) { ev.push(d + r); done(s, r.slice(0, 3), d, r.slice(3)); } } console.log('毎日の時', ev.join(' ')); is('4字とも 3回ずつ', ev.length, 12); is('4字で 仲間は4人（重ならない）', s.friends.filter(function (k) { return /^k/.test(k); }).sort(), ['k068', 'k092', 'k150', 'k193']);
-s = mk(5); A(s, 1); done(s, 'mj1', 1, 'all'); A(s, 4); done(s, 'mj1', 4, 'check', 0); is('3日後に書けなければ 次の日に もう一度', A(s, 5), 'mj1check');
+s = mk(5); A(s, 1); done(s, 'mj1', 1, 'all'); A(s, 4); done(s, 'mj1', 4, 'check', 0); is('3日後に書けなければ 1日あけて もう一度', [A(s, 5), A(s, 6)], ['mj2all', 'mj1check']);
+// 「く」だけ ずっと書けない子でも、ほかの3字は進む
+s = mk(5); for (d = 1; d < 26; d++) { var r1 = A(s, d); if (r1) done(s, r1.slice(0, 3), d, r1.slice(3), /^mj1check/.test(r1) ? 0 : 1); } is('書けない字で 止まらない', ['mj2', 'mj3', 'mj4'].map(function (k) { return (C.jgOf(s, k) || {}).at >= 2; }), [true, true, true]);
+// 途中で小学生の設定に変えたら、もう出ない
+s = mk(5); A(s, 1); delete s.small; is('小学生に変えたら出ない（あとで）', A(s, 2), null); s = mk(5); A(s, 1); done(s, 'mj1', 1, 'all'); delete s.small; is('小学生に変えたら出ない（3日後）', A(s, 4), null);
+// あたためている たまごの子・授業で生まれる約束の子と、重ならない
+s = mk(5); s.hero.egg = { id: 'k068' }; is('あたためている子は 選ばない', C.hdKid(s, 'mj1'), 'k092'); is('約束の子は たまごから外す', C.ownKid(s).indexOf('k092') >= 0, true);
+s = mk(5); C.hdDone(s, 'mj1', { n: 0, solo: 0, clear: false, skip: true, sub: 0 }, D(1), 'all'); C.hdDone(s, 'mj1', { n: 2, solo: 0, clear: false, sub: 0 }, D(2), 'all'); is('からが われるまで 印は残る', C.jgOf(s, 'mj1').sk, 1);
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, x) { r.writeHead(e ? 404 : 200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(x); }); });
 var KU = [[61, 15], [50, 36], [38, 52], [50, 73], [62, 94]];
@@ -34,7 +41,8 @@ srv.listen(0, async function () {
     await reset(); await iku(); await p.waitForSelector('.ov img[src*=kara_]'); await p.click('.ov [data-i="0"]'); await p.waitForSelector('.jgo .sgk button'); await p.waitForTimeout(700); await shot('2回目'); is(z + ' 2回目は「やめる」が無い', await p.$$eval('.jgo button', function (l) { return l.filter(function (b) { return /やめる/.test(b.textContent) && b.offsetParent && getComputedStyle(b).visibility !== 'hidden'; }).length; }), 0); is(z + ' ホームはある', await p.$$eval('#end', function (l) { return l.length; }), 1);
     is(z + ' 授業', await susumu('pad'), 'pad'); await shot('書く'); is(z + ' 終わりまで', await susumu(), 'ki'); await shot('実がなる'); await p.click('.jgo .kt button'); await p.waitForFunction(function () { return !document.querySelector('.jgo'); }); await p.waitForTimeout(700); await shot('コイン'); s = await get(); is(z + ' 記録', [s.jg.m.mj1.at, !!s.jg.m.mj1.nx, s.coin > 70, s.friends.length], [1, true, true, 1]);
     await reset(1); await iku(); await p.waitForSelector('.ov img[src*=mino_]'); await shot('3日後のさそい'); is(z + ' かなだけ（3日後）', /[一-龥]/.test(await moji()), false); await p.click('.ov [data-i="0"]'); is(z + ' 3日後', await susumu(), 'ki'); await shot('生まれる'); await p.click('.jgo .kt button'); await p.waitForFunction(function () { return !document.querySelector('.jgo'); }); await p.waitForTimeout(900); await shot('仲間'); s = await get(); is(z + ' 仲間になった', [s.jg.m.mj1.at, s.friends], [2, ['p1', 'k068']]);
-    await reset(); await iku(); await p.waitForSelector('.ov img[src*=kara_]'); console.log(z, 'おわり'); await cx.close();
+    await reset(); await iku(); await p.waitForSelector('.ov img[src*=kara_]');
+    is(z + ' 授業の見た目が ふつうの問題に当たらない', await p.evaluate(function () { return [].slice.call(document.querySelectorAll('style')).some(function (e) { return /has\(\.hd\)/.test(e.textContent); }); }), false); console.log(z, 'おわり'); await cx.close();
   } catch (e) { bad++; console.log('とまった', z, e.message.slice(0, 300)); if (OUT) await p.screenshot({ path: OUT + '/' + z + '_とまった.png' }).catch(function () {}); } }
   await Promise.all((process.env.SIZES || '412x770,810x1010').split(',').map(one)); await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
 });

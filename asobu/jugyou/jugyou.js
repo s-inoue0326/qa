@@ -154,7 +154,7 @@
       return Promise.race([p, h]).then(function (v) { done = true; clearInterval(k); return v; });
     }
     // いまの文を さいごまで進める（声を待たなくてよい。絵の動きは 終わりの形になる）
-    function susumu() { $('[data-f]').addEventListener('click', function () { if (held) hold(false); if (now) { S('tap'); skip = true; } }); }
+    function susumu() { $('button[data-f]').addEventListener('click', function () { if (held) hold(false); if (now) { S('tap'); skip = true; } }); }
     function again() { S('tap'); if (told) { rep = true; hush(); } else if (last) say(last); }
     function repeat() { $('.jgk').innerHTML = '<div class="jgq"></div><button data-r disabled>🔊 もう1かい きく</button><button data-f>⏩ すすむ</button>'; susumu(); var b = $('[data-r]'); setTimeout(function () { b.disabled = false; }, 500); b.addEventListener('click', again); }   // 前の画面のボタンの2度押しで動かないよう、すこし待つ
     // 1つ たずねて、答えるまで待つ。ちがう時・「わからない」の時は、why（絵で見せる）のあと、同じことを もう1回だけ聞く。返す物：1回で合ったか

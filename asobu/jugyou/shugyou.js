@@ -194,5 +194,7 @@
     run().catch(function (e) { console.error(e); over(); });
     return ends;
   }
-  root.Shugyou = { play: play, load: load, mark: mark, waza: waza, unlock: unlock, kit: { who: WHO, kuchi: KUCHI, mk: mk, tr: tr, candy: candy, bag: bag, say: SAY, au: AU, css: CSS, fresh: fresh, fx: fx, tama: tama, ball: ball, reel: reel, baria: baria, on: function (f) { ON = f; } } };
+  // 録音の声を部品に入れる。リモコンの「消す」と音量が効くように、ゲームの中では Sound.koeUse を通す
+  function oto(el, u) { if (root.Sound && root.Sound.koeUse) root.Sound.koeUse(el, function () { return u; }); else el.src = u; }
+  root.Shugyou = { play: play, load: load, mark: mark, waza: waza, unlock: unlock, kit: { oto: oto, who: WHO, kuchi: KUCHI, mk: mk, tr: tr, candy: candy, bag: bag, say: SAY, au: AU, css: CSS, fresh: fresh, fx: fx, tama: tama, ball: ball, reel: reel, baria: baria, on: function (f) { ON = f; } } };
 })(window);
