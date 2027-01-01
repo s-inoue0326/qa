@@ -2,7 +2,7 @@
 // 通信は全リクエストをファイルに置き換える。実際の記録は読まない。
 'use strict';
 const fs = require('fs'), path = require('path'), pw = require(process.env.PLAYWRIGHT || 'playwright');
-const root = path.resolve(process.argv[2] || '.'), out = path.resolve(process.argv[3] || 'shots/machi_nedan_r5');
+const root = path.resolve(process.argv[2] || '.'), out = path.resolve(process.argv[3] || 'shots/machi_nedan_r7');
 const M = require('../tochi/machi.js'), rule = require('../data/rules.json').machi;
 const zai = require('../data/rules.json').zai;
 const winter = zai.list.concat(zai.seasons[0].list);
@@ -38,7 +38,7 @@ async function run(browser, size) {
         },
         exchange: function () { return function () { return true; }; }, day:`);
     // 撮影時だけ、候補の絵と同じ関数で3段を並べる。
-    if (file.endsWith('/tochi/tochi.js')) body = body.toString().replace('root.Tochi.now = {', 'root.Tochi.now = { shotThumb: thumb, lessons: opt.seen, get stats() { return ren.info; },');
+    if (file.endsWith('/tochi/tochi.js')) body = body.toString().replace('root.Tochi.now = {', 'root.Tochi.now = { shotThumb: thumb, shotGrass: () => V.mapTile(2), lessons: opt.seen, get stats() { return ren.info; },');
     return route.fulfill({ body, contentType: mime[path.extname(file)] || 'application/octet-stream' });
   });
   async function shot(name) {
@@ -49,7 +49,7 @@ async function run(browser, size) {
       const scope = document.querySelector('.tc-ov') || document.querySelector('.tc-r4') || document.querySelector('.tc');
       const card = guides[0], r = card.getBoundingClientRect();
       return guides.length === 1 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight &&
-        Array.from(scope.querySelectorAll('button,.ar-s,.ar-b')).every(b => {
+        Array.from(scope.querySelectorAll('button,.ar-s,.ar-b,[data-job] .tc-danpic,[data-job] p,.tc-r4:has(>.tc-dk)>canvas')).every(b => {
           if (card.contains(b) || !b.offsetWidth || getComputedStyle(b).visibility === 'hidden') return true;
           const a = b.getBoundingClientRect();
           return r.right <= a.left || a.right <= r.left || r.bottom <= a.top || a.bottom <= r.top;
@@ -72,10 +72,10 @@ async function run(browser, size) {
     await p.evaluate(() => {
       window.calls = [];
       Tochi.now.toi(b => { window.calls.push(b.machi); if (b.machi) b.credit(); return { ok: true }; });
-      const a = Tochi.now.walk(), f = TochiMachi.front(TochiMachi.LOTS[0]);
-      a.player.put(f[0], 0.02, 18); a.cam.snap(Math.PI);
     });
+    await p.click('.tc-g[data-x=goto]');
     await p.waitForSelector('.tc-r4open:not([hidden])');
+    check('まちへで門の外の道に出る', await atGate());
   }
   const pick = i => p.click('.tc-ov [data-i="' + i + '"]');
   const read = () => p.evaluate(() => window.TOWN);
@@ -90,21 +90,80 @@ async function run(browser, size) {
     await p.mouse.move(...await mapPoint(x, z)); await p.mouse.down();
     await p.mouse.move(...await mapPoint(xx, zz), { steps: 7 }); await p.mouse.up();
   }
+  function atGate() {
+    return p.evaluate(() => {
+      const a = Tochi.now.walk(), q = a.player;
+      return q.x === 0.5 && q.z === 18 && q.free(q.x, q.y, q.z) && !Tochi.now.naka()?.room &&
+        !document.querySelector('.tc-r4open').hidden;
+    });
+  }
+  // 文字やボタンを一切写さない当てっこ用。地図と同じ投影で台の横幅を70pxにする。
+  async function guessingGame() {
+    const count = await p.evaluate(() => {
+      const c = document.createElement('canvas'), g = c.getContext('2d');
+      c.id = 'r7-guess';
+      c.width = innerWidth*2; c.height = innerHeight*2;
+      c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:10000;pointer-events:none';
+      g.scale(2,2); g.fillStyle = '#c2ebf6'; g.fillRect(0,0,innerWidth,innerHeight);
+      const order = [5,8,2,12,0,7,14,1,11,4,16,3,10,9,15,6,13];
+      const cols = innerWidth < 500 ? 3 : 5, rows = Math.ceil(order.length/cols);
+      const dx = Math.min(156, innerWidth/cols), dy = Math.min(142, innerHeight/rows);
+      const cs = 20/Math.hypot(6,20), sn = cs*0.3, pitch = 28/Math.hypot(6,20,28);
+      const scale = 70/(9*(cs+sn)), lift = Math.sqrt(1-pitch*pitch);
+      const grass = Tochi.now.shotGrass();
+      let count = 0;
+      order.forEach((id,i) => {
+        const row = Math.floor(i/cols), len = Math.min(cols,order.length-row*cols);
+        const x = innerWidth/2 + (i%cols-(len-1)/2)*dx, y = innerHeight/2 + (row-(rows-1)/2)*dy + 12;
+        g.save(); g.translate(x,y);
+        g.transform(cs*scale,pitch*sn*scale,-sn*scale,pitch*cs*scale,0,0);
+        g.fillStyle = '#90693c'; g.fillRect(-4.4,-4.1,9,9);
+        for (let a=0;a<9;a++) for (let b=0;b<9;b++) g.drawImage(grass,a-4.5,b-4.5,1.03,1.03);
+        g.restore();
+        const pic = Tochi.now.shotThumb(TochiMachi.KIND[id].k,1,0,1);
+        g.drawImage(pic,x-9*scale,y-(9+4.5*lift)*scale,18*scale,18*scale);
+        if (pic.getContext('2d').getImageData(0,0,pic.width,pic.height).data.some((v,j) => j%4===3 && v)) count++;
+      });
+      document.body.appendChild(c);
+      return new Set(order).size === order.length ? count : 0;
+    });
+    check('文字なしの17種類がすべて描けた', count === 17);
+    await shot('r7_17');
+    await p.evaluate(() => document.getElementById('r7-guess').remove());
+  }
   async function frames(label) {
-    await p.keyboard.down('ArrowRight');
+    // 同じ85コマでも端末ごとに歩く距離は異なる。計測中はカメラの自動回転を止め、門前の道を往復する。
     const result = await p.evaluate(async () => {
-      const intervals = [], triangles = [], a = Tochi.now.walk(), start = a.player.x;
-      let last = 0;
-      for (let i = 0; i < 85; i++) {
-        const t = await new Promise(requestAnimationFrame);
-        if (i >= 25) { intervals.push(t - last); triangles.push(Tochi.now.stats.render.triangles); }
-        last = t;
+      const intervals = [], triangles = [], a = Tochi.now.walk(), q = a.player, auto = a.cam.auto;
+      const button = document.querySelector('.tc-r4open');
+      let last = 0, x = q.x, moved = 0, inTown = true, key;
+      function press(next) {
+        if (key === next) return;
+        if (key) window.dispatchEvent(new KeyboardEvent('keyup', { key }));
+        key = next;
+        if (key) window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      }
+      a.cam.auto = false;
+      a.cam.snap(Math.PI);
+      try {
+        press('ArrowRight');
+        for (let i = 0; i < 85; i++) {
+          const t = await new Promise(requestAnimationFrame);
+          moved += Math.abs(q.x - x); x = q.x;
+          if (button.hidden || Math.abs(x) >= 16 || q.z < 17 || q.z >= 19) inTown = false;
+          if (x <= -6) press('ArrowLeft');
+          if (x >= 6) press('ArrowRight');
+          if (i >= 25) { intervals.push(t - last); triangles.push(Tochi.now.stats.render.triangles); }
+          last = t;
+        }
+      } finally {
+        press(null);
+        a.cam.auto = auto;
       }
       intervals.sort((a, b) => a - b);
-      return { moved: Math.abs(a.player.x - start), medianMs: intervals[30], p95Ms: intervals[56], triangles: Math.max(...triangles) };
+      return { moved, inTown, medianMs: intervals[30], p95Ms: intervals[56], triangles: Math.max(...triangles) };
     });
-    await p.keyboard.up('ArrowRight');
-    check(label + ' 歩行中', result.moved > 0);
+    check(label + ' 町の道を歩行中', result.moved > 0 && result.inTown);
     console.log(size, label, result);
   }
   try {
@@ -116,14 +175,23 @@ async function run(browser, size) {
     check('わかっただけでは記録しない', await p.evaluate(() => !Tochi.now.lessons.dk_town));
     await p.evaluate(() => Tochi.now.walk().player.put(0.5, 0.02, 14.5));
     await p.waitForSelector('.tc-r4open[hidden]', { state: 'attached' });
-    await p.waitForTimeout(450);
     await p.evaluate(() => Tochi.now.walk().player.put(0.5, 0.02, 18));
+    await p.waitForSelector('.tc-r4open:not([hidden])');
     await p.waitForSelector('.tc-dk[data-lesson=town]');
     check('未完了で再入場', await p.locator('.tc-dk').count() === 1);
     await p.click('.tc-r4open');
     check('17種類と道', await p.locator('.tc-r4 footer button').count() === 18);
     await p.waitForSelector('.tc-dk[data-lesson=pick]');
     await shot('01_candidates');
+    check('17種の名前・読み・問数', await p.evaluate(small => {
+      const buttons = Array.from(document.querySelectorAll('.tc-r4 footer button[data-kind]:not([data-kind=road])'));
+      return buttons.length === 17 && buttons.every(b => {
+        const name = b.querySelector('b'), price = b.querySelector('span');
+        return name && name.textContent && /もん$/.test(price.textContent) &&
+          (small ? !/[一-龥]/.test(name.textContent) : !/[一-龥]/.test(name.textContent) || name.querySelector('rt'));
+      });
+    }, small));
+    await guessingGame();
     check('町をつくる完了、建物はまだ', await p.evaluate(() => Tochi.now.lessons.dk_town && !Tochi.now.lessons.dk_pick));
     await p.click('[data-kind=pan]');
     await grass(0.5, 0.5);
@@ -131,6 +199,16 @@ async function run(browser, size) {
     check('赤', await build.isDisabled()); await shot('02_red');
     await drag(0.5, 0.5, -11.5, -25.5);
     check('家とパンの店がつながる', await p.getAttribute('.tc-r4>canvas', 'data-pairs') === '1');
+    const hint = p.locator('.tc-dk[data-lesson=place]');
+    await hint.getByText('ここに たてる を おそう', { exact: true }).waitFor();
+    check('置く案内は語の途中で折らない', await hint.evaluate(card => {
+      const words = card.querySelector(':scope > span'), range = document.createRange();
+      return Array.from(words.textContent.matchAll(/\S+/g)).every(m => {
+        range.setStart(words.firstChild, m.index);
+        range.setEnd(words.firstChild, m.index + m[0].length);
+        return range.getClientRects().length === 1;
+      });
+    }));
     await shot('02_pair');
     await grass(-25.5, 25.5);
     check('緑', await build.isEnabled()); await shot('03_green');
@@ -147,6 +225,7 @@ async function run(browser, size) {
     }));
     check('10問で完成', (await read()).plots[16].n === 1);
     await pick(0); await grass(-25.5, 25.5); await pick(0);
+    check('大きくする窓に看板と同じゲージ', await p.locator('.tc-machie .tc-nedan').count() === 1);
     await shot('07_upgrade'); await pick(1);
     await p.click('.tc-r4 header .tc-r5box');
     await p.waitForSelector('.tc-zpick');
@@ -193,6 +272,7 @@ async function run(browser, size) {
       const a = Tochi.now.walk(), f = TochiMachi.front(TochiMachi.LOTS[1]);
       a.player.put(f[0], 0.02, f[1] + 1); a.cam.snap(0);
     });
+    await shot('r7_entrance');
     await p.click('.tc-act:not([hidden])'); await pick(0);
     await p.waitForSelector('.tc-koukan');
     check('なかよし2の交換3つ', await p.locator('.tc-koukan').count() === 3);
@@ -228,27 +308,40 @@ async function run(browser, size) {
         } else check('30棟と記念4棟・星3つ', t.lots().length === 34 && t.d.stars === 3);
       } else t.claim();
       await enter(t.d, 380);
-      if (decorated) {
-        await frames('r5 30棟60飾り＋記念4棟');
-        await p.click('.tc-r4open');
-        await shot('r5_08_full');
-        continue;
-      }
-      if (n === 30) {
+      if (n === 30 && !decorated) {
         await p.waitForSelector('.tc-matsuri');
         await shot('10_festival');
         await pick(0);
         await p.waitForSelector('.tc-matsuri', { state: 'detached' });
+        check('お祭りの直後も門前で町をつくれる', await atGate());
       }
-      await frames(n === 30 ? '30棟と記念4棟' : '16棟');
       if (n === 30) {
         await p.click('.tc-r4open');
+        await p.waitForSelector('.tc-r4>canvas');
         check('上限の操作と建物の列', await p.locator('.tc-r4 section button').count() === 2 &&
           await p.locator('.tc-r4 footer button:disabled').count() === 17);
-        await shot('10_limit');
-        await p.locator('.tc-r4 section button').last().click();
-        await shot('10_store');
+        await shot(decorated ? 'r5_08_full' : '10_limit');
+        if (decorated) {
+          for (let i=0; i<6; i++) {
+            const scale = Number((await p.getAttribute('.tc-r4>canvas','data-projection')).split(',')[2]);
+            if (9*scale*26/Math.hypot(20,6) >= 120) break;
+            await p.locator('.tc-r4 header button').last().click();
+          }
+          const map = await p.locator('.tc-r4>canvas').boundingBox();
+          const [x,z] = await mapPoint(0,0), [tx,tz] = await mapPoint(-24,-21);
+          await p.mouse.move(map.x+map.width*0.25,map.y+map.height*0.3);
+          await p.mouse.down();
+          await p.mouse.move(map.x+map.width*0.25+x-tx,map.y+map.height*0.3+z-tz,{ steps: 8 });
+          await p.mouse.up();
+          await shot('r7_zoom');
+        }
+        if (!decorated) {
+          await p.locator('.tc-r4 section button').last().click();
+          await shot('10_store');
+        }
+        await p.locator('.tc-r4 header button').first().click();
       }
+      await frames(decorated ? 'r5 30棟60飾り＋記念4棟' : n === 30 ? '30棟と記念4棟' : '16棟');
     }
     const gifts = rule.monuments.map(row => row[1]);
     for (const k of gifts) {

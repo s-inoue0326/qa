@@ -190,8 +190,11 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
 .tc-r4 button:disabled{background:#ffd4c4}
 .tc-r4 header button:first-child,.tc-r4 section button:nth-child(6):enabled{background:#ffce46}
 .tc-r4 footer{overflow-x:auto;touch-action:pan-x;background:#bc8854;overscroll-behavior:contain}
-.tc-r4 footer button{width:clamp(70px,7vw,96px);display:block;line-height:1.2;touch-action:pan-x;padding-bottom:6px}
-.tc-r4 footer canvas{display:block;width:100%;height:auto;pointer-events:none}
+.tc-r4 footer button{width:100px;display:block;line-height:1.2;touch-action:pan-x;padding-bottom:6px;font-size:14px}
+.tc-r4 footer button b{font-size:13px;display:flex;align-items:flex-end;justify-content:center;height:27px;white-space:nowrap;letter-spacing:-.04em;margin-bottom:3px}
+.tc-r4 footer button span{display:block;color:#79401b}
+.tc .tc-r7name{position:absolute;top:0;left:0;pointer-events:none;z-index:1;font-size:16px;line-height:1.25;border:2px solid #683f27;border-radius:9px;padding:4px 7px;color:#492811;background:#fff8d6;box-shadow:0 2px 3px #281a2533}
+.tc-r4 footer canvas{display:block;width:68px;margin:auto;height:auto;pointer-events:none}
 .tc-r4 footer button.on{border-color:#873808;background:#ffda51}
 .tc-r4 footer button[data-i]{background:#c0f1e9}
 .tc-machie .tc-two>canvas{max-width:38%;height:auto}
@@ -212,6 +215,8 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
 .tc-koukan{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:5px;font-size:24px}
 .tc-koukan small{width:100%;font-size:16px;color:#962d1b}
 .tc .tc-machie button.big:has(.tc-koukan){width:100%;padding:5px 2px}
+.tc .tc-machie button.big:has(.tc-koukan small){background:#f4efe6;border-color:#b3a799;box-shadow:0 3px 0 #b8aea0;color:#81776e}
+.tc .tc-koukan:has(small) .tc-gift{opacity:.56;filter:saturate(.55)}
 .tc .tc-koukan .tc-gift{padding:2px 7px;gap:3px}
 .tc .tc-koukan .tc-gift canvas{width:min(14vw,66px);height:auto}
 .tc .tc-koukan .tc-gift b{font-size:21px;margin:0}
@@ -233,6 +238,19 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
 
 /* できるまで出す案内。指と文の下も、いつもどおりさわれる。 */
 .tc .tc-dk{position:absolute;z-index:8;display:flex;align-items:center;gap:4px;box-sizing:border-box;width:min(308px,calc(100% - 12px));padding:5px 6px 8px;background:#fff9dc;color:#382842;border:3px solid #51355d;border-radius:17px;box-shadow:0 3px 0 #44325444;font:bold 14px/1.35 sans-serif;pointer-events:none}
+.tc .tc-r4>.tc-dk,.tc .tc-machie[data-job] .tc-dk{position:relative;margin:6px auto 10px}
+.tc .tc-machie[data-job] .tc-dk>svg{margin:0}
+.tc-machie .tc-two+.tc-nedan{display:block;margin:6px auto 0;height:auto}
+@media(max-width:560px) and (min-height:481px){
+  .tc-machie[data-job]>div{font-size:16px;line-height:1.55;padding:10px}
+  .tc-machie[data-job] .tc-danpic{clear:both;flex-wrap:nowrap;gap:6px}
+  .tc-machie[data-job] .tc-danpic canvas:first-child{width:min(40vw,134px)}
+  .tc-machie[data-job] .tc-danpic canvas.tc-nedan{max-width:48%}
+  .tc-machie[data-job] p{margin-bottom:6px}
+  .tc-machie[data-job] .c{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .tc-machie[data-job] .c button{min-height:46px;padding:3px 1px;font-size:14px}
+  .tc-machie[data-job] .c svg{width:22px;height:22px;margin-right:2px;vertical-align:middle}
+}
 .tc-dk>svg{width:26px;height:26px;flex:none}
 .tc-dk>span{flex:1;text-align:center;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
 .tc-dk>i{font:23px/1 sans-serif}
@@ -252,7 +270,7 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
 .tc .tc-r5box{display:inline-flex;align-items:center;justify-content:center;gap:2px;background:#ffedaa;white-space:nowrap;padding:0 5px;font-size:13px}
 .tc .tc-r5box canvas,.tc .tc-r5box svg{width:28px;height:28px}
 .tc.tc-r5 .tc-tab{padding-left:0;gap:4px}
-.tc .tc-r5tag{position:absolute;left:0;top:0;z-index:1;width:76px;height:32px;border:0;box-shadow:none;background:transparent}
+.tc .tc-r5tag{position:absolute;left:0;top:0;z-index:1;width:76px;height:48px;border:0;box-shadow:none;background:transparent}
 .tc .tc-r5tag canvas{width:100%;height:100%;display:block;pointer-events:none}
 .tc>canvas.tc-r5fly{z-index:7;width:38px;height:38px;pointer-events:none}
 .tc .tc-zpick .c{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}

@@ -256,7 +256,7 @@
       for (x = 5; x <= 6; x++) for (z = 1; z <= 2; z++) post(x, z, 1, high ? 10 : 8, 'renga');
       for (x = 4; x <= 7; x++) post(x, 3, 1, 3, 'ishi');
       p(5, 1, 3, 'hikaru'); p(6, 1, 3, 'c_daidai');
-      if (high) { row(4, 7, 3, 3, 'kin'); deck(5, 6, 11, 1, 2, 'c_kuro'); pair(1, function (a) { p(a, 4, 6, 'kin'); }); }
+      if (high) { row(4, 7, 3, 3, 'kin'); deck(5, 6, 11, 1, 2, 'renga'); pair(1, function (a) { p(a, 4, 6, 'kin'); }); }
       break;
     case 'butai':
       pair(0, function (a) { post(a, 2, 6, 9, 'maruta'); post(a === 0 ? 1 : 7, 2, 7, 9, 'c_aka'); });
@@ -325,7 +325,9 @@
     var out = Object.assign({}, base), normal = adorn[0], winter = adorn[1];
     function put(x, y, z, k) {
       for (var i = 0; i < r; i++) { var a = x; x = z; z = 8 - a; }
-      out[x + ',' + y + ',' + z] = C.KEY[k].id * 4 + (C.KEY[k].s ? r : 0);
+      var key = x + ',' + y + ',' + z;
+      out[key] = C.KEY[k].id * 4 + (C.KEY[k].s ? r : 0);
+      return base[key] >> 2;
     }
     function sides(x, fn) { fn(x); fn(8 - x); }
     var x, y;
@@ -342,10 +344,13 @@
         for (x = 3; x <= 5; x++) put(x, 2, 6, normal);
       }
       if (normal && kind === 'pan') {
-        for (x = 2; x <= 6; x++) put(x, 3, 7, normal);
-        sides(3, function (x) { put(x, 2, 7, normal); });
-        put(4, 2, 7, normal); put(4, 2, 8, 'pankan');
-        sides(1, function (x) { put(x, 1, 6, normal); put(x, 2, 6, normal); });
+        // 金のひさしを既存のひさしの先まで伸ばし、中央の看板に山形の縁をつける。
+        for (x = 1; x <= 7; x++) {
+          put(x, 3, 7, normal); put(x, 3, 8, normal);
+          if (x >= 2 && x <= 6) put(x, 4, 7, normal);
+        }
+        put(4, 2, 7, normal); put(4, 5, 7, normal); put(4, 4, 8, 'pankan');
+        sides(1, function (x) { put(x, 2, 8, normal); });
       }
     } else if (kind === 'mise') {
       if (normal) for (x = 1; x <= 7; x++) {
@@ -358,11 +363,16 @@
         put(x, 3, 2, winter); put(x, 4, 2, winter); put(x, 5, 2, 'ha');
       });
     } else if (kind === 'kouen') {
-      if (normal) sides(2, function (x) {
-        for (var j = x - 1; j <= x + 1; j++) {
-          put(j, 0, 8, normal); put(j, 1, 8, 'hana');
+      if (normal) sides(0, function (x) {
+        // 両脇から入口まで続くタイルの花壇。門の柱と中央の通り道は空ける。
+        function bed(a, z, color) {
+          var flower = put(a, 0, z, normal) === C.KEY.hana.id;
+          put(a, 1, z, z === 8 && a === x ? normal : 'ha');
+          if (color) put(a, 2, z, color);
+          if (flower) put(a, color ? 3 : 2, z, 'hana');
         }
-        put(x, 0, 7, normal); put(x, 1, 7, 'ueki');
+        for (var z = 4; z <= 8; z++) bed(x, z, z % 2 ? null : z === 6 ? 'c_ki' : 'c_pink');
+        for (var j = 1; j <= 3; j++) bed(x ? 8 - j : j, 8, j === 2 ? 'c_daidai' : null);
       });
       if (winter) {
         for (x = 0; x < 5; x++) {
@@ -373,11 +383,14 @@
       }
     } else if (kind === 'fusha') {
       if (normal) {
-        sides(3, function (x) {
-          for (y = 0; y < 4; y++) { put(x, y, 4, normal); put(x, y, 2, normal); }
-          put(x, 0, 5, normal); put(x, 1, 5, 'lamp');
+        // 羽根の手前に青い帯の大理石の門。
+        sides(2, function (x) {
+          put(x, 0, 7, normal); put(x, 1, 7, 'c_ao'); put(x, 2, 7, normal);
+          put(x, 0, 6, normal); put(x, 1, 6, normal);
         });
-        put(4, 2, 4, normal);
+        sides(3, function (x) { put(x, 2, 7, normal); });
+        for (x = 2; x <= 6; x++) put(x, 3, 7, x === 4 ? 'c_ao' : normal);
+        put(4, 4, 7, normal);
       }
       if (winter) {
         Object.keys(base).forEach(function (k) {

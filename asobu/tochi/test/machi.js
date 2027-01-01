@@ -395,6 +395,22 @@ var festiveTown;
     }
   });
   ck('r5 5種×3レベル×4方向、飾り10種の重ね付け、元の形は不変', ok);
+  ['pan', 'fusha', 'kouen'].forEach(function (k) {
+    var material = rule.decoration.patterns[k][0][0], good = true;
+    for (var n = 1; n <= 3; n++) for (var r = 0; r < 4; r++) {
+      var base = M.cells(k, r, 3, n), normal = M.dressed(base, k, r, [material]);
+      var added = Object.keys(normal).filter(function (key) {
+        return normal[key] !== base[key] && normal[key] >> 2 === C.KEY[material].id;
+      });
+      function flowers(c) { return Object.values(c).filter(function (v) { return v >> 2 === C.KEY.hana.id; }).length; }
+      if (added.length < 12 || flowers(normal) !== flowers(base)) good = false;
+      for (var z = 6; z <= 8; z++) for (var y = 0; y < 2; y++) {
+        var key = [[4,y,z], [z,y,4], [4,y,8-z], [8-z,y,4]][r].join(',');
+        if (normal[key] !== base[key]) good = false;
+      }
+    }
+    ck('r6 いつもの飾りが12マス以上、入口と花を残す 3レベル×4方向 ' + k, good);
+  });
   t = M.make(null, 0, 2); t.d.free = 30; t.d.rank = 3;
   s = game.newSave(4); s.zai = {};
   game.zaiMenu(winter).forEach(function (a) { s.zai[a.k] = 1000; });
@@ -426,13 +442,84 @@ var festiveTown;
   } }; } };
   require('../../../game/gm3d_lib.js'); require('../view.js');
   var T = GM_THREE.THREE, v = TochiView.make(T, new T.Scene(), true);
-  function bench(list, dan, love, detail, decorated) {
+  var parkOK = true, rimOK = true;
+  for (var r = 0; r < 4; r++) {
+    for (var n = 1; n <= 3; n++) {
+      var cells = M.cells('kouen', r, 0, n), park = v.lot(cells, false, null, { k: 'kouen', r: r, n: n });
+      // 元の小さなすべり台を引き、目印の面を除いた残りと比べる。
+      var oldSlide = v.lot({ '2,0,4': C.KEY.suberidai.id * 4 }).tris;
+      var markTris = (park.markEnd - park.markStart) / 2;
+      if (park.tris - markTris !== v.lot(cells).tris - oldSlide + 10) parkOK = false;
+    }
+    var smith = v.lot(M.cells('kajiba', r, 0, 3), false, null, { k: 'kajiba', r: r, n: 3 });
+    var points = smith.children[0].geometry.attributes.position.array, top = new Set();
+    for (var j = 0; j < points.length; j += 3) {
+      if (points[j + 1] === 12) top.add(points[j] + ',' + points[j + 2]);
+    }
+    if (top.size !== 8) rimOK = false;
+  }
+  ck('r6 公園は全段・4方向で台が上面と側面の5面', parkOK);
+  ck('r6 かじ屋の煙突の上端は4方向とも外周4点と内周4点', rimOK);
+  // 地図の正射影カメラと同じ向き。9×9の台の見かけの幅を70pxにそろえる。
+  var camera = new T.OrthographicCamera(-9,9,9,-9,0.1,80);
+  camera.position.set(6,28,20); camera.lookAt(0,0,0); camera.updateMatrixWorld();
+  var unit = 70 / (9 * 26 / Math.hypot(20,6)), shortest = Infinity, measured = 0, clear = true, fits = true, boards = true;
+  var point = new T.Vector3();
+  M.KIND.map(function (k) { return k.k; }).concat(Object.keys(M.SPECIAL)).forEach(function (k) {
+    var pattern = rule.decoration.patterns[k];
+    for (var n = 1; n <= (M.SPECIAL[k] ? 1 : 3); n++) for (var r = 0; r < 4; r++) {
+      var lot = { k: k, n: n, r: r }, base = M.cells(k,r,3,n);
+      for (var mask = 0; mask < (pattern ? 4 : 1); mask++) {
+        var keys = pattern && pattern.map(function (row,i) { return mask & (1 << i) ? row[0] : null; });
+        var c = M.dressed(base,k,r,keys), g = v.lot(c,false,null,lot);
+        var attr = g.children[0].geometry.attributes.position, bounds = new T.Box3();
+        for (var j = g.markStart; j < g.markEnd; j++) {
+          point.fromBufferAttribute(attr,j);
+          if (point.x < -0.001 || point.z < -0.001 || point.x > 9.001 || point.z > 9.001 || point.y < 0 || point.y > 14.001) fits = false;
+          point.addScalar(-4.5).project(camera);
+          if (Math.abs(point.x) > 1 || Math.abs(point.y) > 1) fits = false;
+          bounds.expandByPoint(point);
+        }
+        if (!M.SPECIAL[k] && k !== 'ie' && k !== 'ie2') {
+          var size = bounds.getSize(new T.Vector3());
+          shortest = Math.min(shortest, Math.max(size.x,size.y)*9*unit); measured++;
+        }
+        // 飾りのあるマスと目印の各面の内側が交わらない。台と屋根の接触は許す。
+        var occupied = Object.keys(c).filter(function (key) { return c[key] !== base[key]; }).map(function (key) {
+          var p = new T.Vector3().fromArray(key.split(',').map(Number));
+          return new T.Box3(p,p.clone().addScalar(1)).expandByScalar(-0.001);
+        });
+        var face = new T.Vector3();
+        for (j = g.markStart; occupied.length && j < g.markEnd; j+=4) {
+          // ななめの面は囲みの箱だと広く見積もるので、面の上の点（9×9）で見る。
+          var q = [0,1,2,3].map(function (m) { return new T.Vector3().fromBufferAttribute(attr,j+m); });
+          for (var u = 0; clear && u <= 8; u++) for (var w = 0; w <= 8; w++) {
+            point.copy(q[0]).lerp(q[1],u/8); face.copy(q[3]).lerp(q[2],u/8); point.lerp(face,w/8);
+            if (occupied.some(function (box) { return box.containsPoint(point); })) { clear = false; console.log('重なり',k,lot.n,lot.r,point.toArray()); break; }
+          }
+        }
+        v.entrance(g,lot,{});
+        g.children.slice(-2).forEach(function (mesh) {
+          mesh.geometry.computeBoundingBox();
+          var b = mesh.geometry.boundingBox;
+          if (Math.min(b.min.x,b.min.z) < 0 || Math.max(b.max.x,b.max.z) > 9) boards = false;
+        });
+        v.unlot(g);
+      }
+    }
+  });
+  ck('r7 15種の目印は投影した長い辺が25px以上。3レベル×4方向・飾りの有無', measured === 324 && shortest >= 25, [measured,shortest.toFixed(2)]);
+  ck('r7 目印の面と冬・いつもの飾りは重ならない', clear);
+  ck('r7 目印と入口の看板は9×9内、目印は見本の画角内、記念4種を含む', fits && boards);
+  function bench(list, dan, love, detail, decorated, sameKind) {
     var camera = { position: {} }, times = [], max = 0;
     var groups = list.map(function (l, i) {
-      var k = l.special || decorated ? l.k : M.KIND[i % 17].k;
+      var k = sameKind || (l.special || decorated ? l.k : M.KIND[i % 17].k);
       var c = l.special ? (decorated || fullTown).site(l.i) : M.cells(k, l.r, love, dan);
+      if (sameKind && rule.decoration.patterns[k]) c = M.dressed(c,k,l.r,rule.decoration.patterns[k].map(function (a) { return a[0]; }));
       if (decorated && !l.special) c = M.dressed(c, k, l.r, decorated.adorn(l));
       var g = v.lot(c, false, null, detail ? null : { k: k, n: dan, r: l.r });
+      if (!detail) v.entrance(g,{k:k, r:l.r},{});
       v.townSides(g); if (!detail) v.distanceLot(g, c);
       g.position.set(l.x, 0, l.z);
       return g;
@@ -440,8 +527,8 @@ var festiveTown;
     for (var x = -38; x <= 38; x++) for (var z = -38; z <= 38; z++) {
       var count = 0, start = performance.now();
       camera.position.x = x; camera.position.z = z;
+      if (!detail) v.townDetail(groups, camera.position);
       groups.forEach(function (g) {
-        if (g.distance) g.distance(camera.position);
         g.children.forEach(function (m) {
           if (!m.visible) return;
           m.onBeforeRender(null, null, camera);
@@ -451,6 +538,7 @@ var festiveTown;
       times.push(performance.now() - start);
       max = Math.max(max, count);
     }
+    groups.forEach(v.unlot);
     times.sort(function (a, b) { return a - b; });
     return { max: max, CPU中央値ms: times[times.length >> 1].toFixed(4) };
   }
@@ -464,14 +552,25 @@ var festiveTown;
     var customers = festiveTown.lots().filter(function (l) { return l.k === 'pan'; }).length * 2 * 2;
     ck('r5 全レベル3の30軒60飾り、さらに記念4棟、客の三角数 なかよし' + love,
       festiveTown.lots().length === 34 && dressed34.max + customers < base.max * 1.1, JSON.stringify([dressed30, dressed34, customers]));
+    ck('r7 入口看板込み・30軒の三角数とr6との差 なかよし' + love,
+      dressed34.max + customers <= 18000 && withGifts.max <= 18000,
+      JSON.stringify({ 飾り60個: dressed30.max, 差: dressed30.max - (love ? 11770 : 10348), 客: customers, 記念4軒と客を含む: dressed34.max + customers }));
     [30, slots.length, 45].forEach(function (n) {
       var list = slots.slice(0, n);
       // 45棟は実配置不能。負荷試験だけ、空き地の制限を外した9マス間隔の格子を使う。
       if (n === 45) list = Array.from({ length: n }, function (_, i) { return { x: -35 + i % 7 * 10, z: -35 + Math.floor(i / 7) * 10, r: i % 4 }; });
       var one = bench(list, 1, love), high = bench(list, 3, love);
+      if (n === 30) ck('r7 通常17種の30軒・レベル3の三角数とr6との差 なかよし' + love, high.max <= 18000,
+        JSON.stringify({ 建物と入口看板: high.max, 差: high.max - (love ? 13500 : 12078) }));
       ck((n === 45 ? '仮配置' : '実配置') + n + '棟・レベル1と3', high.max < base.max * 1.1, JSON.stringify([one, high]));
     });
   });
+  var repeated = {};
+  M.KIND.forEach(function (kind) {
+    var total = bench(slots.slice(0,30),3,3,false,null,kind.k).max;
+    repeated[kind.k] = total + (kind.k === 'pan' ? 120 : 0);
+  });
+  ck('r7 同種30軒を全17種で測定。レベル3・なかよし3、ある飾りと客を含む', Math.max.apply(null,Object.values(repeated)) <= 18000,JSON.stringify(repeated));
   delete global.window; delete global.document;
 })();
 // 歩ける：門から、どの場所の前へも行ける（建物あり・なし）。建物の前の列（住人の立つ所）は空いている
@@ -532,6 +631,19 @@ ck('引っこしても注文の数が残る', m.store(0) && m.move(0, -38, -38, 
 var q = { t: 'count', h: 20, n: 3 }; w.put(1, B, 25, 20); ck('数：足りない', M.check(w, q).why === 'less'); w.put(5, B, 28, 20); w.put(3, B, 28, 20); ck('数：ぴったり（はなれていてもよい）', M.check(w, q).ok); w.put(6, B, 28, 20); ck('数：多い', M.check(w, q).why === 'more');
 q = { t: 'rect', h: 21, a: 2, b: 3 }; for (var x = 0; x < 3; x++) for (var y = 0; y < 2; y++) w.put(20 + x, B + y, 25, 21); ck('長方形：かべでも よい', M.check(w, q).ok); w.undo(); w.put(20, B + 2, 25, 21); ck('長方形：数は同じで 形がちがう', M.check(w, q).why === 'shape'); w.undo(); ck('長方形：足りない', M.check(w, q).why === 'less');
 q = { t: 'sym', h: 22, g: 23, n: 6 }; [[0, 22], [1, 23], [2, 22]].forEach(function (c) { w.put(5 + c[0], B, 26, c[1]); w.put(5 + c[0], B + 1, 26, c[1]); }); ck('左右同じ', M.check(w, q).ok); w.dye(5, B, 26, 23); ck('左右がちがう', M.check(w, q).why === 'shape');
+// 「まちへ」の着地点と、撮影中に往復する道。体の幅も含めて実際の歩行判定で調べる。
+(function () {
+  require('../../js/aruku3d.js');
+  [fullTown, festiveTown].forEach(function (t, decorated) {
+    var ok = t.lots().length === 34;
+    var player = Aruku3D.mover({ solidAt: t.solid });
+    player.put(0.5, 0.02, 18, Math.PI);
+    for (var x = -9; x <= 9; x++) {
+      if (!player.free(x, 0.02, 18) || !t.fixed[x + ',17'] || !t.fixed[x + ',18']) ok = false;
+    }
+    ck('30軒＋記念4軒でも門前に立てて道を往復できる' + (decorated ? '・飾り60個' : ''), ok);
+  });
+})();
 // 案内の記録と、操作にかからない位置の計算
 (function () {
   var win = {}, seen = { tc_walk1: 1, tc_buro3: 1 }, writes = 0;
@@ -551,10 +663,20 @@ q = { t: 'sym', h: 22, g: 23, n: 6 }; [[0, 22], [1, 23], [2, 22]].forEach(functi
     g.done(key); g.done(key);
     return !open().next([t]) && T.guideState({}).next([t]) === t;
   }) && writes === actions.length);
+  var memory = {}, state = T.guideState(memory), town = ['town', true], options = [town, ['want', true], ['decor', true]];
+  state.enter('town'); state.skip('town');
+  var skipped = !state.enter('town') && !state.next([town]) && !memory.dk_town;
+  // 案内を一度も描き直さないうちに土地から町へ戻る。
+  var changed = state.enter('walk') && state.enter('town');
+  ck('A3 わかったの直後に往復しても材料・飾りより町の案内が先', skipped && changed && state.next(options) === town);
+  state.done('town'); state.enter('walk'); state.enter('town');
+  ck('A3 実行済みなら町の案内を飛ばす', memory.dk_town && state.next(options)[0] === 'want');
   [[1080, 810], [360, 640]].forEach(function (size) {
     var w = size[0], h = size[1], bw = 308, bh = 65;
     function box(x, y, w, h) { return { left: x, top: y, right: x + w, bottom: y + h }; }
     var pad = [box(8, h - 190, 156, 156), box(w - 150, h - 190, 146, 150), box(w - 132, 152, 120, 90), box(0, 0, w, 96)];
+    var withTags = pad.concat([box(42, 255, 76, 48), box(w - 116, 305, 76, 48)]);
+    ck('町の案内は材料の札2枚をよける ' + w + 'x' + h, !!T.guideFit(w, h, bw, bh, pad[2], withTags));
     var bar = [box(0, 0, w, 132), box(0, h - 225, w, 225), box(w / 2 - 14, h / 2 - 14, 28, 28)];
     ck('A3 案内と十字キー・ボタンの矩形 ' + w + 'x' + h, [pad, bar].every(function (avoid) {
       return avoid.every(function (r) {

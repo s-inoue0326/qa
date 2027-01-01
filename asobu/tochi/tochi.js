@@ -44,7 +44,11 @@
   function guideState(seen, save) {
     var at, mute = {}, voiced = {};
     return {
-      enter: function (area) { if (area !== at) { at = area; mute = {}; voiced = {}; } },
+      enter: function (area) {
+        if (area === at) return false;
+        at = area; mute = {}; voiced = {};
+        return true;
+      },
       next: function (items) { return items.find(function (t) { return t && t[1] && !seen['dk_' + t[0]] && !mute[t[0]]; }); },
       skip: function (key) { mute[key] = true; },
       voice: function (key) { if (voiced[key]) return false; voiced[key] = true; return true; },
@@ -86,11 +90,14 @@
       if (card && card.dataset.lesson === key) hideGuide();
     }
     function hideGuide() { if (card) card.remove(); card = null; }
+    // 出入りはボタンを切り替えるたびに記録する。案内の位置を測り直す間隔とは分ける。
+    function guidePlace(area) {
+      if (guide.enter(area)) { hideGuide(); guideAt = 0; }
+    }
     function aim(x, y) { return { left: x - 14, top: y - 14, right: x + 14, bottom: y + 14 }; }
     function showGuide() {
       if (dead || !W || !ren || deep || busy || going || MT || ride || document.hidden || $('.tc-load') || document.querySelector('body > .ov')) return hideGuide();
       var w = el.clientWidth, h = el.clientHeight, ov = $('.tc-ov'), town = A && el.classList.contains('town');
-      guide.enter(editor ? 'map' : town ? 'town' : A ? 'walk' : 'land');
       var options = [], scope = el;
       if (ov) {
         scope = ov;
@@ -127,6 +134,28 @@
         card.lastChild.onclick = function () { guide.skip(key); hideGuide(); };
         el.appendChild(card);
       }
+      // 看板では文と操作の間、満杯の地図では下の空に、案内の高さだけ場所をとる。
+      var dock = ov ? ov.hasAttribute('data-job') && h > 480 && ov.querySelector('.c') :
+        editor && TM.count() >= TM.rule.limit && scope.querySelector('section');
+      if (dock) {
+        if (card.nextSibling !== dock) {
+          card.style.left = card.style.top = '';
+          dock.before(card);
+          if (!ov) editor.resize();
+        }
+        if (button.getBoundingClientRect) rect = button.getBoundingClientRect();
+      } else {
+        if (card.parentNode !== el) el.appendChild(card);
+        var pos = guidePosition(scope, ov, w, h, rect);
+        if (!pos) return hideGuide();
+        card.style.left = pos.left + 'px'; card.style.top = pos.top + 'px';
+      }
+      var finger = card.firstChild.getBoundingClientRect();
+      var angle = Math.atan2(rect.bottom + rect.top - finger.top - finger.bottom, rect.right + rect.left - finger.left - finger.right);
+      card.firstChild.style.transform = 'rotate(' + (angle + Math.PI / 2) + 'rad)';
+      if (root.Yomi && root.Yomi.ok() && !root.Yomi.busy() && guide.voice(key)) root.Yomi.say(text);
+    }
+    function guidePosition(scope, ov, w, h, rect) {
       var avoid = [rect];
       scope.querySelectorAll('button,.tc-ov p,.ar-s,.tc-r4area,.ar-b,.obi,.tc-msg.on,.tc-buro,.tc-machiinfo,.tc-r4 footer,.tc-r4 section,.tc-r4 header').forEach(function (b) {
         if (card.contains(b) || b.hidden || !b.offsetWidth || getComputedStyle(b).visibility === 'hidden') return;
@@ -134,13 +163,11 @@
         if (r.right > 0 && r.bottom > 0 && r.left < w && r.top < h) avoid.push(r);
       });
       var bw = card.offsetWidth, bh = card.offsetHeight, pic = ov && ov.querySelector('.pc');
-      var pos = pic && guideFit(w, h, bw, bh, rect, avoid.concat(pic.getBoundingClientRect())) || guideFit(w, h, bw, bh, rect, avoid);
-      if (!pos) return hideGuide();
-      card.style.left = pos.left + 'px'; card.style.top = pos.top + 'px';
-      var finger = card.firstChild.getBoundingClientRect();
-      var angle = Math.atan2(rect.bottom + rect.top - finger.top - finger.bottom, rect.right + rect.left - finger.left - finger.right);
-      card.firstChild.style.transform = 'rotate(' + (angle + Math.PI / 2) + 'rad)';
-      if (root.Yomi && root.Yomi.ok() && !root.Yomi.busy() && guide.voice(key)) root.Yomi.say(text);
+      if (pic) {
+        var pos = guideFit(w, h, bw, bh, rect, avoid.concat(pic.getBoundingClientRect()));
+        if (pos || ov.hasAttribute('data-job')) return pos;
+      }
+      return guideFit(w, h, bw, bh, rect, avoid);
     }
     function teachButton(index, key, text, icon) {
       var b = $('.tc-ov [data-i="' + index + '"]');
@@ -454,11 +481,19 @@
       if (ways) { scene.remove(ways); ways.geometry.dispose(); }
       ways = V.road(Object.assign({}, TM.fixed, TM.d.paths));
     }
+    var townModels = [];
     function nearLots() {
-      if (!TM || deep) return;
+      if (!TM || deep) return walkName(null);
+      var nearest, front, distance = 6;
+      townModels.length = 0;
       TM.lots().forEach(function (l) {
-        var g = lots[l.i]; if (g && g.distance) g.distance(A.camera.position);
+        if (lots[l.i]) townModels.push(lots[l.i]);
+        if (!l.n || l.job) return;
+        var f = root.TochiMachi.front(l), d = Math.hypot(A.player.x-f[0], A.player.z-f[1]);
+        if (d <= distance) { distance = d; nearest = l; front = f; }
       });
+      V.townDetail(townModels, A.camera.position, nearest && lots[nearest.i]);
+      walkName(nearest, front);
     }
     function board() {                                                           // 看板：数と、人の顔（10人で1列）。字が読めなくても、ふえたのが分かる
       if (!TM) return; walkers = walkers.filter(function (o) { if (!o.who || !TM.lots().some(function (l) { var b = TM.at(l.i); return b && b.kind.who === o.who; })) return true; o.out = true; if (o.s) scene.remove(o.s); return false; });   /* 住むことになった人は、道を歩く人から外す */
@@ -722,6 +757,67 @@
       return ask('赤《あか》い やじるしが、きみだよ。', [['ok', 'とじる']], d);
     }
     function keepTown() { if (opt.town.onSave) opt.town.onSave(JSON.parse(JSON.stringify(TM.d))); }
+    // 読む名前と札の名前をそろえる。選ぶ列・地図・入口の看板で共通。
+    var shortNames = {
+      ie: '赤《あか》い家《いえ》', ie2: 'ピンクの家《いえ》', pan: 'パン屋《や》', mise: '果物屋《くだものや》',
+      shokudo: 'ごはん屋《や》', tokei: '時計塔《とけいとう》', ike: '池《いけ》と橋《はし》',
+      fune: '船《ふね》の広場《ひろば》', koubou: '木《き》の工房《こうぼう》', kajiba: 'かじ屋《や》',
+      onshitsu: '花《はな》の温室《おんしつ》', butai: 'おまつり', hanamon: '花《はな》の門《もん》',
+      izumi: 'にじの噴水《ふんすい》', akari: '灯《あか》り広場《ひろば》', hoshitou: '星《ほし》の塔《とう》'
+    };
+    var namePics = {}, platePics = {}, nearName;
+    function townName(k) { return shortNames[k] || root.TochiMachi.BY[k].n; }
+    function namePic(k) {
+      if (namePics[k]) return namePics[k];
+      var c = document.createElement('canvas'), g = c.getContext('2d');
+      var text = townWord(townName(k)), words = [], w = 0, ruby = false;
+      text.replace(/([一-龥々]+)《([^》]+)》|([^一-龥々]+)/g, function (_, kan, yomi, other) {
+        var word = kan || other, size = Math.max(word.length*28, yomi ? yomi.length*17 : 0);
+        words.push([word, yomi, w+size/2]); w += size;
+        if (yomi) ruby = true;
+        return _;
+      });
+      c.width = w+26; c.height = ruby ? 65 : 49;
+      g.fillStyle = '#673d24'; g.fillRect(0,0,c.width,c.height);
+      g.fillStyle = '#fff7d8'; g.fillRect(4,4,c.width-8,c.height-8);
+      g.fillStyle = '#41291e'; g.textAlign = 'center';
+      words.forEach(function (p) {
+        g.font = 'bold 28px sans-serif'; g.fillText(p[0],13+p[2],c.height-14);
+        if (p[1]) { g.font = 'bold 17px sans-serif'; g.fillText(p[1],13+p[2],21); }
+      });
+      namePics[k] = c; return c;
+    }
+    function platePic(k) {
+      if (platePics[k]) return platePics[k];
+      var c = document.createElement('canvas'), g = c.getContext('2d'), mark = V.badge(k);
+      var pic = mark ? renderModel(mark,mark.children[0].geometry.boundingSphere.radius,0,0,128) : tilePic(k,1,0,0,1);
+      c.width = 256; c.height = 156;
+      g.fillStyle = '#ffe9ad'; g.fillRect(0,0,256,156);
+      g.drawImage(pic,74,-4,108,108);
+      var name = namePic(k), w = Math.min(246,name.width*54/name.height);
+      g.drawImage(name,128-w/2,99,w,54);
+      platePics[k] = c; return c;
+    }
+    function walkName(l, f) {
+      if (!l || !A || deep || busy || editor || $('.tc-ov') || inside()) {
+        if (nearName) nearName.hidden = true;
+        return;
+      }
+      var p = new T3.Vector3(f[0],3.12,f[1]).project(A.camera);
+      if (!nearName) {
+        nearName = document.createElement('div'); nearName.className = 'tc-r7name'; el.appendChild(nearName);
+      }
+      nearName.hidden = p.z < -1 || p.z > 1 || Math.abs(p.x) > 1 || p.y < -1;
+      if (nearName.hidden) return;
+      if (nearName.dataset.building !== l.k) {
+        nearName.dataset.building = l.k;
+        nearName.innerHTML = F(townWord(townName(l.k)));
+      }
+      var w = el.clientWidth, h = el.clientHeight;
+      var x = clamp((p.x+1)*w/2,63,w-63), y = clamp((1-p.y)*h/2,121,h-176);
+      if (x > w-192) y = Math.max(y,w <= 560 ? 188 : 270);
+      nearName.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) translate(-50%,-100%)';
+    }
     function sign(l) {
       var c = document.createElement('canvas'), x = c.getContext('2d'), board = root.TochiMachi.SIGN;
       var f = l ? root.TochiMachi.front(l) : [board[0] + 1.5, board[1] + 0.5];
@@ -751,6 +847,7 @@
       var adorn = TM.adorn(l);
       site = root.TochiMachi.dressed(site, l.k, l.r, adorn);
       g = lots[i] = V.lot(site, false, b && !b.kind.dark ? [[4.5, 2, 6.5], [6.5, 2, 4.5], [4.5, 2, 2.5], [2.5, 2, 4.5]][l.r] : null, l);
+      if (!l.job) V.entrance(g,l,platePic(l.k));
       g.userData.lot = i; V.townSides(g); V.distanceLot(g, site);
       if (l.job) { workFrame(g, l.k, l.n + 1, l.r); sign(l); }
       g.position.set(l.x, 0, l.z); scene.add(g); need = 2;
@@ -785,6 +882,7 @@
       var inTown = out && Math.max(Math.abs(q.x), Math.abs(q.z)) < 38 && !inside();
       var makeBtn = $('.tc-r4open'), area = $('.tc-r4area');
       if (makeBtn.hidden === inTown) makeBtn.hidden = !inTown;
+      guidePlace(inTown ? 'town' : out ? 'out' : 'walk');
       if (area.hidden !== (out && !inTown)) area.hidden = out && !inTown;
       if (area.dataset.place !== String(out)) {
         area.dataset.place = out;
@@ -847,6 +945,7 @@
     function meter(n, on) {
       var c = document.createElement('canvas'), cols = Math.min(n, 10), x = c.getContext('2d');
       c.width = cols * 40; c.height = Math.ceil(n / cols) * 40; c.className = 'tc-nedan';
+      c.setAttribute('aria-label', on + ' / ' + n);
       c.style.width = cols * (n > 60 ? 10 : n > 20 ? 15 : 19) + 'px';
       for (var i = 0; i < n; i++) {
         var a = i % cols * 40, b = c.height - 40 - Math.floor(i / cols) * 40;
@@ -1004,9 +1103,13 @@
       if (l.n) a.push(['chest', 'しまう'], ['yomi', '話《はな》す']);
       decorButton(l, a);
       if (l.n && l.k === 'butai' && TM.d.stars === 3) a.push(['moon', 'おまつり']);
-      var r = await townAsk(levelName(l) + '　あと ' + TM.left(l) + '問《もん》' +
+      var title = levelName(l);
+      if (el.clientWidth <= 560) title = l.n ? 'レベル' + (l.n + 1) : kana(title).length > 9 ? '' : title;
+      var reply = townAsk((title ? title + '　' : '') + 'あと ' + TM.left(l) + '問《もん》' +
         '<br>' + (note || '1回目《かいめ》で 正解《せいかい》すると、<br>1こ つめるよ。'), a,
         pic || townPic(l.k, l.n + 1, l.b[1], l.paid / TM.cost(l), TM.cost(l), l.paid, l));
+      $('.tc-ov').dataset.job = '1';
+      var r = await reply;
       if (dead) return;
       var action = a[r][0];
       if (action === 'dye') return decorate(l);
@@ -1036,12 +1139,14 @@
     async function upgrade(i) {
       var l = TM.get(i), n = l.n + 1;
       if (l.job) return showJob(l);
-      var locked = TM.d.rank < n - 1, title = 'レベル' + n + '　正解《せいかい》 ' + TM.cost(l) + 'こで できる。いま ' + l.paid + 'こ。';
+      var locked = TM.d.rank < n - 1, title = 'レベル' + n + '　あと ' + (TM.cost(l) - l.paid) + '問《もん》';
       title += locked ? '<br>町《まち》の 人《ひと》が ' + TM.rule.rank[n - 1] + '人《にん》に なったら できるよ。いま ' + TM.pop() + '人《にん》。' :
         '<br>' + (root.TochiMachi.BY[l.k].p * (1 << (n - 2))) + '人《にん》 ふえるよ！';
       var pic = both(thumb(l.k, l.n, l.b[1], 1, 0, TM.adorn(l)), thumb(l.k, n, l.b[1], 1, 0, TM.adorn(l)));
       pic.firstChild.after('→');
-      var r = await townAsk(title, locked ? [['ok', 'わかった']] : [['town', '大《おお》きくする'], ['l', 'あとで']], pic);
+      var preview = document.createElement('div');
+      preview.append(pic, meter(TM.cost(l), l.paid));
+      var r = await townAsk(title, locked ? [['ok', 'わかった']] : [['town', '大《おお》きくする'], ['l', 'あとで']], preview);
       if (locked || dead || r) return;
       if (!TM.upgrade(i)) return limitSigns();
       changeTown(i); return showJob(l);
@@ -1082,6 +1187,7 @@
     function editTown(move) {
       if (!A || !TM || deep || busy || going || $('.tc-ov')) return;
       if (editor) return move ? editor.select(move.k, move) : editor.exit();
+      walkName(null);
       walkTags.forEach(function (b) { b.hidden = true; });
       var panel = document.createElement('div'), math = root.TochiMachi;
       panel.className = 'tc-r4';
@@ -1091,7 +1197,7 @@
       var scale, fit, width, height, cx, cy, zoom = TM.count() >= TM.rule.limit ? 1 : 1.21, dx = 0, dy = 0, drag = {}, gesture, lastCell, dirty;
       var cs = 20 / Math.hypot(6, 20), sn = cs * 0.3, pitch = 28 / Math.hypot(28, 20, 6), lift = Math.sqrt(1 - pitch * pitch);
       var kind, moving, target, partner, nearby, erase, direction = 0, layers = [], groundPic = document.createElement('canvas');
-      var mapTags = [], focus, beforeRoad, stone = V.mapTile(16), grass = V.mapTile(2), soil = V.mapTile(4), water = V.mapTile(17), dim = document.createElement('canvas'), boards = {};
+      var named = null, mapTags = [], focus, beforeRoad, stone = V.mapTile(16), grass = V.mapTile(2), soil = V.mapTile(4), water = V.mapTile(17), dim = document.createElement('canvas'), boards = {};
       var hero = new Image();
       hero.onload = function () { if (panel.isConnected && fit) draw(); };
       hero.src = opt.face || BASE + '../img/boy/fudan_w0_idle.webp';
@@ -1193,6 +1299,13 @@
         if (zoom === 1) dx = dy = 0;
         draw();
       }
+      function nameTag(k, p, chosen) {
+        if (!chosen && (p[0] < 0 || p[1] < 0 || p[0] > width || p[1] > height)) return;
+        var c = namePic(k), w = c.width/2, h = c.height/2;
+        var x = clamp(p[0]-w/2, 2, width-w-2), y = p[1]+scale*(chosen ? 3.5 : 1);   /* となりの屋根でなく、自分の壁の上に出す */
+        if (chosen) y += 13;
+        ctx.drawImage(c,x,clamp(y,2,height-h-2),w,h);
+      }
       function draw() {
         scale = fit * zoom;
         dx = clamp(dx, -43 * scale, 43 * scale); dy = clamp(dy, -35 * scale, 35 * scale);
@@ -1240,9 +1353,15 @@
         ctx.restore();
         if (!target && !focus && !kind) mapTags.forEach(function (t) {
           var p = point(t.l.x + 4.5, t.l.z + 4.5);
-          t.x = p[0]; t.y = Math.max(17, p[1] - scale * (t.h * lift + 2) - 13);
-          if (t !== mapTags[0] && Math.abs(t.x - mapTags[0].x) < 75 && Math.abs(t.y - mapTags[0].y) < 32) t.y += 32;
+          var y = p[1] - scale * (t.h * lift + 2) - 13;
+          if (p[0] < 0 || p[0] > width || p[1] < 0 || y > height) { t.x = t.y = NaN; return; }
+          t.x = clamp(p[0], 38, width - 38);
+          t.y = tagY(t !== mapTags[0] && mapTags[0], t.x, y, 24, height - 24);
           drawTag(ctx, t, t.x, t.y);
+        });
+        if (!focus && kind !== 'road') layers.forEach(function (l) {
+          if (l === moving || l !== named && 9*(cs+sn)*scale < 120) return;
+          nameTag(l.k,point(l.x+4.5,l.z+4.5),l === named);
         });
         delete map.dataset.pairs;
         if (!target) return;
@@ -1266,6 +1385,7 @@
           map.dataset.pairs = pairs.length;
           pairs.forEach(function (pair) { link(p, pair); });
         }
+        nameTag(kind,p,true);
       }
       /* えらべない建物は、透かさずに少し暗くする */
       function shade(pic) {
@@ -1320,7 +1440,8 @@
         }
       }
       function select(k, l) {
-        finishRoad(); focus = null;
+        finishRoad(); focus = null; named = null;
+        if (root.Yomi && root.Yomi.ok()) root.Yomi.say(k === 'road' ? 'みち' : kana(townName(k)));
         if (k === 'road' && !beforeRoad) {
           beforeRoad = [zoom, dx, dy];
           zoom = Math.max(zoom, 34 / fit);
@@ -1377,7 +1498,7 @@
       function controls() {
         bar.innerHTML = '';
         title.innerHTML = F(townWord(kind === 'road' ? '道《みち》　' + TM.tiles() + 'マス' :
-          kind ? math.BY[kind].n : TM.pop() + '人《にん》　' + TM.count() + ' / ' + TM.rule.limit));
+          kind ? townName(kind) : TM.pop() + '人《にん》　' + TM.count() + ' / ' + TM.rule.limit));
         Array.from(shelf.children).forEach(function (b) { b.classList.toggle('on', b.dataset.kind === kind && (!moving || b.dataset.i === String(moving.i))); });
         if (kind === 'road') {
           button(bar, 'put', 'しく', function () { erase = false; controls(); }).classList.toggle('on', !erase);
@@ -1425,7 +1546,7 @@
             return pair.row === p.row && pair.a === p.a && pair.b === p.b;
           });
         })) learned('pair');
-        var fresh = !moving; kind = moving = target = null; changeTown(l.i);
+        var fresh = !moving; named = l; kind = moving = target = null; changeTown(l.i);
         if (fresh && !l.job) complete(l);
         else if (l.job) showJob(l);
         else noticeTown();
@@ -1450,16 +1571,18 @@
           }
           var c = pic.crop, ratio = 110 / Math.max(c[2], c[3]), w = c[2] * ratio, h = c[3] * ratio;
           icon.getContext('2d').drawImage(pic, c[0], c[1], c[2], c[3], 60 - w / 2, 60 - h / 2, w, h);
-          var price = l ? 0 : TM.price(k, 1), label = l && l.special ? 'きねん' : l ? 'もどす ' + l.n : price ? price + '問《もん》' : 'ただ！';
+          var price = l ? 0 : TM.price(k, 1), label = l && l.special ? 'きねん' : l ? 'もどす ' + l.n : price ? price + 'もん' : 'ただ！';
           var b = button(shelf, icon, label, function () {
             if (!(l && l.special) && TM.count() >= TM.rule.limit) return townAsk(full, [['ok', '建物《たてもの》を えらぶ']]);
             if (!l) learned('pick');
             select(k, l);
           });
+          var name = document.createElement('b'); name.innerHTML = F(townWord(townName(k)));
+          icon.after(name);
           if (l && l.special) b.dataset.gift = k;
           else b.disabled = TM.count() >= TM.rule.limit;
           b.dataset.kind = k; if (l) b.dataset.i = l.i;
-          b.setAttribute('aria-label', kana(math.BY[k].n + ' ' + label));
+          b.setAttribute('aria-label', kana(townName(k) + ' ' + label));
         }
         TM.medals().forEach(function (l) { if (l.stored) option(l.k, l); });
         TM.stored().forEach(function (l) { option(l.k, l); });
@@ -1475,20 +1598,21 @@
       function tap(p) {
         var a = cell(p);
         if (kind) { target = { x: a[0] - 4, z: a[1] - 4 }; controls(); draw(); return; }
-        var label = !focus && mapTags.find(function (t) { return Math.abs(p.x - t.x) < 37 && Math.abs(p.y - t.y) < 16; });
-        if (label) return manage(label.l);
+        var label = !focus && mapTags.find(function (t) { return Math.abs(p.x - t.x) <= 38 && Math.abs(p.y - t.y) <= 24; });
+        if (label) { named = label.l; draw(); return manage(label.l); }
         var sign = layers.slice().reverse().find(function (l) {
           var c = point(l.x + 4.5, l.z + 4.5);
           var y = p.y - c[1] + Math.min(14, 2.8 * scale);
           return l.job && Math.abs(p.x - c[0]) <= 27 && y >= -14 && y <= 7 + Math.ceil(TM.cost(l) / 10) * 5;
         });
-        if (!focus && sign && opt.toi) return solveSign(sign);
+        if (!focus && sign && opt.toi) { named = sign; draw(); return solveSign(sign); }
         var front = layers.slice().reverse();
         var l = front.find(function (l) {
           return onPic(l, p, tilePic(l.k, l.n + Number(l.job), l.r, l.b[1], l.job ? l.paid / TM.cost(l) : 1, l));
         }) || front.find(function (l) {
           return a[0] >= l.x && a[0] < l.x + 9 && a[1] >= l.z && a[1] < l.z + 9;
         });
+        named = l || null; draw();
         if (focus) {
           if (!l || !eligible(l)) return;
           var action = focus; choose(null);
@@ -1713,8 +1837,18 @@
           rows.find(function (r) { return r.available; }) || rows[0];
         var h = 1;
         Object.keys(TM.site(l.i)).forEach(function (p) { h = Math.max(h, Number(p.split(',')[1]) + 1); });
+        var group = lots[l.i];
+        if (group && group.markEnd > group.markStart) h = Math.max(h, group.children[0].geometry.boundingBox.max.y);
         return { l: l, h: h, k: row.k, need: row.need };
       });
+    }
+    // 歩く画面と地図で、絵の上下を含む76×48の押せる範囲を分ける。
+    function tagY(first, x, y, low, high) {
+      y = clamp(y, low, high);
+      if (first && Math.abs(first.x - x) < 78 && Math.abs(first.y - y) < 50) {
+        return first.y + 50 <= high ? first.y + 50 : first.y - 50;
+      }
+      return y;
     }
     function drawTag(x, t, a, b) {
       x.save(); x.translate(a, b); x.lineCap = 'round';
@@ -1736,23 +1870,23 @@
         var b = walkTags[i], l = t.l;
         if (!b) {
           b = walkTags[i] = document.createElement('button'); b.className = 'tc-r5tag';
-          var c = document.createElement('canvas'); c.width = 152; c.height = 64;
+          var c = document.createElement('canvas'); c.width = 152; c.height = 96;
           b.appendChild(c); el.appendChild(b);
           b.onclick = function () { if (!busy && !going && !$('.tc-ov')) manage(b.lot); };
         }
         var p = new T3.Vector3(l.x + 4.5, t.h, l.z + 4.5).project(A.camera);
         if (p.z < -1 || p.z > 1 || Math.abs(p.x) > 1 || p.y < -1) { b.hidden = true; return; }
-        var x = clamp((p.x + 1) * w / 2, 40, w - 40), y = clamp((1 - p.y) * h / 2 - 10, 94, h - 180);
-        if (x > w - 174) y = Math.max(y, w <= 560 ? 175 : 255);
-        if (used.some(function (a) { return Math.abs(a.x - x) < 77 && Math.abs(a.y - y) < 34; })) y += 36;
+        var x = clamp((p.x + 1) * w / 2, 40, w - 40);
+        var low = x > w - 174 ? (w <= 560 ? 183 : 263) : 102;
+        var y = tagY(used[0], x, (1 - p.y) * h / 2 - 10, low, Math.max(low, h - 188));
         used.push({ x: x, y: y });
         b.lot = l; b.hidden = false;
         if (b.tag !== t) {
           b.tag = t; var g = b.firstChild.getContext('2d'); g.setTransform(2, 0, 0, 2, 0, 0);
-          g.clearRect(0, 0, 76, 32); drawTag(g, t, 38, 16);
+          g.clearRect(0, 0, 76, 48); drawTag(g, t, 38, 24);
           b.setAttribute('aria-label', kana(root.TochiMachi.BY[l.k].n) + '　かざる');
         }
-        b.style.transform = 'translate(' + Math.round(x - 38) + 'px,' + Math.round(y - 16) + 'px)';
+        b.style.transform = 'translate(' + Math.round(x - 38) + 'px,' + Math.round(y - 24) + 'px)';
       });
       walkTags.slice(tags.length).forEach(function (b) { b.hidden = true; });
     }
@@ -1918,6 +2052,8 @@
     function frame(ms) { if (dead) return; raf = requestAnimationFrame(frame); var d0 = last ? (ms - last) / 1000 : 0.016, dt = Math.min(0.05, d0); last = ms; if (!root.Tochi.hold) step(dt, Math.min(0.1, d0 - dt)); }   // 2つめ＝0.05秒をこえた分。重い時も、人の動きが時計より おそくならないように
     function heavy(dt) { slow = dt > 0.03 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 45 && lv < 2) { lv++; slow = 0; size(); } }   // 重い時は、細かさを下げる
     function step(dt, more) {
+      if (editor || !A || deep || !TM) guidePlace(editor ? 'map' : !A ? 'land' : deep ? 'away' : 'walk');
+      if (!A && nearName) nearName.hidden = true;
       if (!editor) walkingTags();
       if ((guideAt -= dt) <= 0) { guideAt = 0.18; showGuide(); }
       if (editor || document.hidden || root.Clock && root.Clock.paused || ride && $('.tc-noru>*')) return;   /* 乗り物の間は、家の側を 描かない・動かさない */
@@ -1931,7 +2067,7 @@
       heavy(dt);
     }
 
-    function close() { if (dead) return; flush(); dead = true; if (editor) editor.disconnect(); if (BU) BU.close(); if (AI) AI.end(); if (UM) UM.quit(); if (root.TochiChiri && root.TochiChiri.ask.now) root.TochiChiri.ask.now.close(); shut3(); if (GO) GO.close(); if (A) A.close(); cancelAnimationFrame(raf); clearTimeout(msgT); root.removeEventListener('resize', size); document.removeEventListener('visibilitychange', hid); root.removeEventListener('pagehide', flush); if (V) V.free(); if (ren) { ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); } el.remove(); if (root.Pad) root.Pad.field = field0; if (BGM && song0) BGM.play(song0); root.Tochi.now = null; finish(result); }
+    function close() { if (dead) return; flush(); dead = true; if (editor) editor.disconnect(); if (BU) BU.close(); if (AI) AI.end(); if (UM) UM.quit(); if (root.TochiChiri && root.TochiChiri.ask.now) root.TochiChiri.ask.now.close(); shut3(); if (GO) GO.close(); if (A) A.close(); cancelAnimationFrame(raf); clearTimeout(msgT); root.removeEventListener('resize', size); document.removeEventListener('visibilitychange', hid); root.removeEventListener('pagehide', flush); if (V) { Object.keys(lots).forEach(function (i) { V.unlot(lots[i]); }); V.free(); } if (ren) { ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); } el.remove(); if (root.Pad) root.Pad.field = field0; if (BGM && song0) BGM.play(song0); root.Tochi.now = null; finish(result); }
 
     var over = new Promise(function (ok) { finish = ok; });
     root.Tochi.now = { close: close, flush: flush, el: el, step: step, touch: touch, K: K, walk: function () { return A; }, get W() { return W; }, get V() { return V; }, get cam() { return cam; }, get buro() { return BU; }, get soto() { return SO; }, get umi() { return UM; }, get ie() { return UI; }, dive: function () { dive2(); }, rise: function () { rise(); }, naka: function () { return NK; }, gates: function () { return gates(); }, get mt() { return MT; }, get deep() { return deep; }, tabi: function (id, o) { return tabi(id, o); }, get yuku() { return YK; }, chikai: function () { var f = face3(); return !!(f && f.g); }, get dan() { return DN; }, get zoom() { return ZM.v; }, get busy() { return busy; }, inn: function () { inn(); }, dig: function () { return dig1(); }, face: function () { return face(); }, toi: function (f) { opt.toi = f; }, draw: function () { need = 2; step(0.001); } };
