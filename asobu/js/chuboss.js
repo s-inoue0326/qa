@@ -79,8 +79,8 @@
       draw(); addEventListener('resize', draw); X.un = function () { removeEventListener('resize', draw); }; X.tell(X.small && r.ts || r.t);
       for (var k = 0, bad = 0; k < n;) {
         var b = await X.tap(B.filter(function (b) { return !b.classList.contains('on'); })); if (!b) return X.un();
-        if (b === B[k]) { B.forEach(function (x) { x.classList.remove('hi'); }); b.classList.add('on'); X.snd('put'); X.pop(b); X.voice(String((k + 1) * sp)); k++; bad = 0; LN.forEach(function (l) { if (l.l[0] < k && l.l[1] < k) l.hidden = false; }); X.back(k / n); if (k < n) X.tell(X.small && r.ts || r.t, ''); }
-        else { bad++; X.miss(b); X.hint(bad > 1 ? '光っている 「' + (k + 1) * sp + '」だよ。' : !k ? '「' + sp + '」から 始まるよ。' : (sp > 1 ? sp + 'ずつ ふえるよ。' : '') + '「' + k * sp + '」の 次は いくつかな？'); if (bad > 1) B[k].classList.add('hi'); }
+        if (b === B[k]) { B.forEach(function (x) { x.classList.remove('hi'); }); b.classList.add('on'); X.snd('put'); X.pop(b); k++; X.voice(k * sp + (X.small && k < n ? '。 つぎは、' + (k + 1) * sp + 'だよ。' : '')); bad = 0; LN.forEach(function (l) { if (l.l[0] < k && l.l[1] < k) l.hidden = false; }); X.back(k / n); if (k < n) X.tell(X.small && r.ts || r.t, ''); }
+        else { bad += X.small ? 2 : 1; X.miss(b); X.hint(bad > 1 ? '光っている 「' + (k + 1) * sp + '」だよ。' : !k ? '「' + sp + '」から 始まるよ。' : (sp > 1 ? sp + 'ずつ ふえるよ。' : '') + '「' + k * sp + '」の 次は いくつかな？'); if (bad > 1) B[k].classList.add('hi'); }
       }
       var g = el('<div class="tg nm2">' + r.n + '</div>'); X.st.appendChild(g); X.snd('get'); X.pop(g); X.tell(r.done); await X.next('つぎへ'); X.un();
     },

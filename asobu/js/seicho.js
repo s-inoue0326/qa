@@ -35,7 +35,7 @@
       var D = o.sum(days[d], function () { return ''; }), day = {};
       var put = function (b, id, k, label, good) { var x = b + '|' + id + '|' + k, y = day[x] = day[x] || { b: b, id: id, k: k, label: label, bad: 0, good: 0 }; if (good) y.good = 1; else { y.bad = 1; y.good = 0; } };
       D.qs.forEach(function (q) { put(q.b, q.st, q.k, K.plain(q.q), q.mark === 'o'); });
-      days[d].forEach(function (e) { if (e.os) return; if (e.b === 'kj' && !e.fs) put('kj', '', e.k, e.k, e.g !== 'miss' && !e.pk); if (e.b === 'kn') (e.l || []).forEach(function (a) { if (!a.fs) put('kn', '', a.k, a.k, a.g !== 'miss' && !a.pk); }); });
+      days[d].forEach(function (e) { if (e.os) return; if (e.b === 'kj' && !e.fs) put('kj', '', e.k, e.k, e.g !== 'miss' && !e.pk); if (e.b === 'kn' && !e.kz) (e.l || []).forEach(function (a) { if (!a.fs) put('kn', '', a.k, a.k, a.g !== 'miss' && !a.pk); }); });
       Object.keys(day).forEach(function (x) { var y = day[x]; see(y.b, y.id, y.k, y.label, y.bad, y.good && !y.bad, d); });
     });
     var r3 = s.san && s.san.r || {}; Object.keys(r3).forEach(function (id) { (r3[id].h || []).forEach(function (x) { see('sn3', id, '', name('sn', id), x[1] < 3, x[1] >= 3, x[0]); }); });
