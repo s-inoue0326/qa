@@ -103,15 +103,16 @@
       if (g.nd) return; g.nd = 1; if (!g.push) return; var old = function (l) { return 60 + 8 * l; }, cap = T.cap(g), l = g.lv, p = (g.exp || 0) + (g.bank || 0) + g.push, v = 0;
       while (l < cap && p >= old(l) && !(l === cap - 1 && !T.passed(g))) { p -= old(l); v += G.need(R, l); l++; } g.push = Math.max(g.push, Math.ceil(v + p / old(l) * G.need(R, l)) - (g.exp || 0) - (g.bank || 0));
     };
-    T.wait = function (g) { return !!g.lim && g.lim <= T.cap(g) && T.cap(g) < R.level.max && g.ake !== T.cap(g); };      // 相手が まだこの章のボスに勝っていない（レベルが章の上を越えていない）間は、扉を開けない
+    T.wait = function (g) { return !!g.lim && g.lim <= T.cap(g) && T.cap(g) < R.level.max; };      // 相手が まだこの章のボスに勝っていない（レベルが章の上を越えていない）間は、扉を開けない
     // 相手を3日待ったら、この章の扉だけは開ける（本人 2027-01-01「3日」。相手が遊ばない日が続くと、ずっと止まるため）。レベルは、開いた後も追い越さない。g.ake＝開けた章の上、g.mat＝{ c 章の上, d 待ち始めた日, l その時の相手のレベル, a 扉の前まで来たか }
     //   扉の前まで来ていれば、来た日から3日。まだなら（相手に並んで止まっている）、相手のレベルが動かなくなってから3日（相手が進めば自分も進めるので、数え直す）
-    T.matsu = function (g, n) {   // n＝今日（日の通し番号）。返す物＝開くまでの日数（待っていない時は 0）
-      var c = T.cap(g), a, m = g.mat; if (!T.wait(g) || !(a = T.eff(g) >= c) && !T.held(g)) { delete g.mat; return 0; } a = a ? 1 : 0;
+    //   経験値は、開いた後も相手に並んでいる間は ごほうびへ（T.held は ake を見ない）。最後の999の扉も同じ
+    T.matsu = function (g, n, now) {   // n＝今日（日の通し番号）、now＝相手の数字が今日届いているか（扉の手前では、古い数字のまま開けない）。返す物＝開くまでの日数（待っていない時は 0）
+      var c = T.cap(g), a = T.eff(g) >= c ? 1 : 0, m = g.mat, r; if (g.ake === c || !(a && T.wait(g)) && !T.held(g)) { delete g.mat; return 0; }
       if (!m || m.c !== c || m.a !== a || !a && m.l !== g.lim || n < m.d) m = g.mat = { c: c, d: n, l: g.lim, a: a };
-      if (n - m.d < R.level.matsu) return R.level.matsu - (n - m.d); g.ake = c; delete g.mat; return 0;
+      r = R.level.matsu - (n - m.d); if (r > 0 || !a && !now) return Math.max(1, r); g.ake = c; delete g.mat; return 0;
     };
-    T.door = function (g) { return g.won < LAST && (T.eff(g) >= T.cap(g) || g.ake === T.cap(g)) && !T.wait(g); };                         // ボスの扉が開いているか
+    T.door = function (g) { return g.won < LAST && (g.ake === T.cap(g) || T.eff(g) >= T.cap(g) && !T.wait(g)); };                         // ボスの扉が開いているか
     // ---- ボス＝テスト ----
     T.bossStart = function (g, B) { B.enemy.boss = true; var d = Math.min(R.boss.train.maxDown, g.train * R.boss.train.hpDown); B.enemy.hp = Math.round(B.enemy.hp * (1 - d)); B.lamp = { ok: 0, asked: 0, need: R.boss.need, max: R.boss.max }; return B; };
     T.bossSteps = function (g, rand) { var l = T.list(g), top = l.pop(), a = []; if (g.adv && l.length && !T.mastered(g, top)) top = l.pop();   // 始めたばかりの段は、テストに出さない
