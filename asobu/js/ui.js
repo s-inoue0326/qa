@@ -2330,10 +2330,10 @@
         hs.lv = Math.max(hs.lv, o2.at); seenHint(); T.speed(1); 
         var KR = kr1(); function hako() { o2.kurai = !!KR; return HintBox.open(o2).then(function (v) { if (!v.kurai) return v; hs.m = v.m; return kurai(); }); }
         function kurai() { hs.lv = 3; return heya(KR, { mae: !!H.show1 }).then(function (v) { hs.m += v.m; if (!v.mae) note = heyaN(v); if (v.mae) { o2.at = 1; o2.lost = ''; o2.lv = 3; o2.m = hs.m; o2.done = hs.done; return hako(); } return { lv: 3, m: hs.m, done: hs.done || v.done }; }); }
-        return (KR && o2.at > 1 ? kurai() : hako()).then(function (v) { if (H.zu && Yomi.ok()) Yomi.stop(); hs.lv = v.lv; hs.m = v.m; hs.done = v.done || ym && !!miss; seenHint(); });
+        return (KR && (o2.at > 1 || KR.tugi) ? kurai() : hako()).then(function (v) { if (H.zu && Yomi.ok()) Yomi.stop(); hs.lv = v.lv; hs.m = v.m; hs.done = v.done || ym && !!miss; seenHint(); });
       }
       // たし算・ひき算の 大きい絵（kurai.js）が使えるなら、その数。学校の宿題の式が そのまま出る物は使わない
-      function kr1() { var k = window.Kurai && H && H.zu && H.y && Kurai.of(H.y.k); return k && !(H.fam && Zu.deru([k.a + (k.o === '-' ? ' − ' : ' ＋ ') + k.b], H.fam, Pack.kumi)) ? Object.assign(k, { kura: /^(chigai|hiku|kumi)$/.test(H.zu) }) : null; }
+      function kr1() { var k = window.Kurai && H && H.zu && H.y && Kurai.of(H.y.k); if (!k && window.Kurai && o.kv && o.kv.q === x.k) return Object.assign({ kura: false, tugi: 1 }, o.kv.k);   /* 「134−58の答えは？」のように 式だけを読めない時も、「なおす」の札で見た部屋の つづきから */ return k && !(H.fam && Zu.deru([k.a + (k.o === '-' ? ' − ' : ' ＋ ') + k.b], H.fam, Pack.kumi)) ? Object.assign(k, { kura: /^(chigai|hiku|kumi)$/.test(H.zu) }) : null; }
       // まちがえた後の小さい問い。たし算・ひき算は、まちがえた位だけを 大きい絵で。ほかは、問いに絵を付けて出す
       async function toi1(an, v) { var k = !an.fig && kr1(); if (!k) { if (!an.fig && !(KZ && an.kiku)) an.fig = Naoshi.fig(an, H.y || x, H); return fill(an).then(function () { deki(an.a); }); } var z = await heya(k, {}); if (hs) hs.m += z.m; an.n = heyaN(z); }
       // 位の部屋（kurai.js）は、いつも一の位から いちばん上の位まで 続ける。1回目のまちがいの後だけ 1つの部屋で終わっていて、その数だけを答えに入れていた（本人 2027-01-01「1回目のヒントだと右側しか出てこない」）
