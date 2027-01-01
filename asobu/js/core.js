@@ -880,7 +880,7 @@
     R.items.forEach(function (i) { var q = { a: ['pd', 'def'], h: ['pp', 'mp'], f: ['ps', 'spd'] }[i.k]; if (q) i.v = Math.max(1, Math.round(G.stats(R, 'hero', i.lv, {})[q[1]] * i[q[0]])); else if (i.k !== 'w') i.v = Math.round((1 - (i.g || i.rate)) * 100); });
     // 広げる前のレベル（l0）での数。前から持っている子は、ここから始まる（engine.js の fit）
     R.items.forEach(function (i) { if (!i.l0) return; var b = G.stats(R, 'hero', i.l0, {}), q = { a: ['pd', 'def'], h: ['pp', 'mp'], f: ['ps', 'spd'] }[i.k]; i.lo = {}; if (i.k === 'w') [['p', 'atk', 'v'], ['pm', 'mag', 'mag'], ['ps', 'spd', 'spd'], ['pp', 'mp', 'mp']].forEach(function (k) { if (i[k[0]]) i.lo[k[2]] = Math.round(b[k[1]] * i[k[0]]); }); else if (q) i.lo.v = Math.max(1, Math.round(b[q[1]] * i[q[0]])); });
-    C.val = function (s, i) { return C.has(s, i.id) ? G.fit(i, 'v', T.eff(s.hero)) : i.v; };   // 画面に出す数。持っている物は、今のレベルで本当に効く数
+    C.val = function (s, i) { return G.fit(i, 'v', T.eff(s.hero)); };   // 画面に出す数＝今のレベルで本当に効く数。レベルで買えない決まりは無いので（本人 2027-01-01）、買う前の物も同じ
     R.items.forEach(function (i) { if (i.day) i.coin = C.nedan(i); });
     C.items = function (k) { return R.items.filter(function (i) { return i.k === k && !i.wait && !i.off; }); };   // 並びは表の順。wait＝絵がまだ無い物
     // s.have＝買った武器と服。買った物は残り、いつでも持ち替えられる。?v=74 より前の記録は、今の装備までの物を全部持っていることにする（前は店の順に買う決まりだったため。add＝後から増やした物）
@@ -897,7 +897,7 @@
     C.nextItem = function (s, k) {                                  // 店のおすすめ：今より強くて、いま買えるいちばん強い物。買える物が無ければ、次に強い物
       var now = G.find(R.items, s.hero[k]), l = C.items(k).filter(function (x) { return C.power(s, x) > C.power(s, now) && !C.has(s, x.id); }), can = l.filter(function (x) { return C.canBuy(s, x); }); return (k === 'o' ? can.sort(function (a, b) { return C.power(s, a) - C.power(s, b); }) : can)[can.length - 1] || l[0] || null;
     };
-    C.canBuy = function (s, it) { return !!it && !C.has(s, it.id) && T.eff(s.hero) >= it.lv && s.coin >= it.coin; };
+    C.canBuy = function (s, it) { return !!it && !C.has(s, it.id) && s.coin >= it.coin; };   // コインが足りれば、レベルに関係なく買える（本人 2027-01-01）
     C.buy = function (s, it) { if (!C.canBuy(s, it)) return false; s.coin -= it.coin; s.have[it.id] = 1; s.hero[it.k] = it.id; return true; };
     C.wear = function (s, it) { if (!C.has(s, it.id)) return false; s.hero[it.k] = it.id; return true; };
     // ---- 道具（rules.json の tools）。数は s.tool、回復薬だけは前からの s.pot ----
