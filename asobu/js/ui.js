@@ -644,7 +644,7 @@
   // 線や丸で答える紙（p.kl＝できた数の一覧。yomikomi.js の kaita）の時間。丸つけの画面は出さず、食べた後に そのまま足す。1枚に1回だけ（p.ky）
   function mtKaki() {
     if (!window.Matomete || !s || HOLD || s.small || !s.friend || !mine()) return; var a = 0, w = 0, k = 0;
-    Yomu.list().forEach(function (p) { if (!p.kl || p.ky || !(p.st === 'play' || p.st === 'ok' && p.in)) return; var n = mtGive(p.id, p.kl, { men: p.men || '', m5: 1, pass: p.pass, bk: p.bk, raw: p.raw, pg: p.pg, pgs: p.pgs, hb: p.hb, kn: p.kn }); p.ky = 1; k++; a += n; w += p.st === 'play' ? Matomete.ato(p.kl).length : 0; log('kaki', p.kl.length, 'ok' + Matomete.ok(p.kl) + ' ' + n); if (!p.in) { p.in = 1; (s.ate = (s.ate || []).slice(-59)).push(p.id); } });
+    Yomu.list().forEach(function (p) { if (!p.kl || p.ky || !(p.st === 'play' || p.st === 'ok' && p.in)) return; var n = mtGive(p.id, p.kl, { men: p.men || '', m5: 1, pass: p.pass, bk: p.bk, raw: p.raw, pg: p.pg, pgs: p.pgs, hb: p.hb, hk: p.hk, kn: p.kn }); p.ky = 1; k++; a += n; w += p.st === 'play' ? Matomete.ato(p.kl).length : 0; log('kaki', p.kl.length, 'ok' + Matomete.ok(p.kl) + ' ' + n); if (!p.in) { p.in = 1; (s.ate = (s.ate || []).slice(-59)).push(p.id); } });
     if (!k) return; fed(); if (a) delete s.mt.end; Yomu.keep(); save(); var t = w ? 'まだの 所を 直して、もう一度 撮ると、ふえるよ' : '';
     if (a || t) toast(a ? '太陽の 光が ふえたよ！' + (t ? '<br>' + t : '') : t); if (a || t) mtSay((a ? 'たいようの ひかりが ふえたよ！' : '') + (t ? 'まだの ところを なおして、もういちど とると、ふえるよ。' : '')); goatPut(true); if (window.Kyoka && Kyoka.mati(s)) setTimeout(function () { if (s && !HOLD && spot() === 't' && !document.querySelector('.ov')) mtMati(); }, 800);
   }
