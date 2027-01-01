@@ -89,9 +89,9 @@ setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 240000
     await ask(X.hitotsu); await type('14'); await p.waitForSelector('.kzin', { state: 'attached' }); await shot('1回目のまちがい'); is(z + ' 1回目は自動で開かない', await has('.kzo'), 0); await type('2'); await p.waitForSelector('.kzo'); await shot('2回目で開く'); await p.locator('.kzo .kzc').nth(1).click(); await wt();
     await osu(5); await shot('数える'); await osu(1); await p.waitForSelector('.kzd .go'); await wt(); await shot('数えた'); await p.click('.kzd .go');
     await type('12'); await p.waitForSelector('.tcmd [data-n]'); await shot('考え方'); await p.waitForFunction(function () { return !document.querySelector('.cmd.hold'); }); await p.click('.tcmd [data-n]'); await type('6'); await p.waitForFunction(function () { return window.__r; });
-    // 今日 絵を見た問題は、絵のヒントが出ない ボス戦で続きを答えても、見た事が残る（Astra3 の指摘）
+    // 今日 絵を見た問題は、ボス戦で（絵を開かずに）続きを答えても、見た事が残る（Astra3 の指摘）
     await p.evaluate(function (x) { document.querySelectorAll('.tcmd').forEach(function (e) { e.remove(); }); var d = document.createElement('div'); d.className = 'cmd tcmd'; d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:40'; document.body.appendChild(d); window.__d = null; __t.box(d, { sub: 'pk', boss: true, step: 'z', x: x, head: 'ボス', done: function (r) { window.__d = JSON.parse(JSON.stringify(r)); return { exp: 0, say: '', ms: 10 }; } }); }, X.zenbu);
-    await p.waitForSelector('.tcmd [data-y]'); is(z + ' ボス戦に絵のボタンは無い', await has('.tcmd [data-kz]'), 0); await p.waitForTimeout(400); await type('20'); await p.waitForFunction(function () { return window.__d; }); is(z + ' ボス戦でも、絵を見た事が残る', await p.evaluate(function () { return [__d.right, __d.ezu]; }), [true, 1]);
+    await p.waitForSelector('.tcmd [data-y]'); is(z + ' ボス戦にも絵のボタンがある', await has('.tcmd [data-kz]'), 1); await p.waitForTimeout(400); await type('20'); await p.waitForFunction(function () { return window.__d; }); is(z + ' ボス戦でも、絵を見た事が残る', await p.evaluate(function () { return [__d.right, __d.ezu]; }), [true, 1]);
     // いちばん多い 9こ×9まい
     await ask(X.ikutsu); await p.click('.tcmd .hd [data-kz]'); await p.waitForSelector('.kzo'); await osu(8); await shot('9まい'); await osu(1); await p.waitForSelector('.kzd .go'); await p.click('.kzt button'); is(z + ' もどるで閉じる', await has('.kzo'), 0); await p.close();
   }
