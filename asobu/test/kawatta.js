@@ -1,5 +1,6 @@
 // 変わった所のお知らせ（js/kawatta.js・data/kawatta.js）。 PLAYWRIGHT=… node asobu/test/kawatta.js <qaフォルダ> [写真の出力先]
 // 一覧の書き方（文の長さ・ふりがな・絵の有無と重さ）→ 2日・3つまでの計算 → 本物の画面（出る・押すと進む・同じ日は1回・2日目・3日目・見直し・はみ出し）。画面を使わない時は ONLY=1
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 process.env.KAWATTA = '1'; var fs = require('fs'), path = require('path'), http = require('http'), K = require('../js/kawatta.js'), L = require('../data/kawatta.js'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0, ids = {}; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
 function ng(s) { bad++; console.log('NG', s); }

@@ -1,5 +1,6 @@
 // 開いたままの画面が、新しい版に自動で替わるか（js/koushin.js）。サーバーの版の番号を途中で上げて、画面ごとに見る
 // PLAYWRIGHT=… node asobu/test/koushin.js <qaフォルダ> <出力先>
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_koushin', bad = 0, F = require('../js/koushin.js');
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.mp3': 'audio/mpeg' }, NOW = F.num(fs.readFileSync(ROOT + '/asobu/index.html', 'utf8'));
 var ver = {}, down = {}, stale = {};               // 画面ごとに、番地の頭（/A/ など）を分ける

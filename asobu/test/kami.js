@@ -1,5 +1,6 @@
 // 小学生は、その日の紙を食べさせるまで遊べないこと。読めない・電波なし・復習だけでも開かないこと。小さい子・大人の記録・残った紙は止めないこと（?v=99）
 //   node asobu/test/kami.js . [写真の置き場]
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3];
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }, day = t => new Date(t + 9 * 36e5).toISOString().slice(0, 10), D = day(Date.now()), N = D.slice(2).replace(/-/g, '');
 const PK = { id: 't' + N + '0000aa', d: D, g: 2, t: 'たし算', q: [11, 12, 13].map(i => [i + ' ＋ 4 は？', String(i + 4), String(i + 3), String(i + 14), 'たす。']) };

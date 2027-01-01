@@ -1,4 +1,5 @@
 // 飛ぶ・ころがす遊び（グライダー・雪だるま）でも、90秒 問題が無ければ1問 来て、解いた後は同じ所から続くか。5・6さいの「つづきから」も見る。node asobu/test/aida_mini.js . [写真の置き場]   G=sora,yuki  WHO=5歳
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3];
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };

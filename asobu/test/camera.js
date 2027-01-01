@@ -1,5 +1,6 @@
 // カメラが途中で止まった時（iPad の Safari が真っ黒にする）：自分でつなぎ直す・だめなら大きいボタン・黒い絵は写真にしない・撮った写真は残る
 //   node asobu/test/camera.js . [写真の置き場]
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3]; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 let bad = 0; const is = (k, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };
 const MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp' };

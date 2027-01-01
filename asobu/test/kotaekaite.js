@@ -1,5 +1,6 @@
 // 答えが問題の文に書いてある問題（「おさらに 4こずつ。1まいに 何こずつ？」）を、そのまま1問では出さない所（本人 2026-12-30）
 //   node asobu/test/kotaekaite.js . [写真の置き場]　　問題の文は作り物
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], Q = require('../js/quiz.js'), P = require('../js/pack.js');
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }, D = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
 let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); }, bare = t => t.replace(/《[^》]*》/g, '');

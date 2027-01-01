@@ -1,5 +1,6 @@
 // 本だなのカメラ：作り物の映像（机の上の表紙）で、四角が出る → 撮る → 角を確かめる → しまう。カメラを断られた時は、いつもの写真選びになる
 // PLAYWRIGHT=… node asobu/test/hon_cam.js <qaフォルダ> [写真の出力先]
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 var fs = require('fs'), path = require('path'), http = require('http'), cp = require('child_process'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], TMP = fs.mkdtempSync('/tmp/honcam'), bad = 0;
 function is(k, a, b) { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; console.log('NG', k, JSON.stringify(a), '≠', JSON.stringify(b)); } }
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' };

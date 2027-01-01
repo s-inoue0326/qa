@@ -39,7 +39,7 @@
   function okuri(w, next, o) {
     o = o || {}; css(); var S = root.Story, min = (o.n || 0) < S.kai ? S.min : 0, t0 = 0, tm = 0, lit = 0, b = document.createElement('button'), k; b.type = 'button'; b.className = 'oktg noic novb'; b.innerHTML = 'つぎへ<i>▶</i>'; (o.box || w).appendChild(b);
     if (o.all && (!min || !S.min)) { k = document.createElement('button'); k.type = 'button'; k.className = 'skip'; k.textContent = 'ぜんぶ とばす'; w.appendChild(k); }
-    function hajime(e) { if (e && tm) return; clearTimeout(tm); clearTimeout(lit); tm = 0; t0 = Date.now(); b.classList.toggle('mada', min > 0); if (min) lit = setTimeout(function () { b.classList.remove('mada'); }, min); }
+    function hajime(e) { if (e && (tm || !min)) return; clearTimeout(tm); clearTimeout(lit); tm = 0; t0 = Date.now(); b.classList.toggle('mada', min > 0); if (min) lit = setTimeout(function () { b.classList.remove('mada'); }, min); }
     function go() { tm = 0; if (w.isConnected) next(); }
     w.addEventListener('click', function (e) {
       if (root.Sound && root.Sound.unlock) root.Sound.unlock(); var p = Date.now() - t0; if (e.target.closest('.vb') || tm || p < (S.min ? 250 : 0)) return; if (root.Sound) root.Sound.play('tap');   // 0.25秒＝1回のつもりの2度押し

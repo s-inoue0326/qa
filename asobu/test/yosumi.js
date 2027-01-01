@@ -1,5 +1,6 @@
 // 撮った写真の四隅を合わせる画面（js/yosumi.js）と、カメラの枠の「あり・なし」（toru/）。紙の外に字がある写真でも、見つけた四隅が出ること・動かした通りに切れること・切り直せること
 //   node asobu/test/yosumi.js . [写真の置き場]
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const fs = require('fs'), path = require('path'), http = require('http'), cp = require('child_process'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], TMP = fs.mkdtempSync('/tmp/yosumi');
 let bad = 0; const is = (k, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); }; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp' };

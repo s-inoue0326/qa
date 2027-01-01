@@ -1,4 +1,5 @@
 // 休みの木（js/yasu.js）。 PLAYWRIGHT=… node asobu/test/yasu.js <qaフォルダ> [絵の出力先] ／ 計算だけなら、出力先を付けない。ONLY=810x1080 で1つの大きさだけ
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 var fs = require('fs'), path = require('path'), http = require('http'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0, Y = require(ROOT + '/asobu/js/yasu.js'), K = JSON.parse(fs.readFileSync(ROOT + '/asobu/data/rules.json', 'utf8')).yasu, H = 3600000;
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
 function at(d, h) { return Date.parse('2026-12-' + d + 'T00:00:00+09:00') + h * H; }

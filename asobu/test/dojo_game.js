@@ -1,5 +1,6 @@
 // かけ算道場とゲームのつなぎ。 node asobu/test/dojo_game.js <qaフォルダ> [写真の出力先]（SIZES=810x1010,…）
 // 決まり（経験値・コイン・技・3日後・2週間後・案内）と、町の先生 → 道場 → 段を通す → ごほうび → 確かめ → 町へもどる を本物の画面で確かめる。道場の中の見た目は test/dojo.js
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 var fs = require('fs'), path = require('path'), http = require('http'), Rules = require('../js/engine.js'), Core = require('../js/core.js'), Ky = require('../js/kyouka.js'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 function is(k, a, b) { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; console.log('NG', k, JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); } }
 var J = function (f) { return JSON.parse(fs.readFileSync(ROOT + '/asobu/' + f)); }, RU = J('data/rules.json'), C = Core.make(RU, Rules, J('data/town.json'), Ky), A9 = [1, 2, 3, 4, 5, 6, 7, 8, 9], s, r;
