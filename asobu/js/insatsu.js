@@ -49,7 +49,7 @@
     var k = v.a.length, rh = (h - 10 * (k - 1)) / k, kb = v.b.length, rb = (h - 10 * (kb - 1)) / kb, cy = function (q) { return y + q * (rb + 10) + rb / 2; }, cw = w * 0.62, nw = w * 0.17, i, j, mx = Math.max.apply(null, v.a); for (i = 0; i < k; i++) {
       var t = y + i * (rh + 10), n = v.a[i], per = mx > 10 ? 10 : 5, ro = Math.ceil(n / per), z = Math.min((cw - 16) / (per > 5 ? 10.5 : Math.min(per, Math.max(n, 3))), (rh - 10) / ro, 100); P.box(x, t, cw, rh, { s: SUB, lw: 2 });
       for (j = 0; j < n; j++) { var m = Math.min(per, n); emo(P, v.th[i], x + cw / 2 + (j % per - (m - 1) / 2 + (per > 5 ? (j % 10 > 4 ? 0.25 : -0.25) : 0)) * z, t + rh / 2 + (Math.floor(j / per) - (ro - 1) / 2) * z, z * 0.78); }
-      dot(P, x + cw + 14, t + rh / 2, 7); var q = ans ? v.b.indexOf(n) : -1; if (q >= 0) P.line(x + cw + 14, t + rh / 2, x + w - nw - 14, cy(q), INK, 5);   // 絵が1つ余る問題では、その絵に線は無い
+      dot(P, x + cw + 14, t + rh / 2, 7); var q = ans ? v.b.indexOf(n) : -1; if (q >= 0) P.line(x + cw + 14, t + rh / 2, x + w - nw - 14, cy(q), INK, 5);   // 絵が1つ余る前の記録（?v=224）では、その絵に線は無い
     }
     for (i = 0; i < kb; i++) { P.box(x + w - nw, cy(i) - rb / 2, nw, rb, { s: SUB, lw: 2 }); emo(P, String(v.b[i]), x + w - nw / 2, cy(i), Math.min(rb * 0.6, 70, nw * 0.72)); dot(P, x + w - nw - 14, cy(i), 7); }
   }

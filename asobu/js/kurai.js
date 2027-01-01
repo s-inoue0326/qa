@@ -1,5 +1,6 @@
 // 2けた・3けたの たし算・ひき算を、位の部屋（100の板・10の棒・1の玉）で、1手ずつ進める全画面の絵。絵と短い文だけで分かるように作る（声は無くてよい）
 // Kurai.plan(a, '+' か '-', b) → 手の列。位ごとに ①ask＝引ける？／10こ できる？ ②kari＝となりから1つ借りる（足りない時だけ）／age＝10こを となりへ ③toru＝とる ④kazu＝のこりを数える
+// ③と④の間の noko：となりから借りた時は「10 − 8 ＝ のこり2」を先に数え、次に「もとの4 ＋ のこり2」を合わせる（言葉と順は授業 hiku3.js の筆算と同じ）。十の位・百の位も同じ（本人 2027-01-01「10-8 残り2 4+2 これがわかるように」）。もとの数が 0 の時は、合わせる物が無いので前のまま
 // Kurai.open({ a, o, b, only: 1つの位だけ（0＝一の位）, KY, tap, ok, ng, kura: くらべる問題（「のこり」と言わない）, mae: 前の絵へもどるボタンを出す, owari: 終わりのボタンの字、at: 前に とじた手の番号（授業 hiku3.js） }) → { done, at, mae, m: まちがえた回数, ans: 位ごとの 数え終わった数（まだは ''。0＝一の位） }
 // ひき算は、引く数も 同じ絵・同じ大きさで 下の「−」のわくに出す（本人 2026-12-30「ここにも入れてあげて」）。とる前＝うすい点線（とる分）、とった後＝上から うつった物。両方を濃く出すと たし算に見えるため
 // 当てずっぽうで進めない（本人 12-31）：まちがえても選ぶボタンは減らさず、ならびを替える。「引ける？」は まちがえたら絵に数を付けて くらべてから、「いくつ？」は同じ問いで2回まちがえたら、絵を1つずつ さわって数え（1・2・3…が付く）、0〜9から自分で入れる。「ハズレ」と書かない
@@ -22,7 +23,7 @@
         if (!(i === 0 && !A[0] && !B[0]) && B[i]) {
           S.push({ i: i, t: 'ask', u: A[i], v: B[i], a: A[i] >= B[i] });
           if (A[i] < B[i]) { for (j = i + 1; !A[j]; j++); for (; j > i; j--) { S.push({ i: i, t: 'kari', from: j, to: j - 1 }); A[j]--; A[j - 1] += 10; } }
-          S.push({ i: i, t: 'toru', v: B[i] });
+          S.push({ i: i, t: 'toru', v: B[i] }); if (A[i] > 10) S.push({ i: i, t: 'noko', v: B[i], n: A[i] - 10, a: 10 - B[i] });
         }
         A[i] -= B[i]; if (i === L - 1 && !A[i] && L > 1 && !B[i]) break; S.push({ i: i, t: 'kazu', a: A[i] });
       } else {
@@ -37,7 +38,7 @@
   function go(R, p) {
     var r = R[p.i], q; if (p.t === 'kari') { q = R[p.from]; if (q.k) q.k--; else q.n--; q.d--; R[p.to].k += 10; R[p.to].d += 10; }
     else if (p.t === 'age') { r.x = 0; var z = r.n + r.b + r.c - 10; r.n = z; r.b = r.c = 0; r.up = 1; R[p.i + 1].c = 1; }
-    else if (p.t === 'toru') r.x = p.v; return R;
+    else if (p.t === 'toru') r.x = p.v; else if (p.t === 'noko') r.noko = p.a; return R;
   }
   // 100の板を ずらす幅。何まいか数えられるように、少ない時ほど広く
   function zura(n) { return n < 3 ? 5.4 : n < 4 ? 3.4 : n < 6 ? 2 : 1.1; }
@@ -58,7 +59,7 @@
   function toru(n, x, i) { var T = ['i', 'u', 'em'][i], d = zura(n); return '<span class="kg' + (i === 2 ? ' ita" style="width:calc(var(--u)*' + (10 + (n - 1) * d) + ')' : '') + '">' + rep(n, function (j) { return '<' + T + ' class="' + (j < x ? 'to' : 'x m') + '"' + (i === 2 ? ' style="left:calc(var(--u)*' + j * d + ');z-index:' + (20 - j) + '"' : '') + '></' + T + '>'; }) + '</span>'; }
   function open(o) {
     return new Promise(function (fin) {
-      var S = plan(o.a, o.o, o.b).map(function (p) { if (p.t === 'kazu') p.c = near(p.a); return p; }), R = init(o.a, o.o, o.b), KY = o.KY, m = 0, at = 0, busy = false, kz = null, hiku = o.o === '-', d = document.createElement('div'), one = o.only !== undefined && o.only !== null, L = R.length, B = keta(o.b, L), dead = false, maxW = R.map(function () { return 0; }), maxH = 0;
+      var S = plan(o.a, o.o, o.b).map(function (p) { if (p.t === 'kazu' || p.t === 'noko') p.c = near(p.a); return p; }), R = init(o.a, o.o, o.b), KY = o.KY, m = 0, at = 0, busy = false, kz = null, hiku = o.o === '-', d = document.createElement('div'), one = o.only !== undefined && o.only !== null, L = R.length, B = keta(o.b, L), dead = false, maxW = R.map(function () { return 0; }), maxH = 0;
       var max1 = 0, Q = init(o.a, o.o, o.b), look = function () { haba(Q).forEach(function (w, i) { maxW[i] = Math.max(maxW[i], w); }); maxH = Math.max(maxH, takasa(Q)); max1 = Math.max(max1, taka1(Q[0])); }; look(); S.forEach(function (p) { go(Q, p); look(); }); var moto = maxW.slice(), tw = B.map(function (n, i) { return !hiku || !n ? 0 : i === 2 ? 10 + (n - 1) * zura(n) : i ? n * 1.3 : 13.8; }); maxW = maxW.map(function (w, i) { return Math.max(w, tw[i]); });   // 大きさは、はじめから終わりまでで いちばん場所を取る時に合わせる（途中で大きさが変わらない）
       if (one) while (at < S.length && S[at].i < o.only) { go(R, S[at]); R[S[at].i].hid = 1; at++; }
       while (!one && at < (o.at || 0) && at < S.length) { go(R, S[at]); if (S[at].t === 'kazu') R[S[at].i].ans = S[at].a; at++; }   // 前に とじた所から（授業）
@@ -78,7 +79,7 @@
       function draw() {
         var p = S[at], hot = p ? p.i : -1;
         d.innerHTML = '<div class="krh"><button data-x>' + KY(one ? 'とばす' : '問題《もんだい》へ') + '</button>' + (o.mae ? '<button data-m>' + KY('お話《はなし》の 絵《え》') + '</button>' : '') + '<b>' + iro(o.a, hot) + ' ' + (hiku ? '−' : '＋') + ' ' + iro(o.b, hot) + '</b></div><div class="krm">' + R.map(function (r, i) {
-          var b = String(o.b).length > i; return '<div class="krr k' + i + (i === hot ? ' hot' : '') + (r.ans !== '' || r.hid ? ' krz' : '') + '" data-i="' + i + '" style="flex:' + Math.max(maxW[i], 5) + ' 1 0"><div class="krn"><span class="krl">' + NA[i] + '</span><span class="kd">' + (r.d !== r.d0 ? '<s>' + r.d0 + '</s>' : '') + '<b>' + (r.nai && !r.d ? '&nbsp;' : r.d) + '</b>' + (r.c ? '<small>＋1</small>' : '') + '</span><span class="ke">' + (b ? (hiku ? '−' : '＋') + B[i] : '&nbsp;') + '</span></div><div class="kwe"><div class="krb">' + mono(r, i) + '</div>' + (hiku ? '<div class="krt' + (B[i] ? ' krar' : '') + '" data-t="− ' + (r.x ? 'とった' : 'とる') + '">' + (B[i] ? toru(B[i], r.x, i) : '') + '</div><div class="kws"></div>' : '') + '</div><div class="kukt">' + (r.ans !== '' ? r.ans : p && !(one && i !== hot) && S.some(function (q) { return q.i === i; }) ? '□' : '') + '</div></div>';
+          var b = String(o.b).length > i; return '<div class="krr k' + i + (i === hot ? ' hot' + (p.t === 'noko' ? ' krno' : r.noko ? ' krawa' : '') : '') + (r.ans !== '' || r.hid ? ' krz' : '') + '" data-i="' + i + '" style="flex:' + Math.max(maxW[i], 5) + ' 1 0"><div class="krn"><span class="krl">' + NA[i] + '</span><span class="kd">' + (r.d !== r.d0 ? '<s>' + r.d0 + '</s>' : '') + (r.noko ? '<b class="krwa">' + (r.d - 10) + '＋<span>' + r.noko + '</span></b>' : '<b>' + (r.nai && !r.d ? '&nbsp;' : r.d) + '</b>') + (r.c ? '<small>＋1</small>' : '') + '</span><span class="ke' + (r.noko ? ' krsu' : '') + '">' + (b ? (hiku ? '−' : '＋') + B[i] : '&nbsp;') + '</span></div><div class="kwe"><div class="krb">' + mono(r, i) + '</div>' + (hiku ? '<div class="krt' + (B[i] ? ' krar' : '') + '" data-t="− ' + (r.x ? 'とった' : 'とる') + '">' + (B[i] ? toru(B[i], r.x, i) : '') + '</div><div class="kws"></div>' : '') + '</div><div class="kukt">' + (r.ans !== '' ? r.ans : p && !(one && i !== hot) && S.some(function (q) { return q.i === i; }) ? '□' : '') + '</div></div>';
         }).reverse().join('') + '</div><div class="krf">' + shita(p) + '</div>'; size();
         d.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { o.tap(); end({}); }; }); if ($('[data-m]')) $('[data-m]').onclick = function () { o.tap(); end({ mae: 1 }); };
         osuru(p); if ($('[data-e]')) $('[data-e]').onclick = function () { o.tap(); end({ done: true }); };
@@ -108,7 +109,7 @@
       }
       // 「いくつ？」を2回まちがえた時：絵（部屋のどこでもよい）か 下のボタンを さわるたびに、1・2・3…が付く。数え終わったら 0〜9から入れる
       function kazoe(p) {
-        var l = [].slice.call(d.querySelectorAll('.hot .krb .kg>:not(.x)')), n = 0, pad = function () { kz = null; shitaE('<div class="kwq" role="status">' + FT(l.length ? 'ぜんぶで いくつ だった？' : 'なにも のこって いないね。いくつ？') + '</div><div class="krc krpd">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (v) { return bt(v, v, 'nu'); }).join('') + '</div>'); osuru(p); };
+        var l = [].slice.call(d.querySelectorAll(p.t === 'noko' ? '.hot .krb .kg.k>:not(.x)' : '.hot .krb .kg>:not(.x)')), n = 0, pad = function () { kz = null; shitaE('<div class="kwq" role="status">' + FT(l.length ? 'ぜんぶで いくつ だった？' : 'なにも のこって いないね。いくつ？') + '</div><div class="krc krpd">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (v) { return bt(v, v, 'nu'); }).join('') + '</div>'); osuru(p); };
         p.pad = l; if (!l.length) return pad(); shitaE('<div class="kwq" role="status">' + KY('1つずつ さわって、いっしょに 数《かぞ》えよう') + '</div><div class="krc"><button class="go" data-1>☝ ' + KY('数《かぞ》える') + '</button></div>'); d.classList.remove('hika'); d.classList.add('krkz'); l[0].classList.add('tugi');
         kz = function (e) { var i = l.indexOf(e); if (i < 0 || e.dataset.n) i = l.findIndex(function (v) { return !v.dataset.n; }); if (i < 0) return; l.forEach(function (v) { v.classList.remove('tugi'); }); bango(l[i], ++n); o.tap(); var nx = l.filter(function (v) { return !v.dataset.n; })[0]; if (nx) nx.classList.add('tugi'); else { kz = null; d.classList.remove('krkz'); busy = true; yasumi(450).then(function () { busy = false; if (!dead) pad(); }); } }; $('[data-1]').onclick = function () { if (kz) kz(); };
       }
@@ -121,24 +122,26 @@
         if (p.t === 'kari') return q(p.from - p.i > 1 ? 'となりは 0。その また となりから 借《か》りよう' : 'たりない！ となりから 1つ 借《か》りよう', bt('', NA[p.from] + 'を ' + KY('1つ 借《か》りる') + ' <i class="ya">➜</i>', 'go'));
         if (p.t === 'age') return q('10こ できた！ となりへ おくろう', bt('', '<i class="ya r">➜</i> ' + KY('10こを となりへ'), 'go'));
         if (p.t === 'toru') return q('引《ひ》けるね。[' + p.v + '] とろう', bt('', '<b>' + p.v + '</b> とる', 'go'));
+        if (p.t === 'noko') return '<div class="kwq ksiki k' + p.i + '" role="status"><small>' + KY('まず、10から ひこう') + '</small><b>10</b> − <b>' + p.v + '</b> ＝ <u>？</u></div><div class="krc">' + p.c.map(function (n) { return bt(n, n, 'nu'); }).join('') + '</div>';
+        if (R[p.i].noko) return '<div class="kwq ksiki k' + p.i + '" role="status"><small>' + KY('赤《あか》い わくの 2つを、たそう') + '</small><b>' + (R[p.i].d - 10) + '</b> ＋ <b class="krnk">' + R[p.i].noko + '</b> ＝ <u>？</u></div><div class="krc">' + p.c.map(function (n) { return bt(n, n, 'nu'); }).join('') + '</div>';
         if (hiku && B[p.i]) return '<div class="kwq ksiki k' + p.i + '" role="status"><b>' + R[p.i].d + '</b> − <b>' + B[p.i] + '</b> ＝ <u>？</u></div><div class="krc">' + p.c.map(function (n) { return bt(n, n, 'nu'); }).join('') + '</div>';
         return q(hiku && !o.kura ? 'のこりは いくつ？' : NA[p.i] + 'の へやに いくつ ある？', p.c.map(function (n) { return bt(n, n, 'nu'); }).join(''));
       }
       function fly(a, c, ms, cls) { if (!a || !c || !a.animate) return yasumi(200); var p = a.getBoundingClientRect(), q = c.getBoundingClientRect(), g = a.cloneNode(true); g.className = 'tobu ' + (cls || a.tagName); g.style.cssText = (cls ? 'color:' + getComputedStyle(a).color + ';' : '') + 'left:' + p.left + 'px;top:' + p.top + 'px;width:' + p.width + 'px;height:' + p.height + 'px'; d.appendChild(g); a.style.visibility = 'hidden'; g.animate([{ transform: 'none' }, { transform: 'translate(0,-14px) scale(1.12)', offset: .25 }, { transform: 'translate(' + (q.left + q.width / 2 - p.left - p.width / 2) + 'px,' + (q.top + q.height / 2 - p.top - p.height / 2) + 'px)' }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' }); return yasumi(ms); }   // 着いた絵は、次に描き直す時（draw）まで置いておく（先に着いた物が消えて見えないように）
       async function osu(p, v, b) {
         if (busy) return;
-        if (p.t === 'ask' && (v === '1') !== p.a || p.t === 'kazu' && +v !== p.a) {
+        if (p.t === 'ask' && (v === '1') !== p.a || (p.t === 'kazu' || p.t === 'noko') && +v !== p.a) {
           m++; o.ng(); if (p.t === 'ask') return kurabe(p); d.classList.remove('hika'); void d.offsetWidth; d.classList.add('hika');
           if (p.pad) { var w = p.pad.filter(function (e) { return +e.dataset.n === p.pad.length; })[0]; if (w) { w.classList.remove('sai'); void w.offsetWidth; w.classList.add('sai'); } $('.kwq').innerHTML = KY(p.pad.length ? 'いちばん さいごの 番号《ばんごう》は いくつ？' : '1つも ない 時《とき》の 数《かず》は？'); return; }
           p.x = (p.x || 0) + 1; if (p.x > 1) return kazoe(p); for (var j0 = p.c.indexOf(p.a), jn = 0; jn < 30 && p.c.indexOf(p.a) === j0; jn++) p.c = near(p.a); shitaE(shita(p)); osuru(p); $('.kwq').insertAdjacentHTML('beforeend', ' <small>' + KY('絵《え》を 数《かぞ》えよう') + '</small>'); size(); return;
         }
-        busy = true; d.classList.remove('hika'); if (p.t === 'ask' || p.t === 'kazu') o.ok(); else o.tap();
+        busy = true; d.classList.remove('hika'); if (p.t === 'ask' || p.t === 'kazu' || p.t === 'noko') o.ok(); else o.tap();
         if (p.t === 'kari') await fly(tama(p.from), $('.k' + p.to + ' .krb'), 700);
         if (p.t === 'age') { var l = [].slice.call(d.querySelectorAll('.k' + p.i + ' .kg > *')).slice(0, 10); await Promise.all(l.map(function (e) { return fly(e, $('.k' + (p.i + 1) + ' .krb'), 700); })); }
         if (p.t === 'toru') { var c = d.querySelectorAll('.k' + p.i + ' .krt .kg > *'), M = [].slice.call(d.querySelectorAll('.k' + p.i + ' .krb .kg.k > *')), N2 = [].slice.call(d.querySelectorAll('.k' + p.i + ' .krb .kg:not(.k) > *')), kx = Math.min(p.v, M.length), F = M.slice(0, kx).concat(p.v > kx ? N2.slice(N2.length - (p.v - kx)) : []); await Promise.all(F.map(function (e, j) { return yasumi(j * Math.min(90, 400 / F.length)).then(function () { return fly(e, c[j], 500); }); })); }
         if (dead) return; go(R, p); if (p.t === 'kazu') R[p.i].ans = p.a; at++; var last = at >= S.length || one && S[at].i !== o.only;
         if (one && last) { at = S.length; draw(); $('.krf').innerHTML = '<div class="kwq">' + KY('この へやは できた！ つぎは、ぜんぶの 数《かず》を 入《い》れよう。') + '</div>'; await yasumi(1700); return end({ done: true }); }
-        draw(); if (p.t === 'kazu' && !last) { $('.krf').innerHTML = '<div class="kwq" role="status">' + KY('つぎは ' + NA[S[at].i] + 'の へや') + ' <i class="ya">➜</i></div>'; size(); await yasumi(1100); if (dead) return; shitaE(shita(S[at])); osuru(S[at]); }
+        draw(); if (p.t === 'kazu' && !last) { $('.krf').innerHTML = '<div class="kwq" role="status">' + KY('つぎは ' + NA[S[at].i] + 'の へや') + ' <i class="ya r">➜</i></div>'; size(); await yasumi(1100); if (dead) return; shitaE(shita(S[at])); osuru(S[at]); }
         if (p.t === 'kari') $('.krm .k' + p.to).classList.add('kita'); if (p.t === 'age') $('.krm .k' + (p.i + 1)).classList.add('kita'); await yasumi(p.t === 'kari' || p.t === 'age' ? 900 : p.t === 'kazu' && !last ? 0 : 300); busy = false;
       }
       addEventListener('resize', size); draw();

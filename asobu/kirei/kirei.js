@@ -124,5 +124,5 @@
     }
     safe(miru);
   }); }
-  root.Kirei = { play: play, tip: tip };
+  root.Kirei = { V: 2, play: play, tip: tip };
 })(window);

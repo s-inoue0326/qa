@@ -40,6 +40,6 @@
     var v = KJ.jun(x.s, ink, k); if (v && !v.ok) return { g: 'jun', p: p, d: j.d, f: { t: v.t, i: v.i } };
     return { g: 'kirei', p: p, d: j.d };
   }
-  var api = { load: load, han: han, gata: gata, box: box, GOU: GOU, OOKII: OOKII };
+  var api = { V: 2, load: load, han: han, gata: gata, box: box, GOU: GOU, OOKII: OOKII };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Han = api;
 })(typeof window !== 'undefined' ? window : this);
