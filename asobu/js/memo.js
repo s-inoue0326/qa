@@ -184,8 +184,8 @@
   function seki() { return box.querySelector('.kyp .kyd:not(.kyw)') || box.matches('.arena+.cmd') && box.querySelector('.qz'); }
   // 問題の字が真ん中のまま横に置けるなら そのまま（mmn）、当たるなら字の方をよけさせる（回りこみ）
   function yoke(h, k) {
-    var was = k.className, y = el.classList.contains('sas') ? ' mky' : ''; k.className = 'mmk mmn' + y; var m = k.getBoundingClientRect(), g = document.createRange(), i, n = h.childNodes, hit = false;
-    for (i = 0; i < n.length; i++) if (n[i] !== k) { g.selectNode(n[i]); hit = hit || [].some.call(g.getClientRects(), function (r) { return r.right > m.left - (!y || innerWidth < 600 || innerHeight <= 500 ? 8 : 62) && r.width; }); } if (hit) k.className = 'mmk' + y; if (k.className !== was) taka();   // mky＝さそいの指が出る時だけ、指の分も空ける
+    var y = el.classList.contains('sas') ? ' mky' : ''; k.className = 'mmk mmn' + y; var m = k.getBoundingClientRect(), g = document.createRange(), i, n = h.childNodes, hit = false;
+    for (i = 0; i < n.length; i++) if (n[i] !== k) { g.selectNode(n[i]); hit = hit || [].some.call(g.getClientRects(), function (r) { return r.right > m.left - (!y || innerWidth < 600 || innerHeight <= 500 ? 8 : 62) && r.width; }); } if (hit) k.className = 'mmk' + y; taka();   // mky＝さそいの指が出る時だけ、指の分も空ける
   }
   // 問題の箱のまわりで、いちばん広く空いている所へ置く
   function place(again) {
@@ -227,6 +227,6 @@
     el.classList.add('s'); open(); draw();
   }
   function soon() { if (!wait) { wait = true; requestAnimationFrame(look); } }
-  var API = root.Memo = { keep: null, tasuke: function (on) { if (el) el.querySelector('[data-m=y]').style.display = on ? '' : 'none'; }, dan: function (k) { if (el) { var b = el.querySelector('[data-m=k]'); b.style.display = k ? '' : 'none'; b.classList.toggle('k2', k === 1); } }, tint: function () { if (M) draw(); }, wrote: wrote, home: function () { go('h'); }, busy: function () { return !!(root.Yomi && Yomi.busy() || API.quiet && API.quiet()); }, sasou: function (t) { if (root.Sasoi && M) Sasoi.sasou(t); }, back: function (m) { held = m && m.k && m.l ? m : null; M = null; if (held) soon(); }, clear: function () { held = M = null; }, open: function (v) { if (!M || M.o === v) return; M.o = v; tool(false); open(); save(); }, get now() { return M; } };
+  var API = root.Memo = { keep: null, oki: function () { if (now) place(); }, tasuke: function (on) { if (el) el.querySelector('[data-m=y]').style.display = on ? '' : 'none'; }, dan: function (k) { if (el) { var b = el.querySelector('[data-m=k]'); b.style.display = k ? '' : 'none'; b.classList.toggle('k2', k === 1); } }, tint: function () { if (M) draw(); }, wrote: wrote, home: function () { go('h'); }, busy: function () { return !!(root.Yomi && Yomi.busy() || API.quiet && API.quiet()); }, sasou: function (t) { if (root.Sasoi && M) Sasoi.sasou(t); }, back: function (m) { held = m && m.k && m.l ? m : null; M = null; if (held) soon(); }, clear: function () { held = M = null; }, open: function (v) { if (!M || M.o === v) return; M.o = v; tool(false); open(); save(); }, get now() { return M; } };
   document.addEventListener('DOMContentLoaded', function () { new MutationObserver(function (l) { if (!el || l.some(function (r) { return !el.contains(r.target); })) soon(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-memo'] }); document.addEventListener('scroll', function (e) { if (now && e.target.contains && e.target.contains(box)) ride(); }, true); addEventListener('resize', function () { if (now) place(); else kotae(); }); new MutationObserver(function () { if (now) place(); }).observe(document.body, { attributes: true, attributeFilter: ['style'] }); });   // 体のずれ（kakudai.js）が変わった時も、置き直す
 })(window);

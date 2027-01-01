@@ -214,7 +214,7 @@
       if (cur !== c || !again[c.k] || Memo.now !== c.M || E.classList.contains('see') || !E.classList.contains('s')) return; var w = again[c.k]; delete again[c.k]; seen[c.k] = 1; if (!c.q && ezu()) return; if (!c.q) { c.e = 1; E.classList.add('eka'); if (H.box('絵').c < H.R().shut) sasou((w === 'k' ? '絵《え》や 計算《けいさん》を' : '丸《まる》や 絵《え》を') + ' かいて、もう1回《かい》 かんがえよう。'); return; } var z = H.box(shu(c.q)); if (!c.M.l.length) remark(c, z); if (z.c < H.R().shut) sasou('メモに かいて、もう1回《かい》 かんがえよう。');
     }, ms);
   }
-  function remark(c, z) { c.p = c.q; c.st = Math.min(2, show(z, H.R())); shape = ''; E.classList.add('sas'); paint(); }
+  function remark(c, z) { c.p = c.q; c.st = Math.min(2, show(z, H.R())); shape = ''; E.classList.add('sas'); if (Memo.oki) Memo.oki(); paint(); }   // oki＝後から指が出る時も、指の分の間を空けて置き直す
   // メモを開いて、言葉と声でさそう（短い授業からも使う）
   function sasou(t) {
     if (!cur || !E || cur.demo) return; var c = cur, me = ++run, n = 0; if (!c.M.o) { auto = true; Memo.open(true); } c.ask = true; tell(t);
