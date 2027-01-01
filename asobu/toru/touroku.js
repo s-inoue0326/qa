@@ -20,7 +20,7 @@
   async function draw() {
     var own = await list(), o = now(); $('l').innerHTML = L.map(function (b) {
       var x = o[b.id], m = open === b.id ? 'p' : x && x.m, p = x && Pack.hons().filter(function (q) { var r = Kyoka.read(q); return r && r.id === b.id && r.a === x.a; })[0], sent = p && own.sent[p.id];
-      return '<div class="hn" data-b="' + b.id + '"><h2><i style="background:' + esc(b.c) + '"></i><span>' + esc(b.t) + '</span></h2><div class="op">' + W.map(function (w) { return '<button data-m="' + w[0] + '" aria-pressed="' + (m === w[0]) + '">' + w[1] + '</button>'; }).join('') + '</div>'
+      return '<div class="hn" data-b="' + b.id + '"><h2><i style="background:' + esc(b.c) + '"></i><span>' + esc(b.t) + '</span></h2><p class="sub">この本は、どこまで やりましたか？</p><div class="op">' + W.map(function (w) { return '<button data-m="' + w[0] + '" aria-pressed="' + (m === w[0]) + '">' + w[1] + '</button>'; }).join('') + '</div>'
         + (m === 'p' ? '<div class="pg"><input type="number" inputmode="numeric" min="1" max="999" aria-label="終わったページ" value="' + (x && x.m === 'p' ? x.n : '') + '"><span>ページまで 終わり</span><button data-pg>決定</button></div>' : '')
         + (x && open !== b.id ? '<p class="ok">' + (sent ? '✓ 届けました' : 'まだ送れていません。電波のよい所で、この画面をもう一度開いてください。') + '</p>' : '') + '</div>';
     }).join('') || '<p class="sub">まだ本がありません。上のボタンで、表紙を撮ってください。</p>';

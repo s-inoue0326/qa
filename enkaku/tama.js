@@ -23,7 +23,7 @@
   function mati(l) {
     if (!O.ok) return ''; var r = l.map(function (k) {
       var t = Na.tama(k.key, k.who), i = k.key + ':' + k.who, z = SENT[i], w = (t && t.kw || []).filter(function (x) { return !z || x[0] > z.at; }); if (z && !w.length && Date.now() - z.at < 600000) return '<p class="onj">' + k.label + '：' + z.t + '</p>'; if (!w.length) return '';
-      return '<div class="kyo"><p><b>' + k.label + '</b>：登録していない紙が <b>' + w.length + '</b>まい 待っています</p><ul>' + w.slice(-8).map(function (x) { var d = new Date(x[0]); return '<li>' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm(d) + '　' + (esc(x[1]) || '本なし・プリント') + (x[2] ? '　' + esc(x[2]) + 'ページ' : '') + '　<b>' + x[3] + '分</b></li>'; }).join('') + '</ul><div class="r2"><button data-ky="j0" data-i="' + i + '">OK（時間を付ける）</button><button data-ky="j99" data-i="' + i + '">付けない</button><button style="grid-column:1/-1" data-ky="j50" data-i="' + i + '">今日は 全部OK</button></div></div>';
+      return '<div class="kyo"><p><b>' + k.label + '</b>：登録していない紙が <b>' + w.length + '</b>まい 待っています</p><ul>' + w.slice(-8).map(function (x) { var d = new Date(x[0]); return '<li>' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm(d) + '　' + (esc(x[1]) || '本なし・プリント') + (x[2] ? '　' + esc(x[2]) + 'ページ' : '') + '　<b>' + x[3] + '分</b></li>'; }).join('') + '</ul><div class="r2"><button data-ky="j0" data-i="' + i + '">この ' + w.length + 'まいに 時間を付ける</button><button data-ky="j99" data-i="' + i + '">時間を 付けない</button><button style="grid-column:1/-1" data-ky="j50" data-i="' + i + '">今日は このあとの紙も 全部OK</button></div></div>';
     }).join(''); return r ? '<div class="rg" style="margin-bottom:16px"><b>☀️ 紙の時間の OK待ち</b>' + r + '</div>' : '';
   }
   async function osu(e) {
