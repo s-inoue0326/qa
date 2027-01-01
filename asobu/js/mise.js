@@ -93,7 +93,7 @@
       var me = E.at(), back = function () { if (E.at() === me) ret(); };
       var s = E.s(), n = C.toolN(s, t.id), m = C.toolRoom(s, t.id), ds = '<img class="msb" src="' + pic(t) + '" alt=""><br><b>' + t.name + '</b><div class="sub">' + t.txt + '</div><div class="msw">' + E.coins(t.coin) + '　持っている数 ' + n + '／' + t.max + '</div>', k = 1;
       if (!m) return E.ask(ds + '<div class="sub">' + (n >= t.max ? 'もう いっぱい持っている' : 'コインが あと' + (t.coin - s.coin) + 'まい') + '</div>', ['もどる']);
-      var l = [1, 2, 3].filter(function (x) { return x <= m; }), i = await E.ask(ds, l.map(function (x) { return l.length > 1 ? x + 'こ買う' : '買う'; }).concat('もどる')); if (i >= l.length) return; k = l[i];
+      var l = Mise.kosu(m), i = await E.ask(ds, l.map(function (x) { return l.length > 1 ? x + 'こ買う' : '買う'; }).concat('もどる')); if (i >= l.length) return; k = l[i];
       if (!await pay(t, t.coin * k, k) || !C.buyTool(s, t.id, k)) return; Sound.play('get'); E.log('buy', t.id); await E.save(); back();
     }
 
@@ -159,6 +159,7 @@
     }
     return { shop: shop, pick: pick, pay: pay, hearts: E.gohan.row5 };
   }
-  var api = { make: make, Kai: Kai };
+  // まとめ買いの数。買える数 m に合わせて 1・3・5・10（3に足りない時は 1・2）
+  var api = { make: make, Kai: Kai, kosu: function (m) { return m < 3 ? [1, 2].slice(0, m) : [1, 3, 5, 10].filter(function (x) { return x <= m; }); } }, Mise = api;
   if (typeof module !== 'undefined') module.exports = api; else root.Mise = api;
 })(this);
