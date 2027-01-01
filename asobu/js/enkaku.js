@@ -108,7 +108,9 @@
   var LK = 'kids_lim', OWNER = new WeakMap();
   function limAll() { try { var o = JSON.parse(localStorage.getItem(LK)); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
   function limPut(o) { try { localStorage.setItem(LK, JSON.stringify(o)); } catch (e) { console.error(e); } }
-  X.lims = function (s, id) { var x = limAll()[id]; OWNER.set(s, id); if (x && kazu(x.l)) { s.hero.lim = x.l; s.hero.limd = x.d; } };
+  // 記録の中の数字とくいちがう時は、低い方（書けなかった・控えからもどした・別の画面で受けた、のどれでも追い越さない）。高い方へは、次に数字が届いた時に上がる
+  X.lims = function (s, id) { var x = limAll()[id]; OWNER.set(s, id); if (x && kazu(x.l) && !(s.hero.lim < x.l)) { s.hero.lim = x.l; s.hero.limd = x.d; } };
+  window.addEventListener('storage', function (e) { if (e.key !== LK || !O) return; var s = O.save(), id = s && OWNER.get(s); if (id) X.lims(s, id); });   // 同じ端末の別の画面で届いた時
   X.limOff = function (s, id) { var o = limAll(); delete o[id]; limPut(o); ['lim', 'limd', 'mat', 'ake'].forEach(function (k) { delete s.hero[k]; }); };
   function limit(l, s, day) {
     if (!l || typeof l !== 'object') return; var o = limAll(), n = 0; Object.keys(l).forEach(function (k) { if (/^(main|p\d)$/.test(k) && kazu(l[k])) { o[k] = { l: l[k], d: day }; n = 1; } }); if (n) limPut(o);
