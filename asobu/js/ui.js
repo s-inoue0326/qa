@@ -2701,8 +2701,8 @@
     S.was = x.key; OS.ask(s, x.key, SMN[kind]); Bgm.hush(true); T.speed(1); var say = function (t) { if (talk) Yomi.say(t); };
     cmd.innerHTML = '<div class="chb noruby novb k' + kind + '"><div class="chx">' + (o.quit ? '<button data-z class="zbk">' + BKI + '</button>' : '') + (talk ? '<button data-s aria-label="もう一度読む">🔊</button>' : '') + '</div>' + (o.toku && Chiisai.face(x).indexOf('⭐') < 0 ? '<div class="flw tks">' + tokuC(o.toku, 1) + tokuC(o.toku, 2) + '</div>' : '') + '<div class="chc">' + Chiisai.face(x) + '</div></div>'; var box = $('.chb', cmd);
     on('[data-z]', stop, cmd); on('[data-s]', function () { say(x.yo || x.say); }, cmd); say(x.yo || x.say);
-    var so, hit = await Chiisai.solve(box, x, so = { say: say, sound: function (n) { Sound.play(n); }, miss: function () { var tk = $('.tks .t1', cmd); if (tk) tk.remove(); }, quit: quit, wait: function (ms) { return Promise.race([quit, T.wait(ms)]); } }); Bgm.hush(false); if (hit === null) return null; if (P && P.id) kamiN(P); note2(kind, x, hit, { lv: lv, sc: Math.round(T.sec(t0)), ho: T.ho(t0) < 0 ? 0 : 1 });
-    r.right = hit; r.sec = T.sec(t0); r = await smallEnd(cmd, o, r); return so.left ? null : r;   // 合った後に「もどる」を押した時：正解は数えて、次の問題へは進まない
+    var hit = await Chiisai.solve(box, x, { say: say, sound: function (n) { Sound.play(n); }, miss: function () { var tk = $('.tks .t1', cmd); if (tk) tk.remove(); }, quit: quit, wait: function (ms) { return Promise.race([quit, T.wait(ms)]); } }); Bgm.hush(false); if (hit === null) return null; if (P && P.id) kamiN(P); note2(kind, x, hit, { lv: lv, sc: Math.round(T.sec(t0)), ho: T.ho(t0) < 0 ? 0 : 1 });
+    r.right = hit; r.sec = T.sec(t0); return smallEnd(cmd, o, r);
   }
   var OS = null;   // 「教えた」の印（oshi.js・oshi_e.js）。問題を出した時に OS.ask、くわしい記録を残した時に OS.note
   var askedAt = 0;   // 最後に問題に答えた時（遊んでいる秒）。冒険・レース・洞窟・ミニゲームの、どこの答えもここを通る
