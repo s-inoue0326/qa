@@ -281,7 +281,7 @@
       if (B.over !== 'win' || !(B.ask > B.turn) || (B.lamp && B.lamp.ok < B.lamp.need)) throw new Error('かっていない'); hara(s, BL.battle);
       var m = mon(id), K = R.tiers[m.tier], boss = C.isBoss(id), md = C.mode(s), coin = Math.round(K.coin * C.coinMul(C.foeLv(s, n, boss)) * md.coin * (boss ? 1 : W.rate(C.chap(s), id).coin)), pot = s.pot < R.heal.max && G.rng(nextSeed(s))() < R.heal.drop * md.drop;
       s.bag[m.type] += K.mat; s.coin += coin; if (pot) s.pot++; var first = !s.beaten[id]; s.beaten[id] = (s.beaten[id] || 0) + 1; if (!wild) delete s.tries[n];
-      if (wild && !boss) C.taleAdd(s, 'calm'); var mc = 0; if (B.mid && C.chuN(s, B.mid.w) <= (B.mid.i || 0)) { (s.chu = s.chu || {})[B.mid.w] = (B.mid.i || 0) + 1; s.chuq = s.solve || 0; if (B.mid.late) s.chul = { w: s.hero.won, n: C.lateN(s) + 1 }; mc = Math.round(A.tale.coin * R.tiers.s.coin * C.coinMul(s.hero.lv) * md.coin * R.chu.coin); s.coin += mc; }
+      C.chuFix(s); if (wild && !boss) C.taleAdd(s, 'calm'); var mc = 0; if (B.mid && C.chuN(s, B.mid.w) <= (B.mid.i || 0)) { (s.chu = s.chu || {})[B.mid.w] = (B.mid.i || 0) + 1; s.chuq = s.solve || 0; if (B.mid.late) s.chul = { w: s.hero.won, n: C.lateN(s) + 1 }; mc = Math.round(A.tale.coin * R.tiers.s.coin * C.coinMul(s.hero.lv) * md.coin * R.chu.coin); s.coin += mc; }
       if (boss) { T.bossWon(s.hero); if (T.eggGet(s.hero, s.friends)) news(s, 'egg', '', 'boss'); }
       if (W.kind(id) === 'legend') { W.legendWon(s); if (s.friends.indexOf(id) < 0) { s.friends.push(id); news(s, 'legend', id); } }   // 伝説の子は 勝つと仲間になる（1回だけ）
       // つぎの章へ。経験値は もんだいから入る（C.quizDone）
@@ -621,6 +621,7 @@
     };
     // ---- 中ボス（town.json の tale の mid と mid2、数字は rules.json の chu） ---- 章に1〜3体、順番に出る。大ボスの扉は止めない（戦わなくても先へ進める）。s.chu＝{ 章: 勝った数 }（章は倒した大ボスの数で数える。前からの記録の1は「1体目に勝った」）
     C.mids = function (w) { var c = w ? A.tale.list[w - 1] : A.tale.one; return c && c.mid ? [c.mid].concat(c.mid2 || []) : []; };
+    C.chuFix = function (s) { if (s.chu != null && (typeof s.chu !== 'object' || Array.isArray(s.chu))) s.chu = {}; };   // 章ごとの記録を持てない形（1・true・字）は、空から
     C.chuN = function (s, w) { var v = (s.chu || {})[w]; return !v ? 0 : typeof v === 'number' && v % 1 === 0 && v > 0 && v <= Math.max(3, C.mids(w).length) ? v : 1; };   // 勝った数。おかしな形（字の'1'・true・大きすぎる数）は「1体目に勝った」と読む
     C.midKey = function (s) { var x = C.midX(s), w = s.hero.won, k = x ? x.i : C.chuN(s, w); return (x ? x.w : w) + (k ? '_' + k : '') + (x && x.late ? 'o' + w : ''); };   // 見た話・「やめておく」の印（s.seen）の名前。追って来た子は、章ごとに別の印（前の章で「やめておく」でも、また案内する）
     // 終わった章で、まだ戦っていない中ボス（本人 2027-01-01「次からの章で順次分けて出して」）。chu.lateFrom の章（倒した大ボスの数）から後の分を、古い章から順に。1つの章に出る数と、出るレベル（章の始めから何レベル上がったら）は chu.late。s.chul＝{ w いまの章, n この章で勝った数 }
@@ -628,9 +629,10 @@
     C.late = function (s) { for (var v = R.chu.lateFrom; v < s.hero.won; v++) { var k = C.chuN(s, v), m = C.mids(v)[k]; if (m) return { w: v, i: k, m: m, late: 1 }; } return null; };
     // いま会える中ボス { w どの章の子か, i 何体目か, m 中身, late 前の章から追って来た子か }。まだ・全部勝った・無い章は null。この章の子が先。1体目の after＝1章は進んだマスの数、2章からは終わった頼みごとの数。2体目からの lv＝章の始めから何レベル上がったら
     C.midX = function (s) {
-      var w = s.hero.won; if (w >= ORDER.length) return null; if (w) C.tale(s); var k = C.chuN(s, w), m = C.mids(w)[k], n = C.lateN(s), up = T.eff(s.hero) - T.cap(s.hero) + R.learn.lvPerStep, rest = s.chuq != null && (s.solve || 0) - s.chuq < R.chu.rest;
-      if (m && (k ? !rest && up >= m.lv : !(n && rest) && (w ? s.tale.i : s.clear) >= m.after)) return { w: w, i: k, m: m };
-      return !rest && n < R.chu.late.length && up >= R.chu.late[n] ? C.late(s) : null;
+      var w = s.hero.won; if (w >= ORDER.length) return null; if (w) C.tale(s); if (s.chuq != null && (s.solve || 0) - s.chuq < R.chu.rest) return null;   // 前の勝ちから chu.rest 問は、章が変わっても、どの子も出ない
+      var k = C.chuN(s, w), m = C.mids(w)[k], n = C.lateN(s), up = T.eff(s.hero) - T.cap(s.hero) + R.learn.lvPerStep, V = R.chu.late || [];
+      if (m && (k ? up >= m.lv : (w ? s.tale.i : s.clear) >= m.after)) return { w: w, i: k, m: m };
+      return n < V.length && up >= V[n] ? C.late(s) : null;
     };
     C.mid = function (s) { var x = C.midX(s); return x && x.m; };
     C.midBattle = function (s) { var x = C.midX(s), m = x && x.m, B = m && C.startBattle(s, C.sotoNode(s), m.id, true); if (!B) return null; B.enemy.s.hp = B.enemy.hp = Math.round(B.enemy.s.hp * R.chu.hp * (m.hp || 1)); ['atk', 'mag'].forEach(function (k) { B.enemy.s[k] = Math.round(B.enemy.s[k] * R.chu.atk * (m.atk || 1)); }); B.mid = { w: x.w, i: x.i, g: 0 }; if (x.late) B.mid.late = 1; return B; };   // g＝終わった遊びの数
