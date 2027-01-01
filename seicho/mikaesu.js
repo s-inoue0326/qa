@@ -3,7 +3,7 @@
 // 番号＝記録の時こく＋5兆（oshi.js の NAO）。iPad でゲームが開いている時に届き、くわしい記録に nao: 1 が付く。元の答えは消えない
 (function (root) {
   'use strict';
-  var NAO = 5e12, DAYS = 7, MAX = 10, TOP = 6, KEY = 'qa_nao';
+  var NAO = 5e12, DAYS = 7, MAX = 10, TOP = 6, TOPM = 20, KEY = 'qa_nao';
   var plain = function (t) { return String(t == null ? '' : t).replace(/《[^》]*》/g, '').replace(/\s+/g, ' ').trim(); };
   function no(d) { return Date.parse(d + 'T00:00:00Z') / 864e5; }
   // 7日分のまちがい（新しい順）。字を書く問題（漢字・ひらがな）と、でたらめに入れた数字だけの物は入れない
@@ -27,16 +27,16 @@
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   function save(q) { try { localStorage.setItem(KEY, JSON.stringify(q)); } catch (e) { } }
   function when(t) { var d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
-  // x＝{ key: '端末|だれ', days }, o＝{ today, full: 送れるか }
+  // x＝{ key: '端末|だれ', days }, o＝{ today, full: 送れるか, name: だれの, kids: お子さんを選ぶボタン（2人以上の時）, at: どこまで届いたか }。始めに出すのは、今日の分は全部（20問まで）、少なければ6問
   X.html = function (x, o) {
-    var l = list(x.days, o.today, root.Tsurai && Tsurai.clean), q = settle(load(), x.key, l), dev = x.key.split('|')[0], full = wait(q, dev) >= MAX; save(q);
+    var l = list(x.days, o.today, root.Tsurai && Tsurai.clean), q = settle(load(), x.key, l), dev = x.key.split('|')[0], full = wait(q, dev) >= MAX, TP = Math.max(TOP, Math.min(TOPM, l.filter(function (e) { return e.d === o.today; }).length)); save(q);
     var row = function (e) {
       var k = x.key + ':' + e.t, p = q[k] || 0, on = p ? p > 0 : e.nao, st = busy[k] ? '送っています…' : p ? '送りました。次に iPadで ゲームを開いた時に、' + (on ? '直ります' : '元に戻ります') : e.nao ? '「合っていた」に直しました' : '';
       return '<li' + (p || busy[k] ? ' class="wt"' : on ? ' class="ok"' : '') + '><div><p class="mq">' + esc(e.q) + '</p><p><span class="sub">お子さんの答え</span> <b>' + e.w.map(esc).join('、') + '</b></p><p><span class="sub">ゲームの答え</span> <b>' + esc(e.a) + '</b></p><p class="sub">' + [when(e.t), e.h && 'ヒントを見た', e.os && 'いっしょに解いた', e.fig && '絵や表のある問題', esc(e.pt), e.pg && esc(e.pg) + 'ページ'].filter(Boolean).map(function (s) { return '<span>' + s + '</span>'; }).join(' ') + '</p>' + (st ? '<p class="st">' + st + '</p>' : '') + (err[k] ? '<p class="er" role="alert">' + err[k] + '</p>' : '') + '</div>'
         + (o.full ? '<button data-nao="' + e.t + '" data-on="' + (on ? 0 : 1) + '"' + (busy[k] || full && !p ? ' disabled' : '') + '>' + (on ? '元に戻す' : '合っていた') + '</button>' : '') + '</li>';
     };
-    return '<section id="mikaesu"><h2>まちがいになった問題</h2><p class="sub">この7日間の分です。答えが合っていたのに「ちがう」になった問題は、「合っていた」を押すと、次に iPadで ゲームを開いた時に記録が直ります。漢字やひらがなを書く問題は、この一覧には入りません。</p>' + (full ? '<p class="sub">まだ届いていない分が ' + MAX + '問あります。iPadでゲームを開いた後で、続きを直せます。</p>' : '')
-      + (l.length ? '<ul class="mk">' + l.slice(0, TOP).map(row).join('') + '</ul>' + (l.length > TOP ? '<details' + (open ? ' open' : '') + '><summary>あと ' + (l.length - TOP) + '問を見る</summary><ul class="mk">' + l.slice(TOP).map(row).join('') + '</ul></details>' : '') : '<p>この7日は、ありません。</p>') + '</section>';
+    return '<section id="mikaesu"><h2>まちがいになった問題' + (o.name ? '（' + esc(o.name) + '）' : '') + '</h2>' + (o.kids ? '<div class="kids" role="group" aria-label="だれの問題を見るか">' + o.kids + '</div>' : '') + '<p class="sub">この7日間の分です。答えが合っていたのに「ちがう」になった問題は、「合っていた」を押すと、次に iPadで ゲームを開いた時に記録が直ります。漢字やひらがなを書く問題は、この一覧には入りません。</p>' + (o.at ? '<p class="sub">' + esc(o.at) + ' までに、iPadから届いた分を出しています。</p>' : '') + (full ? '<p class="sub">まだ届いていない分が ' + MAX + '問あります。iPadでゲームを開いた後で、続きを直せます。</p>' : '')
+      + (l.length ? '<ul class="mk">' + l.slice(0, TP).map(row).join('') + '</ul>' + (l.length > TP ? '<details' + (open ? ' open' : '') + '><summary>あと ' + (l.length - TP) + '問を見る</summary><ul class="mk">' + l.slice(TP).map(row).join('') + '</ul></details>' : '') : '<p>この7日は、ありません。</p>') + '</section>';
   };
   // 押した時。draw＝描き直す
   X.on = function (box, get, draw) {
