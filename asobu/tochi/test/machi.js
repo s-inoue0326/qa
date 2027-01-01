@@ -316,6 +316,12 @@ var festiveTown;
   ck('r5 4問で選び直し、5問目の箱だけ変わり次は元の順番', ok && game.zaiHave(s).shimo === 6 &&
     !game.zaiHave(s).tairu && game.zaiAt(0, s).k === 'shimo' && game.zaiNext(s, winter).k === R.zai.list[1].k &&
     game.bricks(s, 0) === bricks + 40 && !game.zaiChoose(s, 'shimo', spring));
+  (function () {
+    // 古い版の計算（選んだ印を見ず、いつもの箱＋差分）でも、同じ数になる。
+    var old = Object.assign({}, s.zai), now = game.zaiHave(s), k;
+    for (var i = 0; i < game.zaiBox(s); i++) { var z = R.zai.list[i % R.zai.list.length]; old[z.k] = (old[z.k] || 0) + z.n; }
+    ck('r8 選んだ箱は、古い版の計算でも二重にならない', Object.keys(Object.assign({}, old, now)).every(function (k) { return (old[k] || 0) === (now[k] || 0); }));
+  })();
   game.zaiChoose(s, 'yukihana', winter);
   game.tane(s, '', spring, 5);
   ck('r5 月をまたぐ未受取箱は通常順、受け取った材料は残り、翌冬また選べる',
@@ -325,7 +331,7 @@ var festiveTown;
   function save() { written = clone(s); writes++; }
   function left(k) { return game.zaiHave(s)[k] || 0; }
   function set(i, slot, on) { return game.decorate(s, t, i, slot, on, left, save); }
-  function reopen() { s = clone(written); t = M.make(clone(s.tochi.m), 0, 2); }
+  function reopen() { s = clone(written); t = M.make(clone(s.tochi.m2), 0, 2); }
   t = M.make(null, 0, 1); t.d.free = 0;
   var bakery = t.place('pan', -38, -38, 0);
   s = game.newSave(4);
@@ -610,6 +616,21 @@ var festiveTown;
   ck('家・地下・海に置いた6個を渡せない', !left('tairu') && !game.exchange(s, 'pan', 0, 0, left));
   land.undo(); var once = game.exchange(s, 'pan', 0, 0, left);
   cfg.traded = true; cfg.have = game.zaiHave(s);
+  var copies = require('fs').readFileSync(require('path').join(__dirname, '../tochi.js'), 'utf8').match(/Object\.defineProperty\(o, 'traded', \{ get: function \(\) \{ return RULE\.traded; \} \}\)/g);
+  ck('r8 地下と海の家にも、交換した印が届く', copies && copies.length === 2);
+  (function () {
+    // 海の家に置いた物を戻す→渡す→やり直す（tochi.js の sea1 と同じ、設定の写し）。
+    var s2 = game.newSave(3); s2.iet = 5;
+    var main = { have: game.zaiHave(s2) }, copy = Object.assign({}, main);
+    Object.defineProperty(copy, 'traded', { get: function () { return main.traded; } });
+    var home = C.make(null, main), dome = C.make(null, copy);
+    main.all = copy.all = function () { return [home, dome]; };
+    dome.put(8, B, 8, id); dome.undo();
+    for (var n = 0; n < 5; n++) home.put(8 + n, B, 9, id);
+    var can = game.exchange(s2, 'pan', 0, 0, function (k) { return home.left(C.KEY[k].id); });
+    var now = game.zaiHave(s2); Object.keys(now).forEach(function (k) { main.have[k] = now[k]; }); main.traded = true;
+    ck('r8 海の家に戻した物を渡した後、やり直しで増えない', !!can && !dome.redo().ok);
+  })();
   ck('箱から受け取った材料の交換後もやり直しで増えない', once && cfg.have.tairu === 5 && cfg.have.dairi === 1 && !land.redo().ok && once() && game.zaiHave(s).tairu === 6);
 })();
 // お願い・注文

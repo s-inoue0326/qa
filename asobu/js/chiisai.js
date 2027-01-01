@@ -53,7 +53,7 @@
     var B = [].slice.call(box.querySelectorAll('.cho button')), Q = box.querySelector('.chq'), first = true; async function off(ms) { return await o.wait(ms) < 0 || !box.isConnected; }
     while (true) {
       var k = await Promise.race([o.quit, new Promise(function (ok) { B.forEach(function (b, n) { b.onclick = function () { ok(n); }; }); })]); if (k < 0 || !box.isConnected) return null; B.forEach(function (b) { b.onclick = null; });
-      if (x.op[k].a) { o.sound('get'); B[k].classList.add('ok'); Q.textContent = 'できた！'; o.say((x.op[k].say ? x.op[k].say + '。' : '') + 'できた！'); if (await off(1500)) return null; return first; }
+      if (x.op[k].a) { o.sound('get'); B[k].classList.add('ok'); Q.textContent = 'できた！'; o.say((x.op[k].say ? x.op[k].say + '。' : '') + 'できた！'); if (await off(1500) && !box.isConnected) return null; return first;   /* 合った後の「もどる」では、正解を取り消さない */ }
       first = false; B[k].disabled = true; if (o.miss) o.miss();
       if (x.n) {                                 // 数の問題は、いっしょに1つずつ数えてから、もう一度選ぶ
         Q.textContent = 'いっしょに かぞえよう'; o.say('いっしょに かぞえよう'); if (await off(1500)) return null;

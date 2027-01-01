@@ -553,10 +553,10 @@
     function fade(f, no) { if (!veil) { veil = document.createElement('div'); veil.className = 'tc-veil'; el.appendChild(veil); } void veil.offsetWidth; veil.classList.add('on'); setTimeout(function () { try { if (!dead && A) f(); else { busy = false; if (no) no(); }   /* 幕の間に「建てる」へ かわって f を呼ばなかった時も、動けるように */ } finally { setTimeout(function () { if (veil) veil.classList.remove('on'); }, 90); } }, opt.still ? 40 : 240); }
     // ---- 地下（chika.js）：外の道の はしごから入る。土地（W）を 地下の世界に入れかえるので、置く・こわす・ぬる・もどす は そのまま使える ----
     var CAVE = null, SEA = null, UI = null, tellT = 0, LAND = null, deep = 0, hid1 = [], hold2 = null, dugN = 0;   // hold2＝着いてから、まだ左の輪を はなしていない（たおしたままで 次々に下りてしまわないように）。はしごの上で はなした時は 2＝もう一度 0.4秒 たおし続けたら はしごを使う
-    function cave(d) { var o = {}; Object.keys(RULE).forEach(function (k) { o[k] = RULE[k]; }); Object.defineProperty(o, 'pool', { get: function () { return RULE.pool; } }); var K1 = root.TochiChika || { fill: function () {} }; o.cave = K1.fill; o.way = K1.way; return C.make(d || null, o); }
+    function cave(d) { var o = {}; Object.keys(RULE).forEach(function (k) { o[k] = RULE[k]; }); Object.defineProperty(o, 'pool', { get: function () { return RULE.pool; } }); Object.defineProperty(o, 'traded', { get: function () { return RULE.traded; } }); var K1 = root.TochiChika || { fill: function () {} }; o.cave = K1.fill; o.way = K1.way; return C.make(d || null, o); }
     function hatch() { var H = root.TochiChika && NK && opt.chika && root.TochiChika.HATCH, g, a; if (!H) { if (opt.chika) opt.chika = null; return; } g = V.item(C.KEY.n_shita.id); g.scale.setScalar(1.35); g.position.set(H[0], 0.72, H[1]); scene.add(g); NK.board('ちかへ', 1, H[0], 1.75, H[1], scene); }
     // ---- 海の中の家（umiie.js）：海の底の 小さいドームから入る。地下と同じく W を入れかえる。deep＝0 外、1 地下、2 海の中の家 ----
-    function sea1(d) { var o = {}, H = root.TochiUmiie || { fill: function (C, a) { a.fill(0); } }; Object.keys(RULE).forEach(function (k) { o[k] = RULE[k]; }); Object.defineProperty(o, 'pool', { get: function () { return RULE.pool; } }); o.fill = H.fill; o.dome = H.dome; o.way = H.way; return C.make(d || null, o); }
+    function sea1(d) { var o = {}, H = root.TochiUmiie || { fill: function (C, a) { a.fill(0); } }; Object.keys(RULE).forEach(function (k) { o[k] = RULE[k]; }); Object.defineProperty(o, 'pool', { get: function () { return RULE.pool; } }); Object.defineProperty(o, 'traded', { get: function () { return RULE.traded; } }); o.fill = H.fill; o.dome = H.dome; o.way = H.way; return C.make(d || null, o); }
     function bay() { if (!root.TochiUmiie || !NK || !UM || !opt.umi || !opt.umi.ie) return; UI = root.TochiUmiie.make({ T3: T3, scene: scene, V: V, C: C, NK: NK, top: root.TochiSoto.top, hash: root.TochiSoto.hash, still: opt.still, day: function () { return day; } }); UI.mini(SEA); if (!SEA && opt.go !== 'umi') setTimeout(function tell() { if (dead || SEA) return; if (!A || deep || busy || $('.tc-ov') || $('.tc-msg.on') || !inland(A.player.x, A.player.z)) return setTimeout(tell, 1000); if (first('gate')) msg('家《いえ》の 前《まえ》に、<br><b>「うみの いえ」</b>の 入口《いりぐち》が あるよ！', 5000); tellT = 14; }, 3000); }
     function pals() { if (mate) { var q = A.player; mate.trail = []; mate.x = q.x - 0.9; mate.y = q.y; mate.z = q.z + 0.6; } }
     function dive2() {
@@ -1441,7 +1441,7 @@
       }
       function select(k, l) {
         finishRoad(); focus = null; named = null;
-        if (root.Yomi && root.Yomi.ok()) root.Yomi.say(k === 'road' ? 'みち' : kana(townName(k)));
+        if (k && root.Yomi && root.Yomi.ok()) root.Yomi.say(k === 'road' ? 'みち' : kana(townName(k)));
         if (k === 'road' && !beforeRoad) {
           beforeRoad = [zoom, dx, dy];
           zoom = Math.max(zoom, 34 / fit);

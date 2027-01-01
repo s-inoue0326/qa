@@ -183,6 +183,18 @@ async function run(browser, size) {
     check('17種類と道', await p.locator('.tc-r4 footer button').count() === 18);
     await p.waitForSelector('.tc-dk[data-lesson=pick]');
     await shot('01_candidates');
+    // 読み上げが使える時も、選ぶ→やめる で ふつうの操作に戻る。
+    const learnt = await p.evaluate(() => { window.keptYomi = window.Yomi; window.Yomi = { ok: () => true, say: () => {}, busy: () => false, stop: () => {} }; return Object.assign({}, Tochi.now.lessons); });
+    for (const k of ['pan', 'road']) {
+      await p.click('.tc-r4 footer button[data-kind=' + k + ']');
+      await p.locator('.tc-r4 button:visible', { hasText: 'やめる' }).first().click();
+      await p.waitForTimeout(150);
+      check('やめるで戻る ' + k, await p.locator('.tc-r4 button:visible', { hasText: 'やめる' }).count() === 0);
+    }
+    await p.evaluate(old => {
+      window.Yomi = window.keptYomi; const l = Tochi.now.lessons;
+      Object.keys(l).forEach(k => { if (!(k in old)) delete l[k]; });
+    }, learnt);
     check('17種の名前・読み・問数', await p.evaluate(small => {
       const buttons = Array.from(document.querySelectorAll('.tc-r4 footer button[data-kind]:not([data-kind=road])'));
       return buttons.length === 17 && buttons.every(b => {

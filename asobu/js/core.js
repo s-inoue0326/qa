@@ -170,6 +170,9 @@
           if (s.zaiWant && C.zaiBox(s) > index) {
             var chosen = choice(s.zaiWant, day);
             if (chosen) {
+              // 数は差分 s.zai に入れる（古い版で開いても、同じ箱が別の材料にならない）。zaiChosen は、見せる時の中身だけ。
+              var usual = C.zaiAt(index), z = s.zai = s.zai || {};
+              z[usual.k] = (z[usual.k] || 0) - usual.n; z[chosen.k] = (z[chosen.k] || 0) + chosen.n;
               if (!s.zaiChosen) s.zaiChosen = {};
               s.zaiChosen[index] = { k: chosen.k, n: chosen.n, name: chosen.name };
             }
@@ -209,7 +212,7 @@
       }
       return true;
     };
-    C.zaiHave = function (s) { var o = Object.assign({}, s.zai), i; for (i = C.zaiBox(s) - 1; i >= 0; i--) { var z = C.zaiAt(i, s); o[z.k] = (o[z.k] || 0) + z.n; } return o; };
+    C.zaiHave = function (s) { var o = Object.assign({}, s.zai), i; for (i = C.zaiBox(s) - 1; i >= 0; i--) { var z = C.zaiAt(i); o[z.k] = (o[z.k] || 0) + z.n; } return o; };
     // 箱の分は計算で足すので、差分 s.zai は負にもなる。置ける数と合計の両方を確かめる。
     C.exchange = function (s, kind, love, index, left) {
       var table = R.machi.trade[kind], a = Array.isArray(table) && table[index], w = R.machi.weight;
@@ -238,7 +241,7 @@
       if (!change) return null;
       var z = s.zai || (s.zai = {});
       z[change.k] = (z[change.k] || 0) + change.delta;
-      (s.tochi || (s.tochi = {})).m = JSON.parse(JSON.stringify(town.d));
+      (s.tochi || (s.tochi = {})).m2 = JSON.parse(JSON.stringify(town.d));
       (s.seen || (s.seen = {}))[attach ? 'dk_decor' : 'dk_remove'] = 1;
       save();
       return change;
