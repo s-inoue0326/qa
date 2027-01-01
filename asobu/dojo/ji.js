@@ -70,7 +70,7 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
 .jid-submit .jid-point{top:36%;left:78%;width:clamp(48px,8vmin,72px)}
 .jid-note{height:1.5em;color:#fff5de;text-shadow:0 2px 3px #512309;font-size:clamp(17px,3vmin,26px)}
 .jid-me{transform:scale(1.3);transform-origin:50% 92%}
-.jid-uchi .jid-quit{margin-left:max(58px,calc(66px - 2vmin))}
+.jid-uchi .jid-quit{margin-left:max(70px,calc(80px - 2vmin))}
 .jid-still *{animation:none!important}
 @media(max-width:560px) and (orientation:portrait){
  .jid-home{padding-bottom:6vh;gap:2.4vh}
@@ -118,6 +118,8 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
  .jid-work{padding:10px;gap:5px}
  .jid-prompt .jid-teacher{height:30vh;align-self:start}
  .jid-submit .jid-point{top:30%}
+ .jid-uchi .jid-work .jid-quit{font-size:15px;padding:.5em .45em;white-space:nowrap}
+ .jid-uchi .jid-work .jid-voice{margin-top:10px}
 }
 `;
 
