@@ -38,7 +38,7 @@
   function go(R, p) {
     var r = R[p.i], q; if (p.t === 'kari') { q = R[p.from]; if (q.k) q.k--; else q.n--; q.d--; R[p.to].k += 10; R[p.to].d += 10; }
     else if (p.t === 'age') { r.x = 0; var z = r.n + r.b + r.c - 10; r.n = z; r.b = r.c = 0; r.up = 1; R[p.i + 1].c = 1; }
-    else if (p.t === 'toru') r.x = p.v; else if (p.t === 'noko') r.nk = p.a; return R;
+    else if (p.t === 'toru') r.x = p.v; else if (p.t === 'noko') r.noko = p.a; return R;
   }
   // 100の板を ずらす幅。何まいか数えられるように、少ない時ほど広く
   function zura(n) { return n < 3 ? 5.4 : n < 4 ? 3.4 : n < 6 ? 2 : 1.1; }
@@ -79,7 +79,7 @@
       function draw() {
         var p = S[at], hot = p ? p.i : -1;
         d.innerHTML = '<div class="krh"><button data-x>' + KY(one ? 'とばす' : '問題《もんだい》へ') + '</button>' + (o.mae ? '<button data-m>' + KY('お話《はなし》の 絵《え》') + '</button>' : '') + '<b>' + iro(o.a, hot) + ' ' + (hiku ? '−' : '＋') + ' ' + iro(o.b, hot) + '</b></div><div class="krm">' + R.map(function (r, i) {
-          var b = String(o.b).length > i; return '<div class="krr k' + i + (i === hot ? ' hot' + (p.t === 'noko' ? ' krno' : r.nk ? ' krawa' : '') : '') + (r.ans !== '' || r.hid ? ' krz' : '') + '" data-i="' + i + '" style="flex:' + Math.max(maxW[i], 5) + ' 1 0"><div class="krn"><span class="krl">' + NA[i] + '</span><span class="kd">' + (r.d !== r.d0 ? '<s>' + r.d0 + '</s>' : '') + (r.nk ? '<b class="krwa">' + (r.d - 10) + '＋<span>' + r.nk + '</span></b>' : '<b>' + (r.nai && !r.d ? '&nbsp;' : r.d) + '</b>') + (r.c ? '<small>＋1</small>' : '') + '</span><span class="ke">' + (b ? (hiku ? '−' : '＋') + B[i] : '&nbsp;') + '</span></div><div class="kwe"><div class="krb">' + mono(r, i) + '</div>' + (hiku ? '<div class="krt' + (B[i] ? ' krar' : '') + '" data-t="− ' + (r.x ? 'とった' : 'とる') + '">' + (B[i] ? toru(B[i], r.x, i) : '') + '</div><div class="kws"></div>' : '') + '</div><div class="kukt">' + (r.ans !== '' ? r.ans : p && !(one && i !== hot) && S.some(function (q) { return q.i === i; }) ? '□' : '') + '</div></div>';
+          var b = String(o.b).length > i; return '<div class="krr k' + i + (i === hot ? ' hot' + (p.t === 'noko' ? ' krno' : r.noko ? ' krawa' : '') : '') + (r.ans !== '' || r.hid ? ' krz' : '') + '" data-i="' + i + '" style="flex:' + Math.max(maxW[i], 5) + ' 1 0"><div class="krn"><span class="krl">' + NA[i] + '</span><span class="kd">' + (r.d !== r.d0 ? '<s>' + r.d0 + '</s>' : '') + (r.noko ? '<b class="krwa">' + (r.d - 10) + '＋<span>' + r.noko + '</span></b>' : '<b>' + (r.nai && !r.d ? '&nbsp;' : r.d) + '</b>') + (r.c ? '<small>＋1</small>' : '') + '</span><span class="ke">' + (b ? (hiku ? '−' : '＋') + B[i] : '&nbsp;') + '</span></div><div class="kwe"><div class="krb">' + mono(r, i) + '</div>' + (hiku ? '<div class="krt' + (B[i] ? ' krar' : '') + '" data-t="− ' + (r.x ? 'とった' : 'とる') + '">' + (B[i] ? toru(B[i], r.x, i) : '') + '</div><div class="kws"></div>' : '') + '</div><div class="kukt">' + (r.ans !== '' ? r.ans : p && !(one && i !== hot) && S.some(function (q) { return q.i === i; }) ? '□' : '') + '</div></div>';
         }).reverse().join('') + '</div><div class="krf">' + shita(p) + '</div>'; size();
         d.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { o.tap(); end({}); }; }); if ($('[data-m]')) $('[data-m]').onclick = function () { o.tap(); end({ mae: 1 }); };
         osuru(p); if ($('[data-e]')) $('[data-e]').onclick = function () { o.tap(); end({ done: true }); };
@@ -123,7 +123,7 @@
         if (p.t === 'age') return q('10こ できた！ となりへ おくろう', bt('', '<i class="ya r">➜</i> ' + KY('10こを となりへ'), 'go'));
         if (p.t === 'toru') return q('引《ひ》けるね。[' + p.v + '] とろう', bt('', '<b>' + p.v + '</b> とる', 'go'));
         if (p.t === 'noko') return '<div class="kwq ksiki k' + p.i + '" role="status"><small>' + KY('まず、10から ひこう') + '</small><b>10</b> − <b>' + p.v + '</b> ＝ <u>？</u></div><div class="krc">' + p.c.map(function (n) { return bt(n, n, 'nu'); }).join('') + '</div>';
-        if (R[p.i].nk) return '<div class="kwq ksiki k' + p.i + '" role="status"><small>' + KY('のこりと 上《うえ》の 数《かず》を、たそう') + '</small><b>' + (R[p.i].d - 10) + '</b> ＋ <b class="krnk">' + R[p.i].nk + '</b> ＝ <u>？</u></div><div class="krc">' + p.c.map(function (n) { return bt(n, n, 'nu'); }).join('') + '</div>';
+        if (R[p.i].noko) return '<div class="kwq ksiki k' + p.i + '" role="status"><small>' + KY('のこりと 上《うえ》の 数《かず》を、たそう') + '</small><b>' + (R[p.i].d - 10) + '</b> ＋ <b class="krnk">' + R[p.i].noko + '</b> ＝ <u>？</u></div><div class="krc">' + p.c.map(function (n) { return bt(n, n, 'nu'); }).join('') + '</div>';
         if (hiku && B[p.i]) return '<div class="kwq ksiki k' + p.i + '" role="status"><b>' + R[p.i].d + '</b> − <b>' + B[p.i] + '</b> ＝ <u>？</u></div><div class="krc">' + p.c.map(function (n) { return bt(n, n, 'nu'); }).join('') + '</div>';
         return q(hiku && !o.kura ? 'のこりは いくつ？' : NA[p.i] + 'の へやに いくつ ある？', p.c.map(function (n) { return bt(n, n, 'nu'); }).join(''));
       }
