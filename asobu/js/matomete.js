@@ -106,7 +106,11 @@
   // もう時間を渡した面（t.f[番号]＝{ k 全部の問いの印, o できた問い, p ページ番号 }）の中に、今回の紙と同じ面があるか。紙の一部だけを撮った時も分かるように、少ない方の6割以上が同じ順に並ぶか、8割以上が同じ問い（2列の紙は、縦に読むか横に読むかで並びが変わる）なら同じ面。ページ番号がちがえば別の面。1〜2問だけの古い面は、大きい紙に たまたま入っている事があるので、半分以上も条件にする
   function onajiMen(t, k, pg) { var m = '', b = 0; Object.keys(t.f || {}).forEach(function (i) { var y = t.f[i], r, v, d; if (t.g[i] == null || y.p && pg && y.p !== pg) return; r = nara(k, y.k); d = k.filter(function (h) { return y.k.indexOf(h) >= 0; }).length; if (d >= 0.8 * Math.min(k.length, y.k.length)) r = d; v = r / k.length >= 0.6 || r / y.k.length >= 0.6 && (y.k.length > 2 || r / k.length >= 0.5); if (v && r >= b) { m = i; b = r; } }); return m; }
   // どの面の分に入れるか。men＝面の中身の印（hantei.js の men）、l＝一覧、x＝{ p ページ番号 }（無ければ問いでは くらべない：5歳の面・大人が「今回は通す」にした紙）
-  M.moto = function (s, id, men, l, x) { var t = s && s.mt, k; if (!t) return id; if (men && t.m) { k = Object.keys(t.m).filter(function (i) { return i !== id && t.m[i] === men && t.g[i] != null; })[0]; if (k) return k; } if (!x || !l || t.g[id] != null) return id; k = shi(l, function () { return true; }); return k.length && k.length * 2 >= toi(l, function () { return true; }) && onajiMen(t, k, x.p) || id; };
+  // t.m[番号]＝その面の印。1つの面に何個でも持つ（1つなら文字、2つからは並び）。説明の読み取りがゆれて別の印で まとまっても、前の印は消さない（消すと、後で最初の説明で読めた時に、新しい面として また時間が付く）
+  function aru(v, men) { return [].concat(v || []).indexOf(men) >= 0; }
+  M.moto = function (s, id, men, l, x) { var t = s && s.mt, k; if (!t) return id; if (t.al && t.g[id] == null && t.g[t.al[id]] != null) id = t.al[id]; if (men && t.m) { k = Object.keys(t.m).filter(function (i) { return i !== id && aru(t.m[i], men) && t.g[i] != null; })[0]; if (k) return k; } if (!x || !l || t.g[id] != null) return id; k = shi(l, function () { return true; }); return k.length && k.length * 2 >= toi(l, function () { return true; }) && onajiMen(t, k, x.p) || id; };
+  // 前の面にまとめた紙の番号 i0 を、まとめた先 id と結んで覚える（t.al）。次に撮った紙が i0 と同じと言われても、時間を渡した面へ たどり着くように。新しい400こまで。時間の記録を持つ番号は結ばない（A→B→A の輪にしない）
+  M.musubu = function (s, i0, id) { var t = s.mt, k; if (i0 === id || t.g[i0] != null) return; t.al = t.al || {}; t.al[i0] = id; k = Object.keys(t.al); if (k.length > 400) delete t.al[k[0]]; };
   // もう数えた面を、別の番号の紙として取り込んだ時：前に できた問いの番号（一覧 l の何番目か）。小学生の紙の1問ずつの育ち・扉を、二重に数えないため
   M.sumi = function (s, id, l, men, x) { var k = M.moto(s, id, men, l, x), y = k !== id && s.mt.f && s.mt.f[k]; if (k !== id && !y && s.mt.g[k] >= M.MEN) return l.map(function (z, i) { return i; });   // 問いの印は60面まで。もう無い面でも、全部できていた面なら全部
     return y ? l.map(function (z, i) { return y.o.indexOf(shi([z], function () { return true; })[0]) >= 0 ? i : -1; }).filter(function (i) { return i >= 0; }) : []; };
@@ -115,8 +119,9 @@
   M.had = function (s, id, men, l, x) { id = M.moto(s, id, men, l, x); return s && s.mt && s.mt.g && s.mt.g[id] || 0; };
   // できた数だけ時間を渡す。返す物＝今回ふえた秒。番号がちがっても、同じ面に もう渡していれば、その面の分に入れる＝何枚撮っても、1つの面の時間は いちばん良い結果の分だけ
   // 面の一部だけを撮った時は、撮った分だけの満点にせず、前に見た面の全部の問いのうち、これまでに できた数で決める
-  M.give = function (s, id, l, men, x) {
-    var t = s.mt = s.mt || { left: 0, g: {}, v: 2 }, v = M.sec(l), add, k, y, a, o; id = M.moto(s, id, men, l, x); if (men) { t.m = t.m || {}; t.m[id] = men; }
+  // kimeta＝id は もう moto で決めた番号（ui.js の mtGive。預かりの番号と、くいちがわせない）
+  M.give = function (s, id, l, men, x, kimeta) {
+    var t = s.mt = s.mt || { left: 0, g: {}, v: 2 }, v = M.sec(l), add, k, y, a, o; if (!kimeta) id = M.moto(s, id, men, l, x); if (men) { t.m = t.m || {}; if (!t.m[id]) t.m[id] = men; else if (!aru(t.m[id], men)) t.m[id] = [].concat(t.m[id], men).slice(-20); }
     if (x) {
       t.f = t.f || {}; y = t.f[id]; a = shi(l, function () { return true; }); o = shi(l, function (z) { return z.st === 1 || z.f; });
       if (y) { o = y.o.concat(o.filter(function (h) { return y.o.indexOf(h) < 0; })); if (a.length < y.k.length) { v = wari(y.k.filter(function (h) { return o.indexOf(h) >= 0; }).length, y.k.length); a = y.k; } delete t.f[id]; }

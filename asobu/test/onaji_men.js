@@ -5,6 +5,10 @@ const M = require('../js/matomete.js'), H = require('../js/hantei.js'); let ng =
   const a = ['りんごが 3こ、みかんが 5こ。あわせて なんこ？'], f = H.fp(a), L = ['11+5', '14+6', '17+7', '20+8', '23+5', '26+6'], g = H.fp(L), k = H.fp(L.slice().reverse());
   is('1問だけの紙も、中身が同じなら言い切る', H.tashika(f, f, '', '', H.men(a), H.men(a)), 2); is('小数点のちがう紙は、別の印', H.men(['1.2＋3.4']) !== H.men(['12＋34']), true); is('短すぎる紙は、印を作らない', [H.men(['めいろを しよう']), H.men([])], ['', '']); is('同じページ番号でも、並びが ばらばらなら言い切らない', H.tashika(g, k, '3', '3'), 1); is('ページ番号がちがう短い紙は、別の紙', H.tashika(g.slice(0, 3), g.slice(0, 3), '3', '4'), 0); }
 // 紙の一部だけの撮り直し・読み取りのゆれ（Astra3 r16）：同じ面の時間は、面の全部の問いのうち、できた数で決まる
+// 撮るたびに説明の読み取りが少しゆれても、最初の印は消えない・番号の結びは輪にならない
+{ const s = {}, l = [{ i: 0, st: 1 }], give = (i0, men, l1) => { const id = M.moto(s, i0, men, l1 || l, null), a = M.give(s, id, l1 || l, men, null, 1); M.musubu(s, i0, id); return a; };
+  is('同じ面を、ゆれた説明・前に撮った番号・最初の説明で撮り直しても 1面分', [give('a', 'x'), give('b', 'x'), give('b', 'y'), give('c', 'x'), give('d', 'y'), give('e', 'z')], [600, 0, 0, 0, 0, 600]);
+  const h = [{ i: 0, st: 1 }, { i: 1, st: 0 }, { i: 2, st: 0 }]; s.mt = undefined; give('A', 'p', h); give('B', 'q', h); give('A', 'q', h); give('B', 'p', h); is('時間の記録を持つ番号は結ばない', [Object.keys(s.mt.al || {}), M.moto(s, 'A', '', h, null), M.moto(s, 'B', '', h, null)], [[], 'A', 'B']); }
 { global.Hantei = H; const L = (q, f) => q.map((t, i) => ({ i, q: t, c: String(i + 7) + 'こ', st: !f || f(i) ? 1 : 0 })), X = { p: '' }, Q = ['りんご 3こと みかん 5こ', 'りんご 4こと みかん 6こ', 'いぬ 2ひきと ねこ 9ひき', 'はな 8ほんと くさ 1ぽん'], T = Array.from({ length: 10 }, (_, i) => (i + 11) + '＋' + (i * 3 + 2) + ' は？'), g = a => { const s = {}; return a.map(([id, l, x]) => M.give(s, id, l, '', x === undefined ? X : x)).concat(s.mt.left); }, cut = (l, a, b) => l.slice(a, b).map((o, i) => ({ ...o, i }));
   is('4問 全部正解の後、3問だけ撮る', g([['a', L(Q)], ['b', cut(L(Q), 0, 3)]]), [600, 0, 600]);
   is('1問だけ撮る', g([['a', L(Q)], ['b', cut(L(Q), 2, 3)]]), [600, 0, 600]);
