@@ -1,6 +1,7 @@
 // 読み取りが止まった時（1日に読める数の上限・鍵・電波）に、撮った写真が消えない事（お子さんの報告 2026-12-31「食べさせて 本の所に行ったら 無くなった」）
 // 表紙・中のページを撮る → 食べさせる → ゲームの知らせ → 撮る画面へ戻る → 次の日に読む
 // PLAYWRIGHT=… node asobu/test/shashin_nokoru.js <qaフォルダ> [写真の出力先]
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], TMP = fs.mkdtempSync('/tmp/nokoru');
 let PG = null, bad = 0, err = 'LIMIT', n = 0, kok = 0, cerr = ''; const is = (k, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' }, FN = [];

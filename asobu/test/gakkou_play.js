@@ -1,5 +1,6 @@
 // 学校の宿題の通し：入口で選ぶ → はじめの日の案内 → 撮る → 食べる → 見直し → にた問題3問 → おしまい（育つ子） → 次の日は案内なし（gakkou.js）
 //   node asobu/test/gakkou_play.js . [写真の置き場]　　SIZES=1080x810,390x760 で大きさ。中継は作り物
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], SZ = (process.env.SIZES || '1080x810,810x1080,390x760,844x390').split(',');
 let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); }; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };

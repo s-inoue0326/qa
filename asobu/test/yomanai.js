@@ -2,6 +2,7 @@
 //   PLAYWRIGHT=playwright NODE_PATH=$(npm root -g) node asobu/test/yomanai.js . [写真の置き場]      PART=0,1 で一部だけ、SEC=秒 で1つの遊びの長さ
 //   見る物：問題の札（ミニゲーム・島のクイズ・レース・戦い・家）に、かな・漢字・英字だけの札が無いか。文字ばん・数字ばん・書く画面が出ないか。札が絵か数なら合格
 //   限り：遊びの中は でたらめに押すだけなので、終わりまでは行かない。終わりのクイズと、途中の問いは、じかに呼んで確かめる
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], SEC = +process.env.SEC || 10; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }, D = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), DN = D.split('-').map(Number).join('-');
 const PK = { id: 't' + D.slice(2).replace(/-/g, '') + '0000b1', d: D, g: 1, t: '漢字', q: [['「山《やま》に のぼる」の「山」の よみは？', 'やま', 'かわ', 'そら', 'x'], ['「川で およぐ」の「川」の よみは？', 'かわ', 'やま', 'そら', 'x']] };

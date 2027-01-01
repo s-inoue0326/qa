@@ -35,7 +35,7 @@ async function run(br, z) {
 // NOKAMI=1：紙を食べさせた事が無い子
 // CUT=9：話の途中で閉じて開き直すと、また初めから出て、見終わると もう出ない事。told（章の話を見た印）は付いたままにする。10章まで済んだ古い記録で、7人と終わりの話が1話ずつ順に出る事も見る
 async function cut(p, z, c) {
-  var T = c === 10 ? { e: TX.fin } : TX.list.filter(function (x) { return x.w === c; })[0], k = SM ? 'ss' : 'say', head = function (e) { return e[0][k][0].replace('{maou}', 'ワスレル'); }, tx = function () { return p.evaluate(function () { var e = document.querySelector('.ov.story .tx'); if (!e) return ''; e = e.cloneNode(true); e.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return e.textContent; }); };
+  var T = c === 10 ? { e: TX.fin } : TX.list.filter(function (x) { return x.w === c; })[0], k = SM ? 'ss' : 'say', head = function (e) { return e[0][k][0].replace('{maou}', 'ワスレール'); }, tx = function () { return p.evaluate(function () { var e = document.querySelector('.ov.story .tx'); if (!e) return ''; e = e.cloneNode(true); e.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return e.textContent; }); };
   var open = async function () { await p.reload(); await p.click('#go'); await p.waitForTimeout(1800); return tx(); }, through = async function () { for (var i = 0; i < 20 && await p.locator('.ov').count(); i++) { await p.locator('.ov').last().click({ position: { x: 5, y: 5 } }).catch(function () {}); await p.waitForTimeout(350); } await p.waitForTimeout(400); };
   await p.evaluate(async function (c) { var s = __t.save(); s.told = c; delete s.ten[c]; await __t.put(); }, c);
   if ((await open()).indexOf(head(T.e)) < 0) ng(z, '閉じた後に出ない'); await p.locator('.ov').last().click({ position: { x: 5, y: 5 } }); await p.waitForTimeout(500);

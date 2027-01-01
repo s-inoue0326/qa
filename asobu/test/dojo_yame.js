@@ -1,5 +1,6 @@
 // かけ算道場を、いろいろな所で急に閉じる。 node asobu/test/dojo_yame.js <qaフォルダ>
 // 見る物：答えた瞬間にホームへ → ごほうびが残る／④タイムはごほうび無し／説明の途中・問題の途中で閉じた後に、声・タイマー・画面が残らない／夜の終わり／ホームの確認の間は声とろうそくが止まる／クラス名がゲームとぶつからない／レースのCSSの後でもさわれる
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), bad = 0;
 function is(k, a, b) { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; console.log('NG', k, JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); } }
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };

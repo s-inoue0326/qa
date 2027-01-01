@@ -1,4 +1,5 @@
 // レベルが上がった時の絵（js/nobi.js）。回数が本当の戦いの計算と合うか・画面からはみ出さないか。node asobu/test/nobi.js . [写真の置き場] [1080x810,412x780]
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], SZ = (process.argv[4] || '1080x810,412x780,844x390').split(',');
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml' }; let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };
 const N = require('../js/nobi.js'), G = require('../js/engine.js'), RU = JSON.parse(fs.readFileSync(__dirname + '/../data/rules.json')), TW = JSON.parse(fs.readFileSync(__dirname + '/../data/town.json')), C = require('../js/core.js').make(RU, G, TW);

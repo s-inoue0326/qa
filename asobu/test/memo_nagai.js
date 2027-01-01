@@ -1,5 +1,6 @@
 // 計算メモ：縦の小さいスマホで、長い問題・長い答え・まちがえた後でも、書く所が残り、答えのボタンが全部見えるか
 //   PLAYWRIGHT=… node asobu/test/memo_nagai.js <qaフォルダ> <出力先>
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 var pw=require(process.env.PLAYWRIGHT||'playwright'),http=require('http'),fs=require('fs'),path=require('path'),R=path.resolve(process.argv[2]||'.'),OUT=process.argv[3]||'/tmp/memo_nagai';fs.mkdirSync(OUT,{recursive:true});var MT={'.html':'text/html','.js':'text/javascript','.json':'application/json','.webp':'image/webp','.css':'text/css'};
 var sv=http.createServer(function(q,r){var f=path.join(R,decodeURIComponent(q.url.split('?')[0]));if(f.endsWith('/'))f+='index.html';fs.readFile(f,function(e,b){r.writeHead(e?404:200,{'content-type':MT[path.extname(f)]||'application/octet-stream'});r.end(b)})});
 (async function(){await new Promise(function(o){sv.listen(0,o)});var br=await pw.chromium.launch(),bad=0;

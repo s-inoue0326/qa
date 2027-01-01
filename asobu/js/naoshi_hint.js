@@ -23,7 +23,7 @@
   function bun(q, z) {
     var t = han(q).replace(/\s/g, ''), n, m, one, t2, l = (t.match(/\d+/g) || []).map(Number); m = /(\d+)(こ|個|ひき|匹|まい|枚|ほん|本|にん|人|さつ|冊|円)ずつ/.exec(t); n = /1(さら|皿|はこ|箱|ふくろ|袋|つ|まい|枚|だい|台|れつ|列)(?:の\D{1,8})?に[^\d。]{0,12}(\d+)(こ|個|ひき|匹|まい|枚|ほん|本|にん|人|さつ|冊)/.exec(t);
     one = m ? +m[1] : n ? +n[2] : 0; if (!one) return null; if (l[0] === 1 && l.length === 3) l.shift(); if (l.length !== 2) return null; l.splice(l.indexOf(one), 1); t2 = t.replace((m || n)[0], function (x) { return x.replace(/\d/g, '#'); });   /* 「3まいずつ 3人に」の「3まい」を、いくつ分の方と まちがえない */
-    return one > 0 && one < 10 && l[0] > 1 && l[0] < 10 && one * l[0] === z ? { x: one, y: l[0], tani: (m ? m[2] : n[3]), ire: (new RegExp(l[0] + '(さら|皿|はこ|箱|ふくろ|袋|つ|まい|枚|だい|台|れつ|列|人|にん)').exec(t2) || [])[1] || 'つ' } : null;
+    return one > 0 && one < 10 && l[0] > 1 && l[0] < 10 && one * l[0] === z ? { x: one, y: l[0], tani: (m ? m[2] : n[3]), ire: (new RegExp(l[0] + /(さら|皿|はこ|箱|ふくろ|袋|つ|まい|枚|だい|台|れつ|列|人|にん)/.source).exec(t2) || [])[1] || 'つ' } : null;
   }
   function miru(q, a, k) {
     var s = shiki(q), z = kazu(a), v = kazu(k), r, H, L, i; if (z == null || v == null || v === z) return null;

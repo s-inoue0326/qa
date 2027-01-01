@@ -1,5 +1,6 @@
 // いっしょの せかい（js/issho.js）の点検。1章と5章の子を2台ならべ、姿だけが重なって、進み具合は混ざらない事を見る。中継は 遊び部屋.gs をそのまま動かす
 //   node asobu/test/issho.js . 出力先 [core|rtc|relay]   GS=遊び部屋.gs の場所 PLAYWRIGHT=… SIZES=820x1180,820x1180   VIDEO=1 で動画（見本用）
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 var C0 = require('../js/issho.js'), F0 = require('../js/field.js'), fs = require('fs'), path = require('path'), http = require('http'), vm = require('vm'), A = process.argv, ROOT = path.resolve(A[2] || '.'), OUT = A[3] || '/tmp/issho', MODE = A[4] || 'rtc', bad = 0;
 fs.mkdirSync(OUT, { recursive: true }); function ng() { bad++; console.log.apply(console, ['NG'].concat([].slice.call(arguments))); } function wait(ms) { return new Promise(function (k) { setTimeout(k, ms); }); }
 // ---- 計算 ----

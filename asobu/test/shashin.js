@@ -1,5 +1,6 @@
 // 撮った写真の確認：2枚続けて撮る（iPad 第6世代に近い、800万画素の写真と 1080p のカメラ）。真っ白・真っ暗は送れない、ぼけは知らせる、絵が空になった時は作り直す
 // PLAYWRIGHT=… node asobu/test/shashin.js <qaフォルダ> [写真の出力先]　（本物の iPad の Safari ではないので、メモリ不足そのものは調べられない）
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const fs = require('fs'), path = require('path'), http = require('http'), cp = require('child_process'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], TMP = fs.mkdtempSync('/tmp/shashin');
 let bad = 0; const is = (k, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); };
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
