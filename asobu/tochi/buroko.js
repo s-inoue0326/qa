@@ -8,7 +8,15 @@
 
   // [x, z, 終点のx, 終点のz]。町では道（±18）と区画の間の草地。
   var garden = [[3.5, 7, 3.5, 10], [-4.5, 7, -4.5, 10], [7, 0, 7, 3], [-7, -2, -7, 1]];
-  var town = [[-5.8, 20, -5.8, 23.5], [6, 23.5, 6, 26], [-6, -23.5, -6, -20], [6, -23.5, 6, -20]];
+  var town = [[-5.8, 20, -5.8, 23.5], [6, 23.5, 6, 26], [-6, -23.5, -6, -20], [6, -23.5, 6, -20],
+    [-13, 18, -9, 18], [9, 18, 13, 18], [-12, -18, -8, -18], [8, -18, 12, -18]];
+  function blockedPath(p, solid) {
+    if (!solid || Math.abs(p[1]) < 16) return false;
+    for (var x = Math.floor(p[0] - 0.6); x <= p[2] + 0.6; x++)
+      for (var z = Math.floor(p[1] - 0.6); z <= p[3] + 0.6; z++)
+        if (solid(x, 0, z) || solid(x, 1, z)) return true;
+    return false;
+  }
   function clear(C, W, path) {
     for (var x = Math.floor(path[0] - 0.8); x <= Math.floor(path[2] + 0.8); x++) {
       for (var z = Math.floor(path[1] - 0.7); z <= Math.floor(path[3] + 0.7); z++) {
@@ -22,11 +30,11 @@
     }
     return true;
   }
-  function place(f, C, W, other) {
+  function place(f, C, W, other, solid) {
     var paths = f.town ? town : garden.concat(town), start = paths.indexOf(f.path);
     for (var i = 1; i <= paths.length; i++) {
       var p = paths[(start + i) % paths.length];
-      if (p === other || p === f.path || Math.abs(p[1]) < 16 && !clear(C, W, p)) continue;
+      if (other.indexOf(p) >= 0 || blockedPath(p, solid) || p === f.path || Math.abs(p[1]) < 16 && !clear(C, W, p)) continue;
       f.path = p; f.x = p[0]; f.z = p[1]; f.dir = 1; f.alongX = p[0] !== p[2]; return true;
     }
     return false;
@@ -116,14 +124,33 @@
       o.scene.remove(f.m.g); f.tag.remove();
       f.m.g.traverse(function (m) { if (m.geometry) m.geometry.dispose(); });
     }
-    function spawn(isTown, last, other) {
+    function paths(f) { return kids.filter(function (k) { return k && k !== f; }).map(function (k) { return k.path; }); }
+    function badge(f, box) {
+      var t = f.tag;
+      if (box) {
+        f.on = box.on;
+        t.innerHTML = '<span>あと' + (box.per - box.on) + ' ' + '●'.repeat(box.on) + '○'.repeat(box.per - box.on) + '</span><i><b></b></i>';
+      } else {
+        t.innerHTML = '<span>' + text(name(f.b)) + '</span><i><b></b></i>';
+        var mix = document.createElement('canvas'), x = mix.getContext('2d');
+        mix.width = mix.height = 64;
+        ['renga', 'maruta', 'c_ao'].forEach(function (k, i) {
+          x.drawImage(o.copy(C.KEY[k].id), [12, 0, 24][i], i ? 24 : 0, 40, 40);
+        });
+        mix.title = 'どのブロックにも つかえるよ'; t.insertBefore(mix, t.firstChild);
+      }
+      t.insertBefore(o.copy(f.b.id), t.firstChild); f.bar = t.lastChild;
+      if (o.te) t.insertAdjacentHTML('beforeend', '<u>' + o.te + '</u>');
+    }
+    function spawn(isTown, last, other, box) {
       var f = { buro: true, town: isTown, path: last && last.path, hp: so.HP, p: {}, n: 0, t: 0, hit: 0, y: 0 };
-      if (!place(f, C, o.land(), other && other.path)) return null;
-      do { f.b = C.KEY[kinds[next++ % kinds.length]]; } while (last && f.b === last.b || other && f.b === other.b);
+      if (!place(f, C, o.land(), paths(last), o.solid)) return null;
+      f.special = !!box;
+      if (box) f.b = C.KEY[box.k];
+      else do { f.b = C.KEY[kinds[next++ % kinds.length]]; } while (last && f.b === last.b || other && f.b === other.b);
       f.m = model(T, o.V, f.b);
       var t = f.tag = document.createElement('div');
-      t.className = 'tc-buro'; t.innerHTML = '<span>' + text(name(f.b)) + '</span><i><b></b></i>';
-      t.insertBefore(o.copy(f.b.id), t.firstChild); f.bar = t.lastChild; if (o.te) t.insertAdjacentHTML('beforeend', '<u>' + o.te + '</u>');
+      t.className = 'tc-buro'; badge(f, box);
       hide(f); el.appendChild(t); o.scene.add(f.m.g); return f;
     }
     function layoutKey() {
@@ -134,7 +161,7 @@
       var key = layoutKey();
       if (key !== layout) {
         layout = key; blocks = [];
-        el.querySelectorAll('.tc-top,.tc-tool,.tc-bar,.tc-q,.tc-bed,.ar-s,.ar-b,.obi,.ygi.ob,.tc-msg.on,.lt-b,.ar-l.on').forEach(function (b) {
+        el.querySelectorAll('.tc-top,.tc-tool,.tc-bar,.tc-r4open,.tc-r4area,.tc-q,.tc-bed,.ar-s,.ar-b,.obi,.ygi.ob,.tc-msg.on,.lt-b,.ar-l.on').forEach(function (b) {
           var r = b.getBoundingClientRect();
           if (r.width && r.height && root.getComputedStyle(b).visibility !== 'hidden') blocks.push(r);
         });
@@ -160,7 +187,7 @@
       var height = near ? 49 : 38, at = fit((v.x + 1) * w / 2, (1 - v.y) * h / 2 - height, near ? 190 : 148, height, w, h, avoid);
       tag.hidden = !at; if (!at) return;
       avoid.push(at); tag.style.transform = 'translate(' + Math.round(at.left) + 'px,' + at.top + 'px)';
-      tag.classList.toggle('chika', near); if (near && !f.near && o.hint) o.hint(); f.near = near; f.bar.hidden = !near; f.bar.firstChild.style.width = f.hp * 100 / so.HP + '%';
+      tag.classList.toggle('chika', near); f.near = near; f.bar.hidden = !near || f.special; f.bar.firstChild.style.width = f.hp * 100 / so.HP + '%';
     }
     function drop(f, n, q) {
       var a = o.seen(f.x, 1.15, f.z), b = o.seen(q.x, q.y + 1.3, q.z);
@@ -172,7 +199,7 @@
         setTimeout(function () { e.remove(); }, ms);
       }
       var plus = document.createElement('strong'); plus.textContent = '＋' + n;
-      if (!opt.still) for (var i = -1; i <= 1; i++) fly(o.copy(f.b.id), b[0] - a[0] + i * 16, b[1] - a[1], 520 + i * 70);
+      if (!opt.still) for (var i = -1; i <= 1; i++) fly(o.copy(f.special ? C.KEY.ita.id : f.b.id), b[0] - a[0] + i * 16, b[1] - a[1], 520 + i * 70);
       fly(plus, -16, -92, 940);
     }
     function loot(items, at) {
@@ -198,6 +225,7 @@
     }
     async function fight(f, toi, q) {
       if (dead || asking || hit(q) !== f) return;
+      if (o.onHit) o.onHit();
       asking = true;
       var r;
       try { r = await toi({ teki: 1 }); } finally { asking = false; }
@@ -211,6 +239,12 @@
       return answer(f, r, q);
     }
     function answer(f, r, q) {
+      if (f.special) {
+        if (r.n) drop(f, r.n, q);
+        if (f.boxes) welcome(0, f.boxes);
+        f.boxes = null; f.hit = 0.25;
+        o.snd(r.n ? 'get' : 'tap'); return;
+      }
       var end = so.hurt(f, r.ok ? 2 : 1, q);
       if (r.n > 0) { f.n += r.n; drop(f, r.n, q); }
       o.snd(end && f.n ? 'win' : 'hit');
@@ -236,9 +270,9 @@
         f.t += dt; f[axis] += f.dir * dt * 0.48;
         if (f[axis] >= f.path[i + 2] || f[axis] <= f.path[i]) f.dir = -f.dir;
       }
-      var yaw = near ? Math.atan2(q.x - f.x, q.z - f.z) : f.alongX ? f.dir * Math.PI / 2 : f.dir > 0 ? 0 : Math.PI;
+      var yaw = !walk && near ? Math.atan2(q.x - f.x, q.z - f.z) : f.alongX ? f.dir * Math.PI / 2 : f.dir > 0 ? 0 : Math.PI;
       var turn = yaw - g.rotation.y;
-      g.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (opt.still ? 1 : Math.min(1, dt * 7));
+      g.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (walk || opt.still ? 1 : Math.min(1, dt * 7));
       f.hit = Math.max(0, f.hit - dt);
       var u = opt.still ? 0 : Math.sin(f.hit * Math.PI * 2), s = walk ? Math.sin(f.t * 6) : 0;
       g.position.set(f.x + (f.kx || 0) * u * 0.06, 0.76 + Math.abs(s) * 0.055 + u * 0.2, f.z + (f.kz || 0) * u * 0.06);
@@ -257,12 +291,19 @@
       if (!A) { kids.forEach(function (f) { if (f && (f.done || f.m.g.visible)) finish(f); }); return; }
       if (asking) return;
       var q = A.player, projected = false; avoid = null;
-      for (var i = 0; i < 2; i++) {
-        var f = kids[i], other = kids[1 - i];
+      var box = opt.nextBox && opt.nextBox();
+      for (var i = 0; i < (box ? 3 : 2); i++) {
+        var f = kids[i], other = kids[1 - i], special = i === 2 && box;
+        if (special && f && f.b.k !== box.k) {
+          var previous = f;
+          f = kids[i] = spawn(false, previous, null, box);
+          remove(previous);
+        }
+        if (special && f && f.on !== box.on) badge(f, box);
         if (!f || f.back && !f.done && Date.now() >= f.back) {
           if (f) remove(f);
-          f = kids[i] = spawn(i === 1, f, other); if (!f) continue;
-        } else if (dirty && !f.die && Math.abs(f.path[1]) < 16 && !clear(C, o.land(), f.path)) place(f, C, o.land(), other && other.path);
+          f = kids[i] = spawn(i === 1, f, other, special); if (!f) continue;
+        } else if (dirty && !f.die && (Math.abs(f.path[1]) < 16 ? !clear(C, o.land(), f.path) : blockedPath(f.path, o.solid))) place(f, C, o.land(), paths(f), o.solid);
         var d = Math.hypot(q.x - f.x, q.z - f.z);
         if (f.die && !f.done || d > 18) { if (f.done || f.m.g.visible) finish(f); continue; }
         f.m.g.visible = true;

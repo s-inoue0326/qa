@@ -33,23 +33,25 @@ async function play(small) {
   const buttons = [[0, 0, 360, 142], [5, 150, 300, 215], [16, 342, 164, 490], [158, 394, 234, 470], [246, 394, 342, 490], [0, 496, 360, 640]]
     .map(([left, top, right, bottom]) => ({ getBoundingClientRect: () => ({ left, top, right, bottom, width: right - left, height: bottom - top }) }));
   const el = { style: { getPropertyValue: () => '' }, clientWidth: 360, clientHeight: 640, querySelectorAll: selector => selector.includes('.tc-top') ? buttons : [], appendChild(e) { if (e.textContent) plus.push(e.textContent); } };
-  const b = B.run({ el, T3: T, C, SO, V, scene, opt: { small, have, nextBox: () => game.zaiNext(s), arrivals() {
+  const b = B.run({ el, T3: T, C, SO, V, scene, opt: { small, have, nextBox: () => game.zaiNext(s, '2027-01-01'), arrivals() {
       const boxes = {};
-      while (seen < game.zaiBox(s)) { const z = game.zaiAt(seen++); boxes[z.k] = z.n; }
+      while (seen < game.zaiBox(s)) { const z = game.zaiAt(seen++, s); boxes[z.k] = z.n; }
       return boxes;
     } }, refresh() {}, land: () => W, F: t => t, kana: t => t.replace(/[一-龥]+《([^》]+)》/g, '$1'),
     copy: element, snd() {}, msg(t) { msg = t; }, select(k) { pick = k; }, seen: () => [90, 270] });
   const tick = () => b.tick(A, 0.04);
   tick();
-  const [f, town] = b.kids, start = game.bricks(s, W.used()), sum = () => game.bricks(s, W.used()) - start;
-  check('庭と町に1体ずつ', b.kids.length === 2 && f.z < 16 && town.z > 18 && !f.tag.hidden && f.hp === 4);
+  const [f, town, special] = b.kids, start = game.bricks(s, W.used()), sum = () => game.bricks(s, W.used()) - start;
+  check('特別な材料の子が次の箱を知らせる', special.b.k === game.zaiNext(s).k && special.tag.innerHTML.includes('あと5'));
+  check('庭と町と特別な材料', b.kids.length === 3 && f.z < 16 && town.z > 18 && !f.tag.hidden && f.hp === 4);
   check('5歳はかな、小学生はふりがな', f.tag.innerHTML.includes(small ? 'きの ブロック' : '木《き》の ブロック'));
   check('この距離では体力をかくす', f.bar.hidden);
   const x0 = f.x, z0 = f.z;
   for (let i = 0; i < 15; i++) tick();
+  check('近くでも進む方を向く', Math.cos(f.m.g.rotation.y) * f.dir > 0.99);
   check('庭で歩く、近くに来るまで問題は出さない', x0 === f.x && z0 !== f.z && !b.hit(q) && !calls);
-  const add = triangles(f.m.g) + triangles(town.m.g);
-  if (!small) console.log('家・囲い・道・16区画すべて段3と2体', base, '→', base + add, '(+' + (100 * add / base).toFixed(2) + '%)');
+  const add = triangles(f.m.g) + triangles(town.m.g) + triangles(special.m.g);
+  if (!small) console.log('家・囲い・道・16区画レベル1と3体', base, '→', base + add, '(+' + (100 * add / base).toFixed(2) + '%)');
   check('三角形の増分は1割未満', add > 0 && add < base * 0.1);
   q.x = f.x + 1; q.z = f.z + 2; tick();
   check('近づくと体力を出す', b.hit(q) === f && !f.bar.hidden);
@@ -111,6 +113,11 @@ async function play(small) {
   const z = game.zaiAt(0);
   check('5問目の特別な材料は同じLootに1度だけ', game.zaiBox(s) === 1 && have[z.k] === z.n && game.zaiHave(s)[z.k] === z.n &&
     loot.length === 3 && loot[2].length === 2 && loot[2][0].n === per * 2 && loot[2][1].n === z.n);
+  check('5問で次の材料に変わる', b.kids[2].b.k === game.zaiNext(s).k && special !== b.kids[2]);
+  for (const k of ['shimo', 'kin']) {
+    game.zaiChoose(s, k, '2027-01-01'); tick();
+    check('箱を選び直すと子と札が変わる ' + k, b.kids[2].b.k === k);
+  }
   const path = town.path;
   q.x = town.x + 1; q.z = town.z + 2; tick();
   check('町でもたたける', b.hit(q) === town && path !== fresh.path);
