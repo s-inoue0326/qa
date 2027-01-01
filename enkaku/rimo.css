@@ -48,7 +48,7 @@ header:has(+#rm){max-width:480px;margin:0 auto;padding:6px 0}
 #rn{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;max-width:480px;margin:0 auto;pointer-events:none}body:has(#rn .box){padding-bottom:130px}#rn .box{margin:0;border:2px solid var(--r);box-shadow:0 4px 16px rgba(0,0,0,.3)}@media(max-height:620px){#rn .box{padding:6px 10px;font-size:13.5px;line-height:1.35}}
 #rm .rk b{white-space:normal;word-break:break-all;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.1;text-align:center}#rm .rk .ln2{font-size:13px}#rm .wide b,#rm .big b{max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis}
 /* ホーム画面に「しずめる」を置く（osu.js） */
-#pia{display:flex;flex-direction:column;gap:0;max-width:480px;margin:18px auto 0;font-weight:700;line-height:1.35}#pia small{font-weight:400;font-size:12.5px;color:var(--sub)}#pia+#osb{margin-top:8px}
+#pia,#asb{display:flex;flex-direction:column;gap:0;max-width:480px;margin:18px auto 0;font-weight:700;line-height:1.35}#pia small,#asb small{font-weight:400;font-size:12.5px;color:var(--sub)}#pia+#osb,#asb:not([hidden])+#pia{margin-top:8px}
 #osb{display:flex;width:100%;max-width:480px;margin:18px auto 0;font-size:15px}#osx{max-width:480px;margin:10px auto 0;scroll-margin-top:8px}.osb>b{font-size:17px}.osb .op{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.osb .op button{flex:1 1 auto}.osb [aria-pressed=true]{background:var(--b2);border-color:var(--b);box-shadow:inset 0 0 0 1px var(--b);font-weight:700}.osb ol{margin:10px 0;padding-left:1.5em}.osb li{padding:7px 0;line-height:1.6}.osb li .wide{margin-top:8px}.osb li input{width:100%;margin-top:8px}.osb .ok:empty{display:none}
 
 /* いっしょに解いた（「教えた」の印）の一覧。下から出る */
