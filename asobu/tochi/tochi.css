@@ -156,3 +156,14 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
   .tc-machie .tc-danpic canvas:first-child{max-width:136px}
   .tc-machie .big .tc-danpic canvas:first-child{max-width:80px}
 }
+/* ブロックの子。札もかけらも、指の行き先は変えない */
+.tc-buro,.tc-kakera{position:absolute;left:0;top:0;pointer-events:none;z-index:2}
+.tc-buro:not([hidden]){display:flex;align-items:center;justify-content:center;gap:3px;width:148px;height:38px;background:var(--pap);border:2px solid var(--line);border-radius:13px;box-shadow:0 2px 0 #41251266;white-space:nowrap;font-size:14px;line-height:1.2}
+.tc-buro canvas{width:26px;height:26px}
+.tc-buro i{position:absolute;left:18px;right:18px;top:36px;height:11px;border:2px solid var(--ink);border-radius:5px;background:var(--ink);overflow:hidden}
+.tc-buro i b{display:block;height:100%;background:#ff645f}
+.tc-kakera{transform:translate(-50%,-50%);font-size:28px;color:#ffed79;text-shadow:-2px -2px var(--ink),2px -2px var(--ink),-2px 2px var(--ink),2px 2px var(--ink)}
+.tc>canvas.tc-kakera{width:23px;height:23px;pointer-events:none}
+.tc-buro u{display:none;position:absolute;right:-42px;top:-4px;width:42px;height:42px;border-radius:50%;background:#2f86e8;border:3px solid #fff;box-shadow:0 2px 4px #0006;place-items:center;text-decoration:none}
+.tc-buro u svg{width:28px;height:28px}
+.tc-buro.chika u{display:grid}
