@@ -539,7 +539,7 @@
   var KMN = '';
   async function mtMati(again) {
     var n = window.Kyoka && !s.small ? Kyoka.mati(s) : 0, me = scene, k = GameSave.id() + ':' + n; if (!n || !again && KMN === k) return false; KMN = k; mtSay('おうちの ひとに みてもらうと、たいようが もっと ひかるよ。');
-    var r = await ask('<img src="' + TY.src('tomoru') + '" alt="" style="height:min(26vh,150px);display:block;margin:0 auto 8px">おうちの人に 紙を 見てもらうと、<br>太陽が もっと 光るよ！', ['👪 おうちの人', 'あとで']); if (r !== 0 || me !== scene || !await otona() || me !== scene) return false; Kyoka.tukeru(s, today()); await save(); goatPut(true); toast('太陽の 光が ふえたよ！'); return true;
+    var r = await ask('<img src="' + TY.src('tomoru') + '" alt="" style="height:min(26vh,150px);display:block;margin:0 auto 8px">おうちの人に 紙を 見てもらうと、<br>太陽が もっと 光るよ！', ['👪 おうちの人に 見せる', 'あとで']); if (r !== 0 || me !== scene || !await otona() || me !== scene) return false; Kyoka.tukeru(s, today()); await save(); goatPut(true); toast('太陽の 光が ふえたよ！'); return true;
   }
   async function matomeru(naosu) {
     var lv = s.live, p, r, P = { show: function (h) { var m = show(h); if (lv) s.live = lv; return m; } }; Matomete.css();
