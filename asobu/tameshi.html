@@ -16,7 +16,7 @@ label{display:flex;gap:12px;align-items:center;background:#22397a;border-radius:
 <main id="m"><div><h1>お子さんの今の続きを、写しで遊びます</h1>
 <label><input type="checkbox" id="j" checked><span>遊べる時間を30分つけて始める<br>（このお試しの中だけ）</span></label>
 <p id="n" role="status">読み込み中…</p><div id="l"></div>
-<ul><li>ここで何をしても、お子さんの記録・たまご・遊べる時間は変わりません。やめると消えます。</li><li>紙の写真の読み取りと「！」の報告は、お試しでは送られません。</li><li>夜でも遊べます。</li></ul></div></main>
+<ul><li>ここで何をしても、お子さんの記録・たまご・遊べる時間は変わりません。「リモコンへ」で終わると消えます。</li><li>紙の写真の読み取りと「！」の報告は、お試しでは送られません。</li><li>2台をつなぐ対戦は出ません。夜でも遊べます。</li></ul></div></main>
 <script src="../hikae/hikae.js?v=239"></script><script src="../enkaku/na.js?v=239"></script>
 <script>
 (function () {
@@ -29,6 +29,14 @@ label{display:flex;gap:12px;align-items:center;background:#22397a;border-radius:
     var l = DBS.map(function (n) { return PRE + n; }); try { (await indexedDB.databases()).forEach(function (d) { if (d.name.indexOf(PRE) === 0 && l.indexOf(d.name) < 0) l.push(d.name); }); } catch (e) {}
     var ok = await Promise.all(l.map(function (n) { return new Promise(function (r) { var q = indexedDB.deleteDatabase(n); q.onsuccess = function () { r(true); }; q.onerror = function () { r(false); }; setTimeout(function () { r(false); }, 4000); }); })); return ok.every(Boolean);
   }
+  // お試しは1度に1つ。鍵（Web Locks）は、このページを閉じるまで持つ。取れない時は、ほかのタブのお試しの写しに触らない
+  var mine = null; function one() {
+    if (mine === true) return Promise.resolve(true); if (!navigator.locks) return Promise.resolve(mine = true);
+    return new Promise(function (ok) { navigator.locks.request('oyatm', { ifAvailable: true }, function (l) { mine = !!l; ok(mine); return l ? new Promise(function () {}) : null; }).catch(function () { ok(false); }); });
+  }
+  // 枠で開くページが、どれも今の版（守りの js/tameshi.js をいちばん先に読む版）かを、新しく取り直して確かめる。古い写しが1つでもあれば始めない
+  var PAGES = ['', 'mini/', 'race/', 'tochi/', 'aruku/', 'toru/', 'piano/', 'dojo/', 'dojo/ju.html', 'dojo/hako5.html', 'jugyou/', 'yomu/', 'kirei/', 'tooku/', 'uketori.html'];
+  async function fresh() { var l = await Promise.all(PAGES.map(function (u) { return fetch(u || './index.html', { cache: 'reload' }).then(function (r) { return r.ok ? r.text() : ''; }); })); if (!l.every(function (t) { return /<script src="[^"]*js\/tameshi\.js/.test(t); })) throw new Error('新しい版が届いていません。10分ほど待ってください'); }
   function fill(name, store, rows) {
     return new Promise(function (ok, ng) { var q = indexedDB.open(PRE + name, 1); q.onupgradeneeded = function () { q.result.createObjectStore(store); }; q.onerror = function () { ng(q.error); };
       q.onsuccess = function () { var d = q.result, t = d.transaction(store, 'readwrite'), s = t.objectStore(store); rows.forEach(function (r) { s.put(r[1], r[0]); }); t.oncomplete = function () { d.close(); ok(); }; t.onerror = t.onabort = function () { d.close(); ng(t.error); }; }; });
@@ -42,13 +50,13 @@ label{display:flex;gap:12px;align-items:center;background:#22397a;border-radius:
   async function go(x) {
     say('「' + x.label + '」の記録を写しています…'); document.querySelectorAll('.k').forEach(function (b) { b.disabled = true; });
     try {
-      var r = await Promise.all([H.call('bkGet', [x.bk.id]).then(H.unpack), packs(), wipe()]), d = r[0], v = ((d.kids || []).filter(function (k) { return k[0] === x.who; })[0] || [])[1]; if (!v || !v.hero) throw new Error('この子の記録が、まだ届いていません'); if (!r[2]) throw new Error('前のお試しを片付けられません。ほかのタブのお試しを閉じてください');
+      var r = await Promise.all([H.call('bkGet', [x.bk.id]).then(H.unpack), packs(), wipe(), fresh()]), d = r[0], v = ((d.kids || []).filter(function (k) { return k[0] === x.who; })[0] || [])[1]; if (!v || !v.hero) throw new Error('この子の記録が、まだ届いていません'); if (!r[2]) throw new Error('前のお試しを片付けられません。ほかのタブのお試しを閉じてください');
       if ($('j').checked) { var m = v.mt = v.mt || { left: 0, g: {}, v: 2 }; m.left = Math.max(0, m.left || 0) + 1800; m.top = m.left; m.d = day(); delete m.end; }   // enkaku.js の jikan と同じ足し方
       await fill('kids_save', 'save', [[x.who, v]]); await fill('kids_kiroku', 'log', (d.kir || []).filter(function (k) { return String(k[0]).split('|')[0] === x.who; })); if (r[1]) await fill('kids_pack', 'p', [['mine', r[1]]]);
       Object.keys(d.ls || {}).forEach(function (k) { if (/^qa_piano/.test(k)) ses.setItem(PRE + 'L_' + k, d.ls[k]); });
       $('m').hidden = true; $('re').hidden = false; $('t').textContent = x.label + '（' + x.bk.at.slice(5) + ' までの写し）記録には入りません';
-      fr = document.createElement('iframe'); fr.title = 'お試しのゲーム'; fr.allow = 'camera; microphone; autoplay; screen-wake-lock; accelerometer; gyroscope'; fr.addEventListener('load', look); fr.src = 'index.html'; document.body.append(fr);
-    } catch (e) { say('始められませんでした（' + H.why(e) + '）。もう一度押してください。'); document.querySelectorAll('.k').forEach(function (b) { b.disabled = false; }); }
+      fr = document.createElement('iframe'); fr.title = 'お試しのゲーム'; fr.allow = 'camera; microphone; autoplay; screen-wake-lock; accelerometer; gyroscope'; fr.addEventListener('load', look); fr.src = './'; document.body.append(fr);
+    } catch (e) { await wipe(); $('m').hidden = false; $('re').hidden = true; say('始められませんでした（' + H.why(e) + '）。もう一度押してください。'); document.querySelectorAll('.k').forEach(function (b) { b.disabled = false; }); }
   }
   // 枠の中が、お試しの決まりの無いページへ出たら、すぐ閉じる
   function look() {
@@ -66,6 +74,7 @@ label{display:flex;gap:12px;align-items:center;background:#22397a;border-radius:
       K.forEach(function (x) { var b = document.createElement('button'), s = document.createElement('small'); b.className = 'k'; b.textContent = x.label + 'の続きで ためす'; s.textContent = x.g + '・' + x.bk.at.slice(5) + ' までの記録'; b.append(s); b.addEventListener('click', function () { go(x); }); $('l').append(b); }); say(K.length ? 'だれの続きで試しますか？' : 'お子さんの記録が、まだ届いていません。');
     } catch (e) { say('読み込めませんでした（' + H.why(e) + '）。'); var c = document.createElement('button'); c.className = 'k'; c.textContent = 'もう一度 読み込む'; c.addEventListener('click', list); $('l').append(c); }
   }
-  wipe(); list();
+  one().then(function (ok) { if (!ok) return say('ほかのタブで、お試しを開いています。そちらを閉じてから、このページを開き直してください。'); wipe(); list(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
 })();
 </script></body></html>
