@@ -60,17 +60,49 @@
 
   // ---- 動く物：正解した時だけ 動く（石切り機＝丸い のこぎりが 石の面を切る、ゴム＝みきの きずから 白いしるが うつわへ） ----
   function mk(L, ctx) { var T3 = ctx.T3, own = [], g = new T3.Group(), box = new T3.BoxGeometry(1, 1, 1); own.push(box); ctx.scene.add(g); L.o = { g: g, own: own, b: box, box: function (c, x, y, z, w, h, d) { var m = new T3.MeshLambertMaterial({ color: c }), e = new T3.Mesh(box, m); own.push(m); e.position.set(x, y, z); e.scale.set(w, h, d); g.add(e); return e; } }; return L.o; }
-  function end(L) { if (!L.o) return; if (L.o.g.parent) L.o.g.parent.remove(L.o.g); if (L.o.robo) L.o.robo.close(); (L.o.w || []).forEach(function (q) { if (q.g.parent) q.g.parent.remove(q.g); q.m.dispose(); }); (L.o.cut || []).forEach(function (e) { if (e.parent) e.parent.remove(e); }); L.o.own.forEach(function (x) { x.dispose(); }); L.o = L.go = null; }
+  function end(L) { if (!L.o) return; if (L.o.g.parent) L.o.g.parent.remove(L.o.g); if (L.o.robo) L.o.robo.close(); if (L.o.maru) L.o.maru.classList.remove('tc-sasu'); if (L.o.yubi) L.o.yubi.remove(); if (L.o.ya) { if (L.o.ya.parent) L.o.ya.parent.remove(L.o.ya); L.o.ya.dispose(); } (L.o.w || []).forEach(function (q) { if (q.g.parent) q.g.parent.remove(q.g); q.m.dispose(); }); (L.o.cut || []).forEach(function (e) { if (e.parent) e.parent.remove(e); }); L.o.own.forEach(function (x) { x.dispose(); }); L.o = L.go = null; }
   function front(W, p) { var d = [[0, 1], [1, 0], [-1, 0], [0, -1]].filter(function (d) { return !W.id(p[0] + d[0], p[1], p[2] + d[1]) && !W.id(p[0] + d[0] * 2, p[1], p[2] + d[1] * 2); })[0]; return d || [0, 1]; }   // 手前の あいている向き
   // 光る 小さなブロックの輪：まだ取っていない所の 手前の面を まわる。取ったら消える。かくれている所は、前の石を ほると出てくる
   //  着いてからの話は1つだけ（行くたびに 次の話。L.no＝何回目か、tabi_go.js が入れる）：1つ目を取った後、取らない子には 14秒たったら。問題の間は 時間を止める
   function open(W, p) { return [[0, 1], [1, 0], [-1, 0], [0, -1]].some(function (d) { return !W.id(p[0] + d[0], p[1], p[2] + d[1]); }); }
+  // ---- はじめの1つを取るまでの案内（本人 1/1「着いた後を先に直す」「ルールは丁寧に毎度説明し、それが実行されるまで毎度説明」） ----
+  //  その日に まだ1つも取っていない間だけ：レールルが 光るわくの横まで歩く → 止まっていたら 左の丸を指の絵でさす → わくの前に来たら「たたく」を指の絵でさす。取れるまで くり返す。取ったら やめて、帰り方を1回だけ言う
+  var SRC = typeof document !== 'undefined' && document.currentScript ? document.currentScript.src : '', YUBI = SRC.replace(/tochi\/[^/]*$/, '') + 'img/shizu/yubi.webp' + (SRC.match(/\?.*$/) || [''])[0];
+  var YA = [[0, 0.96], [0, 0.8], [0, 0.64], [0, 0.47], [-0.34, 0.3], [-0.17, 0.3], [0, 0.3], [0.17, 0.3], [0.34, 0.3], [-0.17, 0.15], [0, 0.15], [0.17, 0.15], [0, 0]];   // 下をさす 矢印（わくと同じ ブロック）
+  function yoko(W, p, f, at) { var r = null; [[2.2, 0.9], [1.7, 1.5]].forEach(function (k) { if (r) return; var l = [k[0], -k[0]].map(function (s) { return [p[0] + 0.5 + f[0] * k[1] + f[1] * s, p[2] + 0.5 + f[1] * k[1] + f[0] * s]; }).filter(function (q) { return [-0.4, 0.4].every(function (a) { return [-0.4, 0.4].every(function (b) { var x = Math.floor(q[0] + a), z = Math.floor(q[1] + b); return W.id(x, B - 1, z) && !W.id(x, B, z) && !W.id(x, B + 1, z); }); }); }); l.sort(function (a, b) { return Math.hypot(b[0] - at[0], b[1] - at[2]) - Math.hypot(a[0] - at[0], a[1] - at[2]); }); r = l[0] || null; }); return r; }   // わくの横の あいた所。主人公から遠い方（わくを かくさない）
+  function iu(ctx, s, sec) { if (ctx.msg) ctx.msg(s, sec); if (ctx.say) ctx.say(s.replace(/<br>/g, '')); }
+  function sasu(o, ctx, sel) { if (o.sel !== sel) { if (o.maru) o.maru.classList.remove('tc-sasu'); o.sel = sel; o.maru = sel && ctx.el && ctx.el.querySelector(sel); } if (o.maru && !o.maru.classList.contains('tc-sasu')) o.maru.classList.add('tc-sasu');   // 棒の class は 歩く土台が書きかえるので、消えていたら付け直す
+                                                     // 指の絵で ボタンをさす。sel＝無ければ しまう
+    var b = sel && ctx.el && ctx.el.querySelector(sel), r = b && b.getBoundingClientRect(), i = o.yubi; if (!r || !r.width) { if (i) i.style.display = 'none'; return; }
+    if (!i) { i = o.yubi = document.createElement('img'); i.src = YUBI; i.alt = ''; i.className = 'tc-yubi' + (ctx.still ? ' still' : ''); ctx.el.appendChild(i); } var e = ctx.el.getBoundingClientRect(); i.style.display = ''; i.style.left = r.left - e.left + r.width / 2 + 'px'; i.style.top = r.top - e.top + 'px';
+  }
+  function yaji(o, ctx, x, y, z) { o.ya.position.set(x, y + (ctx.still ? 0 : Math.abs(Math.sin(o.k * 3)) * 0.22), z); if (ctx.cam) { var c = ctx.cam.position, w = o.ya.parent.position; o.ya.rotation.y = Math.atan2(c.x - w.x - x, c.z - w.z - z); } }
+  function annai(L, dt, ctx, N, Y) {
+    var o = L.o, a = o.an, at, T3 = ctx.T3; if (!N || !Y || !Y.rec) return; if (a === undefined) { a = o.an = Y.rec.l.length ? null : { t: 0, tt: 0, st: 0, x: null }; } if (!a || !ctx.at || !o.w) return;
+    var ov = N.busy || ctx.el && ctx.el.querySelector('.tc-ov'); at = ctx.at();
+    if (Y.rec.l.length) {                                                       // 1つ取った：レールルは 帰る所へもどり、その上に矢印を出して 帰り方を1回言う
+      sasu(o, ctx, null); if (!a.fin) { a.fin = 1; o.iku = [L.back[0] - 1.2, L.back[1] - 1.4]; } if (o.ya) { o.ya.visible = a.fin > 1 && !ov; if (o.ya.visible) yaji(o, ctx, o.ro.x, B + 2.7, o.ro.z); }
+      if (ov) return; if (a.fin === 1 && o.got > 8.5) { a.fin = 2; iu(ctx, (Y.ore.length ? 'ひかる わくは、あと ' + Y.ore.length + 'こ あるよ。<br>' : '') + '帰《かえ》る 時《とき》は、レールルの ところへ。', 6); } else if (a.fin === 2 && o.got > 20) { o.ya.visible = false; o.an = null; } return;
+    }
+    if (ov) { sasu(o, ctx, null); if (o.ya) o.ya.visible = false; a.tt = 0; return; }
+    var g0 = Y.gem.apply(null, L.oreAt[0]) || Y.ore[0], g = g0, d = 1e9; if (!g0) return; Y.ore.forEach(function (q) { var e = Math.hypot(q.at[0] + 0.5 - at[0], q.at[2] + 0.5 - at[2]); if (e < d) { d = e; if (e < 3.2 && open(ctx.W, q.at)) g = q; } }); var near = !!(N.chikai && N.chikai()) && (a.near || d < 2.3), f = front(ctx.W, g.at);
+    if (!a.go) { a.go = 1; o.iku = yoko(ctx.W, g0.at, front(ctx.W, g0.at), at); }
+    if (!o.ya) { o.ya = new T3.InstancedMesh(o.b, o.wm, YA.length); o.ya.frustumCulled = false; YA.forEach(function (q, i) { o.ya.setMatrixAt(i, o.m4.makeScale(0.17, 0.17, 0.17).setPosition(q[0], q[1], 0)); o.ya.setColorAt(i, o.col.setRGB(1, 0.72, 0.12)); }); ctx.scene.add(o.ya); }
+    o.ya.visible = true; yaji(o, ctx, g.at[0] + 0.5 + f[0] * 0.8, g.at[1] + 1.1, g.at[2] + 0.5 + f[1] * 0.8);
+    if (!a.x || Math.hypot(at[0] - a.x[0], at[2] - a.x[1]) > 0.4) { a.x = [at[0], at[2]]; a.st = 0; } else a.st += dt;   // a.st＝止まっている秒
+    if (near !== a.near) { a.near = near; a.tt = near || !a.t ? 0 : 2; } a.t += dt; a.tt -= dt;
+    var K = N.walk && N.walk(), yw = Math.atan2(at[0] - g.at[0] - 0.5, at[2] - g.at[2] - 0.5), dy; if (K && K.cam && !near && !(a.said && (K.cam.hold || K.cam.mine))) { dy = Math.atan2(Math.sin(yw - K.cam.yaw), Math.cos(yw - K.cam.yaw)); if (!a.said) K.cam.snap(yw); else if (a.st > 2.5 && Math.abs(dy) > 0.35) a.mawa = 1; if (a.st < 0.3 || Math.abs(dy) < 0.05) a.mawa = 0; if (a.mawa) K.cam.yaw += Math.max(-dt * 1.2, Math.min(dt * 1.2, dy)); }   // 着いた時と、止まって困っている時は、わくの方を 画面に入れる
+    sasu(o, ctx, near ? '.ar-a' : a.st > 2.5 ? '.ar-s' : null);
+    if (a.tt <= 0) { a.tt = 9; iu(ctx, near ? '「たたく」を おしてね。<br>問題《もんだい》を 1つ とくと、もらえるよ！' : !a.said ? L.n + 'に ついたよ！<br>レールルに ついて いこう。' : 'ひだりの 丸《まる》を うごかして、<br>やじるしの 下《した》まで 行《い》こう。', 5); a.said = 1; }
+  }
+  // レールルが o.iku へ歩く。着いたら、いつもどおり こちらを向く
+  function aruku(o, dt, ctx) { if (!o.iku) return; var r = o.ro, g = o.robo.g, x = o.iku[0] - r.x, z = o.iku[1] - r.z, d = Math.hypot(x, z), s = Math.min(d, dt * 3); if (d < 0.02) { o.iku = null; g.position.y = r.y; return; } r.x += x / d * s; r.z += z / d * s; var h = Math.atan2(x, z); g.rotation.y = h; g.position.set(r.x, r.y + (ctx.still ? 0 : Math.abs(Math.sin(o.k * 9)) * 0.1), r.z); }
   function waku(L, dt, ctx) {
     var o = L.o, N = root.Tochi && root.Tochi.now, Y = N && N.yuku, T3 = ctx.T3, i; if (!(N && N.busy)) { o.t = (o.t || 0) + dt; if (o.got) o.got += dt; } o.k = (o.k || 0) + dt;
-    if (!o.han && (o.got > 1.2 || o.t > 14)) { o.han = 1; var h = L.HANASI[((L.no || 1) - 1) % L.HANASI.length]; if (ctx.msg) ctx.msg(h, 6); if (ctx.small && ctx.say) ctx.say(h.replace(/<br>/g, '')); }
+    if (!o.han && (o.got > 1.2 || !o.an && o.t > 14)) { o.han = 1; var h = L.HANASI[((L.no || 1) - 1) % L.HANASI.length]; if (ctx.msg) ctx.msg(h, 6); if (ctx.small && ctx.say) ctx.say(h.replace(/<br>/g, '')); }
     if (!o.w) { o.w = L.oreAt.map(function (p) { var g = new T3.Group(), m = new T3.InstancedMesh(o.b, o.wm = o.wm || mat(o, T3), 16); m.frustumCulled = false; g.add(m); g.visible = false; ctx.scene.add(g); return { g: g, m: m, p: p, f: null }; }); o.m4 = new T3.Matrix4(); o.col = new T3.Color();
-      if (L.part && root.TochiDeai) o.robo = root.TochiDeai.make({ T3: T3, scene: ctx.scene, part: L.part, x: L.back[0] - 1.2, y: B, z: L.back[1] - 1.4, ry: 0.8, ok: true, still: ctx.still }); }   // 着いた所の 左に レールルが 待っている。そばへ行くと「帰る」のボタン
-    if (o.robo) { var a = ctx.at ? ctx.at() : [0, 0, 0]; o.robo.tick(dt, { x: a[0], z: a[2], cam: ctx.cam }); }
+      if (L.part && root.TochiDeai) o.robo = root.TochiDeai.make(o.ro = { T3: T3, scene: ctx.scene, part: L.part, x: L.back[0] - 1.2, y: B, z: L.back[1] - 1.4, ry: 0.8, ok: true, still: ctx.still }); }   // 着いた所の 左に レールルが 待っている。そばへ行くと「帰る」のボタン
+    annai(L, dt, ctx, N, Y); if (o.robo) { var a = ctx.at ? ctx.at() : [0, 0, 0]; o.robo.tick(dt, { x: a[0], z: a[2], cam: ctx.cam }); aruku(o, dt, ctx); }
     o.w.forEach(function (q) { var on = (!Y || !!Y.gem(q.p[0], q.p[1], q.p[2])) && open(ctx.W, q.p); if (on && !q.f) { q.f = front(ctx.W, q.p); q.g.position.set(q.p[0] + 0.5 + q.f[0] * 0.54, q.p[1] + 0.5, q.p[2] + 0.5 + q.f[1] * 0.54); q.g.rotation.y = Math.atan2(q.f[0], q.f[1]); } q.g.visible = on; if (!on) return;
       for (i = 0; i < 16; i++) { var s = i % 4 / 4 - 0.375, k = i >> 2, x = [s, 0.46, -s, -0.46][k], y = [0.46, -s, -0.46, s][k], u = ctx.still ? 0.6 : Math.pow(0.5 + 0.5 * Math.cos((i / 16 - o.k * 0.55) * Math.PI * 4), 2), z = 0.11 + u * 0.1; o.m4.makeScale(z, z, z).setPosition(x, y, u * 0.05); q.m.setMatrixAt(i, o.m4); q.m.setColorAt(i, o.col.setRGB(1, 0.62 + u * 0.36, 0.08 + u * 0.6)); } q.m.instanceMatrix.needsUpdate = true; q.m.instanceColor.needsUpdate = true; });
   }
