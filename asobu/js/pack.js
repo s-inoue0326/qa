@@ -141,11 +141,11 @@
   }
   function take(t) { var l = null; try { l = clean(JSON.parse(t)); } catch (e) {} if (!l) return false; G = l; raw = t; mix(); return true; }
   // 小さい子に届いた紙（親のリモコンから。yomikomi.js の chii）：字の問題は持たず、「どの種類の、どの段か」だけ。題が chi5:種類:段。宿題の並び（L）には絶対に入れない＝どの子にも字の問題として出ない
-  var CH = [], CHI = /^chi5:(ten|musubi|meiro|kazu|onaji|kotoba):(\d)$/;
+  var CH = [], HT = [], CHI = /^chi5:(ten|musubi|meiro|kazu|onaji|kotoba):(\d)$/;
   // 1冊を少しずつ届けた紙（toru/hon.js）：日付の所に「9・1日のページ数・本の番号2けた-ページ4けた」を入れて送る（中継を変えずに、順番と1日の量を運ぶため）。ここで、ふつうの日付（番号の年月日）と hon＝{ b 本, n 1日のページ数, i 何ページ目 } に直す
   var HON = /^9([1-9])(\d\d)-(\d\d)-(\d\d)$/;
   function hon(p) { var m = HON.exec(p.d); return m ? Object.assign({}, p, { d: '20' + p.id.slice(1, 7).replace(/(..)(..)(..)/, '$1-$2-$3'), hon: { b: m[2], n: +m[1], i: +(m[3] + m[4]) } }) : p; }
-  function mix() { var l = G.concat(M).map(hon); L = l.filter(function (p) { return !/^chi\d/.test(p.t); }); CH = l.filter(function (p) { return CHI.test(p.t); }).map(function (p) { var m = CHI.exec(p.t); return { id: p.id, d: p.d, k: m[1], lv: +m[2], i: p.hon ? p.hon.i : 0 }; }).sort(function (a, b) { return a.i || b.i ? a.i - b.i : a.d !== b.d ? (a.d < b.d ? 1 : -1) : a.id < b.id ? 1 : -1; }); }
+  function mix() { var l = G.concat(M).map(hon); L = l.filter(function (p) { return !/^(chi\d|hon5:)/.test(p.t); }); HT = l.filter(function (p) { return /^hon5:/.test(p.t); }); CH = l.filter(function (p) { return CHI.test(p.t); }).map(function (p) { var m = CHI.exec(p.t); return { id: p.id, d: p.d, k: m[1], lv: +m[2], i: p.hon ? p.hon.i : 0 }; }).sort(function (a, b) { return a.i || b.i ? a.i - b.i : a.d !== b.d ? (a.d < b.d ? 1 : -1) : a.id < b.id ? 1 : -1; }); }
   // ---- 取り込みページで作った分。mine＝{ v: 1, packs, sent: { 番号: 1 } }（sent＝ドライブに送ってある、またはそこから来た） ----
   function rd(k) { return db('readonly', function (s) { return s.get(k); }); }
   function wr(k, v) { return db('readwrite', function (s) { return s.put(v, k); }); }
@@ -177,6 +177,6 @@
     return own().then(function (o) { if (o.packs.length) tell(); }).catch(function () {}).then(function () { return raw ? 0 : rd('main').then(function (t) { if (t && !raw && take(t)) tell(); }).catch(function () {}); }).then(function () { return fetch(URL, { cache: 'no-cache' }); })
       .then(function (r) { if (!r.ok) throw new Error('packs ' + r.status); return r.text(); }).then(function (t) { if (t !== raw && take(t)) { tell(); return wr('main', t); } }).catch(function () { at = 0; });
   }
-  var Pack = { out: function (id) { return OUT.indexOf(id) >= 0; }, load: load, clean: clean, why: why, make: make, like: like, hit: hit, fams: fams, kumi: kumi, easy: easy, part: part, hissan: hissan, hide: hide, all: function () { return L; }, chi: function () { return CH; }, set: function (j) { G = clean(j) || []; mix(); }, len: len, LONG: LONG, calc: calc, add: add, book: book, page: page, SORT: SORT, books: books, addBook: addBook, setBook: setBook, sync: sync, own: own, get: rd, put: wr, mod: function (k, f) { var out; return db('readwrite', function (s) { var q = s.get(k); q.onsuccess = function () { out = f(q.result); s.put(out, k); }; return q; }).then(function () { return out; }); }, del: function (k) { return db('readwrite', function (s) { return s.delete(k); }); } };
+  var Pack = { out: function (id) { return OUT.indexOf(id) >= 0; }, load: load, clean: clean, why: why, make: make, like: like, hit: hit, fams: fams, kumi: kumi, easy: easy, part: part, hissan: hissan, hide: hide, all: function () { return L; }, chi: function () { return CH; }, hons: function () { return HT; }, set: function (j) { G = clean(j) || []; mix(); }, len: len, LONG: LONG, calc: calc, add: add, book: book, page: page, SORT: SORT, books: books, addBook: addBook, setBook: setBook, sync: sync, own: own, get: rd, put: wr, mod: function (k, f) { var out; return db('readwrite', function (s) { var q = s.get(k); q.onsuccess = function () { out = f(q.result); s.put(out, k); }; return q; }).then(function () { return out; }); }, del: function (k) { return db('readwrite', function (s) { return s.delete(k); }); } };
   if (typeof module !== 'undefined') module.exports = Pack; else root.Pack = Pack;
 })(this);
