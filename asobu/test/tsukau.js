@@ -1,4 +1,5 @@
 // 使っていないボタンを教える（js/tsukau.js）の点検。PLAYWRIGHT=… node asobu/test/tsukau.js <qaフォルダ> <写真の出力先> [820x1180 など]
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 var fs = require('fs'), path = require('path'), http = require('http'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_tsukau', bad = 0, X = require('../js/tsukau.js');
 var SIZE = process.argv[4] ? process.argv[4].split(',') : ['820x1180', '1080x750', '390x844', '667x375'], MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' };
 function ng() { bad++; console.log.apply(console, ['NG'].concat([].slice.call(arguments))); } function eq(a, b, t) { if (a !== b) ng(t, a, '≠', b); }

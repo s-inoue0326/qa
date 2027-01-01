@@ -1,4 +1,5 @@
 // 本物の島・海・雪で、めずらしい宝箱（js/mezura.js）が、出て・追うと逃げて・つかまって・消えるか。node asobu/test/mezura_mini.js . [写真の置き場]   G=shima,kusa,nihon  KIND=kin  （小2・小3は紙の時間だけ3Dに入り、中では宝箱も出ないので、5歳で見る）
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3];
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };

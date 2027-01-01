@@ -1,5 +1,6 @@
 // 正しい答えを入れたのに不正解になる書き方が無いか（3.0・3時05分・全角・単位・あまり・分数）と、ちがう答えが通らないか（2026-12-29）
 //   node asobu/test/kazu.js .            NOVIEW=1 で画面を省く
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], Q = require('../js/quiz.js'), P = require('../js/pack.js');
 let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };
 const D = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), ID = 't' + D.slice(2).replace(/-/g, '') + '0000cf';

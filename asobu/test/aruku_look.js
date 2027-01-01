@@ -1,5 +1,6 @@
 // PLAYWRIGHT=… node asobu/test/aruku_look.js <qaフォルダ> <出力先> … 歩く時に足が動くか。設定（ふつう・動きを止める・落ち着いて）×向き×歩く／走る×動かし方（十字ボタン・指・キー）。男の子・女の子・ダンジョンも。1コマずつの写真も残す
 // 2026-12-27 本人の指摘が2回：「棒立ちのまま動いている」。2回目の原因は「落ち着いて遊べる設定」で足まで止めていたこと。点検は、必ず息子さんと同じ設定でも行う
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_aruku', bad = 0; fs.mkdirSync(OUT, { recursive: true });
 var MT = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }

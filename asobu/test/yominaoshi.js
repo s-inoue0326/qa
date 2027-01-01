@@ -1,5 +1,6 @@
 // 撮っている途中で、向きを変える・ページが読み直される、があっても、初めの撮影へ戻らない（お子さんの報告 2026-12-31）
 // PLAYWRIGHT=… node asobu/test/yominaoshi.js <qaフォルダ> [写真の出力先]
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], TMP = fs.mkdtempSync('/tmp/yomina');
 let bad = 0; const is = (k, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' }, W = { make: [], n: 0 };

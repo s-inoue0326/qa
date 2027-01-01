@@ -1,5 +1,6 @@
 // 家族の街（題の画面から開く方）の声と、歩く街の人数がその場でふえるか（2026-12-30 お子さんの報告「これは何の世界ですか」）
 //   PLAYWRIGHT=playwright node asobu/test/shu_koe.js <qaフォルダ> <出力先>    SIZES=768x894。外（中継）へは出ない：Hikae を模型に替え、ほかの所への通信は止める
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 var fs = require('fs'), path = require('path'), http = require('http'), bad = 0;
 var KIND = ['ie', 'mise', 'kouen', 'eki', 'pan', 'ike', 'gakko', 'ie2', 'hatake', 'tosho', 'mansion', 'fusha', 'byoin', 'tokei', 'shiro'], MON = ['k061', 'k200', 'k040', 'k102', 'k006', 'k185', 'k018'];
 function ck(k, ok, v) { if (!ok) bad++; console.log((ok ? 'ok ' : 'NG ') + k + (v == null ? '' : ' ' + JSON.stringify(v))); }
