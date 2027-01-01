@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   var P = { field: null, map: null, onMap: null, onUse: null }, cur = null, used = false, polling = false;
-  var BACK = /^(もどる|やめる|とじる|このまま|まだ|(1つ )?とばす|わかった)$/;
+  var BACK = /^(もどる|やめる|とじる|このまま|まだ|とばす|わかった)$/;
   function vis(b) { var r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !b.disabled && getComputedStyle(b).visibility !== 'hidden'; }
   function layer() { return Array.prototype.slice.call(document.querySelectorAll('.ov,.tcq')).pop() || document.getElementById('app'); }
   function inField() { return P.field && !document.querySelector('.ov,.tcq'); }
@@ -21,7 +21,7 @@
   function point(e) { e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 99 })); }
   function a() {
     var t = document.querySelector('.tim .rg'); if (t) return point(t.closest('.tim'));      // よける合図
-    var o = layer(), k = o.querySelector('.talk'); if (k) return k.click();                  // 話を すすめる
+    var o = layer(), k = o.querySelector('.talk'); if (k) return ok() && cur.classList.contains('skip') ? cur.click() : k.click();                  // 話を すすめる
     if (!ok()) { var l = list(); if (l.length !== 1) return mark(first()); mark(l[0]); }        // わくが無いときは、まず わくを出す（まちがえて押さないように）
     var b = cur; if (b.closest('.wall')) point(b); else b.click();
   }

@@ -1,4 +1,5 @@
 // 困った事を声で知らせるボタン（js/houkoku.js）。node asobu/test/houkoku.js ルート [出力先] … 偽のマイクと偽の中継で、押す→話す→届く→続きから まで通す
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 var fs = require('fs'), path = require('path'), http = require('http'), zlib = require('zlib'), X = require('../js/houkoku.js'), bad = 0, ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], pw = require(process.env.PLAYWRIGHT || 'playwright'); if (OUT) fs.mkdirSync(OUT, { recursive: true });
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
 var t = new Date(2026, 11, 29, 10, 0).getTime(); is('はじめて', X.may([], t), ''); is('さっき送った', X.may([t - 30000], t), 'rest'); is('1分たった', X.may([t - 61000], t), ''); is('1日10件まで', X.may([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (i) { return t - i * 100000; }).reverse(), t), 'day'); is('前の日は数えない', X.may([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (i) { return t - 864e5 - i; }), t), '');

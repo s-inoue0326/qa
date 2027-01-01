@@ -1,5 +1,6 @@
 // 町の「世界の とびら」の大きい門。node asobu/test/mon.js . [写真の置き場]（VP=1024x670）
 //   絵が読めない時に読み直し続けない・前の門の所で終えた子が動ける・下の道からも 矢じるしが見える・近づくと開く・一覧と同じ とびら・家の看板とぶつからない
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], V = (process.env.VP || '1024x670').split('x').map(Number);
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' }, D = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10); let ng = 0, non = 0, hit = 0;
 const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };
