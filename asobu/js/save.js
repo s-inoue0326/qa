@@ -36,8 +36,6 @@
   root.GameSave = {
     MAX: 4,
     vol: function (v) { try { localStorage.setItem('kids_vol', v); } catch (e) {} },   // 音の大きさを ピアノのページ（piano/oto.js）へ伝える
-    // ピアノの練習で あげたコインの合計（piano/idol.js の gift）。だれの分かは、地図を開いた時の記録の名前（kids_who）で分ける
-    pianoCoin: function () { try { localStorage.setItem('kids_who', KEY); var o = JSON.parse(localStorage.getItem('qa_piano')), n = Math.floor(+(o && o.idol && o.idol.gt || {})[KEY]); return n > 0 && n < 1e7 ? n : 0; } catch (e) { return 0; } },
     kyoku: function () { try { return !!localStorage.getItem('kids_kyoku'); } catch (e) { return false; } },   // この端末だけに届いた曲があるか（お知らせ pianokyoku）
     piano: function () { try { return !!(localStorage.getItem('qa_piano') || localStorage.getItem('qa_piano_tameshi')); } catch (e) { return false; } },   // ピアノをこの端末で使ったか（はじめの画面の入口）
     all: function () { return slow(tx('readonly', function (s) { var o = { result: [] }; s.openCursor().onsuccess = function (e) { var c = e.target.result; if (c) { o.result.push({ id: c.key, v: c.value }); c.continue(); } }; return o; })).then(function (l) { return l.filter(function (x) { return !/^old_/.test(x.id); }); }); },   // old_ は、試し版（?v=31）が ここに置いた写し

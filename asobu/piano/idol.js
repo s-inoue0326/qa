@@ -10,12 +10,13 @@
   function ymd(t) { return new Date((t == null ? Date.now() : t) + 9 * 3600000).toISOString().slice(0, 10); }
   function fix(o) {   // こわれた・欠けた記録でも止まらない
     var r = { on: 0, intro: 0, mute: 0, now: CO[1], sec: {}, n: {}, day: {} }, b = function (x) { return x && typeof x === 'object' ? x : {}; }; o = b(o); r.on = o.on ? 1 : 0; r.intro = o.intro ? 1 : 0; r.mute = o.mute ? 1 : 0; if (ALL.indexOf(o.now) >= 0) r.now = o.now;
-    ALL.forEach(function (c) { r.sec[c] = Math.max(0, +b(o.sec)[c] || 0); r.n[c] = Math.max(0, Math.min(max(c), Math.floor(+b(o.n)[c] || 0))); if (typeof b(o.day)[c] === 'string') r.day[c] = b(o.day)[c]; }); Object.keys(b(o.gt)).forEach(function (k) { var x = Math.floor(+o.gt[k]); if (x > 0 && x < 1e7) (r.gt = r.gt || {})[k] = x; }); if (typeof b(o.gf).d === 'string') r.gf = { d: o.gf.d, n: Math.max(0, +o.gf.n || 0) }; return r;
+    ALL.forEach(function (c) { r.sec[c] = Math.max(0, +b(o.sec)[c] || 0); r.n[c] = Math.max(0, Math.min(max(c), Math.floor(+b(o.n)[c] || 0))); if (typeof b(o.day)[c] === 'string') r.day[c] = b(o.day)[c]; }); if (typeof b(o.gf).d === 'string') r.gf = { d: o.gf.d, n: Math.max(0, +o.gf.n || 0) }; return r;
   }
   function add(o, sec) { sec = Math.round(sec); if (sec > 0) o.sec[o.now] += sec; }
-  // 1回ひくごとの ごほうび（本人 2027-01-01「練習が1回終わったごとに、ちょっとした報酬を」）。モンタマの コイン。えらんだ曲の所を さいごまで ひいたら FIN、とちゅうや「すきに ひく」は SEC秒 鳴っていたら MID。1日 PER回まで。あげた合計 gt（モンタマの記録の名前ごと）を、練習の記録といっしょに1回で保存する。モンタマは、自分の記録にある「受け取った合計」との差だけを受け取る（ui.js の pianoCoin）。だから、とちゅうで閉じても、保存に失敗しても、二重にも 無くなりもしない
-  var COIN = { FIN: 10, MID: 3, SEC: 20, PER: 5 };
-  function gift(o, fin, sec, day, who) { var n = fin ? COIN.FIN : sec >= COIN.SEC ? COIN.MID : 0, d = o.gf && o.gf.d === day ? o.gf : { d: day, n: 0 }; if (!n || d.n >= COIN.PER) return 0; o.gf = { d: day, n: d.n + 1 }; o.gt = Object.assign({}, o.gt); o.gt[who] = (o.gt[who] || 0) + n; return n; }
+  // 1回ひくごとの ごほうび（本人 2027-01-01「練習が1回終わったごとに、ちょっとした報酬を」）。その子の そだちが 少し多く進む。えらんだ曲の所を さいごまで ひいたら FIN、とちゅうや「すきに ひく」は SEC秒 鳴っていたら MID。1日 PER回まで
+  // モンタマの コインは まだ渡さない：記録の置き場が2つに分かれ、二重・消えるが起きる（Astra3 2027-01-01、レビュー/astra3_受け口/piano_ryote/r2_answer.md）。作る時は、その6つを先に読む
+  var GOHOBI = { FIN: 10, MID: 3, SEC: 20, PER: 5 };
+  function gift(o, fin, sec, day) { var n = fin ? GOHOBI.FIN : sec >= GOHOBI.SEC ? GOHOBI.MID : 0, d = o.gf && o.gf.d === day ? o.gf : { d: day, n: 0 }; if (!n || d.n >= GOHOBI.PER) return 0; o.gf = { d: day, n: d.n + 1 }; o.sec[o.now] += n; return n; }
   function full(o, c) { return o.n[c] < max(c) && o.sec[c] >= NEED[o.n[c]]; }
   function ready(o, c, d) { return full(o, c) && (Core.FREE || o.day[c] !== d); }   // FREE＝さわれる見本だけ
   function open(o, c, d) { if (!ready(o, c, d)) return false; o.n[c]++; o.day[c] = d; return true; }
@@ -23,7 +24,7 @@
   function did(o) { return ALL.filter(function (c) { return o.n[c] > 0; }); }   // 1つでも 育った子
   function live(o) { return did(o).length > 2; }
   function trio(o, all) { var a = [o.now].concat(did(o).sort(function (x, y) { return o.sec[y] - o.sec[x]; }), CO); return a.filter(function (c, i) { return (all || RS.indexOf(c) >= 0) && a.indexOf(c) === i; }).slice(0, 3); }   // ライブに出る3人。まん中は きょうの子
-  var Core = { CO: CO, ALL: ALL, RS: RS, max: max, did: did, trio: trio, NEED: NEED, ymd: ymd, fix: fix, add: add, full: full, ready: ready, open: open, bar: bar, live: live, COIN: COIN, gift: gift };
+  var Core = { CO: CO, ALL: ALL, RS: RS, max: max, did: did, trio: trio, NEED: NEED, ymd: ymd, fix: fix, add: add, full: full, ready: ready, open: open, bar: bar, live: live, GOHOBI: GOHOBI, gift: gift };
 
   // ---- 場面 ---- c＝{ V, show, D, save, begin, erabu, mine, oya, leave, stop, live, mood }
   function ui(c) {
@@ -122,16 +123,16 @@
     }
     function lab() { return has(O().now) ? '📖 おはなしを 見る' : '🎁 そだった！ 見る'; }
     function mini() { return '<i class="pet2 bm">' + bl(O().now, 'all') + '</i>'; }
-    // 弾く画面が止まった時に1回だけ（index.html の stash）。保存できた時だけ「あげた」と見せる
-    function pay1(fin, sec) { var o = O(), a = o.gf, b = o.gt; got = gift(o, fin, sec, ymd(), c.who()); if (got && !c.save()) { got = 0; o.gf = a; o.gt = b; } }
+    // 弾く画面が止まった時に1回だけ（index.html の stash）
+    function pay1(fin, sec) { got = { n: gift(O(), fin, sec, ymd()), fin: fin }; }   // 保存は index.html が、ほかの記録といっしょに1回でする
     // 弾いた後・育った後（秒は index.html が add してある）。ここから すぐ、つぎの曲を えらべる
     function after(o1) {
       var o = O(), id = o.now; rec = o1; if (ready(o, id, ymd())) return grow(); var done = o.n[id] >= max(id), S = has(id), wt = full(o, id);
       draw(o.n[id] > 1 ? 'stg' : 'kyo', '<div class="pl">' + bl(id, 'all') + '</div>' + box(id, 2, done ? 'きみの ピアノで おどるの、大すき！' : wt ? S ? 'もう つぎの ぶんまで たまったよ！ つづきは、べつの 日に ひらくね。' : 'もう つぎの ぶんまで たまったよ！ また べつの 日に そだつね。' : S ? 'ひいて くれて ありがとう！ もう すこしで おはなしが ひらくよ。' : 'ひいて くれて ありがとう！ きみの ピアノ、だいすき。', '🎵 きょくを えらんで ひく', pay() + goal() + faces() + '<div class="bks"><button class="bk" id="n">🎹 すきに ひく</button><button class="bk" id="b">おしまい</button></div>'), S ? 2 : 0); dance(); mood();
       on('#g', function () { hush(); c.notes(this, 1); }); on('#n', function () { c.begin(this, 0, 1); }); on('#b', S || live(o) ? road : home);
     }
-    // もらった コイン（1回だけ 見せる）
-    var got = 0; function pay() { var n = got; got = 0; return n ? '<p class="pay"><img src="../../game/items/coin.webp" alt="コイン"><b>＋' + n + '</b><span>モンタマで つかえるよ</span></p>' : ''; }
+    // 今の回の ごほうび（1回だけ 見せる）
+    var got = null; function pay() { var g = got; got = null; return g && g.n ? '<p class="pay">🎁 <span>' + (g.fin ? 'さいごまで ひいた' : 'ひいた') + ' ごほうび！ そだち</span><b>＋' + g.n + '</b></p>' : ''; }
     // 気もち（おしても おさなくてもよい。おうちの方への記録に残る）
     var rec = null; function faces() { return rec ? '<div class="md"><span>どうだった？</span><button data-m="2" aria-label="たのしい">😊</button><button data-m="1" aria-label="ふつう">😐</button><button data-m="0" aria-label="いやだった">😞</button></div>' : ''; }
     function mood() { all('[data-m]', function (e) { e.onclick = function () { rec.mood = +e.dataset.m; c.save(); all('[data-m]', function (b) { b.classList.toggle('on', b === e); }); }; }); }

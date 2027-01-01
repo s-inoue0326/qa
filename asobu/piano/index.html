@@ -73,7 +73,7 @@ main.idol{max-width:none;padding:0}.idb{display:flex;align-items:center;gap:14px
   function read() { try { var o = JSON.parse(localStorage.getItem(KEY)); if (o && o.days) return o; } catch (e) {} return { set: null, days: [], why: null }; }
   function save() { D.days = D.days.slice(-60); try { localStorage.setItem(KEY, JSON.stringify(D)); return true; } catch (e) { console.error(e); return false; } }
   // モンタマ・ライブ！（idol.js）。D.idol.on の間だけ、はじめの画面・ひく・おんぷ・終わりが、そちらの場面になる。元の相棒（ユニコたち）へは、いつでも戻れる
-  var ID = window.Idol && window.IdolHanashi ? Idol.ui({ V: V, D: function () { if (!D.idol || !D.idol.sec) D.idol = Idol.fix(D.idol); return D; }, save: save, show: show, stop: stop1, leave: top, oya: oya, back: location.hash === '#m' ? function () { location.href = '../'; } : null, begin: function (b, k, more) { begin(b, k, more ? lastTill : 0); }, who: function () { try { return localStorage.getItem('kids_who') || 'main'; } catch (e) { return 'main'; } }, notes: function (b, all) { all || mine().length ? erabu() : begin(b, Kyoku.list[0]); }, live: function () { var g = shown, n = gen, go = function (u) { if (g !== shown || n !== gen || document.hidden || busy === gen || stop1()) return; if (u && u.blob) return ID.song(u); var m = mine()[0]; live(m ? Kyoku.cut(m, m.part.length) : Kyoku.list[0]); }; if (window.Uta) Uta.get().then(go, function () { go(); }); else go(); } }) : null, lastTill = 0;
+  var ID = window.Idol && window.IdolHanashi ? Idol.ui({ V: V, D: function () { if (!D.idol || !D.idol.sec) D.idol = Idol.fix(D.idol); return D; }, save: save, show: show, stop: stop1, leave: top, oya: oya, back: location.hash === '#m' ? function () { location.href = '../'; } : null, begin: function (b, k, more) { begin(b, k, more ? lastTill : 0); }, notes: function (b, all) { all || mine().length ? erabu() : begin(b, Kyoku.list[0]); }, live: function () { var g = shown, n = gen, go = function (u) { if (g !== shown || n !== gen || document.hidden || busy === gen || stop1()) return; if (u && u.blob) return ID.song(u); var m = mine()[0]; live(m ? Kyoku.cut(m, m.part.length) : Kyoku.list[0]); }; if (window.Uta) Uta.get().then(go, function () { go(); }); else go(); } }) : null, lastTill = 0;
   // 開くたびに、はじめは必ずモンタマ・ライブ！（本人 12-31「アイドルは？」：相棒えらびが先に出て、入口に気づけなかった）。ユニコたちへ替えるのは、題の小さいボタンから、そのページを開いている間だけ
   if (ID) { D.idol = Idol.fix(D.idol); D.idol.on = 1; }   // idol.js が読めない時は、育ちの記録をそのまま残す
   function idol() { return !!ID && !!D.idol && !!D.idol.on; }
@@ -153,7 +153,13 @@ main.idol{max-width:none;padding:0}.idb{display:flex;align-items:center;gap:14px
   }
 
   // 答える前に離れても、弾いていた分は残す
-  function stash() { var c = cur; if (!c) return; if (c.idol && !c.paid) { c.paid = true; ID.add(c.now ? c.now.R.sec : c.sec || 0); ID.gift(!!(c.on && c.i >= (c.tot || c.on.n.length)), c.now ? c.now.R.sec : c.sec || 0); if (c.now && c.now.R.sec >= 1) c.now.keep(null); save(); } if (c.on && (c.i || c.hn) && !c.did) { c.did = true; (D.onpu = (D.onpu || []).slice(-60)).push({ at: Date.now(), id: c.on.id, i: c.i, sec: Math.round(now() - c.from), hn: c.hn || 0, z: c.z || [], v: c.v || 0, te: c.te || 'r', h: c.h || [] }); save(); } if (c.now && c.now.R.n > 2) c.now.keep(null); if (c.r.length) { D.days.push(pack(c)); save(); } }
+  // 今の回を記録に足す。そだち・ごほうび・おんぷの記録・1日の記録を全部そろえてから、1回だけ保存する（とちゅうまでの記録を残さない）
+  function stash() {
+    var c = cur, w = false; if (!c) return;
+    if (c.idol && !c.paid) { var s = c.now ? c.now.R.sec : c.sec || 0; c.paid = w = true; ID.add(s); ID.gift(!!(c.on && c.i >= (c.tot || c.on.n.length)), s); if (c.now && s >= 1) c.now.keep(null); }
+    if (c.on && (c.i || c.hn) && !c.did) { c.did = w = true; (D.onpu = (D.onpu || []).slice(-60)).push({ at: Date.now(), id: c.on.id, i: c.i, sec: Math.round(now() - c.from), hn: c.hn || 0, z: c.z || [], v: c.v || 0, te: c.te || 'r', h: c.h || [] }); }
+    if (c.now && c.now.R.n > 2) c.now.keep(null); if (c.r.length) { D.days.push(pack(c)); w = true; } if (w) save();
+  }
   function pack(c) { return { at: c.at, k: c.k, d: c.d, r: c.r, more: c.more, mood: null, dbg: c.dbg }; }
 
   // ---- 音の もよう ----（横＝時間、たて＝音の高さ）
