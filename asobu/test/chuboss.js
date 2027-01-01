@@ -4,10 +4,12 @@ function ng() { bad++; console.log.apply(console, ['NG'].concat([].slice.call(ar
 function pic(p, T) { if (!fs.existsSync(D + '/img/' + p + '.webp')) ng(T, '絵が無い', p); }
 var CH = [A.tale.one].concat(A.tale.list), n = 0;
 var put = function (s, w, k, m) { s.clear = w || k ? 8 : m.after; if (w) s.tale = { w: w, i: k ? 3 : m.after, on: false, n: 0 }; if (k) { s.chu = {}; s.chu[w] = k; } };   // k体目（0から）の中ボスに会える記録にする
+[[1, 1], ['1', 1], [true, 1], [7, 1], [2, 2], [3, 3], [0, 0], [undefined, 0]].forEach(function (v) { if (C.chuN({ chu: { 2: v[0] } }, 2) !== v[1]) ng('勝った数の読み方', JSON.stringify(v)); });   // 古い形の記録
 CH.forEach(function (c, w) { C.mids(w).forEach(function (m, k) {
   var T = (w + 1) + '章' + (k + 1); n++;
   if (R.boss.order.indexOf(m.id) >= 0) ng(T, '大ボスは使えない'); var ar = m.art || m.id; if (C.isBoss(m.id)) ng(T, 'もとの子は、ボスでない子にする', m.id); if (/^k|isonade/.test(ar)) pic('kid/' + ar + '_3_foe', T); else if (!fs.existsSync(path.join(D, '../game/enemy', ar + '_wild_idle.webp'))) ng(T, '絵が無い', m.id);
   if (F.ev.some(function (e) { return e.at[0] === m.at[0] && e.at[1] === m.at[1]; }) || /[T#~]/.test(F.rows[m.at[1]][m.at[0]])) ng(T, '立つ所', m.at.join());
+  F.ev.forEach(function (e) { if (Math.abs(e.at[0] - m.at[0]) < 2 && e.at[1] <= m.at[1] && m.at[1] - e.at[1] < 3) ng(T, '絵が重なって、押しまちがえる', e.id, e.at.join()); });   // 中ボスの絵は 横3・たて3ますぶん
   if (k ? !(m.lv > (k > 1 ? c.mid2[k - 2].lv : 3) && m.lv < 10) : w ? m.after < 0 || m.after > 3 : m.after < 1 || m.after > C.last) ng(T, 'after', m.after, m.lv); if (C.mids(w).some(function (o) { return o !== m && Math.abs(o.at[0] - m.at[0]) + Math.abs(o.at[1] - m.at[1]) < 3; })) ng(T, '立つ所が近い');
   if (Chu.kinds.indexOf(m.play.k) < 0 || m.play.l.length !== 2 || m.ok.length !== 2) ng(T, '遊び', m.play.k); pic(m.play.bg, T);
   m.say.concat(m.win).forEach(function (l) { l.forEach(function (x) { if (x.length > 16) ng(T, 'せりふが長い', x); }); }); m.e.forEach(function (e) { pic(e.bg, T); e.ac.forEach(function (a) { if (a.i) pic(a.i, T); }); e.say.forEach(function (x) { if (x.length > 16) ng(T, '話が長い', x); }); });
