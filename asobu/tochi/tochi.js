@@ -503,7 +503,7 @@
     async function fight(f) {
       if (busy) return; busy = true;
       try {
-        if (mate && mate.b) mate.dash = [f.x, f.z, 0.0001]; await wait(opt.still ? 60 : 380); if (dead || !A) return; var r = await toi(f.B = f.B || {}); if (dead || !A || !r) return;
+        if (mate && mate.b) mate.dash = [f.x, f.z, 0.0001]; await wait(opt.still ? 60 : 380); if (dead || !A) return; var r = await toi(f.B = f.B || { teki: 1 }); if (dead || !A || !r) return;
         var end = SO.hurt(f, r.ok ? 2 : 1, A.player); snd(end ? 'win' : 'hit'); if (r.n) chip(); if (!end) return msg((r.ok ? '当《あ》たった！' : 'できたね！') + ' もう1回《いっかい》 たたこう！', 2600);
         var g = opt.soto.win(f.b, f.d.id, f.B), at = seen3(f.x, f.y + 1.2, f.z), l = [], up; if (opt.have) opt.have[g.k] = (opt.have[g.k] || 0) + g.n; if (mate) mate.joy = 2; await wait(opt.still ? 60 : 420); if (dead) return;
         l.push({ img: pics[C.KEY[g.k].id].toDataURL(), n: g.n, name: F(C.KEY[g.k].n), use: F('家《いえ》に おける'), snd: 'item' }); if (r.n) l.push({ img: pics[10].toDataURL(), n: r.n, name: 'ブロック', use: F('家《いえ》を 建《た》てる'), snd: 'item' }); grp = 'zai'; pal(); marks();

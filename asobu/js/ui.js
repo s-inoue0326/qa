@@ -474,7 +474,7 @@
   function mtLeft() { return window.Matomete && s && s.mt && s.mt.d === today() ? Matomete.left(s) : 0; }   // 前の日に余った時間は、今日 紙の問題を1つ解くまで使えない（宿題なしで始められないように）。解くと、その分に足される
   function hima() { return mtLeft() > 0; }
   // 紙が なくなった時に遊んでいた物は、きりのいい所まで問題なしで続ける（本人 2026-12-31「区切りはきりのいいタイミング」）。戦いは B.hm、レースは走る前に決まるので ここは使わない
-  //   KT＝続けてよい残り秒。とびらの遊びは1回の結果まで・洞窟は その階の終わりまで・家や島は手が止まるまで。終わりの無い遊びで のばし続けられないように、KTL 秒まで。次の回を始める時は、いつもの問題
+  //   KT＝続けてよい残り秒。とびらの遊びは1回の結果まで・洞窟は その階の終わりまで・島や海は1回の終わりか、長くて KTL 秒まで。終わりの無い遊びで のばし続けられないように、KTL 秒まで。次の回を始める時は、いつもの問題
   var KT = 0, KTW = null, KTL = 300; function himaA() { return hima() || KT > 0 && KTW === GameSave.id() || in3(); }   // KTW＝だれの分か（子を替えたら引きつがない）
   // たまごの「あと◯問」を出してよいか。数は問題を解いた時だけ減るので、問題の出ない間は出さない。字・読み上げ・声の どれも、必ずここで決める（小2の子「6問が減らない」2026-12-31）
   function eggShow() { return !himaA(); }
@@ -1679,7 +1679,7 @@
     if (old) z = old; if (!z && !s.small && !s.oya && !s.opt.nokami) return { photo: true };
     k = z && z.x.k.split(':'); m = k && ((s.pack.st[k[0]] || {})[k[1]] || {}).m === today() && z.h !== '数字を変えた問題';   // m＝今日まちがえた問題。答えを見てすぐの やり直しでは ふやさない
     o = el('<div class="ov mid qd"><div class="panel"><div class="cmd"></div></div></div>'); cmd = $('.cmd', o); document.body.appendChild(o);
-    q = { quit: true, head: z && z.h || (B ? 'モンスターに こうげき！' : '材料を 集めよう'), done: function (r) { if (m) r.same = true; if (B) { if (!r.quit) B.n = (B.n || 0) + 1; } var e = r.sub ? C.subDone(s, r, today()) : C.quizDone(s, null, 0, r, true, today()); save(); return { exp: e, say: r.right ? '正解！' : 'できた！', ms: 600 }; } }; if (z) { q.sub = 'pk'; q.step = z.id; q.x = z.x; q.tc = tochuBox('zai', 0, z, old && v.w); Tochu.mamoru(o, '[data-z]'); } else if (!s.small) q.step = C.askStep(s, null, today());
+    q = { quit: true, head: z && z.h || (B && B.teki ? 'モンスターに こうげき！' : B ? '問題を 解こう' : '材料を 集めよう'), done: function (r) { if (m) r.same = true; if (B) { if (!r.quit) B.n = (B.n || 0) + 1; } var e = r.sub ? C.subDone(s, r, today()) : C.quizDone(s, null, 0, r, true, today()); save(); return { exp: e, say: r.right ? '正解！' : 'できた！', ms: 600 }; } }; if (z) { q.sub = 'pk'; q.step = z.id; q.x = z.x; q.tc = tochuBox('zai', 0, z, old && v.w); Tochu.mamoru(o, '[data-z]'); } else if (!s.small) q.step = C.askStep(s, null, today());
     try { r = await (s.small && !C.adv(s) ? smallBox(cmd, q) : quizBox(cmd, q)); } finally { o.remove(); } if (r) Tochu.del('zai'); return me === scene && r ? { ok: !!r.right } : null;
   }
   // 旅先（栃木・タイ）の材料の1問：地図・名物・国旗・方角（tochi/chiri.js。本人 2026-12-29「少しずつまとめる」）。どの子も同じ流れで、小さい子は 声と絵だけの形。返す物は zaiPop と同じ
