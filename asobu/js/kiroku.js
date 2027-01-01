@@ -67,6 +67,10 @@
     since: function (kid, day) { var r = IDBKeyRange.bound(kid + '|' + day, kid + '|\uffff'); return tx('readonly', function (s) { return s.getAllKeys(r); }).then(function (ks) { return tx('readonly', function (s) { return s.getAll(r); }).then(function (l) { var o = {}; ks.forEach(function (k, i) { var d = k.split('|')[1]; if (l[i]) (o[d] = o[d] || []).push(l[i]); }); return o; }); }); },
     clear: function (kid) { return tx('readwrite', function (s) { return s.delete(span(kid)); }).catch(function (x) { console.error(x); }); },
     // 古い日を消す（1人 KEEP 日分を残す）
+    // 2027-01-01 の朝、ヒントが1つの位だけで終わり、数えたその数（「74人」の 4）を答えに入れて「ちがう」になった6回。確かめた記録だけ（時こく: 入れた数）を、「まちがい」（w の2つ目）から「とちゅうの数」（tn）へ移す。似た形の ほかの記録は、本当のまちがいかもしれないので動かさない
+    ASA: { 1798758632766: 4, 1798759001133: 2, 1798759191793: 8, 1798759313274: 5, 1798759399516: 5, 1798759753310: 2 },
+    asa: function (e) { var n = e && K.ASA[e.t]; if (!n || !Array.isArray(e.w) || e.w.length !== 2 || String(e.w[1]).replace(/《[^》]*》/g, '').match(/\d+/g) + '' !== n + '') return false; e.tn = [e.w.pop()]; return true; },
+    naosuAsa: function (kid) { return tx('readwrite', function (s) { var c = s.openCursor(IDBKeyRange.bound(kid + '|2027-01-01', kid + '|2027-01-02')); c.onsuccess = function () { var q = c.result; if (!q) return; var v = q.value; if (K.asa(v)) q.update(v); q.continue(); }; }).catch(function (x) { console.error(x); }); },
     trim: function (kid) { return K.days(kid).then(function (l) { return Promise.all(l.slice(KEEP).map(function (d) { return tx('readwrite', function (s) { return s.delete(span(kid + '|' + d)); }); })); }).catch(function (x) { console.error(x); }); },
 
     // 1日分をまとめる（画面に触らない）。name(b, st)＝段の名前
