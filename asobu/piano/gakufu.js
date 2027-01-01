@@ -18,16 +18,18 @@
   function sent(n) { var o = {}; try { o = JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) {} if (o.d !== day()) o = { d: day(), n: 0 }; if (n) { o.n += n; try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) {} } return o.n; }
   // ---- 送れなかった写真を、届くまでこの端末に残す ---- L＝送り始めた組 { of, memo, set }（始めた後は、枚数・ひとこと・順番を変えない。1枚だけ届いたのに「届きました」と出さないため）
   function db(f) { return new Promise(function (ok, ng) { var q = indexedDB.open('kids_gakufu', 1); q.onupgradeneeded = function () { q.result.createObjectStore('q'); }; q.onerror = function () { ng(q.error); }; q.onsuccess = function () { var d = q.result, t = d.transaction('q', 'readwrite'), r = f(t.objectStore('q')); t.oncomplete = function () { d.close(); ok(r && r.result); }; t.onerror = t.onabort = function () { d.close(); ng(t.error); }; }; }); }
-  function keep() { return db(function (s) { return P.length ? s.put({ at: Date.now(), P: P, L: L, o: OYA }, 'p') : s.delete('p'); }).catch(function (e) { console.error(e); }); }
-  async function load() { try { var x = await db(function (s) { return s.get('p'); }); if (x && x.P.length && x.L && x.o === OYA && Date.now() - x.at < 7 * 864e5) { P = x.P; L = x.L; return true; } } catch (e) { console.error(e); } return false; }
+  // 残すのは、送り始めてから届くまでだけ。親と子は別の組。7日たった物・全部届いた物は、次に開いた時に消す。うまく残せたか（消せたか）を返す
+  var KEY = OYA ? 'oya' : 'ko', held = false;
+  function keep() { var on = !!(L && P.length); return db(function (s) { return on ? s.put({ at: L.at, P: P, L: L }, KEY) : s.delete(KEY); }).then(function () { return held = on; }, function (e) { console.error(e); held = false; return false; }); }
+  async function load() { try { var x = await db(function (s) { return s.get(KEY); }); if (!x) return false; if (x.P && x.L && Date.now() - x.L.at < 7 * 864e5 && x.P.some(function (p) { return !p.ok; })) { P = x.P; L = x.L; return held = true; } await db(function (s) { return s.delete(KEY); }); } catch (e) { console.error(e); } return false; }
   // ---- 写真 ----（古い iPad でも止まらないよう、長い方を 2000 点に。音符の読める大きさ）
   async function jpg(f) {
     var b = await createImageBitmap(f, { imageOrientation: 'from-image' }), k = Math.min(1, MAX / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); b.close(); var u = c.toDataURL('image/jpeg', 0.85); if (u.length > 35e5) u = c.toDataURL('image/jpeg', 0.6); c.width = c.height = 0; if (!/^data:image\/jpeg;base64,/.test(u) || u.length < 2000 || u.length > 42e5) throw new Error('写真の形'); return u;
   }
   async function take(l) {
-    if (!l.length || busy) return; busy = true; if (L) { L = null; P = []; } var bad = 0, over = 0, room = DAY - sent(), memo = $('#me') ? $('#me').value : ''; V.querySelectorAll('button,input').forEach(function (b) { b.disabled = true; }); if (!OYA) P = [];
-    for (var i = 0; i < l.length; i++) if (P.length >= room) over++; else try { P.push({ u: await jpg(l[i]), id: 'hkgf' + Date.now().toString(36) + ('0' + Math.floor(Math.random() * 1296).toString(36)).slice(-2) }); } catch (e) { console.error(e); bad++; }
-    busy = false; await keep(); see(over ? (OYA ? '1日に送れるのは' + DAY + '枚までです。' + over + '枚は入っていません。' : 'きょうは もう いっぱいだよ。') : bad ? (OYA ? bad + '枚は、写真として開けませんでした。' : 'しゃしんが ひらけなかったよ。もう一ど とってね。') : '', memo);
+    if (!l.length || busy) return; busy = true; var N2 = OYA && !L ? P.slice() : [], was = P, bad = 0, over = 0, room = DAY - sent(), memo = $('#me') ? $('#me').value : ''; V.querySelectorAll('button,input').forEach(function (b) { b.disabled = true; });
+    for (var i = 0; i < l.length; i++) if (N2.length >= room) over++; else try { N2.push({ u: await jpg(l[i]), id: 'hkgf' + Date.now().toString(36) + ('0' + Math.floor(Math.random() * 1296).toString(36)).slice(-2) }); } catch (e) { console.error(e); bad++; }
+    if (N2.length || !was.length) { P = N2; L = null; await keep(); } busy = false; see(over ? (OYA ? '1日に送れるのは' + DAY + '枚までです。' + over + '枚は入っていません。' : 'きょうは もう いっぱいだよ。') : bad ? (OYA ? bad + '枚は、写真として開けませんでした。' : 'しゃしんが ひらけなかったよ。もう一ど とってね。') : '', memo);
   }
   // ---- 送る ----
   async function post(p, i) {
@@ -35,9 +37,9 @@
     var r = await H.call('hkPut', [{ id: p.id, dev: me.id, enc: z.enc, z: z.z, voice: '', type: '' }]); if (!r || !r.ok) throw new Error('受け取れませんでした'); if (r.full) throw new Error('FULL'); p.ok = 1; sent(1); await keep();
   }
   async function send() {
-    if (busy || !P.length) return; busy = true; L = L || { of: P.length, set: P[0].id, memo: $('#me') ? $('#me').value.trim().slice(0, 300) : '' }; await keep(); var b = $('#g'), t = b.innerHTML; V.querySelectorAll('button,input,textarea').forEach(function (x) { x.disabled = true; });
+    if (busy || !P.length) return; busy = true; var b = $('#g'), t0 = V.querySelectorAll('button,input,textarea'); t0.forEach(function (x) { x.disabled = true; }); L = L || { at: Date.now(), of: P.length, set: P[0].id, memo: $('#me') ? $('#me').value.trim().slice(0, 300) : '' }; await keep();
     try { for (var i = 0; i < P.length; i++) { b.textContent = OYA ? '送っています… ' + (i + 1) + ' / ' + P.length : 'わたして いるよ…'; if (!P[i].ok) await post(P[i], i); } busy = false; P = []; L = null; await keep(); done(); }
-    catch (e) { console.error(e); busy = false; var f = e.message === 'FULL'; var k = P.filter(function (p) { return p.ok; }).length; see(OYA ? (k ? P.length + '枚のうち' + k + '枚だけ届きました。' : '送れませんでした。') + (f ? '今日は、受け取れる数がいっぱいです。残りの写真はこのスマホに残るので、明日もう一度送ってください。' : '（' + H.why(e) + '）写真はこのスマホに残っています。もう一度押してください。') : f ? 'きょうは もう いっぱいだよ。また あした わたしてね。' : 'うまく わたせなかったよ。もう一ど おしてね。'); }
+    catch (e) { console.error(e); busy = false; var f = e.message === 'FULL'; var k = P.filter(function (p) { return p.ok; }).length; see(OYA ? (k ? P.length + '枚のうち' + k + '枚だけ届きました。' : '送れませんでした。') + (f ? '今日は、受け取れる数がいっぱいです。' + (held ? '残りの写真はこのスマホに残るので、明日もう一度送ってください。' : 'この画面を閉じると写真は残りません。明日もう一度選んでください。') : '（' + H.why(e) + '）もう一度押してください。' + (held ? '写真はこのスマホに残っています。' : 'この画面を閉じると、写真は残りません。')) : f ? 'きょうは もう いっぱいだよ。また あした わたしてね。' : 'うまく わたせなかったよ。もう一ど おしてね。'); }
   }
   // ---- 画面 ----
   function done() {
@@ -48,9 +50,9 @@
     if (!P.length) return first(e);
     var ph = '<div class="ph' + (P.length === 1 ? ' one' : '') + '">' + P.map(function (p, i) { return '<figure><img src="' + p.u + '" alt="' + (OYA ? '楽譜 ' : 'がくふ ') + (i + 1) + '">' + (p.ok ? '<figcaption>届いた</figcaption>' : OYA && !L ? '<button data-d="' + i + '">外す</button>' : '') + '</figure>'; }).join('') + '</div>';
     if (OYA && L) show('<h1>まだ届いていない楽譜があります</h1>' + ng(e) + ph + '<button class="go" id="g">残りの' + P.filter(function (p) { return !p.ok; }).length + '枚を送る</button><button class="sub" id="d">送るのをやめて、写真を消す</button><button class="sub" id="x">リモコンへもどる</button>');
-    else if (OYA) { show('<h1>この楽譜を送りますか？</h1>' + ng(e) + ph + '<div class="card"><label for="me">ひとこと（なくても送れます）</label><textarea id="me" maxlength="300" placeholder="例：1だんめの 4小節だけ。右手から"></textarea></div><button class="go" id="g">' + P.length + '枚を送る</button>' + cam('写真を足す', 'sub') + '<button class="sub" id="x">やめる</button>'); $('#me').value = memo || ''; V.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { var m = $('#me').value; P.splice(+b.dataset.d, 1); see('', m); }; }); }
+    else if (OYA) { show('<h1>この楽譜を送りますか？</h1>' + ng(e) + ph + '<div class="card"><label for="me">ひとこと（なくても送れます）</label><textarea id="me" maxlength="300" placeholder="例：1だんめの 4小節だけ。右手から"></textarea></div><button class="go" id="g">' + P.length + '枚を送る</button>' + cam('写真を足す', 'sub') + '<button class="sub" id="x">やめる</button>'); $('#me').value = memo || ''; V.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { if (busy || L) return; var m = $('#me').value; P.splice(+b.dataset.d, 1); see('', m); }; }); }
     else show(say('おんぷは、ぜんぶ 入って いる？') + ng(e) + ph + '<button class="go" id="g">これを わたす</button>' + cam('とりなおす', 'sub') + '<button class="sub" id="x">やめる</button>');
-    $('#g').onclick = send; if ($('#d')) $('#d').onclick = async function () { P = []; L = null; await keep(); first(''); }; else if (!L) $('#x').onclick = async function () { P = []; await keep(); back(); };
+    $('#g').onclick = send; if ($('#d')) $('#d').onclick = async function () { P = []; L = null; await keep(); first(''); }; else if (!L) $('#x').onclick = function () { P = []; back(); };
   }
   async function first(e) {
     if (TM) { show((OYA ? '' : say('ここから、あたらしい がくふを わたせるよ！')) + '<div class="ln"><p style="font-size:18px">お試しでは、写真は送りません。<br>下のボタンを押すと、お試しを終えて、本当に楽譜を送る画面を開きます。</p></div><button class="go" id="t">お試しを終えて、送る画面へ</button><button class="sub" id="x">もどる</button>'); $('#t').onclick = function () { window.top.location.href = new URL('gakufu.html#o', location.href).href; }; return; }
