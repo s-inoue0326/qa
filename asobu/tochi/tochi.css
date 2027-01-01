@@ -131,3 +131,12 @@
 @keyframes tc-iri{0%{transform:translate(-120%,-8%)}38%{transform:translate(-40%,-62%)}60%{transform:translate(0,-34%)}100%{transform:translate(0,110%)}}
 body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題が上に出ている間は、もどるを 問題の側の1つだけに（mini.css の .mi-bk と同じ決まり。幕の下に見えていて「押せない」と言われた、本人 12-29） */
 .tc .tc-dv.sasoi{animation:tcdv 1.1s ease-in-out infinite}@keyframes tcdv{50%{transform:scale(1.14);box-shadow:0 0 0 7px rgba(255,255,255,.55)}}
+
+/* ブロックの子。札もかけらも、指の行き先は変えない */
+.tc-buro,.tc-kakera{position:absolute;left:0;top:0;pointer-events:none;z-index:2}
+.tc-buro:not([hidden]){display:flex;align-items:center;justify-content:center;gap:3px;width:148px;height:38px;background:var(--pap);border:2px solid var(--line);border-radius:13px;box-shadow:0 2px 0 #41251266;white-space:nowrap;font-size:14px;line-height:1.2}
+.tc-buro canvas{width:26px;height:26px}
+.tc-buro i{position:absolute;left:18px;right:18px;top:36px;height:11px;border:2px solid var(--ink);border-radius:5px;background:var(--ink);overflow:hidden}
+.tc-buro i b{display:block;height:100%;background:#ff645f}
+.tc-kakera{transform:translate(-50%,-50%);font-size:28px;color:#ffed79;text-shadow:-2px -2px var(--ink),2px -2px var(--ink),-2px 2px var(--ink),2px 2px var(--ink)}
+.tc>canvas.tc-kakera{width:23px;height:23px;pointer-events:none}
