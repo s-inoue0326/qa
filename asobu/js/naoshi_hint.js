@@ -99,7 +99,7 @@
   // r.mita＝答えに つながる所まで見た（位の部屋で1つでも進んだ・かけ算は最後の数まで出た）。見た時点で o.mita を呼ぶ（書く前に閉じても残るように）
   async function tsuzuki(r, box, o) {
     function mi() { if (r.mita) return; r.mita = true; if (o.mita) o.mita(); }
-    if (r.t !== 'kake') { var K = root.Kurai; if (!K || !K.plan(r.x, r.t === 'hiku' ? '-' : '+', r.y)) return false; var v = await K.open({ a: r.x, o: r.t === 'hiku' ? '-' : '+', b: r.y, KY: o.KY, owari: '答《こた》えを 書《か》く', tap: o.tap, ok: function () { mi(); o.ok(); }, ng: o.ng }); if (v.done || v.at > 0) mi(); return v.done; }   // 1つでも合った時に その場で残す（答えが見えた後にホームへ もどっても、見た事が残る）
+    if (r.t !== 'kake') { var K = root.Kurai; if (!K || !K.plan(r.x, r.t === 'hiku' ? '-' : '+', r.y)) return false; var v = await K.open({ a: r.x, o: r.t === 'hiku' ? '-' : '+', b: r.y, KY: o.KY, owari: '答《こた》えを 書《か》く', tap: o.tap, ok: function () { mi(); o.ok(); }, ng: o.ng }); if (v.done || v.at > 0) mi(); r.kv = { k: { a: r.x, o: r.t === 'hiku' ? '-' : '+', b: r.y }, v: v }; return v.done; }   /* r.kv＝位の部屋で数えた数・つづきの場所。問題の箱（ui.js の quizBox1）が、ふつうのヒントと同じ受け取り方（uke）で引きつぐ */   // 1つでも合った時に その場で残す（答えが見えた後にホームへ もどっても、見た事が残る）
     for (var i = 1; i <= r.y; i++) { box.innerHTML = osara(r, i); o.tap(); await o.wait(i === r.y ? 700 : 1300); if (!box.isConnected) return false; }
     for (i = 1; i <= r.x; i++) { if (i === r.x) mi(); box.innerHTML = osara(r, r.y, i); o.tap(); await o.wait(i === r.x ? 900 : 520); if (!box.isConnected) return false; } o.ok(); return true;
   }
@@ -115,7 +115,7 @@
       async function miseru() {
         clearInterval(tm); B.onclick = null; var E = cmd.querySelector('.nh-e'); if (r.t !== 'kake') B.style.visibility = 'hidden'; else { B.className = 'nh-b one'; B.innerHTML = '<button data-h="0">✏️ 自分で なおす</button>'; B.onclick = function (e) { if (e.target.closest('button')) { o.tap(); end(!!r.mita); } }; }   // かけ算は 絵が自分で進むので、考えている途中でも 自分で なおすへ もどれる
         if (r.t === 'kake') say(r.x + r.tani + 'ずつ ふえるよ。いっしょに 数えよう。');
-        var z = await tsuzuki(r, E, o); if (owa || !cmd.isConnected) return; if (z) E.innerHTML = zenbu(r); say(z ? 'さいごまで 見たね。こたえを 書こう。' : 'こたえを 書こう。');
+        var z = await tsuzuki(r, E, o); if (owa || !cmd.isConnected) return; if (z) E.innerHTML = zenbu(r); say(z ? 'さいごまで 見たね。こたえを 書こう。' : r.mita ? 'まだ とちゅうだよ。つづきは、ヒントで 見られるよ。' : 'こたえを 書こう。');
         B.className = 'nh-b one'; B.innerHTML = '<button data-h="2" class="go">✏️ こたえを かく</button>'; B.style.visibility = ''; B.onclick = function (e) { if (e.target.closest('button')) { o.tap(); end(!!r.mita); } };
       }
       B.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; o.tap(); if (b.dataset.h === '0') return end(false); miseru(); };

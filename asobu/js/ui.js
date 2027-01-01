@@ -653,7 +653,7 @@
        x = Pack.make(pk, o.i, Math.random); cr = o.st === 0 ? Matomete.crop(im, o.b) : ''; hr = o.st === 0 ? Matomete.hiro(im, o, l) : ''; bar(); $('.mt-tk').hidden = !cr; if (cr) $('.mt-tk').src = cr; me2 = o.st === 0 ? 'なおそう！' : '続きを 解こう！'; $('.top .me').textContent = me2 + ' あと ' + a.length + ' もん';
       var nr = o.st === 0 && !o.nh && window.NaoshiHint ? NaoshiHint.miru(x.q, o.c, o.k) : null;   // まちがえた形に合う、授業と同じ絵のヒント（naoshi_hint.js）。nh＝いっしょに見た問題（直した点は 0.5）
       if (nr) { var nv = await NaoshiHint.fuda(cmd, nr, { q: KY(x.q), KY: KY, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, ng: function () { Sound.play('put'); }, wait: T.wait, hold: function () { return !!document.querySelector('.ov') || document.hidden; }, mita: function () { o.nh = 1; Yomu.keep(); } }); if (me !== scene) return false; if (nv && !o.nh) { o.nh = 1; Yomu.keep(); } }
-      r = await quizBox(cmd, { sub: 'pk', step: p.id, x: x, quit: true, nh: function (k) { k = String(k).split(':'); return l.some(function (y) { return y.i === +k[1] && y.nh; }); }, head: o.st === 0 ? 'もう1かい 考えよう' : '紙の 問題', tugi: tugi, done: function (r) {
+      r = await quizBox(cmd, { sub: 'pk', step: p.id, x: x, quit: true, kv: nr && nr.kv ? Object.assign({ q: x.k }, nr.kv) : null, nh: function (k) { k = String(k).split(':'); return l.some(function (y) { return y.i === +k[1] && y.nh; }); }, head: o.st === 0 ? 'もう1かい 考えよう' : '紙の 問題', tugi: tugi, done: function (r) {
         var kk = String(r.k || x.k).split(':'), ki = kk[0] === p.id ? +kk[1] : -1, own = r.right && !r.hint && !r.ezu && !r.kzd && !l.some(function (y) { return y.i === ki && y.nh; }), w = l.some(function (y) { return y.i === ki && y.st === 0 && !y.f; }), e, add;   // ki＝本当に答えた問題（「先生に きく」で、箱の中の問題が替わる事がある）
         if (ki !== o.i) l.forEach(function (y) { if (y.i === o.i) y.at = 1; }); if (w) C.pend(s, Object.assign({}, r, { sub: 'pk', right: false }), today());
         e = C.subDone(s, Object.assign({}, r, { mt: 1 }, w ? { right: false } : {}), today()); if (w || !r.right) mtSumi('pk|' + (r.k || x.k));   // 紙でまちがえた物は、直しても「1回目で できた」には数えず、次の日に もう1回だけ出す（今日は もう出さない）
@@ -2338,8 +2338,12 @@
       // 位の部屋（kurai.js）は、いつも一の位から いちばん上の位まで 続ける。1回目のまちがいの後だけ 1つの部屋で終わっていて、その数だけを答えに入れていた（本人 2027-01-01「1回目のヒントだと右側しか出てこない」）
       // 数え終わった位の数は r.oita（右から何けた目: 数）に持ち、答えの箱に うすく出す。途中で とじたら、次は続きから（r.kat）
       async function heya(k, o1) {
-        var id = k.a + k.o + k.b; if (!r.kat || r.kat.id !== id) { r.kat = { id: id, at: 0 }; r.oita = {}; }
-        var v = await Kurai.open(Object.assign({}, k, { KY: KY, at: r.kat.at, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, ng: function () { Sound.play('put'); } }, o1)), A = String(k.o === '-' ? k.a - k.b : k.a + k.b), n = 0; r.kat.at = v.done ? 0 : v.at;
+        katId(k); return uke(k, await Kurai.open(Object.assign({}, k, { KY: KY, at: r.kat.at, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, ng: function () { Sound.play('put'); } }, o1)));
+      }
+      function katId(k) { var id = k.a + k.o + k.b; if (!r.kat || r.kat.id !== id) { r.kat = { id: id, at: 0 }; r.oita = {}; } }
+      // 位の部屋から もどった時の受け取り（けたの数・数えた位・とちゅうの数・つづきの場所）。「なおす」の札（naoshi_hint.js）で見た時も、ここを通す
+      function uke(k, v) {
+        katId(k); var A = String(k.o === '-' ? k.a - k.b : k.a + k.b), n = 0; r.kat.at = v.done ? 0 : v.at;
         var an = QuizKyouka.plain(x.a).match(/\d+(?:\.\d+)?/g), same = !!an && an.length === 1 && an[0] === A; v.ans.forEach(function (c, i) { if (c === '') return; deki(c); if (i < A.length) { n++; if (same) r.oita[i] = c; } });
         if (same) r.ket = A.length;
         v.nokori = A.length - n; return v;
@@ -2587,7 +2591,7 @@
         back = o.sub || o.test || o.boss ? null : Hint.due(s); x = back && Quiz.similar(back.st, back.k, rnd); note = ''; if (x && nf.type && !Quiz.form(x)) x = null;
         if (x) { lv = r.step = back.st; note = 'さっきと同じ考え方で解ける問題だよ。'; } else { back = null; var m = C.maMake(s, lv, rnd, today(), !!(o.boss || o.test)); x = m.x; lv = r.step = m.step; for (var i = 0; nf.type && !Quiz.form(x) && i < 40; i++) x = Quiz.make(lv, rnd); } start();
       }
-      Bgm.hush(true); if (o.x) { x = o.x; if (wr) note = TSUZU; start(); } else make();
+      Bgm.hush(true); if (o.x) { x = o.x; if (wr) note = TSUZU; if (o.kv && o.kv.q === x.k) note = heyaN(uke(o.kv.k, o.kv.v)) || note; start(); } else make();
     }).then(function (r) { Bgm.hush(false); return r; });
   }
   // 5・6さい の1問（数える・かたち・ことば。chiisai.js）。どの画面でも、算数や漢字の代わりに出る。返す物は quizBox と同じ形

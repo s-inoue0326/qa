@@ -53,13 +53,13 @@
   function pause(k, y) { if (y) HO[k] = 1; else delete HO[k]; if (NOW) NOW.hold(held()); }
   function stop() { HO = {}; if (NOW) NOW.end(); }
   function play(o) {
-    var res = { clear: false, at: Math.min(1, o.at || 0), log: [], n: 0, solo: 0, skip: false }, dead = false, over, au = o.au || new Audio(), box = o.box, S = o.sound || function () {}, img = o.img || function (n) { return '../img/' + n + '.webp'; }, T = 0, last = [], cells = [], G, D, idle = 0, MATI = null, KIKI = null, SP = root.OSSP || 1;
+    var res = { clear: false, at: Math.min(1, o.at || 0), log: [], n: 0, solo: 0, skip: false }, dead = false, over, au = o.au || new Audio(), box = o.box, S = o.sound || function () {}, img = o.img || function (n) { return '../img/' + n + '.webp'; }, T = 0, last = [], cells = [], G, D, idle = 0, MATI = null, KIKI = null, UG = null, SP = root.OSSP || 1;
     if (!document.getElementById('oscss')) { var c = document.createElement('style'); c.id = 'oscss'; c.textContent = CSS; document.head.appendChild(c); } Kakezu.css();
     box.innerHTML = '<div class="os novb noic noruby"><div class="os-h"><button class="os-x">✕ やめる</button><div class="os-n" role="img" aria-label="あと いくつか"></div></div><div class="os-q"><button class="os-r" aria-label="もう1かい きく">🔊</button><div class="os-t"><p></p><div class="os-s" aria-live="polite"></div></div></div><div class="os-g"></div><div class="os-d"></div></div>';
     var W = box.firstChild; W.style.backgroundImage = 'url(' + img('bg/okashi_n') + ')'; G = $('.os-g'); D = $('.os-d'); var P0 = null;   // P0＝いまの問題
     $('.os-x').onclick = function () { res.skip = true; end(); }; $('.os-r').onclick = function () { if (!last.length) return; KIKI = MATI; say.apply(null, last); }; var ro = root.ResizeObserver ? new ResizeObserver(lay) : null; if (ro) ro.observe(G);   /* 下の箱の高さが変わっても、客の並びを合わせる */
     function $(s) { return W.querySelector(s); }
-    function end() { if (dead) return; dead = true; NOW = null; T++; au.pause(); clearTimeout(idle); if (ro) ro.disconnect(); document.querySelectorAll('.os-go').forEach(function (e) { e.remove(); }); box.innerHTML = ''; over(res); }
+    function end() { if (dead) return; dead = true; NOW = null; T++; au.pause(); clearTimeout(idle); if (ro) ro.disconnect(); if (UG) UG.cancel(); UG = null; document.querySelectorAll('.os-go').forEach(function (e) { e.remove(); }); box.innerHTML = ''; over(res); }
     // 止めている間は進まない時計（idle に入れる。clearTimeout(idle) で消える）
     function ato(f, ms) { var left = ms, t = Date.now(); (function g() { idle = setTimeout(function () { var n = Date.now(); if (dead) return; if (!held()) left -= Math.min(400, n - t); t = n; if (left > 0) return g(); f(); }, Math.max(10, Math.min(250, left))); })(); }
     function wait(ms) { return new Promise(function (ok) { var left = ms / SP, t = Date.now(); (function f() { setTimeout(function () { var n = Date.now(); if (dead) return; if (!held()) left -= Math.min(400, n - t); t = n; if (left > 0) return f(); ok(); }, Math.max(4, Math.min(120, left))); })(); }); }   // 止めている間の時間は数えない
@@ -118,7 +118,7 @@ var c = i, me = T, k;   // 声の順番（T）が変わったら、次の数を�
     // 入れた数を、そのまま しきへ：1つ分 × いくつ分 ＝ ぜんぶ
     async function tsunagu() {
       var y = ['h', 'n', 'z'], w = [P0.h, P0.n, P0.h * P0.n], n = na(); D.classList.remove('pd'); D.innerHTML = '<div class="os-f">' + w.map(function (x, i) { return '<label style="visibility:hidden">' + n[i] + '<output class="s' + i + '">' + x + '</output></label>' + ['<span>×</span>', '<span>＝</span>', ''][i]; }).join('') + '</div>';
-      for (var i = 0; i < 3; i++) { var l = D.querySelectorAll('label')[i], b = $('.ph[data-p=' + y[i] + ']'), a = b.getBoundingClientRect(), c = l.querySelector('output').getBoundingClientRect(), g = document.createElement('div'); hk(y[i], true); if (i === 2) say('ko' + w[2]); cells.forEach(function (e, j) { if (i === 1) kn(e, j + 1, 'b'); else kn(e); e.d.style.filter = i === 0 && j ? 'opacity(.45)' : ''; }); g.className = 'os-go os-sn'; g.textContent = w[i]; g.style.color = ['#c2410c', '#0b57b0', ''][i]; g.style.left = a.left + a.width / 2 + 'px'; g.style.top = a.top + a.height / 2 + 'px'; document.body.appendChild(g); if (g.animate) g.animate([{ left: g.style.left, top: g.style.top }, { left: c.left + c.width / 2 + 'px', top: c.top + c.height * .6 + 'px' }], { duration: 800 / SP, fill: 'forwards', easing: 'ease-in-out' }); await wait(800); g.remove(); l.style.visibility = ''; S('put'); if (i < 2) await Promise.all([say(['fh', 'fn'][i]), wait(1400)]); }
+      for (var i = 0; i < 3; i++) { var l = D.querySelectorAll('label')[i], b = $('.ph[data-p=' + y[i] + ']'), a = b.getBoundingClientRect(), c = l.querySelector('output').getBoundingClientRect(), g = document.createElement('div'); hk(y[i], true); if (i === 2) say('ko' + w[2]); cells.forEach(function (e, j) { if (i === 1) kn(e, j + 1, 'b'); else kn(e); e.d.style.filter = i === 0 && j ? 'opacity(.45)' : ''; }); g.className = 'os-go os-sn'; g.textContent = w[i]; g.style.color = ['#c2410c', '#0b57b0', ''][i]; g.style.left = a.left + a.width / 2 + 'px'; g.style.top = a.top + a.height / 2 + 'px'; document.body.appendChild(g); if (g.animate) UG = g.animate([{ left: g.style.left, top: g.style.top }, { left: c.left + c.width / 2 + 'px', top: c.top + c.height * .6 + 'px' }], { duration: 800 / SP, fill: 'forwards', easing: 'ease-in-out' }); if (UG && held()) UG.pause(); await wait(800); if (UG) UG.cancel(); UG = null; g.remove(); l.style.visibility = ''; S('put'); if (i < 2) await Promise.all([say(['fh', 'fn'][i]), wait(1400)]); }
       await wait(300);
     }
     // しきと ぜんぶの数を 自分で入れる。返す物＝{ rev 逆に入れた, e しきを2回まちがえて 数え方の番号を出した }
@@ -170,7 +170,7 @@ var c = i, me = T, k;   // 声の順番（T）が変わったら、次の数を�
       return false;
     }
     var P = new Promise(function (ok) { over = ok; }), tome = false;
-    NOW = { end: end, hold: function (h) { W.classList.toggle('tome', h); if (h) { if (!au.paused) { tome = true; au.pause(); } } else if (tome) { tome = false; var p = au.play(); if (p && p.catch) p.catch(function () {}); } } };
+    NOW = { end: end, hold: function (h) { W.classList.toggle('tome', h); if (UG) UG[h ? 'pause' : 'play'](); if (h) { if (!au.paused) { tome = true; au.pause(); } } else if (tome) { tome = false; var p = au.play(); if (p && p.catch) p.catch(function () {}); } } };
     (async function () {
       while (!dead) {
         var ok = await [issho, hitori][res.at](); if (dead) return;
