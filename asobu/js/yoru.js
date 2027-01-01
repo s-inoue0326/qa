@@ -63,7 +63,7 @@
   function write(o) { var a = end1(), c = Object.assign(read(), o, { v: 2 }); try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { console.error(e); } if (end1() !== a) chg = Date.now(); tick(); }
   function end1() { var s = state(now(), read()); return s.stop + '/' + (s.left === Infinity); }   // 終わりの時刻が変わった時だけ、待つ5分を数え直す（朝の時刻だけを変えても延びない）
   var LOCAL = /^(127\.0\.0\.1|localhost)$/.test(root.location.hostname);
-  function live() { return !LOCAL || !!read().test; }
+  function live() { return !root.PianoTameshi && (!LOCAL || !!read().test); }   // PianoTameshi＝大人の「お試し」（piano/tameshi.js）
   function now() { return Date.now() + off; }
   function free() { try { return !!(O && O.free && O.free()); } catch (e) { return false; } }
   function st() { var s = live() ? state(now(), read()) : { left: Infinity, dark: 0, why: '', then: '', next: 0 }; if (MODE === 'cam' && s.left <= 0 && mem('kids_ycam') === String(s.stop)) { s.left = Infinity; s.why = ''; } if (s.why === 'waku' && root.Rimocon && Rimocon.keep && Rimocon.keep()) { s.left = Infinity; s.why = ''; } return s; }   // kids_ycam＝大人が確認を通して「紙を撮る」を選んだ夜。撮るページだけ開く（このタブ・今夜だけ。ゲームは夜のまま）

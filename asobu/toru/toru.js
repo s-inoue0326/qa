@@ -97,7 +97,7 @@
   // 一覧の「表紙を…」ボタン（本人 2027-01-01「中の問題だけ取った後に、表紙の追加だけがやりにくい」）：中のページの後でも、ここから表紙を撮る・本の絵から選ぶ。直すのは、本が分からない紙。全部分かっていれば、絵から選んだ最後の本の紙。表紙の写真がある紙には出さない（表紙を けすと、また出る）
   function btnHyo() {
     var gs = honmi() && !hyo1() && !HYG ? grs() : [], g = gs.filter(function (x) { return !x.st; })[0] || gs.filter(function (x) { return x.st !== 'hyo'; }).pop(), b = $('tyb'), m; show('tyb', !!g); if (!g) return; b.textContent = ''; m = el('img'); m.alt = ''; m.src = g.b ? COV[g.b.id] || pic0(g.b) : pic0({ c: '#3f86c9', c2: '#24588c' });
-    b.append(m, el('span', g.st && g.st !== 'pri' ? '表紙を かえる' : '表紙を 撮る・えらぶ')); b.classList.toggle('nai', !g.st); b.onclick = function () { if (busy) return; Sound0(); kiku(g, true); };
+    var tx = el('span'); tx.innerHTML = g.st && g.st !== 'pri' ? '表紙を <wbr>かえる' : '表紙を <wbr>撮る・<wbr>えらぶ'; tx.style.wordBreak = 'keep-all'; b.append(m, tx); b.classList.toggle('nai', !g.st); b.onclick = function () { if (busy) return; Sound0(); kiku(g, true); };
   }
   function honmi() { return !!KID && !ALL && !!WHO && SK !== 1 && !five(); }
   function grs() {
@@ -137,7 +137,7 @@
   function hyou(b) { var m = el('img'); m.src = COV[b.id] || pic0(b); m.alt = ''; return m; }
   function tashika(b, l, yes, no) {
     var s = gamen('この 本で いい？', 'この ほんで いい？ もっている ほんと、おなじ えかな？'), m = hyou(b), t = el('p', b.t), k = el('button', '⭕ この 本'), n = el('button', 'べつの 本に する'), at = Date.now(), go = function (f) { return function () { if (busy || Date.now() - at < 500) return; Sound0(); HYB = null; show('hyg', false); f(); }; };
-    m.className = 'hyk'; t.className = 'noruby hyt'; k.className = 'go'; k.id = 'hyy'; n.id = 'hyn0'; n.className = 'hyx'; k.onclick = go(yes); n.onclick = go(no); HYB = function () { show('hyg', false); no(); }; if (l) s.append(kamis(l)); s.append(m, t, k, n);
+    m.className = 'hyk'; t.className = 'noruby hyt'; k.className = 'go'; k.id = 'hyy'; n.id = 'hyn0'; n.className = 'hyx'; k.onclick = go(yes); n.onclick = go(no); HYB = function () { show('hyg', false); no(); }; var r = l ? kamis(l.slice(0, 2)) : el('div'), z = el('div'); r.className = 'hyp hyr'; r.append(m); z.className = 'hyz'; z.append(k, n); s.append(r, t, z);   // 撮った紙と本の絵を横に並べ、ボタンも横に並べる（どの画面でも、スクロールせずに押せるように）
   }
   function s1he() { show('hyg', false); HYB = null; show('s1', true); shelf(); scrollTo(0, 0); }
   var HYP = 0; function Sound0() { try { if (window.Sound) { Sound.unlock(); Sound.play('tap'); } } catch (e) { console.error(e); } }
