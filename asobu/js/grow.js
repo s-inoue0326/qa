@@ -103,8 +103,15 @@
       if (g.nd) return; g.nd = 1; if (!g.push) return; var old = function (l) { return 60 + 8 * l; }, cap = T.cap(g), l = g.lv, p = (g.exp || 0) + (g.bank || 0) + g.push, v = 0;
       while (l < cap && p >= old(l) && !(l === cap - 1 && !T.passed(g))) { p -= old(l); v += G.need(R, l); l++; } g.push = Math.max(g.push, Math.ceil(v + p / old(l) * G.need(R, l)) - (g.exp || 0) - (g.bank || 0));
     };
-    T.wait = function (g) { return !!g.lim && g.lim <= T.cap(g) && T.cap(g) < R.level.max; };      // 相手が まだこの章のボスに勝っていない（レベルが章の上を越えていない）間は、扉を開けない
-    T.door = function (g) { return g.won < LAST && T.eff(g) >= T.cap(g) && !T.wait(g); };                         // ボスの扉が開いているか
+    T.wait = function (g) { return !!g.lim && g.lim <= T.cap(g) && T.cap(g) < R.level.max && g.ake !== T.cap(g); };      // 相手が まだこの章のボスに勝っていない（レベルが章の上を越えていない）間は、扉を開けない
+    // 相手を3日待ったら、この章の扉だけは開ける（本人 2027-01-01「3日」。相手が遊ばない日が続くと、ずっと止まるため）。レベルは、開いた後も追い越さない。g.ake＝開けた章の上、g.mat＝{ c 章の上, d 待ち始めた日, l その時の相手のレベル, a 扉の前まで来たか }
+    //   扉の前まで来ていれば、来た日から3日。まだなら（相手に並んで止まっている）、相手のレベルが動かなくなってから3日（相手が進めば自分も進めるので、数え直す）
+    T.matsu = function (g, n) {   // n＝今日（日の通し番号）。返す物＝開くまでの日数（待っていない時は 0）
+      var c = T.cap(g), a, m = g.mat; if (!T.wait(g) || !(a = T.eff(g) >= c) && !T.held(g)) { delete g.mat; return 0; } a = a ? 1 : 0;
+      if (!m || m.c !== c || m.a !== a || !a && m.l !== g.lim || n < m.d) m = g.mat = { c: c, d: n, l: g.lim, a: a };
+      if (n - m.d < R.level.matsu) return R.level.matsu - (n - m.d); g.ake = c; delete g.mat; return 0;
+    };
+    T.door = function (g) { return g.won < LAST && (T.eff(g) >= T.cap(g) || g.ake === T.cap(g)) && !T.wait(g); };                         // ボスの扉が開いているか
     // ---- ボス＝テスト ----
     T.bossStart = function (g, B) { B.enemy.boss = true; var d = Math.min(R.boss.train.maxDown, g.train * R.boss.train.hpDown); B.enemy.hp = Math.round(B.enemy.hp * (1 - d)); B.lamp = { ok: 0, asked: 0, need: R.boss.need, max: R.boss.max }; return B; };
     T.bossSteps = function (g, rand) { var l = T.list(g), top = l.pop(), a = []; if (g.adv && l.length && !T.mastered(g, top)) top = l.pop();   // 始めたばかりの段は、テストに出さない
@@ -213,7 +220,7 @@
     };
     T.evoStat = function (g, id) { var st = T.stage(g, id); return st < 2 ? 0 : 1 + (R.egg.evolve[st - 2].rate - 1) / R.stageBonus; };   // G.stats の opt.stage に そのまま渡す値
     T.trained = function (g) { g.train++; };                                                  // まちがえた問題の とっくん（5問）を1回やり終えた
-    T.bossWon = function (g) { var c = T.cap(g), p = -g.exp, i; for (i = g.lv; i < c; i++) p += G.need(R, i); g.bank = T.keep(g); if (g.push) { g.push = Math.max(0, Math.min(g.push, p - g.bank)); if (!g.push) delete g.push; }   // push は、今の章の上まで届く分だけ残す（次の扉までの問題数を、いつもと同じにする）
+    T.bossWon = function (g) { delete g.ake; delete g.mat; var c = T.cap(g), p = -g.exp, i; for (i = g.lv; i < c; i++) p += G.need(R, i); g.bank = T.keep(g); if (g.push) { g.push = Math.max(0, Math.min(g.push, p - g.bank)); if (!g.push) delete g.push; }   // push は、今の章の上まで届く分だけ残す（次の扉までの問題数を、いつもと同じにする）
       if (g.adv && g.won < N - 1) g.adv--; g.won++; g.train = 0; g.now = T.top(g); g.bad = 0; T.gain(g, 0); };
     T.foeLv = function (g, i) { return g.end ? Math.min(R.level.max, g.end) : g.won * L.lvPerStep + R.foe.lvIn[i]; };   // 章の i 番目（0〜3＝ふつう、4＝ボス）の相手のレベル
     // ---- わざ ----

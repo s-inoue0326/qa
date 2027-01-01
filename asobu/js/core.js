@@ -149,7 +149,8 @@
     C.tired = function (s) { return ['hero', s.friend].some(function (k) { return C.hpOf(s, k) < C.maxHp(s, k) * R.tired || C.mpOf(s, k) < C.maxMp(s, k) * R.tired; }); };   // HPかMPが少ない（強い相手の前で知らせる）
     // 回復の石：1回使うと、問題を need 問解くまで休む（どの石も共通）。宿屋（コイン）はいつでも使える
     // r.like＝数字を変えた問題の文。元の問題と番号（k）が同じなので、文が違えば別の1問に数える（数えないと、宿題が終わった後は 何問解いてもブロック・岩・家が進まない）
-    C.solved = function (s, r, day) { s.solve = (s.solve || 0) + 1; if (r && day && r.sub !== 'pk') C.eggAsk(s, r, day); if (r && r.right && !r.quit && !r.same) { if (C.tane(s, r.small || !r.k ? '' : (r.sub || 'ma') + '|' + r.k + (r.like ? '|' + r.like : ''), day)) s.digok = (s.digok || 0) + 1, s.ieok = (s.ieok || 0) + 1; } C.gift(s); };
+    C.matsu = function (s, day) { return T.matsu(s.hero, dayNo(day)); };   // ボスの扉で、追い越さない相手を待つ日数
+    C.solved = function (s, r, day) { if (day) C.matsu(s, day); s.solve = (s.solve || 0) + 1; if (r && day && r.sub !== 'pk') C.eggAsk(s, r, day); if (r && r.right && !r.quit && !r.same) { if (C.tane(s, r.small || !r.k ? '' : (r.sub || 'ma') + '|' + r.k + (r.like ? '|' + r.like : ''), day)) s.digok = (s.digok || 0) + 1, s.ieok = (s.ieok || 0) + 1; } C.gift(s); };
     // 正解の数 s.tane（減らない）。自分の家の材料と、まわりの町が、これで増える。1回目で合った時だけ・同じ問題は1日1回だけ数える（覚えた答えの連打で増やさないため。コインと同じ考え）
     // 正解した所から呼ぶのは、ここ1か所。k＝問題を見分ける字（'' なら毎回数える）、n＝まとめて数える時の数
     C.tane = function (s, k, day, n) { if (k) { var d = s.taneD = s.taneD && s.taneD.d === day ? s.taneD : { d: day, k: {} }; if (d.k[k]) return false; d.k[k] = 1; } s.tane = (s.tane || 0) + (n == null ? 1 : n); return true; };

@@ -205,6 +205,7 @@
   "needBase": 60,
   "needPerLv": 8,
   "needMax": 300,
+  "matsu": 3,
   "cap": 9999,
   "far": {"from": 100, "pow": 1.2, "wide": 3, "to": {"hp": 6500, "atk": 5500, "mag": 5500, "def": 5500, "spd": 5000, "mp": 5000}}
  },
