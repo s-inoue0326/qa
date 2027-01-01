@@ -8,7 +8,7 @@
 
   // [x, z, 終点のx, 終点のz]。町では道（±18）と区画の間の草地。
   var garden = [[3.5, 7, 3.5, 10], [-4.5, 7, -4.5, 10], [7, 0, 7, 3], [-7, -2, -7, 1]];
-  var town = [[-5.8, 20, -5.8, 23.5], [6, 22, 6, 24.5], [-6, -23.5, -6, -20], [6, -23.5, 6, -20]];
+  var town = [[-5.8, 20, -5.8, 23.5], [6, 23.5, 6, 26], [-6, -23.5, -6, -20], [6, -23.5, 6, -20]];
   function clear(C, W, path) {
     for (var x = Math.floor(path[0] - 0.8); x <= Math.floor(path[2] + 0.8); x++) {
       for (var z = Math.floor(path[1] - 0.7); z <= Math.floor(path[3] + 0.7); z++) {
@@ -123,7 +123,7 @@
       f.m = model(T, o.V, f.b);
       var t = f.tag = document.createElement('div');
       t.className = 'tc-buro'; t.innerHTML = '<span>' + text(name(f.b)) + '</span><i><b></b></i>';
-      t.insertBefore(o.copy(f.b.id), t.firstChild); f.bar = t.lastChild;
+      t.insertBefore(o.copy(f.b.id), t.firstChild); f.bar = t.lastChild; if (o.te) t.insertAdjacentHTML('beforeend', '<u>' + o.te + '</u>');
       hide(f); el.appendChild(t); o.scene.add(f.m.g); return f;
     }
     function layoutKey() {
@@ -157,10 +157,10 @@
       v.set(a.x, a.y + 0.88, a.z).project(cam);
       if (Math.abs(v.x) > 1.06 || Math.abs(v.y) > 1 || v.z > 1 || v.z < -1 || f.die || blocked(f, cam.position, 0)) { tag.hidden = true; return; }
       if (!avoid) avoid = obstacles();
-      var height = near ? 49 : 38, at = fit((v.x + 1) * w / 2, (1 - v.y) * h / 2 - height, 148, height, w, h, avoid);
+      var height = near ? 49 : 38, at = fit((v.x + 1) * w / 2, (1 - v.y) * h / 2 - height, near ? 190 : 148, height, w, h, avoid);
       tag.hidden = !at; if (!at) return;
       avoid.push(at); tag.style.transform = 'translate(' + Math.round(at.left) + 'px,' + at.top + 'px)';
-      f.bar.hidden = !near; f.bar.firstChild.style.width = f.hp * 100 / so.HP + '%';
+      tag.classList.toggle('chika', near); if (near && !f.near && o.hint) o.hint(); f.near = near; f.bar.hidden = !near; f.bar.firstChild.style.width = f.hp * 100 / so.HP + '%';
     }
     function drop(f, n, q) {
       var a = o.seen(f.x, 1.15, f.z), b = o.seen(q.x, q.y + 1.3, q.z);
@@ -272,10 +272,18 @@
       }
       dirty = false;
     }
+    // 画面の (px, py) が ブロックの子の体の上か
+    function over(px, py) {
+      return kids.some(function (f) {
+        if (!f || f.die || !f.m.g.visible || f.tag.hidden) return false;
+        var a = f.m.g.position, p = o.seen(a.x, a.y, a.z), q = o.seen(a.x, a.y + 0.8, a.z);
+        return Math.hypot(p[0] - px, p[1] - py) < Math.max(44, Math.abs(p[1] - q[1]) * 1.25);
+      });
+    }
     function close() { dead = true; kids.forEach(function (f) { if (f) { finish(f); remove(f); } }); kids.length = 0; }
     return { tick: function (A, dt) {
       try { tick(A, dt); } catch (e) { close(); console.error(e); }
-    }, hit: hit, fight: fight, welcome: welcome, close: close, changed: function () { dirty = true; layout = ''; }, kids: kids };
+    }, hit: hit, over: over, fight: fight, welcome: welcome, close: close, changed: function () { dirty = true; layout = ''; }, kids: kids };
   }
   root.TochiBuro = { run: run };
   if (typeof module !== 'undefined') module.exports = root.TochiBuro;

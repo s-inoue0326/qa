@@ -8,7 +8,7 @@ const C = require('../tochi/core.js'), M = require('../tochi/machi.js'), S = req
 require('../tochi/view.js');
 const T = GM_THREE.THREE, ctx = new Proxy({}, { get: () => () => {} });
 function element() {
-  return { style: {}, remove() {}, insertBefore() {}, lastChild: { firstChild: { style: {} } },
+  return { style: {}, classList: { toggle() {} }, remove() {}, insertBefore() {}, insertAdjacentHTML() {}, lastChild: { firstChild: { style: {} } },
     getContext: () => ctx, toDataURL: () => 'picture', animate() {} };
 }
 global.getComputedStyle = () => ({ visibility: 'visible' });
@@ -54,10 +54,10 @@ async function play(small) {
   q.x = f.x + 1; q.z = f.z + 2; tick();
   check('近づくと体力を出す', b.hit(q) === f && !f.bar.hidden);
   const [left, top] = f.tag.style.transform.match(/-?\d+/g).map(Number);
-  check('360×640で札と体力がボタンに重ならない', !f.tag.hidden && left >= 0 && top >= 0 && left + 148 <= 360 && top + 49 <= 640 &&
+  check('360×640で札と体力がボタンに重ならない', !f.tag.hidden && left >= 0 && top >= 0 && left + 190 <= 360 && top + 49 <= 640 &&
     buttons.every(button => {
       const r = button.getBoundingClientRect();
-      return left >= r.right || left + 148 <= r.left || top >= r.bottom || top + 49 <= r.top;
+      return left >= r.right || left + 190 <= r.left || top >= r.bottom || top + 49 <= r.top;
     }));
   const answer = (right, k, target = f) => b.fight(target, flag => {
     calls++; check('戦いの1問', flag.teki === 1);

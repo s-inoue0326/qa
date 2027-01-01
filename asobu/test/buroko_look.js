@@ -60,6 +60,9 @@ async function run(browser, size) {
     assert.deepEqual(data, [true, true, near, false, width >= 500], '材料の絵、札、体力とボタンの重なり');
   }
   await tag(false); await shot('歩く');
+  // 体をさわっても、そこに ブロックは置かれない（遠い時は 何も起きない）
+  assert.deepEqual(await page.evaluate(() => { const r = f.tag.parentNode.getBoundingClientRect(), v = f.m.g.position.clone().project(A.camera), n = N.W.rest();
+    N.touch(r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height); steps(2); return [n - N.W.rest(), window.calls]; }), [0, 0]);
   await page.evaluate(() => move(f.x + 1.25, f.z + 2.1));
   await tag(true);
   async function press() {

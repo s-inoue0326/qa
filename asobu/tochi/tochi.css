@@ -140,3 +140,6 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
 .tc-buro i b{display:block;height:100%;background:#ff645f}
 .tc-kakera{transform:translate(-50%,-50%);font-size:28px;color:#ffed79;text-shadow:-2px -2px var(--ink),2px -2px var(--ink),-2px 2px var(--ink),2px 2px var(--ink)}
 .tc>canvas.tc-kakera{width:23px;height:23px;pointer-events:none}
+.tc-buro u{display:none;position:absolute;right:-42px;top:-4px;width:42px;height:42px;border-radius:50%;background:#2f86e8;border:3px solid #fff;box-shadow:0 2px 4px #0006;place-items:center;text-decoration:none}
+.tc-buro u svg{width:28px;height:28px}
+.tc-buro.chika u{display:grid}
