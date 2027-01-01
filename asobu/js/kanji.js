@@ -40,7 +40,7 @@
   function gap(T, U) {
     if (T.length === U.length) {
       var C = T.map(function (t) { return U.map(function (u) { return pair(t, u); }); }), m = match(C), l = m.map(function (j, i) { return C[i][j]; });
-      return { d: mean(l), top: Math.max.apply(null, l), same: true };
+      return { d: mean(l), top: Math.max.apply(null, l), same: true, l: l };
     }
     var a = cover(T, U), b = cover(U, T), n = Math.abs(T.length - U.length);
     return { d: Math.max(mean(a), mean(b)) * 1.3 + n * 1.2, top: Math.max.apply(null, a.concat(b)) * 1.3, same: false };
@@ -156,6 +156,6 @@
   function load(J) { var r = {}; Object.keys(J.list).forEach(function (k) { var x = J.list[k], m = /^(.*)\[(.+)\](.*)$/.exec(x[1]); r[k] = { k: k, g: x[0], pre: m[1], yomi: m[2], post: m[3], s: x[2].map(unpack) }; }); return r; }
   // 2〜3文字の言葉（data/words.json）。漢字は J、送り仮名は KN（kana() の ch）にある物だけ。g＝いちばん上の学年、x＝字ごとの線（ひらがなは kn: 1、all はくらべる相手）、h＝漢字だけの並び
   function words(W, J, KN) { KN = KN || {}; var ka = Object.keys(KN).map(function (c) { return KN[c].s; }), one = function (c) { return J[c] || { k: c, s: KN[c].s, kn: 1, all: ka }; }; return W.list.filter(function (w) { return w[0].split('').every(function (c) { return J[c] || KN[c]; }); }).map(function (w) { var m = /^(.*)\[(.+)\](.*)$/.exec(w[1]), h = w[0].split('').filter(function (c) { return J[c]; }); return { w: w[0], h: h, x: w[0].split('').map(one), g: Math.max.apply(null, h.map(function (c) { return J[c].g; })), pre: m[1], yomi: m[2], post: m[3] }; }); }
-  var api = { load: load, words: words, kana: kana, order: order, jun: jun, judge: judge, look: look, pack: pack, unpack: unpack, LIM: LIM, even: even, _: { gap: gap, ready: ready } };
+  var api = { load: load, words: words, kana: kana, order: order, jun: jun, judge: judge, look: look, pack: pack, unpack: unpack, LIM: LIM, even: even, _: { gap: gap, ready: ready, clean: clean } };
   if (typeof module !== 'undefined') module.exports = api; else root.Kanji = api;
 })(typeof window !== 'undefined' ? window : this);

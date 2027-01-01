@@ -1329,11 +1329,33 @@
   // 宿題がある間に出会った時。冒険の子は、ふだんの戦い（battle）のまま、出る問題だけが紙の問題になる
   // 進もうとして何回も止まった時の助け手（tsurai.js。数え方もそちら）。出したら true＝この敵とは戦わない
   async function tasuke() { var X = window.Tsurai, me = scene; if (!X || !X.tome || !X.tome(s, Date.now(), today())) return false; try { await X.help({ KY: KY, say: function (t) { if (s.opt.sound && Yomi.ok()) Yomi.say(t); } }); } catch (e) { console.error(e); return false; } return me === scene; }
+  // ---- 合間の「きれいに かこう」---- 戦いの後に、抜き打ちで言葉を1つ きれいに書く（画面 kirei/kirei.js、いつ・どの言葉か kirei/erabu.js、数 rules.json の kirei）。学校の学年が合う子だけ。小さい子・大人の記録・オート中は出さない
+  function kireiOn() { return !!window.KireiE && !!R.kirei && !!s && !!s.friend && !s.small && !s.oya && !AU && !!s.pack && R.kirei.g.indexOf(+s.pack.g) >= 0; }
+  function kireiN() { if (kireiOn()) KireiE.kazoe(s, today(), R.kirei); }
+  // 出してよい区切りか：夜の終わり・つらい合図・しずめる画面の後（mezuCan）、仲間がかばった戦いの後、紙の丸つけが待っている時は、出さない
+  function kireiCan() { return kireiOn() && mezuCan() && !(s.saved && s.saved.d === today() && Date.now() - s.saved.t < R.kirei.kabau * 60000) && !needPaper() && !mtNext() && !document.querySelector('.ov,.talk') && KireiE.deru(s, today(), Date.now(), R.kirei); }
+  // 部品は、次に出そうな戦いの間に裏で読んでおく（読み終わるのを待たせない）。読めない・古い物がまざる時は出さず、次の戦いでまた試す
+  var KRT = null, KRP = null, KRV = 2;   // KRV＝部品の形の番号（erabu・han・kirei の V、kiroku の kireiV）。ui.js とやりとりの形を変えたら、5つとも上げる。?v= の上げ忘れなどで古い物がまざったら、出さない
+  function kireiYomu() {
+    if (KRT || KRP || !kireiOn() || !(window.Kanji && Kanji._ && Kanji._.clean && window.Kiroku && Kiroku.kireiV === KRV && KireiE.V === KRV) || s.kr && s.kr.d === today() && (s.kr.n >= R.kirei.n || s.kr.w > 1)) return;
+    KRP = Promise.race([new Promise(function (ok, no) { setTimeout(function () { no(new Error('kirei おそい')); }, 30000); }), Promise.all([fetch('kirei/ten.json' + V).then(function (r) { if (!r.ok) throw new Error('ten ' + r.status); return r.json(); }), script('kirei/han.js' + V), script('kirei/kirei.js' + V), kireiCss()])]).then(function (l) {
+      var T = Han.load(l[0]); KireiE.L.forEach(function (x) { x[0].split('').forEach(function (c) { if (!T[c] || !T[c].s.length || !T[c].s.every(function (z) { return z.length > 1 && z.every(function (p) { return p[0] >= 0 && p[0] <= 109 && p[1] >= 0 && p[1] <= 109; }); }) || !(Han.box(l[0].list[c].map(Kanji.unpack)).m > 5)) throw new Error('ten に無い字 ' + c); }); }); if (Kirei.V !== KRV || Han.V !== KRV) throw new Error('kirei 部品'); KRT = { T: T, H: Han, K: Kirei }; }).catch(function (e) { console.error(e); if (!window.Han) delete SCR['kirei/han.js' + V]; if (!window.Kirei) delete SCR['kirei/kirei.js' + V]; if (KRC && !KRC.ok) { KRC.l.remove(); KRC = null; } }).then(function () { KRP = null; });
+  }
+  async function kireiGo() {
+    if (!KRT || !kireiCan()) return; var me = scene, K = R.kirei, back = null, nt = Yoru.turn() || Rimocon.turn(); if (nt) { await nt; if (me !== scene || !kireiCan()) return; }
+    window.Han = KRT.H; window.Kirei = KRT.K;   // 確かめた部品に もどす（時間切れの後に、古い物が遅れて届いて 置きかわる事がある）
+    try {   // ここから画面を出すまで、間をあけない（ホームの確認や「止める」と重ならないように）。失敗しても、時計は必ず もどし、冒険へ進む
+      var d = today(), w = KireiE.erabu(s, d, K), a = friendArt(s.friend), id = GameSave.id(), sv = s, e = null; Object.assign(w, KireiE.miru(w.w[w.n], KRT.T[w.w[w.n]].s)); KireiE.hajime(s, w, d, Date.now(), K); var kaki = KireiE.kaki(s, d); save(); back = halt();   // 書いている間は、遊べる時間も止める
+      await Kirei.play({ el: document.body, cls: 'ov novb noruby', T: KRT.T, w: w, pal: { idle: a.idle, joy: a.joy || a.idle }, still: !!s.opt.still, sound: function (k) { Sound.unlock(); Sound.play(k); },
+        kaita: function (l) { if (s !== sv || me !== scene) return; kaki(l); save(); e = Kiroku.kirei(id, d, w, l, e); } });   // 1字ごとに残す
+    } catch (x) { console.error(x); } finally { if (back) back(); }
+  }
+  var KRC = null; function kireiCss() { if (KRC) return KRC.p; var l = document.createElement('link'), c = KRC = { l: l, ok: false }; l.rel = 'stylesheet'; l.href = 'kirei/kirei.css' + V; c.p = new Promise(function (ok, no) { l.onload = function () { c.ok = true; ok(); }; l.onerror = function () { no(new Error('kirei.css')); }; }); document.head.appendChild(l); return c.p; }
   async function hwMeet(m) { var me = scene; await soak(); if (!s.small) await miru(); if (me !== scene || await owDone()) return; return meet(m); }
   async function meet(m) {
     var mt = scene; if (!AU && await tasuke()) { quiet = 0; ran(0, 0, true); return; } if (mt !== scene) return;
     if (s.opt.calm && !AU && await ask(esc(C.nameOf(s, m.id)) + 'を見つけた。<br>戦う？', ['戦う', '通りすぎる'])) { quiet = 0; ran(0, 0, true); return; }   // 敵の出方「聞いてから」：先に知らせて、選べる
-    quick(); if (!s.opt.calm) await startle(); await iris(); if (await battle(m.n, [m.id], 0, true) === 'win') { quiet = 0; await save(); var mg = scene; await gate('f'); if (mg === scene) field(); } }
+    kireiYomu(); quick(); if (!s.opt.calm) await startle(); await iris(); if (await battle(m.n, [m.id], 0, true) === 'win') { quiet = 0; kireiN(); await save(); var mg = scene; await gate('f'); if (mg === scene) await kireiGo(); if (mg === scene) field(); } }
   function put() { var b = $('#bg'); if (!b) return; b.innerHTML = bags(); b.classList.add('on'); clearTimeout(b.t); b.t = setTimeout(function () { b.classList.remove('on'); }, 2600); }
   var DO = { battle: 'モンスターを探そう', boss: 'ボスにいどもう', road: '黄色い道を進もう', dig: '岩をほろう', build: '家を建てよう' }, ARR = '<svg viewBox="0 0 24 24"><path d="M12 4l9 14H3z" fill="currentColor"/></svg>';
   function goalKind() { var g = FM.goal(fieldState()); return g && hidden(g) ? 'road' : A.nodes[Math.min(s.clear, C.last)].kind; }
