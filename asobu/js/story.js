@@ -23,6 +23,13 @@
     if (a.fx != null || a.fy != null) { var dx = ((a.fx == null ? a.x : a.fx) - a.x) * W, dy = ((a.fy == null ? a.y : a.fy) - a.y) * H, up = a.arc ? a.arc * H : 0; e.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px) ' + c }, { transform: 'translate(' + dx / 2 + 'px,' + (dy / 2 - up) + 'px) ' + c, offset: 0.5 }, { transform: c }], { duration: (a.d || 1.2) * 1000, delay: (a.dl || 0) * 1000, easing: a.arc ? 'linear' : 'ease-out', fill: 'backwards' }); }
     var g = e.firstElementChild || e; if (a.n) g.animate([{ backgroundPositionX: '0%' }, { backgroundPositionX: a.n / (a.n - 1) * 100 + '%' }], { duration: a.n * 125, iterations: Infinity, easing: 'steps(' + a.n + ')' }); if (a.up) g.animate([{ translate: '0 0' }, { translate: '0 -6%' }, { translate: '0 0' }], { duration: 2600, iterations: 8, easing: 'ease-in-out' }); if (a.sk) g.animate([{ rotate: '0deg' }, { rotate: '-5deg' }, { rotate: '5deg' }, { rotate: '0deg' }], { duration: 420, delay: (a.sk === 1 ? 0.8 : a.sk) * 1000, iterations: 5 });
   }
+  // お話が閉じた後も連打が続くと、次の画面のボタン（同じ所にある「もどる」など）まで押してしまう。手が0.5秒 止まるまで（長くても2.5秒）、押しても何も起きない
+  function shizuka() {
+    if (!root.Story.min) return; var EV = ['pointerdown', 'touchstart', 'mousedown', 'click'], t0 = Date.now(), last = t0;
+    function no(e) { var n = Date.now(); if (n - last > 500 || n - t0 > 2500) return off(); last = n; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); }
+    function off() { EV.forEach(function (k) { root.removeEventListener(k, no, true); }); }
+    EV.forEach(function (k) { root.addEventListener(k, no, { capture: true, passive: false }); });
+  }
   root.Story = {
     min: 1200,
     play: function (list, o) {
@@ -39,7 +46,7 @@
           if (!still) { st.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 260 }); if (!x.ac || x.bg) st.firstChild.animate([{ transform: 'scale(1.07)' }, { transform: 'none' }], { duration: 5000, easing: 'ease-out' }); if (x.ac) [].forEach.call(st.querySelectorAll('.sac'), function (e, k) { move(e, x.ac[k]); }); }
         }
         function next() { if (!w.isConnected) return; if (++i < list.length) put(); else end(); }
-        function end() { if (root.Yomi) root.Yomi.stop(); w.remove(); ok(); }
+        function end() { if (root.Yomi) root.Yomi.stop(); w.remove(); shizuka(); ok(); }
         w.addEventListener('click', function (e) { root.Sound.unlock(); var p = Date.now() - t0, m = root.Story.min; if (e.target.closest('.vb') || tm || p < Math.min(250, m)) return; root.Sound.play('tap'); if (p >= m) return next(); w.querySelector('.nx').style.opacity = 0.35; tm = setTimeout(next, m - p); });
         document.body.appendChild(w); put();
       });
