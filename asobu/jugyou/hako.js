@@ -54,9 +54,9 @@
     function start(a, b) { cur = ty = null; return { h: 1, t: Math.floor(a / 10) % 10, o: a % 10, gt: b ? Math.floor(b / 10) : 0, go: b ? b % 10 : 0 }; }
 
     // ---- いっしょに ----
-    function open(no) { return X.nudge(no, Promise.race([X.ends, new Promise(function (ok) { B.tap({ box: function () { B.tap(); X.hush(); S('put'); B.lit(); B.move({ bh: 1 }); B.ask('t'); ok(); } }); })]), [[0, function () { B.lit('box'); }]]); }
+    function open(no) { return X.nudge(no, Promise.race([X.ends, new Promise(function (ok) { B.tap({ box: function () { B.tap(); X.hush(); S('put'); B.lit(); B.move({ bh: 1 }); B.ask('t'); ok(); } }); root.JGte(B.hot, 48, 150); })]), [[0, function () { B.lit('box'); }]]); }
     function give(k, n, no) {
-      var u = 'こ', f = k === 'bags' ? 'kt' : 'ko'; return X.nudge(no, Promise.race([X.ends, new Promise(function (ok) { var o = {}; o[k] = function (e) { if (B.st[f] >= n) return; B.lit(); B.ask(k === 'bags' ? 't' : 'o'); B.give(k, e); var i = B.st[f]; if (i >= n) B.tap(); say('n' + i, 0, i + u + ' わたしました。' + (i < n ? 'あと ' + (n - i) + u + '。' : '')).then(function () { if (i >= n) { B.move(k === 'bags' ? { pk: 1 } : { pko: 1 }); ok(); } }); }; B.tap(o); })]), [[0, function () { B.lit(k); }]]);
+      var u = 'こ', f = k === 'bags' ? 'kt' : 'ko'; return X.nudge(no, Promise.race([X.ends, new Promise(function (ok) { var o = {}; o[k] = function (e) { if (B.st[f] >= n) return; B.lit(); B.ask(k === 'bags' ? 't' : 'o'); B.give(k, e); var i = B.st[f]; if (i >= n) B.tap(); say('n' + i, 0, i + u + ' わたしました。' + (i < n ? 'あと ' + (n - i) + u + '。' : '')).then(function () { if (i >= n) { B.move(k === 'bags' ? { pk: 1 } : { pko: 1 }); ok(); } }); }; B.tap(o); root.JGte(B.hot, k === 'bags' ? 270 : 48, k === 'bags' ? 150 : 330); })]), [[0, function () { B.lit(k); }]]);
     }
     function ko(x) { return x + 'こ'; } function uniq(x, i, l) { return l.indexOf(x) === i; } function up(x, y) { return x - y; }
     async function guide(p, a, b) {
