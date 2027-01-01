@@ -797,7 +797,7 @@
     if (!await grown()) return; var me = scene; KIDS = await GameSave.all(); if (me !== scene) return;
     var two = roster().length > 1, km = $('#tr') && s.friend && !s.small && !s.oya && s.pack && s.pack.g, np = km && needPaper(), was = !!s.opt.nokami;   // km＝紙を食べさせてから遊ぶ決まり（小学生の、はじめの画面だけ）
     var DO = { nashi: function () { fed('oya'); title(); }, kodomo: whoseGame, namae: namesSet, data: who, toru: function () { location.href = 'toru/'; }, rimo: openRimo };
-    var lm = s && s.hero && s.hero.lim;   // きょうだいを追い越さない決まり（enkaku.js の limit）
+    var s0 = s, lm = s && s.hero && s.hero.lim;   // きょうだいを追い越さない決まり（enkaku.js の limit）
     var tile = function (k, ic, t, sub) { return '<button class="oyt noic" data-go="' + k + '"><i aria-hidden="true">' + ic + '</i><b>' + t + '</b><small>' + sub + '</small></button>'; };
     var o = el('<div class="ov mid"><div class="panel oya noruby novb" role="dialog" aria-label="おうちの方へ"><div class="oyh"><h2>おうちの方へ</h2><button class="noic" data-go="">とじる</button></div>' + rimoBtn()
       + (np ? '<button class="oyn noic" data-go="nashi"><i aria-hidden="true">🔓</i><b>今日は紙なしで始める</b></button>' : '')
@@ -806,7 +806,7 @@
       + (two || lm ? '<details class="oyo"><summary>そのほか</summary>' + (two ? '<button class="noic" data-go="data">ほかの記録に変える・新しく始める</button>' : '') + (lm ? '<button class="noic" id="oylim">レベル' + lm + 'で止まる決まりを外す</button>' : '') + '</details>' : '') + '</div></div>');
     function sw() { var b = $('#oysw', o), y = !s.opt.nokami; if (!b) return; b.setAttribute('aria-checked', y); $('em', b).textContent = y ? 'する' : 'しない'; $('.oys p', o).textContent = y ? 'その日の宿題の紙を撮るまで、冒険を始められません（宿題が残っている日は、始められます）。' : '紙を撮らなくても、冒険を始められます。'; }
     on('#oylim', async function (b) {   // レベル・たまった経験値・ボスの勝ち数は、変えない
-      if (await ask('<span class="noruby">レベル' + lm + 'で止まる決まりを外しますか？<div class="sub">相手のレベルを気にせず、先へ進めるようになります。<br>親のリモコンで相手が決まっている間は、外しても、すぐ元に戻ります。先に「決めない」を選んでください。</div></span>', ['やめる', '外す'], 'novb') !== 1) return; ['lim', 'limd', 'mat', 'ake'].forEach(function (k) { delete s.hero[k]; }); await save(); b.remove();
+      if (await ask('<span class="noruby">レベル' + lm + 'で止まる決まりを外しますか？<div class="sub">相手のレベルを気にせず、先へ進めるようになります。<br>親のリモコンで相手が決まっている間は、次に相手のレベルが届くと、また元に戻ります。先に「決めない」を選んでください。</div></span>', ['やめる', '外す'], 'novb') !== 1 || me !== scene || s !== s0 || s.hero.lim !== lm) return; Enkaku.limOff(s, GameSave.id()); if (await save()) b.remove();
     }, o);
     sw(); on('#oysw', function () { s.opt.nokami = !s.opt.nokami; save(); sw(); }, o);
     on('[data-go]', async function (b) { var k = b.dataset.go; if (k === 'rimo') return openRimo(); if (k === 'osie') return OshiE.list(); if (k === 'kami') { b.disabled = true; await printOn($('.prt', o)); b.disabled = false; if (o.isConnected && !$('.prt button', o)) $('.prt', o).textContent = '今日は、まだ解いた問題がありません。'; return; } o.remove(); if (!!s.opt.nokami !== was) await save(); if (me !== scene) return; if (k) return DO[k](); if (!!s.opt.nokami !== was) title(); }, o);
@@ -3086,7 +3086,7 @@
     on('#jj', function () { jiji().show(jiji().last()); }); on('#kwa', function () { kwt().again(); }); on('#st', async function () { await intro(); tune(); }); on('#ad', async function () { if (!await grown()) return; ADOPEN = {};   // 設定の下に足すのでなく、画面をまるごと替える（下に足すと、押しても変わらないように見えた）
       try { $('#ab').innerHTML = adult(); backup(); courseOn(); } catch (e) { $('#ab').innerHTML = ''; console.error(e); return ask('開けませんでした。<div class="sub">' + esc(e.message) + '</div>', ['わかった']); }
       $('.in2').classList.add('adx'); $('.top .me').textContent = 'おうちの方へ'; $('.scr').scrollTop = 0; }); }
-  function resetOn() { on('#rs', async function () { if (await ask('記録が全部消えます。<br>本当に消しますか？', ['やめる', '消して始める']) === 1) { try { await GameSave.clear(); await Kiroku.clear(GameSave.id()); } catch (e) { return ask('消せませんでした。<br>もう一度試してください。', ['わかった']); } s = C.newSave(Date.now()); fix(s); await dressUp(); warn(false); apply(); title(); } });
+  function resetOn() { on('#rs', async function () { if (await ask('記録が全部消えます。<br>本当に消しますか？', ['やめる', '消して始める']) === 1) { try { await GameSave.clear(); await Kiroku.clear(GameSave.id()); } catch (e) { return ask('消せませんでした。<br>もう一度試してください。', ['わかった']); } s = C.newSave(Date.now()); Enkaku.limOff(s, GameSave.id()); fix(s); await dressUp(); warn(false); apply(); title(); } });
   }
   /*ADULT*/
   function juHtml() {
@@ -3274,6 +3274,7 @@
     while (s.friend && (s.ver || 0) < C.VER) { try { return await GameSave.keep(s); } catch (e) { console.error(e); await ask('前の記録の写しを作れませんでした。<br>記録は消えていません。<div class="sub">端末の空きを確かめて、<br>もう一度試してください。</div>', ['もう一度']); } }
   }
   function fix(s) {                              // 歩くマップができる前の記録にも、足りない欄を足す（消さない）
+    if (window.Enkaku && Enkaku.lims && s.hero) Enkaku.lims(s, GameSave.id());   // 追い越さない数字を、端末の置き場所から写す
     if (OS) OS.sync(s);   // 端末に届いている「教えた」の設定（fukugen.js）。記録を開いた時に写す
     if (s.opt && s.seen && !s.seen.noau) { s.seen.noau = 1; s.opt.noauto = true; }   // オートのボタンは、だれにも初めから出さない（本人 12-28「一旦非表示で」）。前から遊んでいる記録も1回だけ「出さない」にする。大人が「おうちの方へ」か親のリモコンで出せる
     if (!s.km) s.km = { d: s.at && today(s.at) === today() ? today() : '' };   // この決まりが入った日に もう遊んでいた子は、次の日から

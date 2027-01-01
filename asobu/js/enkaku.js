@@ -89,7 +89,7 @@
     var o = {}; OPT.forEach(function (k) { o[k] = s.opt && s.opt[k] ? 1 : 0; });
     return { id: id, kind: s.hero && s.hero.kind === 'girl' ? 'girl' : 'boy', lv: s.hero && s.hero.lv || 1, coin: s.coin || 0, friend: s.friend || '', first: s.friends ? starter(s) : '', friends: (s.friends || []).slice(0, 220).join(','), ans: s.ans && s.ans.m || 'step', rq: s.restQ && s.restQ.m || 'norm', mode: s.opt && s.opt.mode || 'normal', opt: o, small: s.small && s.small.age || 0, sch: s.pack && s.pack.g || 0, at: s.at || 0, ne: s.opt && s.opt.noneru ? '' : (s.neL || []).slice(-7).map(function (x) { return x.d + x.k + (x.c ? 1 : 0) + (x.v || '-'); }).join(','), log: (s.en && s.en.log || []).slice(-6).map(function (x) { return { id: x.id, at: x.at, off: x.off ? 1 : 0, c: noName(x.c) }; }) };
   }
-  var X = { KEYS: KEYS, OPT: OPT, FIRST: FIRST, check: check, apply: apply, state: state, has: has, once: once, tama: tama, setLim: setLim, haya: haya, limit: limit };
+  var X = { KEYS: KEYS, OPT: OPT, FIRST: FIRST, check: check, apply: apply, state: state, has: has, once: once, tama: tama, setLim: setLim, haya: haya };
   if (typeof module !== 'undefined') { module.exports = X; return; }
   root.Enkaku = X;
 
@@ -103,11 +103,16 @@
   // きょうだいを追い越さないための数字（中継から、相手のレベルだけが届く）。電波が無い時は、記録に残っている最後の数字のまま
   // 数字が抜けて届いても、外さない（前の数字のまま）。中継の返事だけでは「組を外した」と「抜けた」を見分けられず、まちがえると追い越して、後で直せないため。iPad が自分で外す仕組みは持たない（外すのは、大人が「おうちの方へ」の「そのほか」で押した時だけ。ui.js の oyaLim）
   //   親の画面で「決めない」を選んでも、最後の数字は残る（扉は、5歳なら7日までに開く＝C.matsu）。レベルの止まる所を上げるのは、先にいる子を相手に選び直す
-  function limit(l, id, h, day) { if (!h || !l || !kazu(l[id]) || h.lim === l[id] && h.limd === day) return false; h.lim = l[id]; h.limd = day; return true; }   // 変わった時は true（すぐ保存する。保存の前に閉じても、追い越さないように）
-  // 開いていない子の数字も、その子の記録へ入れる（後で開いた時に、古い数字のまま追い越さないように）
-  async function hoka(l) {
-    if (!l || typeof l !== 'object' || !Object.keys(l).some(function (k) { return k !== O.id() && kazu(l[k]); })) return; var a = await O.all();
-    for (var i = 0; i < a.length; i++) { var k = a[i]; if (k.id !== O.id() && k.v && k.v.v === 1 && k.v.hero && limit(l, k.id, k.v.hero, O.C.kyou())) await O.putOf(k.id, k.v); }
+  // 置き場所は、この端末の kids_lim＝{ 記録の番号: { l レベル, d 届いた日 } }。届いたらすぐ書く。記録の保存を待たず、記録も書きかえないので、子を替えている時・閉じた時と重なっても、数字も記録も失わない
+  //   記録の中の hero.lim・limd は、その写し。記録を開く時（ui.js の fix → lims）と、数字が届いた時に、ここから入れる。記録と番号の組は OWNER が覚える（保存先の番号は、名前を直す間だけ ほかの子になる）
+  var LK = 'kids_lim', OWNER = new WeakMap();
+  function limAll() { try { var o = JSON.parse(localStorage.getItem(LK)); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+  function limPut(o) { try { localStorage.setItem(LK, JSON.stringify(o)); } catch (e) { console.error(e); } }
+  X.lims = function (s, id) { var x = limAll()[id]; OWNER.set(s, id); if (x && kazu(x.l)) { s.hero.lim = x.l; s.hero.limd = x.d; } };
+  X.limOff = function (s, id) { var o = limAll(); delete o[id]; limPut(o); ['lim', 'limd', 'mat', 'ake'].forEach(function (k) { delete s.hero[k]; }); };
+  function limit(l, s, day) {
+    if (!l || typeof l !== 'object') return; var o = limAll(), n = 0; Object.keys(l).forEach(function (k) { if (/^(main|p\d)$/.test(k) && kazu(l[k])) { o[k] = { l: l[k], d: day }; n = 1; } }); if (n) limPut(o);
+    var id = s && OWNER.get(s); if (id && kazu(l[id])) { s.hero.lim = l[id]; s.hero.limd = day; O.C.matsu(s, day); }
   }
   // 今の様子を送り、たまっている依頼をもらう
   async function ask() {
@@ -120,7 +125,7 @@
       var kids = S.slice(0, 8).map(function (k) { return state(k.id, k.v); }), j = JSON.stringify(kids.map(function (k) { return Object.assign({}, k, { at: 0 }); })), x = { dev: me.id, name: me.name, now: cur, done: done, snd: snd() }; if (j !== sent) x.kids = kids;
       var F = root.Fukugen; if (F) { await F.ready; if (F.done) x.bkd = F.done; if (BK) x.bk = BK; }   // 記録を控えへ戻す依頼（fukugen.js）
       var r = await H.call('enGet', [x]); if (x.kids) sent = j; if (r && r.want) sent = ''; var ids = done.map(function (d) { return d.id; });
-      BK = r && r.bk && r.bk.id || ''; if (F && r && r.bk) { if (r.bk.z) F.got(r.bk, H, O.rest, O.osi); else if (!F.done || F.done.id !== BK) setTimeout(ask, 1500); } var sv = O.save(); if (r && sv && sv.hero) { var ch = limit(r.lim, O.id(), sv.hero, O.C.kyou()); O.C.matsu(sv, O.C.kyou()); if (ch) dirty = !await O.put() || dirty; } await hoka(r && r.lim);
+      BK = r && r.bk && r.bk.id || ''; if (F && r && r.bk) { if (r.bk.z) F.got(r.bk, H, O.rest, O.osi); else if (!F.done || F.done.id !== BK) setTimeout(ask, 1500); } if (r) limit(r.lim, O.save(), O.C.kyou());
       Q = (r && Array.isArray(r.q) ? r.q : []).filter(function (q) { return q && /^[0-9a-z]{6,20}$/.test(q.id) && /^(main|p\d)$/.test(q.who) && ids.indexOf(q.id) < 0; }); Q.forEach(function (q) { since[q.id] = since[q.id] || Date.now(); });
       if (Q.some(function (q) { return S.some(function (k) { return k.id === q.who && has(k.v, q.id); }); })) setTimeout(ask, 1500);   // もう入れてある（前に、入れた知らせが届かなかった）。すぐ知らせ直す
     } catch (e) { wait = Date.now() + (/KEY_NG|NG_FN|不明|unknown/i.test(e && e.message) ? 600000 : 45000); } finally { busy = false; }
