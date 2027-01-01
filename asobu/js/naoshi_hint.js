@@ -99,7 +99,7 @@
   // r.mita＝答えに つながる所まで見た（位の部屋で1つでも進んだ・かけ算は最後の数まで出た）。見た時点で o.mita を呼ぶ（書く前に閉じても残るように）
   async function tsuzuki(r, box, o) {
     function mi() { if (r.mita) return; r.mita = true; if (o.mita) o.mita(); }
-    if (r.t !== 'kake') { var K = root.Kurai; if (!K || !K.plan(r.x, r.t === 'hiku' ? '-' : '+', r.y)) return false; var v = await K.open({ a: r.x, o: r.t === 'hiku' ? '-' : '+', b: r.y, KY: o.KY, owari: '答《こた》えを 書《か》く', tap: o.tap, ok: o.ok, ng: o.ng }); if (v.done || v.at > 0) mi(); return v.done; }
+    if (r.t !== 'kake') { var K = root.Kurai; if (!K || !K.plan(r.x, r.t === 'hiku' ? '-' : '+', r.y)) return false; var v = await K.open({ a: r.x, o: r.t === 'hiku' ? '-' : '+', b: r.y, KY: o.KY, owari: '答《こた》えを 書《か》く', tap: o.tap, ok: function () { mi(); o.ok(); }, ng: o.ng }); if (v.done || v.at > 0) mi(); return v.done; }   // 1つでも合った時に その場で残す（答えが見えた後にホームへ もどっても、見た事が残る）
     for (var i = 1; i <= r.y; i++) { box.innerHTML = osara(r, i); o.tap(); await o.wait(i === r.y ? 700 : 1300); if (!box.isConnected) return false; }
     for (i = 1; i <= r.x; i++) { if (i === r.x) mi(); box.innerHTML = osara(r, r.y, i); o.tap(); await o.wait(i === r.x ? 900 : 520); if (!box.isConnected) return false; } o.ok(); return true;
   }

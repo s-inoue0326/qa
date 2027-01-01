@@ -88,7 +88,8 @@
       // 番が変わった時だけ、文も その番の物に替える
       function bun(no) { if (!E.at) E.say_().style.display = 'none'; E.hint(no); }   // 始めの文（となりに さわると…）は、番が進んだら消す
       // 目印を出している時：一の位を じかに正しく入れた子にも、十の位の 3→2 を先に見せる（無いと、十の位の道すじが出ないまま 終われる）。「？」を とばした時は、十の位の前に もどる。返す物＝「？」へ もどしたか
-      function soroe() { if (!s.oshi || K1 || s.sel !== 't' && s.sel !== 'rt' || s.v.o == null) return false; if (!s.k1) { if (s.v.o !== q.zo) return false; s.k1 = 1; s.v.b = q.t - 1; s.nw = 'k'; } else if (s.v.b == null) { s.sel = 'b'; return true; } return false; }
+      function soroe() { if (!K1 && s.k2 && !s.k1 && s.v.o != null) { s.k1 = 1; s.v.b = q.t - 1; }   /* 百から かりたのに 十の位の へった数が無いと、13−5＝7 に見える。目印を出さない時・一の位が まちがっている時も、そろえる（一の位の まちがいは そのまま採点に残る） */
+        if (!s.oshi || K1 || s.sel !== 't' && s.sel !== 'rt' || s.v.o == null) return false; if (!s.k1) { if (s.v.o !== q.zo) return false; s.k1 = 1; s.v.b = q.t - 1; s.nw = 'k'; } else if (s.v.b == null) { s.sel = 'b'; return true; } return false; }
       function lit() { s.tap = 1; var mo = soroe(); junban(); draw(); var n = dk(), mada = s.oshi && n[0] === 'k'; k.classList.toggle('mada', !!mada); E.sign(mada ? '👆' : '✏️'); if (n !== dan) { dan = n; if (s.oshi && n) bun(n === 'kt' ? 'hqn' : n === 'kh' ? 'hqp' : n[0] === 'h' && s.v['r' + n[1]] != null ? 'hqs' : 'hqo'); } var b = k.querySelector('.go'); if (b) b.classList.toggle('lit', s.v.o != null && s.v.t != null); if (mo) bun('hqj'); } soroe(); junban(); dan = dk(); lit();
       return new Promise(function (ok) {
         function done(x) { k.onclick = box.onclick = null; k.classList.remove('mada'); E.te(); E.none(); s.tap = 0; s.sel = ''; ok(x); }
@@ -111,7 +112,7 @@
     async function hitori() {
       var ng = { o: 0, t: 0 }; start(hi[0]); hi.push(hi.shift()); s.sel = 'o'; E.sign('✏️'); E.say(E.at ? 'kr' : K1 ? 'hqr' : 'hqe', q.a + ' − ' + q.b); if (!E.at && !K1) E.te(pt('t', 146), 5000);
       for (;;) {
-        var r = await nyuryoku(); if (E.out()) return; var O = s.v.o !== q.zo, W = s.v.t !== q.zt || !K1 && s.v.b != null && s.v.b !== q.t - 1, k = O ? 'o' : 't'; if (r === 'k' && !O && !W) { E.say_().style.display = ''; s.hot = ''; draw(); E.S('get'); E.hit(2); return !help; }
+        var r = await nyuryoku(); if (E.out()) return; var O = s.v.o !== q.zo, W = s.v.t !== q.zt || !K1 && s.v.b != null && s.v.b !== q.t - 1, k = O ? 'o' : 't'; if (r === 'k' && !O && !W) { if (!K1 && s.k1 && s.v.b == null) s.v.b = q.t - 1; E.say_().style.display = ''; s.hot = ''; draw(); E.S('get'); E.hit(2); return !help; }
         E.miss(r === 'm' ? 'm' : s.v.t + '' + s.v.o); if (r !== 'm') E.S('no'); s.hot = k; s.oshi = true;
         if (r === 'm' || ++ng[k] > 1) {   // 絵で、一の位から答えまで通して。できた筆算を見せてから、ちがう数で もう一度。とちゅうで とじた時は、もう一度 開くと続きから
           help = true; draw(); E.hint('hqf'); await E.wait(900); if (E.out()) return; var d = await heya(null); if (E.out()) return; if (d) { s.kt = 0; if (!K1) { s.k1 = 1; s.v.b = q.t - 1; } s.k2 = 1; ['o', 't'].forEach(function (c) { if (ari(q, s, c)) s.v['r' + c] = nokori(q, c); }); s.v.o = q.zo; s.v.t = q.zt; s.hot = s.sel = ''; E.none(); draw(); E.S('get'); E.hit(2); await E.tell(K1 ? 'hqi' : 'hqd', q.a + ' − ' + q.b + ' ＝ ' + q.z); return false; } s.sel = s.v.o !== q.zo ? 'o' : 't'; if (s.v.t !== q.zt && k === 'o') delete s.v.t; E.hint('hqk'); continue;
