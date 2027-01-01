@@ -42,6 +42,12 @@ async function cut(p, z, c) {
   if ((await open()).indexOf(head(T.e)) < 0) ng(z, '途中で閉じたら、もう出ない'); await through(); if (await open()) ng(z, '見終わったのに、また出る');
   await p.evaluate(async function () { if (window.Walk && Walk.now) Walk.now.stop(); var s = __t.save(); s.hero.won = s.told = 10; s.ten = null; await __t.put(); });
   for (var e of TX.list.map(function (x) { return x.e; }).concat([TEN.pal.e, TX.fin])) { var t = await open(); if (t.indexOf(head(e)) < 0) ng(z, '古い記録', head(e), t); if (e === TEN.pal.e) { await p.locator('.ov').last().click({ position: { x: 5, y: 5 } }); await p.waitForTimeout(500); if ((await open()).indexOf(head(e)) < 0) ng(z, '4体の話：途中で閉じたら、もう出ない'); } await through(); } if (await open()) ng(z, '古い記録：まだ出る');
-  await p.evaluate(async function (c) { var s = __t.save(); s.ten = { 10: 1, pal: 1 }; s.ten[c] = 1; await __t.put(); }, c); console.log(z, '閉じる点検', c);
+  // 11体目より後：結末をまだ見ていない子は「結末→案内」、見た子は案内だけ。どちらも案内は1回
+  for (var fin of [0, 1]) {
+    await p.evaluate(async function (fin) { if (window.Walk && Walk.now) Walk.now.stop(); var s = __t.save(); s.hero.won = 11; s.told = 10; s.clear = 8; s.ten = { pal: 1 }; for (var i = 1; i < 10 + fin; i++) s.ten[i] = 1; await __t.put(); }, fin);
+    var l = [await open()]; for (var i = 0; i < 40 && await p.locator('.ov').count(); i++) { await p.locator('.ov').last().click({ position: { x: 5, y: 5 } }).catch(function () {}); await p.waitForTimeout(350); var x = await p.evaluate(function () { var e = document.querySelector('.ov .tx'); if (!e) return ''; e = e.cloneNode(true); e.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return e.textContent; }); if (x !== l[l.length - 1]) l.push(x); }
+    l = l.join('｜'); if (l.split('うで試しに来る').length !== 2 || (l.indexOf(head(TX.fin)) >= 0) === !!fin) ng(z, '11体目より後', fin, l);
+  }
+  await p.evaluate(async function (c) { var s = __t.save(); s.hero.won = s.told = 10; s.ten = { 10: 1, pal: 1 }; s.ten[c] = 1; await __t.put(); }, c); console.log(z, '閉じる点検', c);
 }
 srv.listen(0, async function () { var br = await pw.chromium.launch(); await Promise.all((process.argv[4] || '810x1080').split(',').map(function (x) { return run(br, x).catch(function (e) { ng(x, e.stack); }); })); await br.close(); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0); });
