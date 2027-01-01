@@ -12,9 +12,15 @@
   function others(T, x) { return Object.keys(T).filter(function (k) { var y = T[k]; return y !== x && y.kata === x.kata && !y.chi; }).filter(function (k) { return !x.chi || k.charCodeAt(0) !== x.k.charCodeAt(0) + 1; }).map(function (k) { return T[k].s; }); }
   // 点：ずれ0＝100点、ずれ15＝70点（小さい字は、ずれ20＝70点）。読めない字は50点まで、大きすぎる小さい字は60点まで。書き順は点に入れない
   function ten(x, d) { return Math.max(0, Math.round(100 - d * (x.chi ? 1.5 : 2))); }
+  // 濁点・半濁点のある字：点々は小さくて合いやすく、平均すると もとの形の くずれが うすまる（くずれた「ぶ」が71点で通った）。点々をのぞいた線だけのずれも見て、大きい方をとる
+  function zure(x, ink, d) {
+    var v = x.k.normalize('NFD'), n = x.s.length - (v[1] === '\u3099' ? 2 : v[1] === '\u309a' ? 1 : 0), u = KJ._.clean(x.s, ink); if (n === x.s.length || u.length !== x.s.length) return d;
+    return Math.max(d, KJ._.gap(KJ._.ready(x.s), KJ._.ready(u)).l.slice(0, n).reduce(function (a, b) { return a + b; }, 0) / n);
+  }
   // → p: 点（70から合格）、g: 'kirei' | 'jun' 形はきれい、書き順がちがう | 'ato' 読めるが、きれいまで もう少し | 'yomenai', d: ずれ, f: 直す所1つ { t, i, d } }
   function han(T, k, ink) {
-    var x = T[k], j = KJ.judge(x.s, ink, others(T, x)), f = KJ.look(x.s, ink), n = ink.filter(function (l) { return l.length; }), p = ten(x, j.d); if (!n.length) return { g: 'yomenai', p: 0, d: 100, f: { t: 'less', i: 0 } };
+    var x = T[k], j = KJ.judge(x.s, ink, others(T, x)), f = KJ.look(x.s, ink), n = ink.filter(function (l) { return l.length; }), p; if (!n.length) return { g: 'yomenai', p: 0, d: 100, f: { t: 'less', i: 0 } };
+    if (j.g !== 'miss') j.d = Math.round(zure(x, ink, j.d) * 10) / 10; p = ten(x, j.d);
     if (j.g === 'miss') return { g: 'yomenai', p: Math.min(50, p), d: j.d, f: f || { t: 'form', i: 0 } };
     if (x.chi && box(n).m > OOKII) return { g: 'ato', p: Math.min(60, p), d: j.d, f: { t: 'big', i: -1 } };
     if (p < GOU) return { g: 'ato', p: p, d: j.d, f: f || { t: 'form', i: 0 } };
