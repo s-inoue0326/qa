@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>きれいに かこう（見本）</title>
+<style>
+:root{--ink:#2b2340;--pap:#fff8e6;--line:#4a3a2a;--go:#ff8a1f;--gob:#b85400;--sub:#6b5d4c;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#3d6b46;color:var(--ink);font:700 18px/1.45 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button{font:inherit;color:var(--ink);background:var(--pap);border:3px solid var(--line);border-radius:10px;min-height:52px;padding:6px 16px;box-shadow:0 5px 0 rgba(43,28,12,.55);cursor:pointer}
+button.go{background:var(--go);border-color:#7a3600;color:#fff;font-size:23px;min-height:60px;padding:6px 28px;text-shadow:0 2px 0 var(--gob)}button:disabled{opacity:.5;box-shadow:none}button:focus-visible{outline:4px solid #1668d8;outline-offset:2px}
+#bg{position:fixed;inset:0;background:url(../img/bg/mori.webp) center/cover}
+#menu{position:fixed;inset:0;overflow:auto;padding:16px;display:grid;place-items:center}#menu .pn{max-height:none}#menu h1{font-size:22px;margin:0}#menu p{font-size:16px;font-weight:500}
+.ws{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;width:100%}.ws button{display:flex;flex-direction:column;align-items:center;min-height:84px}.ws b{font-size:24px}.ws small{font-weight:500;font-size:14px;color:var(--sub)}
+#out{width:100%;text-align:left;font-size:15px;font-weight:500}#out table{border-collapse:collapse;width:100%}#out td,#out th{border-bottom:1px solid #d8caa8;padding:4px 6px;text-align:left}
+</style><link rel="stylesheet" href="kirei.css"></head><body><div id="bg"></div>
+<div id="menu"><div class="pn"><h1>見本：ゲームの合間の「きれいに かこう」</h1><p>ゲームでは、ここは出ません。言葉は自動で選ばれて、急に始まります。</p><div class="ws"></div><div id="out"></div></div></div>
+<script src="../js/kanji.js"></script><script src="han.js"></script><script src="erabu.js"></script><script src="kirei.js"></script><script src="mihon.js"></script></body></html>

@@ -1,5 +1,6 @@
 // node asobu/test/insatsu.js <qaフォルダ> <出力先> [iPad縦|iPad横|スマホ横…] … 子どもが自分で印刷する「今日の問題」。記録 → 終わりの画面のボタン → 紙（PDF・印刷）を試す
 // CHI=1 で 5・6さい の日、FEW=1 で少ない日
+require('./tobasu.js');
 var fs = require('fs'), path = require('path'), http = require('http'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_insatsu', bad = 0, CHI = !!process.env.CHI, FEW = !!process.env.FEW; fs.mkdirSync(OUT, { recursive: true });
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
 (async function () {
