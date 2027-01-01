@@ -466,7 +466,7 @@
       if (!opt.town || !root.TochiMachi || TM) return;
       var t = opt.town;
       TM = root.TochiMachi.make(t.d ? JSON.parse(JSON.stringify(t.d)) : null, t.power, t.lv, null, t.rule);
-      if (JSON.stringify(t.d) !== JSON.stringify(TM.d)) keepTown();
+      if (t.fresh || JSON.stringify(t.d) !== JSON.stringify(TM.d)) keepTown();   /* fresh＝町の新しい置き場所に、まだ何も無い。中身が同じでも必ず移す */
       way(); if (TM.d.roadJob) sign(null); TM.lots().forEach(function (l) { lot(l.i); }); board();
     }
     function changeTown(i) {
