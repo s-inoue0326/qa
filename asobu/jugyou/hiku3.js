@@ -2,7 +2,7 @@
 // 場面・たまご・木は hodoki.js と同じで、1まい分の中身だけ替える。Hodoki.play({ …, les: Hiku3.lesson({ KY, kata: 1か2 }) })。js/kurai.js（位の部屋の絵）が要る
 //   1まい目「いっしょに」：位の部屋の絵（100＝青い板・10＝緑の棒・1＝だいだいの玉）で 引ける？→かりる→とる→のこり。宿題のヒントと同じ絵・同じ言葉
 //     その後、同じ数の筆算で、となりの数字に さわって 10を かりる（絵で した事が、筆算の どこに書いてあるかを つなぐ。2回とも同じ さわり方＝「同じ事を2回」）
-//   2まい目「ひとりで」：筆算だけ。となりの数字に さわると かりられる（さわらずに 答えを書いてもよい）。1回目のまちがい＝見る所を指でさす、2回目か「たすけて」＝その位だけ 絵が開く → その後、ちがう数で もう一度
+//   2まい目「ひとりで」：筆算だけ。となりの数字に さわると かりられる（さわらずに 答えを書いてもよい）。1回目のまちがい＝見る所を指でさす、2回目か「たすけて」＝絵で、一の位から答えまで通して いっしょに（1つの位だけで切らない。本人 2027-01-01）→ その後、ちがう数で もう一度
 // 10−8 を覚えていなくても進める（絵で のこりを数える）。声が無くても分かる。まちがいは「ちがう」と言わない（README「問題と解説の決まり」）
 // 効いたかを見るため、宿題で止まった 132−58・143−76 は 授業に出さない（後で その問題が ヒントなしで解けるかを見る）
 // 数の選び方：小さい方から引いた答え（8−2 など）が、正しい答えと同じ数になる組（差が5。十の位は 借りた後の数でも見る）は入れない
@@ -90,8 +90,8 @@
       for (;;) {
         var r = await nyuryoku(); if (E.out()) return; var O = s.v.o !== q.zo, W = s.v.t !== q.zt || !K1 && s.v.b != null && s.v.b !== q.t - 1, k = O ? 'o' : 't'; if (r === 'k' && !O && !W) { E.say_().style.display = ''; s.hot = ''; draw(); E.S('get'); E.hit(2); return !help; }
         E.miss(r === 'm' ? 'm' : s.v.t + '' + s.v.o); if (r !== 'm') E.S('no'); s.hot = k; s.oshi = true;
-        if (r === 'm' || ++ng[k] > 1) {   // その位だけ 絵で。数えて出した数は、筆算に入れて もどる
-          help = true; draw(); E.hint('hqf'); await E.wait(900); if (E.out()) return; var d = await heya(k === 'o' ? 0 : 1); if (E.out()) return; if (d) { if (!K1) { s.k1 = 1; s.v.b = q.t - 1; } if (k === 'o') s.v.o = q.zo; else { s.k2 = 1; s.v.t = q.zt; } s.hot = ''; } s.sel = s.v.o !== q.zo ? 'o' : 't'; if (s.v.t !== q.zt && k === 'o') delete s.v.t; E.hint('hqk'); continue;
+        if (r === 'm' || ++ng[k] > 1) {   // 絵で、一の位から答えまで通して。できた筆算を見せてから、ちがう数で もう一度。とちゅうで とじた時は、もう一度 開くと続きから
+          help = true; draw(); E.hint('hqf'); await E.wait(900); if (E.out()) return; var d = await heya(null); if (E.out()) return; if (d) { s.kt = 0; if (!K1) { s.k1 = 1; s.v.b = q.t - 1; } s.k2 = 1; s.v.o = q.zo; s.v.t = q.zt; s.hot = s.sel = ''; E.none(); draw(); E.S('get'); E.hit(2); await E.tell(K1 ? 'hqi' : 'hqd', q.a + ' − ' + q.b + ' ＝ ' + q.z); return false; } s.sel = s.v.o !== q.zo ? 'o' : 't'; if (s.v.t !== q.zt && k === 'o') delete s.v.t; E.hint('hqk'); continue;
         }
         var v = s.v[k], u = k === 'o' ? q.bo - q.o : q.bt - q.t, u2 = k === 't' && !K1 ? u + 1 : u, s2, he = !K1 && k === 't' && (v === q.zt + 1 || s.v.b != null && s.v.b !== q.t - 1); s2 = v === q.zt && k === 't'; delete s.v[k]; s.sel = k; if (he) { delete s.v.b; if (s.k1) { s.sel = 'b'; s.hot = ''; } }   /* 光らせるのは「？」だけ */
          draw(); E.hint(s2 ? 'hql' : v === Math.abs(u) || v === Math.abs(u2) ? 'hr' : he ? 'hql' : k === 'o' ? 'hqm' : 'hqt'); await E.wt(900); if (E.out()) return;

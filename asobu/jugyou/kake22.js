@@ -1,6 +1,6 @@
 // アイドルが教える「2けた×2けたの筆算」の、かける相手と4つの順。小3のお子さんの授業（kakezan.js の次）。2まいの からで 1〜2分。Hodoki.play({ …, ido: true, les: Kake22.lesson(), cast })
 //   1まい目「いっしょに」：かける相手の数字に、お子さんが じゅんに さわる（下の右→上の右・上の左、下の左→上の右・上の左）。さわると矢印が出て、答えが その だんの ますへ とぶ。九九は聞かない（止まっているのは順番なので）
-//   2まい目「ひとりで」：ちがう数を、だんごとに ⭕できた で確かめる。1回目のまちがい＝見なおす所の矢印、2回目か「たすけて」＝ムギと その だんだけ → その後、ちがう数で もう一度
+//   2まい目「ひとりで」：ちがう数を、だんごとに ⭕できた で確かめる。1回目のまちがい＝見なおす所の矢印、2回目か「たすけて」＝ムギと その だんから 答えまで通して（1だんだけで切らない。本人 2027-01-01）→ その後、ちがう数で もう一度
 // 書く形は 本編の計算メモと同じ：かけ算1つで1だん（4だん）＋答え（本人 2026-12-30「計算のマスの行が少ない。本体で依頼済み」）。だんの右に ①〜④。くり上がりは たす所だけ。青＝下の右の数、緑＝下の左の数、だいだい＝たす所
 // 黒い たまごは出さない（tama: false）。教室の絵と質感が合わないため。終わったら、止まっていた問題へ もどる
 // 次の問いの答えを先に出さない：①〜④の札は、さわった後に ふえる。「？」を答えの数字に付けない。声が無くても分かる（README「問題と解説の決まり」）
@@ -85,8 +85,8 @@
     }
     function KEY() { return [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(function (n) { return '<button data-n="' + n + '">' + n + '</button>'; }).join('') + '<button data-n="b" aria-label="けす">⌫</button>'; }
     async function kiku(t, z) { for (var n = 0; ; n++) { var v = await pad(t); if (E.out()) return; if (v === z) break; E.S('no'); E.miss(v); if (n) break; E.hint('Kh4'); await E.wt(700); if (E.out()) return; } eq(t + ' ＝ <b>' + z + '</b>'); E.S('get'); await E.wait(450); }
-    async function muji(k) {
-      s.w[k] = {}; if (k > 3) s.m = {}; s.sel = ''; s.all = false; s.row = k; s.col = null; draw(); E.say('Km1'); await E.wait(900); if (E.out()) return;
+    async function muji(k, nx) {
+      s.w[k] = {}; if (k > 3) s.m = {}; s.sel = ''; s.all = false; s.row = k; s.col = null; draw(); if (!nx) E.say('Km1'); await E.wait(nx ? 300 : 900); if (E.out()) return;
       if (k < 4) { s.use = q.R[k].j; s.ar = [[q.R[k].j, q.R[k].i]]; s.nw = { ar: 1 }; draw(); await kiku(siki(k), q.R[k].p); if (E.out()) return; await kaku(k); await E.wait(500); }
       else for (var c = 0; c < q.S.length; c++) { if (E.out()) return; var t = q.S[c]; s.col = c; draw(); if (t.l.length > 1) await kiku(t.l.join(' ＋ '), t.t); if (E.out()) return; s.w[4][c] = t.t % 10; if (t.up) s.m[c + 1] = t.up; draw(); await E.wait(300); }
       s.use = null; s.ar = []; s.col = null;
@@ -113,7 +113,7 @@
         if (k > 4) { s.sel = ''; s.col = null; s.all = false; s.row = null; draw(); E.S('get'); E.hit(2); return !help; }
         if (r === 'k' && !Object.keys(s.w[k]).length) { E.S('get'); tsugi(k); continue; }
         var w = s.w[k]; E.miss(r === 'm' ? 'm' : [3, 2, 1, 0].map(function (c) { return w[c] == null ? '' : w[c]; }).join('')); if (r !== 'm') E.S('no');
-        if (r === 'm' || ++ng[k] > 1) { help = true; await muji(k); if (E.out()) return; if (k > 3) { s.sel = ''; s.row = null; draw(); E.S('get'); E.hit(2); await E.wait(600); return false; } if (s.fuda.indexOf(k) < 0) s.fuda.push(k); for (k++; k < 5 && same(k);) k++; if (k > 4) { s.sel = ''; s.col = null; s.all = false; s.row = null; draw(); E.S('get'); E.hit(2); return false; } tsugi(k); continue; }   /* 先に書いてあった だんは 消さない */
+        if (r === 'm' || ++ng[k] > 1) { help = true; for (var m = k; m < 5; m++) { if (m > k && m < 4 && same(m)) continue; await muji(m, m > k); if (E.out()) return; if (m < 4 && s.fuda.indexOf(m) < 0) s.fuda.push(m); if (m === 1) E.hit(1); } s.sel = ''; s.col = null; s.all = false; s.row = null; draw(); E.S('get'); E.hit(2); await E.wait(600); return false; }   /* 先に書いてあった だんは 消さない */
         // どこを見なおすか：かけ算の だんは 矢印。ほかの だんの答えを書いた時は「とばしちゃう」、九九のちがいは「ゆっくり」。たす所は その列
         var g = k > 3 ? q.W : q.R[k].w, c = 0, z, v = 0; while (c < 4 && w[c] === g[c]) c++;
         if (k > 3) { c = Math.min(c, 3); z = !q.S[c] ? 'Kh4' : q.S[c - 1] && q.S[c - 1].up ? 'Kh6' : 'Kh5'; s.sel = 'r4c' + (q.S[c] ? c : 0); s.col = q.S[c] ? c : null;   /* 数の無い くらいまで 書いた時は、列をささない */ if (!q.S[c]) c = 3; for (var i = c; i < 4; i++) delete w[i]; } else { var R = q.R[k]; v = (w[R.c0] || 0) + 10 * (w[R.c0 + 1] || 0); z = q.R.some(function (x, n) { return n !== k && x.p === v; }) ? R.i ? 'Kh1' : 'Kh2' : 'Kh4'; s.use = R.j; s.ar = [[R.j, R.i]]; s.w[k] = {}; s.sel = 'r' + k + 'c' + R.c0; }
