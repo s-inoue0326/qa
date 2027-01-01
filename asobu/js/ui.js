@@ -1314,11 +1314,26 @@
   // 宿題がある間に出会った時。冒険の子は、ふだんの戦い（battle）のまま、出る問題だけが紙の問題になる
   // 進もうとして何回も止まった時の助け手（tsurai.js。数え方もそちら）。出したら true＝この敵とは戦わない
   async function tasuke() { var X = window.Tsurai, me = scene; if (!X || !X.tome || !X.tome(s, Date.now(), today())) return false; try { await X.help({ KY: KY, say: function (t) { if (s.opt.sound && Yomi.ok()) Yomi.say(t); } }); } catch (e) { console.error(e); return false; } return me === scene; }
+  // ---- 合間の「きれいに かこう」---- 戦いの後に、抜き打ちで言葉を1つ きれいに書く（画面 kirei/kirei.js、いつ・どの言葉か kirei/erabu.js、数 rules.json の kirei）。学校の学年が合う子だけ。小さい子・大人の記録・オート中は出さない
+  function kireiOn() { return !!window.KireiE && !!R.kirei && !!s && !!s.friend && !s.small && !s.oya && !AU && !!s.pack && R.kirei.g.indexOf(+s.pack.g) >= 0; }
+  function kireiN() { if (kireiOn()) KireiE.kazoe(s, today(), R.kirei); }
+  // 出してよい区切りか：夜の終わり・つらい合図・しずめる画面の後（mezuCan）、仲間がかばった戦いの後、紙の丸つけが待っている時は、出さない
+  function kireiCan() { return kireiOn() && mezuCan() && !(s.saved && s.saved.d === today() && Date.now() - s.saved.t < R.kirei.kabau * 60000) && !needPaper() && !mtNext() && !document.querySelector('.ov,.talk') && KireiE.deru(s, today(), Date.now(), R.kirei); }
+  var KRT = null;
+  async function kireiGo() {
+    if (!kireiCan()) return; var me = scene, K = R.kirei, ng = false;
+    try { await Promise.race([Promise.all([KRT ? 0 : fetch('kirei/ten.json' + V).then(function (r) { if (!r.ok) throw new Error('ten ' + r.status); return r.json(); }).then(function (j) { KRT = j; }), window.Han ? 0 : script('kirei/han.js' + V), window.Kirei ? 0 : script('kirei/kirei.js' + V), kireiCss()]), new Promise(function (ok, no) { setTimeout(function () { no(new Error('kirei おそい')); }, 5000); })]); } catch (e) { console.error(e); ng = true; }   // 読めない時は、だまって冒険へ（次の戦いの後に、また試す）
+    if (ng || me !== scene || !kireiCan()) return; var T2 = KRT.list ? KRT = Han.load(KRT) : KRT, d = today(), w = KireiE.erabu(s, d), a = friendArt(s.friend);
+    Object.assign(w, KireiE.miru(w.w[w.n], T2[w.w[w.n]].s)); KireiE.hajime(s, w, d, Date.now(), K); await save(); if (me !== scene) return;
+    var back = halt(), r = await Kirei.play({ el: document.body, cls: 'ov novb noruby', T: T2, w: w, pal: { idle: a.idle, joy: a.joy || a.idle }, still: !!s.opt.still, sound: function (k) { Sound.unlock(); Sound.play(k); } });   // 書いている間は、遊べる時間も止める
+    back(); if (me !== scene) return; KireiE.owari(s, r.list, d); Kiroku.kirei(GameSave.id(), d, w, r.list); await save();
+  }
+  function kireiCss() { return document.getElementById('kirei-css') ? 0 : new Promise(function (ok, no) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'kirei-css'; l.href = 'kirei/kirei.css' + V; l.onload = ok; l.onerror = function () { l.remove(); no(new Error('kirei.css')); }; document.head.appendChild(l); }); }
   async function hwMeet(m) { var me = scene; await soak(); if (!s.small) await miru(); if (me !== scene || await owDone()) return; return meet(m); }
   async function meet(m) {
     var mt = scene; if (!AU && await tasuke()) { quiet = 0; ran(0, 0, true); return; } if (mt !== scene) return;
     if (s.opt.calm && !AU && await ask(esc(C.nameOf(s, m.id)) + 'を見つけた。<br>戦う？', ['戦う', '通りすぎる'])) { quiet = 0; ran(0, 0, true); return; }   // 敵の出方「聞いてから」：先に知らせて、選べる
-    quick(); if (!s.opt.calm) await startle(); await iris(); if (await battle(m.n, [m.id], 0, true) === 'win') { quiet = 0; await save(); var mg = scene; await gate('f'); if (mg === scene) field(); } }
+    quick(); if (!s.opt.calm) await startle(); await iris(); if (await battle(m.n, [m.id], 0, true) === 'win') { quiet = 0; kireiN(); await save(); var mg = scene; await gate('f'); if (mg === scene) await kireiGo(); if (mg === scene) field(); } }
   function put() { var b = $('#bg'); if (!b) return; b.innerHTML = bags(); b.classList.add('on'); clearTimeout(b.t); b.t = setTimeout(function () { b.classList.remove('on'); }, 2600); }
   var DO = { battle: 'モンスターを探そう', boss: 'ボスにいどもう', road: '黄色い道を進もう', dig: '岩をほろう', build: '家を建てよう' }, ARR = '<svg viewBox="0 0 24 24"><path d="M12 4l9 14H3z" fill="currentColor"/></svg>';
   function goalKind() { var g = FM.goal(fieldState()); return g && hidden(g) ? 'road' : A.nodes[Math.min(s.clear, C.last)].kind; }
