@@ -69,7 +69,7 @@
     function iro(k) { $('.ph[data-p=' + k + ']').classList.add(k === 'h' ? 'f1' : 'f2'); }
     function hk(k, one) { if (one) W.querySelectorAll('.ph.hk').forEach(function (e) { e.classList.remove('hk'); }); var b = $('.ph[data-p=' + k + ']'); b.classList.add('hk'); setTimeout(function () { b.classList.remove('hk'); }, 3500 / SP); }
     // 式の枠の名前。アプリの言い方の下に、何の数かを そえる。枠の中に絵は入れない（絵を数えて、その数を入れてしまう。写真の点検 12-30）
-    function na() { var s = P0.u === 'ma', I = { 'さら': 'おさら' }[P0.ireru] || P0.ireru; return ['1つ分<small>' + (s ? '1まい' : '1\u2009' + I) + 'に 何こ</small>', 'いくつ分<small>' + I + 'の かず</small>', 'ぜんぶ<small>' + P0.mono + 'の かず</small>']; }
+    function na() { var s = P0.u === 'ma', I = { 'さら': 'おさら' }[P0.ireru] || P0.ireru; return ['1つ分<small>' + (s ? '1まい' : '1\u2009' + I) + 'に 何こ</small>', 'いくつ分<small>' + I + 'の かず</small>', 'ぜんぶで<small>' + P0.mono + 'の かず</small>']; }
     // 数えた数を、その場所の上に出す（声と同じ数）。c＝''（1つ分）・b（いくつ分）・t（ぜんぶ）・q（？）
     function kn(e, t, c) { var b = e.d.querySelector('.os-kn'); if (b) b.remove(); if (t == null) return; b = document.createElement('b'); b.className = 'os-kn ' + (c || ''); b.textContent = t; e.d.appendChild(b); }
     function yomu() { var k = P0.k; return ['p' + k + '_1', 'p' + k + '_2', 'p' + k + '_3']; }

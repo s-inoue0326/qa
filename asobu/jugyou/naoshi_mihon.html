@@ -48,13 +48,13 @@ body>.ov.kri{position:fixed;inset:0;z-index:50}
     var H = $('.hint .e'), p = $('.hint p'), A = $('.a'); function te(t) { p.innerHTML = t.replace(/([。？！])(?=.)/g, '$1<br>'); } function ira() { A.innerHTML = '<small>こたえ</small>' + (v || (miss > 2 ? '<em>' + x.a + '</em>' : '')); }
     te(r.say); H.innerHTML = NaoshiHint.itte(r); ira();
     // ヒントは、押さなくても自分から始まり、答えまで通す。先に数を入れ始めた子には、始めない
-    async function motto() { clearTimeout(auto); if (busy) return; busy = true; help = 1; var t = $('[data-b=t]'); t.style.visibility = 'hidden'; if (r.t === 'kake') te(r.x + r.tani + 'ずつ ふえるよ。いっしょに 数えよう。'); var ok = await NaoshiHint.tsuzuki(r, H, { KY: KY, tap: S.tap, ok: S.ok, ng: S.no, wait: wait }); if (!p.isConnected) return; if (ok) { mita = true; H.innerHTML = NaoshiHint.zenbu(r); te('できたね！ こたえを 書こう。'); } t.style.visibility = ''; busy = false; }
+    async function motto() { clearTimeout(auto); if (busy) return; busy = true; help = 1; var t = $('[data-b=t]'); t.style.visibility = 'hidden'; if (r.t === 'kake') te(r.x + r.tani + 'ずつ ふえるよ。いっしょに 数えよう。'); var ok = await NaoshiHint.tsuzuki(r, H, { KY: KY, tap: S.tap, ok: S.ok, ng: S.no, wait: wait }); if (!p.isConnected) return; if (ok) { mita = true; H.innerHTML = NaoshiHint.zenbu(r); te('できたね！ こたえを 書こう。'); } else te('こたえを 書こう。つづきは「もう 1かい 見る」だよ。'); t.style.visibility = ''; busy = false; }
     auto = setTimeout(function () { if (p.isConnected && !v && !miss) motto(); }, 3200 * TT);
     return new Promise(function (ok) {
       W.onclick = async function (e) {
         var b = e.target.closest('button'); if (!b || busy) return; clearTimeout(auto); S.tap(); if (b.dataset.n) { if (v.length < 3) v += b.dataset.n; return ira(); } if (b.dataset.b === 'b') { v = v.slice(0, -1); return ira(); } if (b.dataset.b === 't') return motto(); if (!v) return;
         if (v === x.a) { busy = true; S.ok(); $('.hint').insertAdjacentHTML('beforeend', '<div class="maru"><svg viewBox="0 0 110 100"><path d="M58 10C24 8 10 28 12 52s24 38 48 36 40-20 38-42S78 8 48 14"/></svg></div>'); await wait(1300); return ok({ kata: kata, miss: miss, help: help }); }
-        miss++; S.no(); v = ''; ira(); if (!mita) { te('おしい！ いっしょに やって みよう。'); await wait(700); return motto(); } if (miss > 2) te('答えは うすい 数だよ。書いて みよう。'); else te('下の 絵の 数を 見て、もう 1かい 書こう。');
+        miss++; S.no(); v = ''; ira(); if (!mita) { te('おしい！ いっしょに やって みよう。'); await wait(700); return motto(); } if (miss > 2) te('答えは うすい 数だよ。書いて みよう。'); else te((r.t === 'kake' ? 'だいだいの 数' : 'せんの 下の 数') + 'を 見て、もう 1かい 書こう。');
       };
     });
   }

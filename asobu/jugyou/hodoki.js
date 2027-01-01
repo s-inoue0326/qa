@@ -241,8 +241,8 @@
       kumo(0); if (!cast) await go(700, function (k) { tr(A.me, -(cast ? 460 : 300) * (1 - k), -hop * Math.abs(Math.sin(k * 12))); }); tell('h8'); await go(1300, kumo);
       if (!cut && !W.out) S('kami'); await go(650, function (k) { pika(k, '12%'); }); await go(900, function () {}); if (!W.out) await tsugi(bt);
       // 2回目の光の中を、影が ヒュッと通る
-      tell('h9'); if (!W.out) S('kami'); var g = e('.kg'); g.style.visibility = 'visible'; await go(1700, function (k) { var w = d.clientWidth, z = g.clientWidth, q = Math.min(1, k * 1.45), y = Math.max(0, (k - .34) / .66); pika(Math.min(1, k * 1.7), '66%'); g.style.transform = 'translate(' + (w - (w + z) * q) + 'px,' + 30 * Math.sin(q * 3.1) + 'px) skewX(10deg)'; up(1 - y * y); }); g.style.visibility = 'hidden';   /* たまごは、影が真上を通る時に はなれて落ちる */
-      up(0); if (!cut && !W.out) S('put'); await go(500, function (k) { A.d.push(k); svg.style.transform = k < 1 && !cast ? 'translateY(' + 7 * Math.sin(k * 25) * (1 - k) + 'px)' : ''; });
+      tell('h9'); if (!W.out) S('kami'); var g = e('.kg'); g.style.visibility = 'visible'; await go(1700, function (k) { var w = d.clientWidth, z = g.clientWidth, q = Math.min(1, k * 1.45); pika(Math.min(1, k * 1.7), '66%'); g.style.transform = 'translate(' + (w - (w + z) * q) + 'px,' + 30 * Math.sin(q * 3.1) + 'px) skewX(10deg)'; }); g.style.visibility = 'hidden';   /* 影が通りすぎて、次の会話で たまごが落ちる（文と絵を合わせる） */
+      if (!W.out) await tsugi(bt); tell('h10'); await go(620, function (k) { up(1 - k * k); }); up(0); if (!W.out) S('put'); await go(500, function (k) { A.d.push(k); svg.style.transform = k < 1 && !cast ? 'translateY(' + 7 * Math.sin(k * 25) * (1 - k) + 'px)' : ''; });
       A.d.push(1); await go(700, function (k) { kumo(1 - k); }); d.remove(); W.removeEventListener('pointerup', skip); if (!W.out) await tsugi(bt); if (o.onMita && !W.out) o.onMita();
     }
     async function leave(no) { dais(); say(no); me = 'joy'; draw(); await run(900, function (k) { tr(A.me, -(cast ? 460 : 300) * k, -hop * Math.abs(Math.sin(k * 14))); }); await heard(true); over(); }

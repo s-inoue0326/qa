@@ -108,7 +108,7 @@
     }
     return {
       cls: 'ka', css: CSS, ji: true, hello: 'Io1', quick: [['1', '👣 いっしょに', 'go'], ['2', '🔢 ひとりで']], ready: function (o) { return Promise.race([Promise.all([o.bg, o.bg2, o.bgf].concat(o.cast ? o.cast.urls() : []).filter(Boolean).map(function (u) { return new Promise(function (ok) { var i = new Image(); i.onload = i.onerror = ok; i.src = u; }); })), new Promise(function (ok) { setTimeout(ok, 8000); })]); },
-      al: { h8: 'Io2', h9: 'Io3', mjh: 'Io4', h0: 'Io4', ka: 'Ika', t6: 'It6', k7: 'Ik7', u1: 'Iu1', y1: 'Iy1', y2: 'Iy2', mjg: 'Ign', gn: 'Ign', z1: 'Iz1', z3: 'Iz3', x0b: 'Ix0', kb2: 'Ikb' },
+      al: { h8: 'Io2', h9: 'Io3', h10: 'Io5', mjh: 'Io4', h0: 'Io4', ka: 'Ika', t6: 'It6', k7: 'Ik7', u1: 'Iu1', y1: 'Iy1', y2: 'Iy2', mjg: 'Ign', gn: 'Ign', z1: 'Iz1', z3: 'Iz3', x0b: 'Ix0', kb2: 'Ikb' },
       one: async function (e) {
         E = e; box = E.box; if (E.cast) E.cast.who(['t', 'a']);
         if (!E.at && !E.sub) return issho();

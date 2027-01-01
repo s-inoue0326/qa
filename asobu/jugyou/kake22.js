@@ -88,7 +88,7 @@
     async function muji(k, nx) {
       s.w[k] = {}; if (k > 3) s.m = {}; s.sel = ''; s.all = false; s.row = k; s.col = null; draw(); if (!nx) E.say('Km1'); await E.wait(nx ? 300 : 900); if (E.out()) return;
       if (k < 4) { s.use = q.R[k].j; s.ar = [[q.R[k].j, q.R[k].i]]; s.nw = { ar: 1 }; draw(); await kiku(siki(k), q.R[k].p); if (E.out()) return; await kaku(k); await E.wait(500); }
-      else for (var c = 0; c < q.S.length; c++) { if (E.out()) return; var t = q.S[c]; s.col = c; draw(); if (t.l.length > 1) await kiku(t.l.join(' ＋ '), t.t); if (E.out()) return; s.w[4][c] = t.t % 10; if (t.up) s.m[c + 1] = t.up; draw(); await E.wait(300); }
+      else for (var c = 0; c < q.S.length; c++) { if (E.out()) return; var t = q.S[c]; s.col = c; draw(); eq(''); if (t.l.length > 1) await kiku(t.l.join(' ＋ '), t.t); if (E.out()) return; s.w[4][c] = t.t % 10; if (t.up) s.m[c + 1] = t.up; draw(); await E.wait(300); }
       s.use = null; s.ar = []; s.col = null;
     }
     // 書く順は 右から左。だんの中だけ 次のますへ進む（小さい ますは、さわって使う）

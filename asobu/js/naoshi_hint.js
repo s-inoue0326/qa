@@ -80,9 +80,9 @@
     if (r.t === 'kake') return osara(r, r.y, r.x); var tasu = r.t === 'tasu', H = r.H, L = String(Math.max(r.x, r.y, r.z)).length, X = function (i) { return 110 + (L - 1 - i) * 100; }, W = 60 + L * 100, o = '', j, n;
     for (j = 0; j < L; j++) {
       n = d(r.x, j) - (tasu ? 0 : H.kashi[j]) + (!tasu && H.kari[j] ? 10 : 0); if (j < String(r.x).length) o += T(X(j), 132, 56, d(r.x, j), IRO[j]); if (j < String(r.y).length) o += T(X(j), 200, 56, d(r.y, j)); if (j < String(r.z).length) o += T(X(j), 280, 56, d(r.z, j), IRO[j]);
-      if (tasu && H.kita[j]) o += T(X(j), 62, 34, 1, RED); if (!tasu && j < String(r.x).length && n !== d(r.x, j)) o += T(X(j), 62, 36, n, RED) + '<path d="M' + (X(j) - 24) + ' 136l48 -46" stroke="' + RED + '" stroke-width="6" stroke-linecap="round"/>';
+      if (tasu && H.kita[j]) o += T(X(j), 62, 34, 1, RED); if (!tasu && j < String(r.x).length && n !== d(r.x, j)) o += (!H.kari[j] || H.kashi[j] ? T(X(j), 62, 36, d(r.x, j) ? d(r.x, j) - 1 : 9, RED) : '') + (H.kari[j] && (d(r.x, j) || !H.kashi[j]) ? T(X(j), H.kashi[j] ? 26 : 62, 36, 10, RED) : '') + (!H.kashi[j] ? '' : '<path d="M' + (X(j) - 24) + ' 136l48 -46" stroke="' + RED + '" stroke-width="6" stroke-linecap="round"/>');   // 授業と同じ書き方：貸した位は 1へらした数、借りた位は その上に 10
     }
-    return '<svg viewBox="0 0 ' + W + ' 300" role="img">' + o + T(38, 196, 46, tasu ? '＋' : '−') + '<path d="M14 220H' + (W - 6) + '" stroke="#2b2340" stroke-width="5" stroke-linecap="round"/></svg>';
+    return '<svg viewBox="0 -8 ' + W + ' 300" role="img">' + o + T(38, 196, 46, tasu ? '＋' : '−') + '<path d="M14 220H' + (W - 6) + '" stroke="#2b2340" stroke-width="5" stroke-linecap="round"/></svg>';
   }
   function itte(r) { return r.t === 'kake' ? osara(r, 0) : hissan(r); }
   async function tsuzuki(r, box, o) {

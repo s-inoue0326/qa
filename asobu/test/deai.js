@@ -13,6 +13,6 @@ const T = { html: 'text/html', js: 'text/javascript', json: 'application/json', 
     if (kind === 'hajime') { for (let i = 0; i < 6; i++) { await tap(); await p.waitForTimeout(150); } if (!/くもって/.test(await bun())) ng(id + ' れんだで飛んだ'); }
     else { await tap(); await p.waitForTimeout(100); }
     await p.waitForSelector('.sg .tg'); const d = Date.now() - t0; if (kind === 'hajime' ? d < 1500 : d > 1500) ng(id + ' 待ち ' + d); await p.waitForTimeout(400); await shot('くもり'); await tap(); const t1 = await iku('ワスレール'); await p.waitForTimeout(700); await shot('かげ'); if (kind === 'hajime') for (let i = 0; i < 6; i++) { await tap(); await p.waitForTimeout(120); } if (!/ワスレール/.test(await bun())) ng(id + ' 2つ目が飛んだ');
-    await p.waitForSelector('.sg .tg'); await p.waitForTimeout(400); await shot('たまご'); await p.click('.sg .tg'); await p.waitForSelector('[data-g="1"]'); if (/ワスレール/.test(await bun())) ng(id + ' 進まない'); await shot('つぎ'); console.log(id, 'おわり', d, Date.now() - t1); await p.close();
+    await p.waitForSelector('.sg .tg'); await p.waitForTimeout(400); await shot('かげの後'); await tap(); await iku('おとしたよ'); await p.waitForSelector('.sg .tg'); await p.waitForTimeout(400); await shot('たまご'); await p.click('.sg .tg'); await p.waitForSelector('[data-g="1"]'); if (/おとしたよ/.test(await bun())) ng(id + ' 進まない'); await shot('つぎ'); console.log(id, 'おわり', d, Date.now() - t1); await p.close();
   } catch (e) { ng(id + ' ' + String(e.stack).slice(0, 300)); } })));
   await br.close(); sv.close(); console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0); })();
