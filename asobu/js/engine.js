@@ -102,7 +102,7 @@
   function lucky(R, act, rand) { var p = (R.guard.lucky || {})[act.guard]; return p && rand() < p * (act.word ? R.guard.lucky.word || 1 : 1) ? 0 : 1; }
   // 攻撃が d 当たった後の、敵の残りHP（hp＝いまの残り）。画面のHPのバー（ui.js）も、かならずこれを使う
   //   ボス：ランプが足りない間は、あと1で止まる。中ボス：わざの遊びが2回すむまで、少し残って止まる
-  function foeLeft(R, B, hp, d) { return Math.max(B.lamp && B.lamp.ok < B.lamp.need ? 1 : B.mid && B.mid.g < 2 ? Math.min(hp, Math.round(B.enemy.s.hp * R.chu.hold)) : 0, hp - d); }
+  function foeLeft(R, B, hp, d) { if (B.mid && B.mid.kabe) return hp; /* まもりのカベ：割れるまで、何をしてもへらない */ return Math.max(B.lamp && B.lamp.ok < B.lamp.need ? 1 : B.mid && B.mid.g < 2 ? Math.min(hp, Math.round(B.enemy.s.hp * R.chu.hold)) : 0, hp - d); }
   function step(R, B, act, rand) {
     var ev = [], foe = B.enemy;
     if (B.fuse && (B.fuse.left <= 0 || B.friend.hp <= 0)) B.fuse = null; if (B.fuse && !act.miss) B.fuse.left--;
@@ -118,9 +118,11 @@
         if (f.shield) B.shield = { rate: f.shield, left: f.turns }; if (f.slow) { if (foe.boss) B.slow = f.slow; else B.skip = Math.max(B.skip || 0, 1); }
         ev.push([who, 'fuse', sum, n]); return;
       }
-      if (!canUse(R, u, id)) id = 'tap'; var m = find(R.moves, id);
+      var W = B.mid && B.mid.kabe, wm = W && who === 'hero' && find(R.moves, id); wm = wm && wm.dojo === W;   // W＝まもりのカベ（割れる技の番号）。割れる技は、カベがある間 MPを使わない（MP不足で割れない事が無いように）
+      if (!wm && !canUse(R, u, id)) id = 'tap'; var m = find(R.moves, id);
+      if (wm) { delete B.mid.kabe; B.mid.ware = W; B.qs = 0; W = 0; ev.push([who, id, 'ware']); }
       if (m.skip && foe.boss) { ev.push([who, id, 'nosleep']); return; }                                                 // ボスには きかない。MPも へらない
-      if (!act.ren) mpAdd(u, -mpCost(u.s, m, R));   /* 連携わざは MPを使わない */
+      if (!act.ren && !wm) mpAdd(u, -mpCost(u.s, m, R));   /* 連携わざは MPを使わない */
       if (m.revive) { var dn = [B.hero, B.friend].filter(function (x) { return x.hp <= 0; })[0]; if (dn) dn.hp = Math.round(dn.s.hp * m.revive); else u.hp = Math.min(u.s.hp, u.hp + Math.round(u.s.hp * m.revive)); ev.push([who, id, 'revive']); return; }
       if (m.shield) { B.shield = { rate: m.shield, left: m.turns }; if (m.cover) B.shield.cover = who; if (m.back) B.shield.back = m.back; ev.push([who, id, 'shield']); return; }              // 相手の攻撃が left 回ぶん 弱くなる。cover＝その間、攻撃は全部この技を使った側が受ける。back＝漢字で防いだ分の何割かを、相手に返す
       if (m.up) { B.up = m.up; ev.push([who, id, 'up']); return; }                                                       // 次の攻撃1回が 強くなる
@@ -128,7 +130,7 @@
       if (m.heal) { var to = healTo(B, u, m).map(function (x) { var n = Math.min(x.s.hp - x.hp, Math.round(x.s.hp * m.heal * (act.weak || 1))); x.hp += n; return [x === B.hero ? 'hero' : 'friend', n]; }); ev.push([who, id, 'heal', to]); return; }
       var d = damage(R, u.s, m, foe.s, foe.type) * weaponRate(R, u.s, m, foe.type) * (B.foeShield || 1); var ren = act.ren || 0, tm = !ren && B.tame && !act.weak && (who === 'hero' || B.hero.hp <= 0 || !tamer(R, B, act)) ? B.tame : 0; if (tm) B.tame = 0; if (ren) d *= Math.max(ren, B.gk || 1); else if (tm > (B.up || 0)) d *= Math.max(tm, B.gk || 1);   /* ren＝連携わざ。ためた力や「次の攻撃が強くなる」は使わずに残す */  else if (B.up) { d *= B.up; B.up = 0; } else if (B.gk) d *= B.gk;   // gk＝早く寝た日。「次の攻撃が強くなる」がある時は、そちら（大きい方）だけ
      
-      d = Math.max(1, Math.round(d * (act.weak || 1) * lampHit(R, B) * (who === 'hero' ? fuseRate(R, B, 'hit') : 1))); hit(d); ev.push(tm ? [who, m.id, d, 'tame'] : [who, m.id, d]);
+      d = Math.max(1, Math.round(d * (act.weak || 1) * lampHit(R, B) * (who === 'hero' ? fuseRate(R, B, 'hit') : 1))); if (W) { ev.push([who, m.id, 0, 'kabe']); return; } hit(d); ev.push(tm ? [who, m.id, d, 'tame'] : [who, m.id, d]);
     }
     if (!(act.todome && B.friend.hp > 0)) use(B.hero, act.hero, 'hero'); if (foe.hp > 0) use(B.friend, act.friend, 'friend');
     if (foe.hp <= 0) { B.over = 'win'; B.log.push(ev); return B; }
@@ -148,7 +150,7 @@
       targets.forEach(function (t) {
         var d = damage(R, foe.s, { pow: big ? R.foe.bigPow : R.foe.pow, type: foe.type, stat: big && foe.s.role === 'mag' ? 'mag' : 'atk' }, t.s, t.type);   // まほうが得意な敵の大技は、まほうの強さで計算
         d = Math.max(1, Math.round(d * lampGuard(R, B) * fuseRate(R, B, 'guard') * (B.slow || 1) * (B.foeUp || 1) * (t.s.gd && act.guard && act.guard < 'd' ? t.s.gd : 1) * (t.s.res && t.s.res === foe.type ? t.s.resR : 1)));
-        var bk = B.shield && B.shield.back ? Math.min(foe.hp - 1, Math.round(d * (1 - rate) * B.shield.back)) : 0;       // 上手に防ぐほど多く返す。返すだけでは たおれない（1で止まる）
+        var bk = B.shield && B.shield.back ? (B.mid && B.mid.kabe ? 0 : Math.min(foe.hp - 1, Math.round(d * (1 - rate) * B.shield.back))) : 0;       // 上手に防ぐほど多く返す。返すだけでは たおれない（1で止まる）
         if (B.shield) d = Math.max(1, Math.round(d * B.shield.rate));
         d = rate ? Math.max(1, Math.round(d * rate)) : 0;
         t.hp = Math.max(0, t.hp - d); ev.push(['enemy', big ? 'big' : 'normal', d, t === B.hero ? 'hero' : 'friend', name && name.id].concat(bk > 0 ? bk : [])); if (bk > 0) foe.hp -= bk;   // 4つ目＝だれに当たったか、5つ目＝技のid、6つ目＝はね返したダメージ（画面用。計算には使わない）

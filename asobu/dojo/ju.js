@@ -180,7 +180,6 @@
           if (!ok && L.slice(i + 1, max).some(function (x) { return x[0] === n; })) await R.tell('ato');
         }
         pg(ck ? 3 : res.clear ? 4 : 3); R.snd(res.clear ? 'win' : 'ok'); R.joy(true);
-        if (o.tame && !res.clear) { await R.wait(600); return R.close(out()); }   // 技のおためし（3問だけ）。終わりの知らせは ui.js が出す
         var ow = !res.clear ? 'kyou' : ck ? 'oboe' : o.kai ? 'owari2' : 'owari', H = { kyou: '<h2>よく がんばったね</h2>きょうは ここまで。<br>できた ところは のこって いるよ。', oboe: '<h2>おぼえて いたね！</h2>10から ひくのが、<br>じぶんの ものに なったね。', owari: '<h2>10から ひく、できた！</h2>べつの 日に もう1回 できたら、<br>つぎの かいだんへ。', owari2: '<h2>3の かいだん、のぼったよ！</h2>すこし たった 日に、<br>3問だけ きくね。' };
         var mk = function (ok) { return '<img alt="" class="' + (ok ? '' : 'juj-mada') + '" src="' + url(o, 'img/maki.webp') + '">'; }, dk = Math.min(C.KAZU, ki.length + res.solo);
         await R.panel((ow === 'owari' ? '<div class="juj-mk2">' + mk(1) + mk(0) + '</div>' : ow === 'owari2' ? '<div class="juj-mk2">' + mk(1) + mk(1) + '</div>' : res.clear ? mk(1) : ck ? '' : retu(o, C.KAZU, dk)) + H[ow], [['o', 'おわり']], ow); R.close(out());
