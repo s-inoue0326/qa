@@ -93,7 +93,7 @@
   if (typeof module !== 'undefined') { module.exports = X; return; }
   root.Enkaku = X;
 
-  var H = null, O = null, me = null, Q = [], since = {}, bad = {}, dirty = false, busy = false, doing = false, wait = 0, sent = '', LIM = null, BK = '', EVERY = 20000;
+  var H = null, O = null, me = null, Q = [], since = {}, bad = {}, dirty = false, busy = false, doing = false, wait = 0, sent = '', LIM = null, KUMI = {}, BK = '', EVERY = 20000;
   function keepCopy(who, id, s) {                  // 変える前の写し。作れなくても、変える前の値は s.en に残るので進める
     return new Promise(function (ok) {
       setTimeout(ok, 3000); var q = indexedDB.open('kids_save_en', 1); q.onupgradeneeded = function () { q.result.createObjectStore('save'); }; q.onerror = function () { ok(); };
@@ -115,7 +115,7 @@
       var F = root.Fukugen; if (F) { await F.ready; if (F.done) x.bkd = F.done; if (BK) x.bk = BK; }   // 記録を控えへ戻す依頼（fukugen.js）
       var r = await H.call('enGet', [x]); if (x.kids) sent = j; if (r && r.want) sent = ''; var ids = done.map(function (d) { return d.id; });
       BK = r && r.bk && r.bk.id || ''; if (F && r && r.bk) { if (r.bk.z) F.got(r.bk, H, O.rest, O.osi); else if (!F.done || F.done.id !== BK) setTimeout(ask, 1500); } if (r && r.lim && typeof r.lim === 'object') LIM = r.lim; limit();
-      Q = (r && Array.isArray(r.q) ? r.q : []).filter(function (q) { return q && /^[0-9a-z]{6,20}$/.test(q.id) && /^(main|p\d)$/.test(q.who) && ids.indexOf(q.id) < 0; }); Q.forEach(function (q) { since[q.id] = since[q.id] || Date.now(); });
+      Q = (r && Array.isArray(r.q) ? r.q : []).filter(function (q) { return q && /^[0-9a-z]{6,20}$/.test(q.id) && /^(main|p\d)$/.test(q.who) && ids.indexOf(q.id) < 0; }); Q.forEach(function (q) { since[q.id] = since[q.id] || Date.now(); if (hazu(q.c) && LIM && LIM[q.who] != null) KUMI[q.id] = 1; });   // KUMI＝組がある時に届いた「決めない」は古い物。後で数字が抜けても、外さない
       if (Q.some(function (q) { return S.some(function (k) { return k.id === q.who && has(k.v, q.id); }); })) setTimeout(ask, 1500);   // もう入れてある（前に、入れた知らせが届かなかった）。すぐ知らせ直す
     } catch (e) { wait = Date.now() + (/KEY_NG|NG_FN|不明|unknown/i.test(e && e.message) ? 600000 : 45000); } finally { busy = false; }
   }
@@ -124,7 +124,7 @@
     if (doing || busy || document.hidden || !Q.length || dirty) return; var z = Q.filter(function (x) { return x.who !== O.id() && side(x.c) && !bad[x.id] && !since['s' + x.id]; })[0]; if (z) return other(z); var cur = O.id(), s = O.save(), q = Q.filter(function (x) { return x.who === cur && !bad[x.id] && !has(s, x.id); })[0]; if (!q || !O.ready(Date.now() - since[q.id] > 60000, q.c)) return;
     doing = true; try {
       await keepCopy(cur, q.id, s); if (O.save() !== s || O.id() !== cur || !O.ready(true, q.c)) return;
-      O.kumi = !!(LIM && LIM[cur] != null); var r = apply(s, q.id, q.c, O); if (r.ng) { bad[q.id] = r.ng; return; } dirty = true; try { O.shown(q.c); } catch (e) { console.error(e); } dirty = !await O.put();
+      O.kumi = !!KUMI[q.id] || !!(LIM && LIM[cur] != null); var r = apply(s, q.id, q.c, O); if (r.ng) { bad[q.id] = r.ng; return; } dirty = true; try { O.shown(q.c); } catch (e) { console.error(e); } dirty = !await O.put();
     } catch (e) { console.error(e); bad[q.id] = 'dame'; } finally { doing = false; if (!dirty) ask(); }
   }
   // 開いていない記録の、名前と「大人の記録」の印だけを変える

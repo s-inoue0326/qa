@@ -12,8 +12,8 @@
   //   5分の理由：3人の記録 2609問で、99%は3分より前に答えている。紙に書いて静かに3〜4分考える子を、放置とまちがえないため短くしない
   //   画面が消えて長くもどらない時は、消える前の さわっていない間も放置と見る（自動で画面が消えるまでの つけっぱなしと、見分けられないため。わざと）
   //   T.sec(t0, 放置の時の下の数)＝t0 から考えた秒（180まで）。放置があれば、その さわらなかった間を引き、残りが少なければ ふつうの1問分（24秒）
-  var HO = 300, FU = 24, wall = Date.now(), idle = 0, act0 = 0, hos = [];
-  function haka() { var w = Date.now(); if (!T.paused) idle += Math.max(0, w - wall) / 1000; wall = w; }   // 画面を描くのと さわるのの どちらが先でも同じになるように、使う前に必ず呼ぶ
+  var HO = 300000 /* ミリ秒 */, FU = 24, wall = Date.now(), idle = 0, act0 = 0, hos = [];
+  function haka() { var w = Date.now(); if (!T.paused) idle += Math.max(0, w - wall); wall = w; }   // 画面を描くのと さわるのの どちらが先でも同じになるように、使う前に必ず呼ぶ
   function sawaru() { haka(); if (idle >= HO) { hos.push([T.active, T.active - act0]); if (hos.length > 20) hos.shift(); } idle = 0; act0 = T.active; }
   T.sawaru = sawaru; ['pointerdown', 'pointerup', 'keydown'].forEach(function (k) { if (root.addEventListener) root.addEventListener(k, sawaru, true); });
   T.ho = function (t0) { haka(); var n = 0, on = idle >= HO; hos.forEach(function (h) { if (h[0] > t0) { on = true; n += Math.min(h[1], h[0] - t0); } }); if (idle >= HO) n += T.active - Math.max(t0, act0); return on ? n : -1; };   // -1＝放置なし、それより上＝引く秒
@@ -25,7 +25,7 @@
     var a = el.animate(kf, Object.assign({ duration: ms, easing: 'ease-out' }, opt || {})); a.playbackRate = T.rate * T.boost; anims.push(a);
     var off = function () { var i = anims.indexOf(a); if (i >= 0) anims.splice(i, 1); }; a.onfinish = a.oncancel = off; if (T.paused) a.pause(); return T.wait(ms);
   };
-  T.pause = function (on) { T.paused = on; anims.forEach(function (a) { if (on) a.pause(); else a.play(); }); document.documentElement.classList.toggle('paused', on); };
+  T.pause = function (on) { haka(); T.paused = on; anims.forEach(function (a) { if (on) a.pause(); else a.play(); }); document.documentElement.classList.toggle('paused', on); };
   T.speed = function (r) { if (T.rate === r) return; T.rate = r; anims.forEach(function (a) { a.playbackRate = r * T.boost; }); };
   T.clear = function () { waits.length = 0; anims.slice().forEach(function (a) { a.cancel(); }); T.rate = 1; if (T.paused) T.pause(false); };
 

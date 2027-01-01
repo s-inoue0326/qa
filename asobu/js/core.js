@@ -503,7 +503,9 @@
     }
     C.eggFin = function (s) { if (s.hero.egg) delete s.hero.egg.ok; };   // 「できた」の表示まで終わった・新しく1問を出した。次に同じ問題が出ても、新しい1問として数える（数字を変えられない問題が1問だけ残った時のため）
     // 別の番号で取り込んだ同じ面の、もう数えた問い：ほうびは出さずに「解いた」にする（また出て、二重に育たないように）。今日1回できた物と同じ扱いなので、次の日の確かめは いつもどおり出る
-    C.packSumi = function (s, id, i, day) { var P = s.pack = s.pack || { g: 0, st: {} }, S = P.st[id] = P.st[id] || {}; if (S[i]) return; GK.mark(s, id, i, day, C.packOf(s)); S[i] = { r: 1, d: day, n: 1, w: 0 }; };
+    C.packSumi = function (s, id, i, day) { var P = s.pack = s.pack || { g: 0, st: {} }, S = P.st[id] = P.st[id] || {}; if (S[i]) return; GK.mark(s, id, i, day, C.packOf(s)); var L = C.packs ? C.packs() : [], x = (L.filter(function (p) { return p.id === id; })[0] || { q: [] }).q[i], m = 1;
+      if (x) L.forEach(function (p) { var T0 = p.id !== id && P.st[p.id]; if (T0) p.q.forEach(function (y, j) { if (y && y[0] === x[0] && y[1] === x[1] && T0[j]) m = Math.max(m, T0[j].r || 0); }); });   // 元の紙で復習まで済んだ問いは、撮り直しても また出さない
+      S[i] = { r: m, d: day, n: 1, w: 0 }; };
     C.packDone = function (s, r, day) {
       if (r.bu) { eggPk(s, r, day); delete s.pend; if (r.quit) return 0; var bd = C.quizDay(s, day), be = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed) * R.learn.easy); C.solved(s, r, day); bd.sn = (bd.sn || 0) + 1; bd.sok = (bd.sok || 0) + (r.right ? 1 : 0); bd.sec += r.sec || 0; T.gain(s.hero, be); T.fuseAdd(s.hero, { right: r.right }); return be; }
       var ox = (C.packs ? C.packs() : []).filter(function (p) { return p.id === String(r.k).split(':')[0]; })[0]; ox = ox && ox.q[String(r.k).split(':')[1]]; KR.omoi(s, r, ox && [r.like || ox[0], ox[1]], day, R.karumi, s.pack && s.pack.g);   // 時間のかかった問題の次は、軽い1問（karuku.js）
