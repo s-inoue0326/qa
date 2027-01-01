@@ -515,7 +515,7 @@
   // 親のリモコンから届いた本の登録（kyoka.js）を、記録へ写す
   var KHN = '';
   function mtHon() { if (!window.Kyoka || HOLD || !s || s.small || !s.pack || !s.pack.g) return; var l = Pack.hons(), k = GameSave.id() + ':' + l.length + ':' + (l[0] || {}).id + ':' + s.pack.g; if (k === KHN) return; KHN = k; if (Kyoka.take(s, l.map(Kyoka.read).filter(Boolean), s.pack.g)) save(); }
-  function mtGive(id, l, p) { mtHon(); var t0 = s.mt && s.mt.top, i0 = id, a, r; id = Matomete.moto(s, id, p.men, l, mtX(p)); a = Matomete.give(s, id, l, p.men, mtX(p)); r = window.Kyoka ? Kyoka.azu(s, id, p, a, today(), i0) : a; if (r) s.mt.d = today(); else if (a) { if (t0) s.mt.top = t0; else delete s.mt.top; } C.palMen(s, r, Matomete.MEN, today()); return r; }   // 預かる時も、時間を足す時と同じ面の番号（moto）を使う。ここで初めて 前の面と同じと分かった紙も、撮り直しとして預かる（i0＝元の番号）。預かっただけの時は、火の数も、前の日の残りも そのまま。d＝時間をもらった日・紙の問題を直した日（mtLeft。上限に届いた紙で 足す時間が0でも、直した日は使える）
+  function mtGive(id, l, p) { mtHon(); var t0 = s.mt && s.mt.top, i0 = id, a, r; id = Matomete.moto(s, id, p.men, l, mtX(p)); a = Matomete.give(s, id, l, p.men, mtX(p)); Matomete.musubu(s, i0, id); r = window.Kyoka ? Kyoka.azu(s, id, p, a, today(), i0) : a; if (r) s.mt.d = today(); else if (a) { if (t0) s.mt.top = t0; else delete s.mt.top; } C.palMen(s, r, Matomete.MEN, today()); return r; }   // 預かる時も、時間を足す時と同じ面の番号（moto）を使う。ここで初めて 前の面と同じと分かった紙も、撮り直しとして預かる（i0＝元の番号）。預かっただけの時は、火の数も、前の日の残りも そのまま。d＝時間をもらった日・紙の問題を直した日（mtLeft。上限に届いた紙で 足す時間が0でも、直した日は使える）
   function mtSay(t) { if (s.opt.sound && Yomi.ok()) Yomi.say(t); }
   // 戦いの外で、紙で解いた問題を燃やす場面（ミニゲームの始め。本人 2026-12-31「ミニゲームもお願いします」。宝箱では燃やさない）。pic＝光が入る物の絵（主人公）。燃やす問題が無い時は、何も出さずに通す。はじめの3回は最後まで見せ、その後は さわると早送り
   async function moyaPop(pic, big) {
