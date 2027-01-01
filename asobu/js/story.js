@@ -37,15 +37,18 @@
     c.textContent = '.oktg{position:absolute;right:10px;bottom:8px;min-height:48px;min-width:112px;padding:2px 16px;border-radius:14px;border:3px solid #7a3b00;background:#ff8a1f;color:#fff;font:inherit;font-size:20px;font-weight:900;line-height:1.2;cursor:pointer;transition:opacity .2s}.oktg i{font-style:normal;margin-left:.3em}.oktg.mada{opacity:.35}';
   }
   function okuri(w, next, o) {
-    o = o || {}; css(); var S = root.Story, min = (o.n || 0) < S.kai ? S.min : 0, t0 = 0, tm = 0, lit = 0, b = document.createElement('button'), k; b.type = 'button'; b.className = 'oktg noic novb'; b.innerHTML = 'つぎへ<i>▶</i>'; (o.box || w).appendChild(b);
+    o = o || {}; css(); var S = root.Story, min = (o.n || 0) < S.kai ? S.min : 0, t0 = 0, tm = 0, lit = 0, hid = 0, b = document.createElement('button'), k; b.type = 'button'; b.className = 'oktg noic novb'; b.innerHTML = 'つぎへ<i>▶</i>'; (o.box || w).appendChild(b);
     if (o.all && (!min || !S.min)) { k = document.createElement('button'); k.type = 'button'; k.className = 'skip'; k.textContent = 'ぜんぶ とばす'; w.appendChild(k); }
-    function hajime(e) { if (e && (tm || !min)) return; clearTimeout(tm); clearTimeout(lit); tm = 0; t0 = Date.now(); b.classList.toggle('mada', min > 0); if (min) lit = setTimeout(function () { b.classList.remove('mada'); }, min); }
+    function hajime(e) { if (e && !min) return; var y = e && tm; clearTimeout(tm); clearTimeout(lit); tm = 0; t0 = hid = Date.now(); if (!document.hidden) hid = 0; if (y) tm = hid ? -1 : setTimeout(go, min); b.classList.toggle('mada', min > 0); if (min) lit = setTimeout(function () { b.classList.remove('mada'); }, min); }
     function go() { tm = 0; if (w.isConnected) next(); }
+    // 画面を閉じている間は、見た時間に入れない。もどったら、残りの時間から続ける
+    function kakure() { if (!w.isConnected) return document.removeEventListener('visibilitychange', kakure); if (document.hidden) { hid = hid || Date.now(); if (tm) { clearTimeout(tm); tm = -1; } } else if (hid) { t0 += Date.now() - hid; hid = 0; if (tm) tm = setTimeout(go, Math.max(0, min - (Date.now() - t0))); } }
+    document.addEventListener('visibilitychange', kakure);
     w.addEventListener('click', function (e) {
       if (root.Sound && root.Sound.unlock) root.Sound.unlock(); var p = Date.now() - t0; if (e.target.closest('.vb') || tm || p < (S.min ? 250 : 0)) return; if (root.Sound) root.Sound.play('tap');   // 0.25秒＝1回のつもりの2度押し
       if (k && k.contains(e.target)) return o.all(); if (p >= min) return go(); tm = setTimeout(go, min - p);
     });
-    return { hajime: hajime, owari: function () { clearTimeout(tm); clearTimeout(lit); shizuka(); } };
+    return { hajime: hajime, owari: function () { document.removeEventListener('visibilitychange', kakure); clearTimeout(tm); clearTimeout(lit); shizuka(); } };
   }
   root.Story = {
     min: 1500, kai: 3, okuri: okuri,

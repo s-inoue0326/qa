@@ -21,7 +21,7 @@
   function point(e) { e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 99 })); }
   function a() {
     var t = document.querySelector('.tim .rg'); if (t) return point(t.closest('.tim'));      // よける合図
-    var o = layer(), k = o.querySelector('.talk'); if (k) return k.click();                  // 話を すすめる
+    var o = layer(), k = o.querySelector('.talk'); if (k) return ok() && cur.classList.contains('skip') ? cur.click() : k.click();                  // 話を すすめる
     if (!ok()) { var l = list(); if (l.length !== 1) return mark(first()); mark(l[0]); }        // わくが無いときは、まず わくを出す（まちがえて押さないように）
     var b = cur; if (b.closest('.wall')) point(b); else b.click();
   }
