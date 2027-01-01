@@ -56,7 +56,7 @@
     teach: function (days, u, kata) {
       var OK = 5, DAY = 2; return Object.keys(u || {}).map(function (k) {
         var n = 0, run = [], day = '', open = {}; Object.keys(days).sort().forEach(function (d) { days[d].slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (e) {
-          if (e.z && !e.ok && !(e.w || []).length) return; if (e.ts || e.e || e.sk || e.bu || !(e.b + ':' + e.st === k || e.q && kata(e.q) === k)) return; if (e.os) n++; var id = [e.b, e.st, e.k, e.q].join('|'), back = open[id]; if (e.ok) delete open[id]; else open[id] = 1;
+          if ((e.z || e.tn) && !e.ok && !(e.w || []).length) return; if (e.ts || e.e || e.sk || e.bu || !(e.b + ':' + e.st === k || e.q && kata(e.q) === k)) return; if (e.os) n++; var id = [e.b, e.st, e.k, e.q].join('|'), back = open[id]; if (e.ok) delete open[id]; else open[id] = 1;
           if (e.ok && !back && !(e.w || []).length && !e.h && !e.tk && (e.au || !e.os)) run.push(d); else { run = []; day = ''; } if (!day && run.length >= OK && run.filter(function (x, i) { return run.indexOf(x) === i; }).length >= DAY) day = d;
         }); }); return { k: k, n: n, run: run.length, may: !!day, day: day };
       });
@@ -67,6 +67,11 @@
     since: function (kid, day) { var r = IDBKeyRange.bound(kid + '|' + day, kid + '|\uffff'); return tx('readonly', function (s) { return s.getAllKeys(r); }).then(function (ks) { return tx('readonly', function (s) { return s.getAll(r); }).then(function (l) { var o = {}; ks.forEach(function (k, i) { var d = k.split('|')[1]; if (l[i]) (o[d] = o[d] || []).push(l[i]); }); return o; }); }); },
     clear: function (kid) { return tx('readwrite', function (s) { return s.delete(span(kid)); }).catch(function (x) { console.error(x); }); },
     // 古い日を消す（1人 KEEP 日分を残す）
+    // 2027-01-01 の朝、ヒントが1つの位だけで終わり、数えたその数（「74人」の 4）を答えに入れて「ちがう」になった6回。確かめた記録だけ（時こく: 入れた数）を、「まちがい」（w の2つ目）から「とちゅうの数」（tn）へ移す。似た形の ほかの記録は、本当のまちがいかもしれないので動かさない
+    ASA: { 1798758632766: ['t261227574535:3', 4], 1798759001133: ['t26122883dee1:7', 2], 1798759191793: ['t26122796fb93:6', 8], 1798759313274: ['t261227574535:5', 5], 1798759399516: ['t26122796fb93:4', 5], 1798759753310: ['t26122883dee1:7', 2] },   // 時こく: [問題の番号, 入れた数]。3つとも合う時だけ。親が「合っていた」に直した記録は、控え（w0）の方を直す
+    asa: function (e) { var n = e && K.ASA[e.t], f = e && e.nao ? 'w0' : 'w', w = e && e[f]; if (!n || e.k !== n[0] || !Array.isArray(w) || w.length !== 2 || String(w[1]).replace(/《[^》]*》/g, '').match(/\d+/g) + '' !== n[1] + '') return false; e.tn = (e.tn || []).concat(w.pop()); return true; },
+    // 端末にいる子ども全員の記録から探す（起動の時に別の子を選んでいても直る）。2回目からは何も変えない
+    naosuAsa: function () { return tx('readwrite', function (s) { var q = s.getAllKeys(); q.onsuccess = function () { q.result.forEach(function (key) { var v = String(key).split('|'); if (v[1] !== '2027-01-01' || !K.ASA[v[2]]) return; var g = s.get(key); g.onsuccess = function () { if (K.asa(g.result)) s.put(g.result, key); }; }); }; }).catch(function (x) { console.error(x); }); },
     trim: function (kid) { return K.days(kid).then(function (l) { return Promise.all(l.slice(KEEP).map(function (d) { return tx('readwrite', function (s) { return s.delete(span(kid + '|' + d)); }); })); }).catch(function (x) { console.error(x); }); },
 
     // 1日分をまとめる（画面に触らない）。name(b, st)＝段の名前
@@ -76,7 +81,7 @@
       var qs = [], sm = [], open = {}, units = [], U = {}, kj = [], J = {}, kn = [], H = {}, os = [];
       list.forEach(function (e) {
         // でたらめに入れた数字（e.z。印が無い頃の記録は中身で見分ける）は、まちがいに数えない（tsurai.js）
-        if (Array.isArray(e.w) && e.w.length && TS) { var w0 = TS.clean(e); if (w0.length < e.w.length) e = Object.assign({}, e, { w: w0, z: e.z || [1] }); } if (e.z && !e.ok && !(e.w || []).length) return;
+        if (Array.isArray(e.w) && e.w.length && TS) { var w0 = TS.clean(e); if (w0.length < e.w.length) e = Object.assign({}, e, { w: w0, z: e.z || [1] }); } if ((e.z || e.tn) && !e.ok && !(e.w || []).length) return;
         if (e.bu && !all) return;   // 小さく分けた問題は、「自分で正解」「1人でできた」にも、まちがいにも数えない（本人 2026-12-30）
         if (e.os && !e.sk) { var k0 = [e.b, e.st, e.k].join('|'), p0 = open[k0]; if (p0) { qs.splice(qs.indexOf(p0), 1); delete open[k0]; } return void os.push(e); }   // もどる前の まちがいも、教えた1問の中に入れる（次に1人で解いた分に、まざらないように）
         if (e.b === 'sm') return e.sk ? undefined : void sm.push({ st: e.st, x: e.x, ok: e.ok }); if (e.on && !all) return;
