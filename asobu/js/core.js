@@ -198,7 +198,7 @@
     C.digLeft = function (s, n) { return n === s.clear || s.dig[n] ? 0 : Math.max(0, R.digNeed - (s.digok || 0)); };
     C.digStart = function (s, n) { if (s.dig[n]) return s.dig[n]; if (C.digLeft(s, n)) return null; if (n !== s.clear) s.digok -= R.digNeed; return s.dig[n] = { w: C.wall(s), hp: null, got: [] }; };
     // レベルを止めている間（T.held）は、レベルの棒の代わりに「次のごほうびまで」を見せる。1レベル分たまるごとにコイン。画面には、比べている事を出さない
-    C.gift = function (s) { var h = s.hero, n = C.need(s), c = 0; while (h.over >= n) { h.over -= n; c += Math.round(n / 2 / 10) * 10; } s.coin += c; if (c) { h.gifts = (h.gifts || 0) + c; if (C.gohanRoom(s)) { var f = FD.list.slice(1), x = f[(h.gifts / 10) % f.length]; (s.gohan = s.gohan || {})[x.id] = (s.gohan[x.id] || 0) + 1; h.giftF = x.name; } else delete h.giftF; } return c; };
+    C.gift = function (s) { var h = s.hero, n = C.need(s), c = 0; if (h.over >= n) delete h.giftF; while (h.over >= n) { h.over -= n; var v = Math.round(n / 2 / 10) * 10, f = FD.list.slice(1), x; c += v; h.gifts = (h.gifts || 0) + v; if (C.gohanRoom(s)) { x = f[(h.gifts / 10) % f.length]; (s.gohan = s.gohan || {})[x.id] = (s.gohan[x.id] || 0) + 1; h.giftF = x.name; } } s.coin += c; return c; };
     C.bar = function (s) { var h = s.hero, n = C.need(s), g = T.held(h), v = g ? h.over || 0 : h.exp; return { gift: g, p: Math.max(0, Math.min(1, v / n)), left: Math.max(g ? 1 : 0, n - v) }; };
     C.stoneLeft = function (s) { return s.stone == null ? 0 : Math.max(0, R.stone.need - ((s.solve || 0) - s.stone)); };
     C.stoneHeal = function (s) { if (C.stoneLeft(s) || !C.weary(s)) return false; C.heal(s); s.stone = s.solve || 0; return true; };
@@ -314,7 +314,7 @@
     // 仲間の育つ速さの倍率（お子さんごと）。親のリモコンの値 s.bai（10倍の数）が先、無ければ学年の決まり（rules.json の egg.sodachi.bai）。子どもの画面には出さない
     C.bai = function (s) { var S = R.egg.sodachi || {}, b = S.bai || {}; return s.bai ? s.bai / 10 : b[s.small ? 'y' + s.small.age : 'g' + (s.pack && s.pack.g || '')] || 1; };
     // 5歳の紙の丸つけ：1面＝問題 men 問分。sec＝今回ふえた時間（同じ面・撮り直しで二重に育たないように、時間と同じ数え方）
-    C.palMen = function (s, sec, full, day) { if (s.small && sec > 0) pal(s, { mt: 1, day: day, men: R.egg.sodachi.men * Math.min(1, sec / full) }); };
+    C.palMen = function (s, sec, full, day) { if (s.small && sec > 0) pal(s, { mt: 1, day: day, men: ((R.egg.sodachi || {}).men || 1) * Math.min(1, sec / full) }); };
     function pal(s, a) { a.bai = C.bai(s); if (C.evolves(s.friend) && T.palStep(s.hero, s.friend, a)) grown(s, s.friend); }   // いっしょに解いた仲間が育つ
     // a の進化の進みを、仲間の b へ引きつぐ（遠隔の u1〜u4）。解いた数は足し、日数と姿は多い方。a がまだ仲間にいる時は、a の姿ももどさず残す（地図でまた会って仲間になる事がある）。できなければ false で、何も変えない
     C.palPass = function (s, a, b) { var P = s.hero.pal || {}, x = P[a], y = P[b] || { n: 0, d: 0, last: '' }, st = T.stage(s.hero, b); if (!x || a === b || s.friends.indexOf(b) < 0) return false; P[b] = { n: y.n + x.n, d: Math.max(y.d, x.d), last: x.last > y.last ? x.last : y.last, st: Math.max(st, T.stage(s.hero, a)) }; if (s.friends.indexOf(a) < 0) delete P[a]; if (P[b].st > st) grown(s, b); return true; };

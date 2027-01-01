@@ -17,4 +17,6 @@ s = kid(29); s.hero.won = s.hero.pass = 3; s.hero.exp = 261; s.hero.push = 1850;
 s = kid(8); s.hero.bank = 900; s.hero.won = 1; K.setLim(s, 8); solve(s, 50); is('ためた経験値でも追い越さない', s.hero.lv, 8);
 s = kid(5); K.setLim(s, 5); solve(s, 100); K.setLim(s, null); solve(s, 30); is('決まりを外すと、いつもどおり', [s.hero.lv > 5, 'lim' in s.hero], [true, false]);
 s = kid(5); K.setLim(s, '9'); is('変な数字は入れない', 'lim' in s.hero, false);
+s = kid(40); s.hero.won = s.hero.pass = 3; s.hero.exp = s.hero.bank = 0; K.setLim(s, 40); var c4 = s.coin; for (var q = 0; q < 300; q++) { T.gain(s.hero, 5); C.solved(s); } C.gift(s); is('章の上で待つ間も ごほうびになり、経験値は消えない', [s.coin - c4 >= 750, s.hero.bank, C.gohanN(s) > 0, C.door(s).wait], [true, 0, true, true]); K.setLim(s, 41); is('相手が進むと すぐ開く', C.door(s).open, true);
+K.setLim(s, '40'); K.setLim(s, {}); is('変な数字では外れない', s.hero.lim, 41); var G0 = {}, u = [0, 1, 2, 3, 4, 5].map(function (i) { return K.nuke(G0, 'main', {}, i * 180000); }); is('抜けた返事は、10分より続いた時だけ外す', u, [false, false, false, false, true, true]); is('1回でも届けば数え直す', [K.nuke(G0, 'main', { main: 40 }, 1e6), K.nuke(G0, 'main', {}, 2e6)], [false, false]);
 console.log(bad ? 'NG ' + bad : '全部 ok'); process.exit(bad ? 1 : 0);

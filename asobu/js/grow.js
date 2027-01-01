@@ -95,7 +95,7 @@
       return g.lv;
     };
     T.keep = function (g) { return Math.min(g.bank, G.need(R, g.lv) * 3); };                  // 次の章へ持ちこすのは3レベル分まで（一気に上がりすぎないように）
-    T.held = function (g) { return !!g.lim && g.lv >= g.lim && g.lv < T.cap(g); };             // 追い越さないように、レベルを止めているか
+    T.held = function (g) { return !!g.lim && g.lv >= g.lim && (g.lv < T.cap(g) || T.wait(g)); };             // 追い越さないように、レベルを止めているか（章の上で、相手を待っている間も。その間の経験値は ごほうびへ）
     // push＝前の決まり（〜2026-12-31。止まっている間も、解いた分だけ強くなり物語も進む）で、レベルより先に進んだ分。今は足さない。画面のレベルは変えない
     T.eff = function (g) { var l = g.lv, cap = T.cap(g), p = g.exp + g.bank + (g.push || 0); if (!g.push) return l; while (l < cap && p >= G.need(R, l) && !(l === cap - 1 && !T.passed(g))) { p -= G.need(R, l); l++; } return l; };
     // 必要な経験値を変えた時（?v=118 までは 60＋8×レベル）に1度だけ：きょうだいの上限で止まっている子の、強さのレベルと扉がそのままになるように、ためた分（push）を新しい数え方へ直す

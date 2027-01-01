@@ -594,9 +594,9 @@
   // 紙で合っていた問題を「解いた」にする（同じ問題が紙に2つある時は、両方合っていたら）。まちがいは、直した時に1回だけ数える
   // s.toki＝{ d: 日, l: ['まとまり:番号'] }：今日 紙の上で合っていた問題（燃やす場面 tokiL が使う）。画面で解いた物・直した物は入れない
   function mtRec(p, pk) {
-    var tk = s.toki && s.toki.d === today() ? s.toki : s.toki = { d: today(), l: [] };
+    var tk = s.toki && s.toki.d === today() ? s.toki : s.toki = { d: today(), l: [] }, su = Matomete.sumi(s, p.id, p.mt, p.men, mtX(p)).map(function (i) { return p.mt[i].i; });
     p.mt.forEach(function (o) {
-      if (o.st !== 1 || o.rc || p.mt.some(function (x) { return x.i === o.i && x.st !== 1; })) return; p.mt.forEach(function (x) { if (x.i === o.i) x.rc = 1; }); var kk = p.id + ':' + o.i; if (tk.l.indexOf(kk) < 0) tk.l.push(kk); if (tk.l.length > 60) tk.l.shift(); var z = s.pack && s.pack.st[p.id] && s.pack.st[p.id][o.i]; if (z && (z.d === today() || z.r > 0)) return;
+      if (o.st !== 1 || o.rc || p.mt.some(function (x) { return x.i === o.i && x.st !== 1; })) return; p.mt.forEach(function (x) { if (x.i === o.i) x.rc = 1; }); var kk = p.id + ':' + o.i; if (tk.l.indexOf(kk) < 0) tk.l.push(kk); if (tk.l.length > 60) tk.l.shift(); if (su.indexOf(o.i) >= 0) return; var z = s.pack && s.pack.st[p.id] && s.pack.st[p.id][o.i]; if (z && (z.d === today() || z.r > 0)) return;
       var x = Pack.make(pk, o.i, Math.random); Yajirushi.now = null; note1(null, { b: 'pk', st: p.id, x: x, h: 0, sec: 0, wk: 0 }, null); C.subDone(s, { sub: 'pk', step: p.id, k: x.k, right: true, sec: 0, mt: 1 }, today());
     }); Yomu.keep(); goatPut(true);
   }
@@ -3058,7 +3058,7 @@
   }
   function steps() {                               // 段ごとの身につき方、ボスの扉、ボスの正答
     var h = s.hero, top = C.T.top(h), road = C.T.list(h), w0 = h.won + 1 + (h.adv || 0) - road.length, M = R.learn.master, d = C.door(s), sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
-    return '<b>段ごとの身につき方</b><div class="adw"><table class="ad"><tr><th>段</th><th>最近10問で<br>1回目に正解</th><th>別の日の<br>正解</th><th>ボス</th></tr>' + road.map(function (k, i) { var n = R.learn.steps[k - 1], x = h.st[k], b = s.boss[R.boss.order[w0 + i]] || s.boss[R.boss.old[w0 + i]]; return '<tr><td style="white-space:normal">' + n + '</td><td>' + (!x || !x.last.length ? (x && x.old ? '前の記録で合格' : '−') : sum(x.last) + '／' + x.last.length) + '</td><td>' + (x ? x.other : 0) + '</td><td>' + (b ? b.ok + '／8' + (b.win ? ' 勝ち' : '') : h.won > w0 + i ? '勝ち' : '−') + '</td></tr>'; }).join('') + '</table></div><p class="sub">ボスの扉は、レベル' + d.cap + 'になり、この章で段が1つ以上身につくと開きます（最近10問で' + M.ok + '問以上を1回目で正解し、別の日にも' + M.otherDay + '問正解。はじめの10問で9問合えば、別の日は待ちません）。ボスは12問中8問を1回目で合うと倒せます。' + (d.end ? 'すべてのボスに勝ちました。' : d.open ? 'いまは開いています。' : d.why === 'tomorrow' ? 'いまは、別の日にあと' + (M.otherDay - (h.st[top] ? h.st[top].other : 0)) + '問の正解を待っています。' : d.why === 'more' ? 'いまは、この段の練習中です。' : d.wait ? 'いまは、追い越さない相手が この章のボスに勝つのを待っています。' : 'いまは、レベルがあと少し足りません。') + '</p>';
+    return '<b>段ごとの身につき方</b><div class="adw"><table class="ad"><tr><th>段</th><th>最近10問で<br>1回目に正解</th><th>別の日の<br>正解</th><th>ボス</th></tr>' + road.map(function (k, i) { var n = R.learn.steps[k - 1], x = h.st[k], b = s.boss[R.boss.order[w0 + i]] || s.boss[R.boss.old[w0 + i]]; return '<tr><td style="white-space:normal">' + n + '</td><td>' + (!x || !x.last.length ? (x && x.old ? '前の記録で合格' : '−') : sum(x.last) + '／' + x.last.length) + '</td><td>' + (x ? x.other : 0) + '</td><td>' + (b ? b.ok + '／8' + (b.win ? ' 勝ち' : '') : h.won > w0 + i ? '勝ち' : '−') + '</td></tr>'; }).join('') + '</table></div><p class="sub">ボスの扉は、レベル' + d.cap + 'になり、この章で段が1つ以上身につくと開きます（最近10問で' + M.ok + '問以上を1回目で正解し、別の日にも' + M.otherDay + '問正解。はじめの10問で9問合えば、別の日は待ちません）。ボスは12問中8問を1回目で合うと倒せます。' + (d.end ? 'すべてのボスに勝ちました。' : d.open ? 'いまは開いています。' : d.why === 'tomorrow' ? 'いまは、別の日にあと' + (M.otherDay - (h.st[top] ? h.st[top].other : 0)) + '問の正解を待っています。' : d.why === 'more' ? 'いまは、この段の練習中です。' : d.wait ? 'いまは、追い越さない相手が レベル' + (d.cap + 1) + 'になるのを待っています。' : 'いまは、レベルがあと少し足りません。') + '</p>';
   }
   function neHtml() {                              // 早く寝たという答えと、確かめるボタン（スマホの ../enkaku/ と同じ物）
     var l = (s.neL || []).slice(-7).reverse(), A = { a: '9時より前', b: '9時から10時', c: '10時より後', d: 'ねむれなかった・分からない' }, V = { y: '合っていた', n: 'ちがった', u: '分からない' }; if (!l.length) return '';
@@ -3220,7 +3220,7 @@
         if (Enkaku.once(c)) { if (!AU) return; var b = $('#am') || $('#ax'); if (b) b.click(); AU = null; if (spot() === 'f') toast('自分で歩けるよ！'); return; }   // 「自分でやる」を押したのと同じ
         if (c.ne) { if (spot() === 't') title(); if (!/u$/.test(c.ne)) { if (spot() === 'f') hud(); neTell(); } return; } if (c.undo && Enkaku.has(s, c.undo) && Enkaku.has(s, c.undo).c.ne) { if (spot() === 't') title(); if (spot() === 'f') hud(); toast('コインが もとに もどったよ。'); return; } if (c.os || c.undo) nameFit(c.os && 'calmset' in c ? c.calmset : null);
         if (Enkaku.tama(c)) { if (spot() === 't') return title(); if (spot() === 'f') { AU = null; field(); } return; }   // 地図に着くと tellAll が「たまごを見つけた！」と、あたためるたまごを出す
-        apply(); soon = false; var k = spot(), a = c.austop || s.opt.noauto ? null : AU, only = c.austop || c.o_noauto && Object.keys(c).length === 1, m = only ? AU ? '自分で歩けるよ！' : '' : c.first && s.friend === c.first || c.friend ? C.nameOf(s, s.friend) + 'が、いっしょに行くよ！' : c.coin > 0 ? 'コイン ＋' + c.coin + ' が、とどいた！' : '遊び方が、少し変わったよ！';
+        apply(); soon = false; var k = spot(), a = c.austop || s.opt.noauto ? null : AU, only = c.austop || c.o_noauto && Object.keys(c).length === 1, m = Enkaku.haya(c) && Object.keys(c).length === 1 ? '' : only ? AU ? '自分で歩けるよ！' : '' : c.first && s.friend === c.first || c.friend && !Enkaku.haya(c) ? C.nameOf(s, s.friend) + 'が、いっしょに行くよ！' : c.coin > 0 ? 'コイン ＋' + c.coin + ' が、とどいた！' : '遊び方が、少し変わったよ！';
         if (k === 't') return title(); if (k === 'f' || k === 's') { AU = a; field(); if (m) toast(esc(m)); }
       } });
   }
