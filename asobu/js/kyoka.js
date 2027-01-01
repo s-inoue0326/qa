@@ -30,8 +30,8 @@
     if (r.m === 'p') { g = (p.pgs || [R.pg]).map(function (x) { return parseInt(String(x || '').normalize('NFKC').replace(/^\D+/, ''), 10); }); return g.every(function (x) { return x === g[0] && x > r.n; }); } return true;
   };
   // 時間を渡した後に呼ぶ。通さない紙の分は、渡した時間から引いて預かる。返す物＝本当に付いた秒
-  K.azu = function (s, id, p, add, day) {
-    var t = s.mt, o; if (!add || p.pass || !p.kn && K.ok(s, p, day)) return add; if (!p.kn) { if (!t.kf || t.kf.d !== day) t.kf = { d: day, id: id }; if (t.kf.id === id) return add; }
+  K.azu = function (s, id, p, add, day, id0) {
+    var t = s.mt, o; if (id0 && id0 !== id) p = Object.assign({}, p, { hk: 1 }); if (!add || p.pass || !p.kn && K.ok(s, p, day)) return add; if (!p.kn) { if (!t.kf || t.kf.d !== day) t.kf = { d: day, id: id }; if (t.kf.id === id) return add; }
     t.left = Math.max(0, t.left - add); t.top = Math.max(t.left, Math.min(t.top || 0, t.left)); t.w = t.w || {}; t.wn = tugi(t); o = t.w[t.wn] = { i: id, s: add, a: Date.now(), t: p.hb || p.bk ? String((p.hb || p.bk).t).slice(0, 14) : '', p: p.pg || p.pgs && p.pgs[1] || '' }; if (p.kn) o.k = 1; return 0;
   };
   K.mati = function (s) { return s && s.mt && s.mt.w ? Object.keys(s.mt.w).length : 0; };

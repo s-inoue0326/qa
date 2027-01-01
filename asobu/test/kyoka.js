@@ -12,7 +12,7 @@ is('終わった本・登録なしの本・本なしは通さない', [B(3, '古
 is('選んだ本と中身の本がちがう', K.ok(s, P(A, { raw: { bk: C.id } }), D), false); is('大人が通した紙', K.ok(s, P(null, { pass: 1 }), D), true); is('5歳は対象にしない', K.ok({ small: { age: 5 }, kh: s.kh, mt: {} }, P(null), D), true);
 is('古い登録で上書きしない', [K.take(s, [reg(A, 'o', 0, at - 5)], 2), K.take(s, [reg(A, 'o', 0, at + 5)], 2), s.kh[A.id].m], [0, 1, 'o']);
 // 時間：1日に1面分はすぐ、残りは預かる
-const give = (s, id, p, n) => { s.mt.left += n; s.mt.top = s.mt.left; return K.azu(s, id, p, n, D); }; s = S([reg(A, 'm')]); s.mt.left = 0;
+const give = (s, id, p, n) => { s.mt.left += n; s.mt.top = s.mt.left; return K.azu(s, id, p, n, D); }; s = S([reg(A, 'm')]); s.mt.left = 0; s.mt.kf = { d: D, id: 'zz' }; is('渡す時に 前の面と同じと分かった紙は預かる・元から同じ番号なら付く', [[240, 't2'], [240, 't1']].map(v => { s.mt.left += v[0]; return K.azu(s, 't1', P(A, {}), v[0], D, v[1]); }), [0, 240]); s = S([reg(A, 'm')]); s.mt.left = 0;
 is('登録なし1枚目はすぐ・同じ紙を直した分も・2枚目は預かる・まだの本はすぐ', [give(s, 'x1', P(null), 300), give(s, 'x1', P(null), 300), give(s, 'x2', P(null), 600), give(s, 'x3', P(A), 600), s.mt.left, K.mati(s)], [300, 300, 0, 600, 1200, 1]);
 give(s, 'x2', P(null), 0); const DD = { C: { kyou: () => D } }; s.friend = 'p1'; s.friends = ['p1'];
 is('リモコンのOK（2回届いても1回）', [E.apply(s, 'aaaaaa1', { friend: 'c1' }, DD).ok, E.apply(s, 'aaaaaa1', { friend: 'c1' }, DD).again, s.mt.left, K.mati(s)], [1, 1, 1800, 0]);
