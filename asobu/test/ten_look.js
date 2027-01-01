@@ -46,7 +46,7 @@ async function cut(p, z, c) {
   for (var fin of [0, 1]) {
     await p.evaluate(async function (fin) { if (window.Walk && Walk.now) Walk.now.stop(); var s = __t.save(); s.hero.won = 11; s.told = 10; s.clear = 8; s.ten = { pal: 1 }; for (var i = 1; i < 10 + fin; i++) s.ten[i] = 1; await __t.put(); }, fin);
     var l = [await open()]; for (var i = 0; i < 40 && await p.locator('.ov').count(); i++) { await p.locator('.ov').last().click({ position: { x: 5, y: 5 } }).catch(function () {}); await p.waitForTimeout(350); var x = await p.evaluate(function () { var e = document.querySelector('.ov .tx'); if (!e) return ''; e = e.cloneNode(true); e.querySelectorAll('rt').forEach(function (x) { x.remove(); }); return e.textContent; }); if (x !== l[l.length - 1]) l.push(x); }
-    l = l.join('｜'); if (l.split('うで試しに来る').length !== 2 || (l.indexOf(head(TX.fin)) >= 0) === !!fin) ng(z, '11体目より後', fin, l);
+    l = l.join('｜'); if (l.split('まだおぼえているかな').length !== 2 || (l.indexOf(head(TX.fin)) >= 0) === !!fin) ng(z, '11体目より後', fin, l);
   }
   await p.evaluate(async function (c) { var s = __t.save(); s.hero.won = s.told = 10; s.ten = { 10: 1, pal: 1 }; s.ten[c] = 1; await __t.put(); }, c); console.log(z, '閉じる点検', c);
 }
