@@ -5,7 +5,7 @@ var EGG = R.egg.list.filter(function (e) { return !e.legend && !e.gift && C.mon(
 function save(i, lv, pals) {
   var r = G.rng(31 + i), s = C.newSave(900 + i), l = ['p1', 'p2', 'p3', 'p4'], e = EGG.slice(); while (l.length < pals && e.length) l.push(e.splice(Math.floor(r() * e.length), 1)[0]);
   s.friends = l; s.friend = l[i % Math.min(4, l.length)]; s.hero.won = Math.floor((lv - 1) / 10); s.clear = 8; s.hero.lv = lv; s.beaten = { x: 99 }; s.seed = 1000 + i * 7919; s.coin = 1e6; s.hero.pal = {}; l.forEach(function (p) { s.hero.pal[p] = { n: lv > 30 ? 90 : lv > 8 ? 30 : 0, d: 9, st: lv > 30 ? 3 : lv > 8 ? 2 : 1 }; });
-  ['w', 'a'].forEach(function (k) { for (var j = 0; j < 60; j++) { var it = C.nextItem(s, k); if (!it || it.lv > lv || !C.canBuy(s, it)) break; s.coin = 1e6; C.buy(s, it); } }); return s;
+  ['w', 'a'].forEach(function (k) { C.items(k).forEach(function (it) { if (it.lv <= lv && C.power(s, it) > C.power(s, G.find(R.items, s.hero[k]))) { s.coin = 1e6; C.buy(s, it); } }); }); return s;
 }
 function dmg(s, B) { var m = G.find(R.moves, C.autoFriend(s, B)) || {}; return m.pow ? G.damage(R, B.friend.s, m, B.enemy.s, B.enemy.type) : 0; }
 function fight(s, id, boss, how, r) {

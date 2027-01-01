@@ -281,7 +281,7 @@
       if (B.over !== 'win' || !(B.ask > B.turn) || (B.lamp && B.lamp.ok < B.lamp.need)) throw new Error('かっていない'); hara(s, BL.battle);
       var m = mon(id), K = R.tiers[m.tier], boss = C.isBoss(id), md = C.mode(s), coin = Math.round(K.coin * C.coinMul(C.foeLv(s, n, boss)) * md.coin * (boss ? 1 : W.rate(C.chap(s), id).coin)), pot = s.pot < R.heal.max && G.rng(nextSeed(s))() < R.heal.drop * md.drop;
       s.bag[m.type] += K.mat; s.coin += coin; if (pot) s.pot++; var first = !s.beaten[id]; s.beaten[id] = (s.beaten[id] || 0) + 1; if (!wild) delete s.tries[n];
-      if (wild && !boss) C.taleAdd(s, 'calm'); var mc = 0; if (B.mid && !(s.chu || {})[B.mid.w]) { (s.chu = s.chu || {})[B.mid.w] = 1; mc = Math.round(A.tale.coin * R.tiers.s.coin * C.coinMul(s.hero.lv) * md.coin * R.chu.coin); s.coin += mc; }
+      if (wild && !boss) C.taleAdd(s, 'calm'); var mc = 0; if (B.mid && C.chuN(s, B.mid.w) <= (B.mid.i || 0)) { (s.chu = s.chu || {})[B.mid.w] = (B.mid.i || 0) + 1; s.chuq = s.solve || 0; mc = Math.round(A.tale.coin * R.tiers.s.coin * C.coinMul(s.hero.lv) * md.coin * R.chu.coin); s.coin += mc; }
       if (boss) { T.bossWon(s.hero); if (T.eggGet(s.hero, s.friends)) news(s, 'egg', '', 'boss'); }
       if (W.kind(id) === 'legend') { W.legendWon(s); if (s.friends.indexOf(id) < 0) { s.friends.push(id); news(s, 'legend', id); } }   // 伝説の子は 勝つと仲間になる（1回だけ）
       // つぎの章へ。経験値は もんだいから入る（C.quizDone）
@@ -619,14 +619,19 @@
       var w = s.hero.won, c = A.tale.list[w - 1]; if (!c || w >= ORDER.length) return null; if (!s.tale || s.tale.w !== w) s.tale = { w: w, i: 0, on: false, n: 0 };
       var q = s.tale, a = c.asks[q.i], lv = 0; if (a && a.small && C.adv(s)) a = a.small; lv = T.cap(s.hero) - R.learn.lvPerStep + q.i * A.tale.step; return { chap: c, ask: a, lv: lv, n: q.n, phase: !a ? 'over' : !q.on ? (T.eff(s.hero) < lv ? 'wait' : 'hear') : q.n < a.n ? 'do' : 'report' };
     };
-    // ---- 中ボス（town.json の tale の mid、数字は rules.json の chu） ---- 章に1体。大ボスの扉は止めない（戦わなくても先へ進める）。s.chu＝{ 章: 1 }（勝った章。章は倒した大ボスの数で数える）
-    C.mid = function (s) {                                          // いま会える中ボス。まだ・もう勝った・無い章は null。after＝1章は進んだマスの数、2章からは終わった頼みごとの数
-      var w = s.hero.won, c = w ? A.tale.list[w - 1] : A.tale.one, m = c && c.mid; if (!m || w >= ORDER.length || (s.chu || {})[w]) return null; if (w) C.tale(s); return (w ? s.tale.i : s.clear) >= m.after ? m : null;
+    // ---- 中ボス（town.json の tale の mid と mid2、数字は rules.json の chu） ---- 章に1〜3体、順番に出る。大ボスの扉は止めない（戦わなくても先へ進める）。s.chu＝{ 章: 勝った数 }（章は倒した大ボスの数で数える。前からの記録の1は「1体目に勝った」）
+    C.mids = function (w) { var c = w ? A.tale.list[w - 1] : A.tale.one; return c && c.mid ? [c.mid].concat(c.mid2 || []) : []; };
+    C.chuN = function (s, w) { var v = (s.chu || {})[w]; return !v ? 0 : typeof v === 'number' && v % 1 === 0 && v > 0 && v <= Math.max(3, C.mids(w).length) ? v : 1; };   // 勝った数。おかしな形（字の'1'・true・大きすぎる数）は「1体目に勝った」と読む
+    C.midAt = function (s) { return C.chuN(s, s.hero.won); };   // この章で勝った数＝次の中ボスの番号（0から）
+    C.midKey = function (s) { var k = C.midAt(s); return s.hero.won + (k ? '_' + k : ''); };   // 見た話・「やめておく」の印（s.seen）の名前
+    C.mid = function (s) {                                          // いま会える中ボス。まだ・全部勝った・無い章は null。1体目の after＝1章は進んだマスの数、2章からは終わった頼みごとの数。2体目からの lv＝章の始めから何レベル上がったら
+      var w = s.hero.won, k = C.midAt(s), m = w < ORDER.length ? C.mids(w)[k] : null; if (!m) return null; if (w) C.tale(s);
+      if (!k) return (w ? s.tale.i : s.clear) >= m.after ? m : null; if (s.chuq != null && (s.solve || 0) - s.chuq < R.chu.rest) return null; return T.eff(s.hero) >= T.cap(s.hero) - R.learn.lvPerStep + m.lv ? m : null;
     };
-    C.midBattle = function (s) { var m = C.mid(s), B = m && C.startBattle(s, C.sotoNode(s), m.id, true); if (!B) return null; B.enemy.s.hp = B.enemy.hp = Math.round(B.enemy.s.hp * R.chu.hp * (m.hp || 1)); ['atk', 'mag'].forEach(function (k) { B.enemy.s[k] = Math.round(B.enemy.s[k] * R.chu.atk * (m.atk || 1)); }); B.mid = { w: s.hero.won, g: 0 }; return B; };   // g＝終わった遊びの数
+    C.midBattle = function (s) { var m = C.mid(s), B = m && C.startBattle(s, C.sotoNode(s), m.id, true); if (!B) return null; B.enemy.s.hp = B.enemy.hp = Math.round(B.enemy.s.hp * R.chu.hp * (m.hp || 1)); ['atk', 'mag'].forEach(function (k) { B.enemy.s[k] = Math.round(B.enemy.s[k] * R.chu.atk * (m.atk || 1)); }); B.mid = { w: s.hero.won, i: C.midAt(s), g: 0 }; return B; };   // g＝終わった遊びの数
     C.midDue = function (B) { return !!B.mid && !B.over && (B.mid.g === 0 || B.mid.g === 1 && B.enemy.hp <= B.enemy.s.hp * R.chu.at); };
     C.midHit = function (B, ok) { var d = Math.min(B.enemy.hp - 1, Math.round(B.enemy.s.hp * R.chu.hit[ok ? 0 : 1])); B.enemy.hp -= d; B.mid.g++; return d; };   // 遊びだけでは たおせない（1は残す）
-    C.midOf = function (B) { var w = B.mid.w; return (w ? A.tale.list[w - 1] : A.tale.one).mid; };
+    C.midOf = function (B) { return C.mids(B.mid.w)[B.mid.i || 0]; };
     C.taleHear = function (s) { s.tale.on = true; s.tale.n = 0; };
     C.taleAdd = function (s, kind) { var t = C.tale(s); if (t && t.phase === 'do' && t.ask.kind === kind) s.tale.n++; };      // 進んだ。ちがう種類の頼みなら何もしない
     C.taleReport = function (s) { if (C.tale(s).phase !== 'report') return 0; var c = Math.round(A.tale.coin * R.tiers.s.coin * C.coinMul(s.hero.lv) * C.mode(s).coin); s.tale.i++; s.tale.on = false; s.tale.n = 0; s.coin += c; return c; };
@@ -880,7 +885,7 @@
     R.items.forEach(function (i) { var q = { a: ['pd', 'def'], h: ['pp', 'mp'], f: ['ps', 'spd'] }[i.k]; if (q) i.v = Math.max(1, Math.round(G.stats(R, 'hero', i.lv, {})[q[1]] * i[q[0]])); else if (i.k !== 'w') i.v = Math.round((1 - (i.g || i.rate)) * 100); });
     // 広げる前のレベル（l0）での数。前から持っている子は、ここから始まる（engine.js の fit）
     R.items.forEach(function (i) { if (!i.l0) return; var b = G.stats(R, 'hero', i.l0, {}), q = { a: ['pd', 'def'], h: ['pp', 'mp'], f: ['ps', 'spd'] }[i.k]; i.lo = {}; if (i.k === 'w') [['p', 'atk', 'v'], ['pm', 'mag', 'mag'], ['ps', 'spd', 'spd'], ['pp', 'mp', 'mp']].forEach(function (k) { if (i[k[0]]) i.lo[k[2]] = Math.round(b[k[1]] * i[k[0]]); }); else if (q) i.lo.v = Math.max(1, Math.round(b[q[1]] * i[q[0]])); });
-    C.val = function (s, i) { return C.has(s, i.id) ? G.fit(i, 'v', T.eff(s.hero)) : i.v; };   // 画面に出す数。持っている物は、今のレベルで本当に効く数
+    C.val = function (s, i) { return G.fit(i, 'v', T.eff(s.hero)); };   // 画面に出す数＝今のレベルで本当に効く数。レベルで買えない決まりは無いので（本人 2027-01-01）、買う前の物も同じ
     R.items.forEach(function (i) { if (i.day) i.coin = C.nedan(i); });
     C.items = function (k) { return R.items.filter(function (i) { return i.k === k && !i.wait && !i.off; }); };   // 並びは表の順。wait＝絵がまだ無い物
     // s.have＝買った武器と服。買った物は残り、いつでも持ち替えられる。?v=74 より前の記録は、今の装備までの物を全部持っていることにする（前は店の順に買う決まりだったため。add＝後から増やした物）
@@ -897,7 +902,7 @@
     C.nextItem = function (s, k) {                                  // 店のおすすめ：今より強くて、いま買えるいちばん強い物。買える物が無ければ、次に強い物
       var now = G.find(R.items, s.hero[k]), l = C.items(k).filter(function (x) { return C.power(s, x) > C.power(s, now) && !C.has(s, x.id); }), can = l.filter(function (x) { return C.canBuy(s, x); }); return (k === 'o' ? can.sort(function (a, b) { return C.power(s, a) - C.power(s, b); }) : can)[can.length - 1] || l[0] || null;
     };
-    C.canBuy = function (s, it) { return !!it && !C.has(s, it.id) && T.eff(s.hero) >= it.lv && s.coin >= it.coin; };
+    C.canBuy = function (s, it) { return !!it && !C.has(s, it.id) && s.coin >= it.coin; };   // コインが足りれば、レベルに関係なく買える（本人 2027-01-01）
     C.buy = function (s, it) { if (!C.canBuy(s, it)) return false; s.coin -= it.coin; s.have[it.id] = 1; s.hero[it.k] = it.id; return true; };
     C.wear = function (s, it) { if (!C.has(s, it.id)) return false; s.hero[it.k] = it.id; return true; };
     // ---- 道具（rules.json の tools）。数は s.tool、回復薬だけは前からの s.pot ----
@@ -906,21 +911,24 @@
     function toolAdd(s, id, n) { if (id === 'pot') s.pot += n; else { s.tool = s.tool || {}; s.tool[id] = (s.tool[id] || 0) + n; } }
     C.toolRoom = function (s, id) { var t = C.tool(id); return Math.max(0, Math.min(t.max - C.toolN(s, id), Math.floor(s.coin / t.coin))); };   // いま買える数
     C.buyTool = function (s, id, n) { n = n || 1; if (n < 1 || n > C.toolRoom(s, id)) return false; s.coin -= C.tool(id).coin * n; toolAdd(s, id, n); return true; };
-    // 戦いの中で使えるか。だめな時は理由（none＝無い、full＝使わなくてよい、max＝この戦いではもう使えない）。手番も問題もランプも変えない
-    C.toolWhy = function (s, B, id) {
-      var t = C.tool(id), l = [B.hero, B.friend]; if (!C.toolN(s, id)) return 'none'; B.tools = B.tools || []; if (B.tools.length >= R.tools.battle || t.mp && B.tools.some(function (x) { return C.tool(x).mp; })) return 'max';
-      return (t.rate ? l.some(function (u) { return u.hp > 0 && u.hp < u.s.hp; }) : t.mp ? l.some(function (u) { return u.mp < (u.s.mp || 0); }) : t.shield ? !B.shield || B.shield.rate > t.shield : (B.up || 1) < t.up) ? '' : 'full';
+    // 戦いの中で使えるか。だめな時は理由（none＝無い、full＝使わなくてよい・もう効いている）。数の上限は無い。手番も問題もランプも変えない
+    // 回復する道具（rate・mp）は1こで1人だけ（本人 2027-01-01）。k＝'hero'|'friend' を渡すと、その1人に使えるか
+    function lack(t, u) { return t.rate ? u.hp > 0 && u.hp < u.s.hp : u.mp < (u.s.mp || 0); }
+    C.toolWhy = function (s, B, id, k) {
+      var t = C.tool(id), l = k ? [B[k]] : [B.hero, B.friend]; if (!C.toolN(s, id)) return 'none';
+      return (t.rate || t.mp ? l.some(function (u) { return lack(t, u); }) : t.shield ? !B.shield || B.shield.rate > t.shield : (B.up || 1) < t.up) ? '' : 'full';
     };
-    C.toolUse = function (s, B, id) {
-      if (C.toolWhy(s, B, id)) return null; var t = C.tool(id), o = {}; toolAdd(s, id, -1); B.tools.push(id);
-      ['hero', 'friend'].forEach(function (k) { var u = B[k], h = u.hp, m = u.mp; if (t.rate && u.hp > 0) u.hp = Math.min(u.s.hp, u.hp + Math.round(u.s.hp * t.rate)); if (t.mp) G.mpAdd(u, Math.round((u.s.mp || 0) * t.mp)); o[k] = [u.hp - h, u.mp - m]; });
+    C.toolUse = function (s, B, id, k) {
+      var t = C.tool(id), o = {}; if (!k && (t.rate || t.mp)) k = ['hero', 'friend'].filter(function (x) { return lack(t, B[x]); }).sort(function (a, b) { return t.rate ? B[a].hp / B[a].s.hp - B[b].hp / B[b].s.hp : B[a].mp / B[a].s.mp - B[b].mp / B[b].s.mp; })[0];   // 相手を言わなければ、割合の低い方
+      if (C.toolWhy(s, B, id, t.rate || t.mp ? k : '')) return null; toolAdd(s, id, -1); (B.tools = B.tools || []).push(id);
+      ['hero', 'friend'].forEach(function (x) { var u = B[x], h = u.hp, m = u.mp; if (x === k && t.rate) u.hp = Math.min(u.s.hp, u.hp + Math.round(u.s.hp * t.rate)); if (x === k && t.mp) G.mpAdd(u, Math.round((u.s.mp || 0) * t.mp)); o[x] = [u.hp - h, u.mp - m]; });
       if (t.shield) B.shield = { rate: t.shield, left: 1 }; if (t.up) B.up = t.up; return o;
     };
-    // 歩いている時に使う（HP・MPをもどす物だけ）
-    C.canTool = function (s, id) { var t = C.tool(id); return C.toolN(s, id) > 0 && ['hero', s.friend].some(function (k) { return t.rate ? C.hpOf(s, k) < C.maxHp(s, k) : t.mp ? C.mpOf(s, k) < C.maxMp(s, k) : false; }); };
-    C.takeTool = function (s, id) {
-      if (!C.canTool(s, id)) return false; var t = C.tool(id); toolAdd(s, id, -1);
-      ['hero', s.friend].forEach(function (k) { if (t.rate) s.hurt[k] = Math.max(0, C.maxHp(s, k) - C.hpOf(s, k) - Math.round(C.maxHp(s, k) * t.rate)); if (t.mp) s.tire[k] = Math.max(0, C.maxMp(s, k) - C.mpOf(s, k) - Math.round(C.maxMp(s, k) * t.mp)); }); return true;
+    // 歩いている時に使う（HP・MPをもどす物だけ）。k＝'hero' か仲間の番号。1こで1人
+    C.canTool = function (s, id, k) { var t = C.tool(id); return C.toolN(s, id) > 0 && (k ? [k] : ['hero', s.friend]).some(function (k) { return t.rate ? C.hpOf(s, k) < C.maxHp(s, k) : t.mp ? C.mpOf(s, k) < C.maxMp(s, k) : false; }); };
+    C.takeTool = function (s, id, k) {
+      var t = C.tool(id), wari = function (k) { return t.rate ? C.hpOf(s, k) / C.maxHp(s, k) : C.mpOf(s, k) / C.maxMp(s, k); }; k = k || (wari(s.friend) < wari('hero') ? s.friend : 'hero'); if (!C.canTool(s, id, k)) return false; toolAdd(s, id, -1);
+      if (t.rate) s.hurt[k] = Math.max(0, C.maxHp(s, k) - C.hpOf(s, k) - Math.round(C.maxHp(s, k) * t.rate)); if (t.mp) s.tire[k] = Math.max(0, C.maxMp(s, k) - C.mpOf(s, k) - Math.round(C.maxMp(s, k) * t.mp)); return true;
     };
     // ---- モンスターのごはん（rules.json の food） ---- s.naka[仲間] = { like 好物を見つけたか, n 点, b おなか（無ければ belly.start） }、s.gohan = { 番号: 持っている数 }、s.haraD＝おなかが へった日
     var FD = R.food, BL = FD.belly; function nk(s, id) { s.naka = s.naka || {}; return s.naka[id] = s.naka[id] || { n: 0 }; }
