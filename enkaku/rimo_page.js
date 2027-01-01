@@ -8,7 +8,7 @@
   function mine() { try { var c = JSON.parse(localStorage.getItem(KEY)); return ok(c) ? c : null; } catch (e) { return null; } }
   // 家族用のリンク：#r=<送り先>&k=rm…（読んだら、アドレス欄から消す）
   (function () { var m = /#r=([^&\s]+)&k=(rm[0-9a-f]{64})(?:&n=([\w-]+))?$/.exec(location.hash); if (!m) return; history.replaceState(null, '', location.pathname); var a = decodeURIComponent(m[1]), c = { api: /^[\w-]+$/.test(a) ? GAS + a + '/exec' : a, key: m[2] }; if (ok(c)) try { localStorage.setItem(KEY, JSON.stringify(c)); if (m[3] && Na.open(m[3])) { Na.take(Na.open(m[3])); Rimo.take(Na.cfg(m[3])); } } catch (e) { } })();
-  var full = !!H.full();
+  var full = !!H.full(); $('asb').hidden = !full;   // お子さんの続きで試す（asobu/tameshi.html）。控えを読める鍵のスマホだけ
   async function call(fn, args) {
     if (full) return H.call(fn, args); var c = mine(), ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, 20000);
     try { var j = JSON.parse(await (await fetch(c.api, { method: 'POST', body: JSON.stringify({ fn: fn, args: args, key: c.key }), signal: ac.signal })).text()); if (j.err) throw new Error(j.err); return j.res; } finally { clearTimeout(t); }
