@@ -71,8 +71,8 @@ main.idol{max-width:none;padding:0}.idb{display:flex;align-items:center;gap:14px
   var D = read(), cur = null, mic = null, tick = 0, lock = null, idle = 0, cap = 0, gen = 0;
   // 残す物は数字だけ。set＝いつもの選び方、days＝1回ずつの記録（60回まで）、why＝いちばん めんどうな事
   function read() { try { var o = JSON.parse(localStorage.getItem(KEY)); if (o && o.days) { ['days', 'onpu'].forEach(function (k) { if (o[k] && !Array.isArray(o[k])) o[k] = []; }); return o; } } catch (e) {} return { set: null, days: [], why: null }; }
-  var ML = 0;   // 保存に失敗した時は、記録を持ったまま、3秒ごとに保存し直す
-  function save() { clearTimeout(ML); D.days = D.days.slice(-60); try { localStorage.setItem(KEY, JSON.stringify(D)); return true; } catch (e) { console.error(e); ML = setTimeout(save, 3000); return false; } }
+  var ML = 0, OUT = false;   // 保存に失敗した時は、記録を持ったまま、3秒ごとに保存し直す
+  function save() { clearTimeout(ML); D.days = D.days.slice(-60); try { localStorage.setItem(KEY, JSON.stringify(D)); return true; } catch (e) { console.error(e); if (!OUT) ML = setTimeout(save, 3000); return false; } }
   // モンタマ・ライブ！（idol.js）。D.idol.on の間だけ、はじめの画面・ひく・おんぷ・終わりが、そちらの場面になる。元の相棒（ユニコたち）へは、いつでも戻れる
   var ID = window.Idol && window.IdolHanashi ? Idol.ui({ V: V, D: function () { if (!D.idol || !D.idol.sec) D.idol = Idol.fix(D.idol); return D; }, save: save, show: show, stop: stop1, leave: top, oya: oya, back: location.hash === '#m' ? function () { location.href = '../'; } : null, begin: function (b, k, more) { begin(b, k, more ? lastTill : 0); }, notes: function (b, all) { all || mine().length ? erabu() : begin(b, Kyoku.list[0]); }, live: function () { var g = shown, n = gen, go = function (u) { if (g !== shown || n !== gen || document.hidden || busy === gen || stop1()) return; if (u && u.blob) return ID.song(u); var m = mine()[0]; live(m ? Kyoku.cut(m, m.part.length) : Kyoku.list[0]); }; if (window.Uta) Uta.get().then(go, function () { go(); }); else go(); } }) : null, lastTill = 0;
   // 開くたびに、はじめは必ずモンタマ・ライブ！（本人 12-31「アイドルは？」：相棒えらびが先に出て、入口に気づけなかった）。ユニコたちへ替えるのは、題の小さいボタンから、そのページを開いている間だけ
@@ -345,7 +345,7 @@ main.idol{max-width:none;padding:0}.idb{display:flex;align-items:center;gap:14px
   }
   // 画面を離れたら、マイクを必ず止める。弾いていた分は残す
 function away() { var l = LA; if (idol()) ID.hush(); hush(); if (l) { gen++; return top(); } if (!mic && !cur) { gen++; if (busy >= 0) { busy = -1; top(); } return; } stash(); save(); cur = null; close(); top(); }
-  document.addEventListener('visibilitychange', function () { if (document.hidden) away(); }); addEventListener('pagehide', away);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) away(); }); addEventListener('pagehide', function () { OUT = true; away(); clearTimeout(ML); }); addEventListener('pageshow', function () { OUT = false; });   // ページを離れたら保存し直しを止める（後から来た古い画面が、新しい記録を上書きしないため）
   top();
 })();
 </script></body></html>
