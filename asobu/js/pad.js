@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   var P = { field: null, map: null, onMap: null, onUse: null }, cur = null, used = false, polling = false;
-  var BACK = /^(もどる|やめる|とじる|このまま|まだ|(1つ )?とばす|わかった)$/;
+  var BACK = /^(もどる|やめる|とじる|このまま|まだ|とばす|わかった)$/;
   function vis(b) { var r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !b.disabled && getComputedStyle(b).visibility !== 'hidden'; }
   function layer() { return Array.prototype.slice.call(document.querySelectorAll('.ov,.tcq')).pop() || document.getElementById('app'); }
   function inField() { return P.field && !document.querySelector('.ov,.tcq'); }
