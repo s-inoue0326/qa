@@ -77,7 +77,8 @@
     var b = ev.target.closest('button'), s = b && b.closest('section'); if (!s) return; var key = s.dataset.key, a = key.split('|'), z = find(key), t = b.dataset; if (!z.k) return;
     if ('op' in t) { open = open === key ? '' : key; ed = {}; draw(); } else if ('n' in t) { edit = edit === key ? '' : key; draw(); var i = s.isConnected ? null : document.querySelector('.nf input'); if (i) i.focus(); }
     else if (t.s) { var e = ed[key] = ed[key] || {}, v = JSON.parse(t.v); if (t.s === 'os' && e.os === v) { delete e.os; delete e.calmset; } else e[t.s] = v; if (t.s === 'first') delete e.friend; draw(); }
-    else if (t.ne) await act('enPut', { dev: a[0], who: a[1], c: { ne: t.ne } }); else if (t.p) { if (await act('enPair', { dev: a[0], who: a[1], to: t.p }) && t.p === '-') await act('enPut', { dev: a[0], who: a[1], c: { friend: 'l0' } }); }   // 「決めない」は、iPad の数字も消す（enkaku.js の hazu）
+    else if (t.ne) await act('enPut', { dev: a[0], who: a[1], c: { ne: t.ne } }); else if (t.p) { var mae = t.p === '-' ? [] : (z.d && z.d.q || []).filter(function (q) { return q.who === a[1] && q.c && q.c.friend === 'l0'; }); for (var mi = 0; mi < mae.length; mi++) if (!await act('enCut', { dev: a[0], id: mae[mi].id })) return;   // 相手を選び直す前に、まだ iPad に入っていない「決めない」を取り消す
+      if (await act('enPair', { dev: a[0], who: a[1], to: t.p }) && t.p === '-') await act('enPut', { dev: a[0], who: a[1], c: { friend: 'l0' } }); }   // 「決めない」は、iPad の数字も消す（enkaku.js の hazu）
     else if ('au' in t) await act('enPut', { dev: a[0], who: a[1], c: { austop: true } }); else if (t.cut) await act('enCut', { dev: a[0], id: t.cut }); else if (t.un) await act('enPut', { dev: a[0], who: a[1], c: { undo: t.un } });
     else if ('go' in t) { var c = want(key, z.k); if (Object.keys(c).length && await act('enPut', { dev: a[0], who: a[1], c: c })) { open = ''; ed = {}; draw(); var n = document.querySelector('[data-key="' + key + '"]'); if (n) n.scrollIntoView({ block: 'start' }); } }
   });
