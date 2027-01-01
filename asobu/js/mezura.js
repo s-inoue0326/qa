@@ -9,7 +9,7 @@
 // s.mz ＝ { n あと何問で出るか, y この数になったら横切るだけ, d 早めた分 }、s.mzs ＝ { 日: { nige, modoru, deta, tuka, aita, half, mata, nogasu } }（14日分。効いたかを比べるため）
 (function (root) {
   'use strict';
-  var DEF = { every: [4, 8], saku: [1, 3], debt: 8, yoko: 0.5, omo: { kin: 1, gin: 3, dou: 6 }, ko: { kin: 18, gin: 10, dou: 7 }, nige: { kin: 3, gin: 2, dou: 1 }, run: 20, matsu: 45, hanasu: 12, mae: [6, 16] };
+  var DEF = { every: [4, 8], saku: [1, 3], debt: 8, yoko: 0.5, omo: { kin: 1, gin: 3, dou: 6 }, ko: { kin: 18, gin: 10, dou: 7 }, coin: { kin: 3, gin: 1, dou: 0.5 }, exp: { kin: 30, gin: 10, dou: 5 }, nige: { kin: 3, gin: 2, dou: 1 }, run: 20, matsu: 45, hanasu: 12, mae: [6, 16] };
   var X = { K: DEF }, NA = { kin: 'きんの', gin: 'ぎんの', dou: 'どうの' }, KC = { kin: ['#ffe45a', '#fff6c0', '#ffc21a'], gin: ['#7fb0f5', '#c4dcff', '#a9caff'], dou: ['#ffc39a', '#ffe2cc'] }, KI = { kin: 26, gin: 15, dou: 5 };
   function K() { return X.K || DEF; }
   function ri(a, r) { return a[0] + Math.floor(r() * (a[1] - a[0] + 1)); }
@@ -22,7 +22,9 @@
   X.sunda = function (s, how, r) { if (how === 'yoko') st(s).y = -1; else if (how === 'aita' || how === 'nogasu') refill(s, r); else { st(s).n = s.mz.l = 2; s.mz.y = -1; } };   // aita 開いた・nogasu 追いかけなかった（取らないなら それでよい。すぐには また来ない。本人 2026-12-31）。ほか（またね）＝また2問後に
   X.log = function (s, k, d) { var a = s.mzs = s.mzs || {}, x; Object.keys(a).sort().slice(0, -13).forEach(function (z) { if (z !== d) delete a[z]; }); x = a[d] = a[d] || {}; x[k] = (x[k] || 0) + 1; };
   X.iro = function (r) { var o = K().omo, t = o.kin + o.gin + o.dou, v = (r || Math.random)() * t; return v < o.kin ? 'kin' : v < o.kin + o.gin ? 'gin' : 'dou'; };
-  X.ko = function (k, half) { var n = K().ko[k]; return half ? Math.ceil(n / 2) : n; };
+  X.ko = function (k, half) { var n = K().ko[k]; return half ? Math.ceil(n / 2) : n; };   // 3Dの遊びの中身（ブロック）
+  // 冒険の地図の中身。base＝敵1体分のコイン（core.js の C.mezu）。half＝2問目で開いた
+  X.nakami = function (k, half, base) { var h = half ? 0.5 : 1; return { coin: Math.max(1, Math.round(base * K().coin[k] * h)), exp: Math.ceil(K().exp[k] * h) }; };
   X.na = function (k) { return NA[k]; };
 
   // ---- 宝箱の動き ---- 横切る → うろうろ → 近づくと逃げる → 疲れて止まる → 捕まる。動く場所は b（地図 or 3D）が持つ
@@ -61,7 +63,7 @@
   }
 
   // ---- 出し入れの係 ---- 地図も 3Dも同じ物を使う。
-  //  o＝{ s(), day(), save(), can() いま出してよいか, toi(kind)→Promise { ok, half } か { quit }, give(n), sound(音), say(文), host() 吹き出しを入れる所, base(kind)→Promise(b)（出せなければ null）, still }
+  //  o＝{ s(), day(), save(), can() いま出してよいか, toi(kind)→Promise { ok, half } か { quit }, give(kind, half)→{ coin, exp }（冒険の地図）か { ko }（3D）, coin コインの絵, sound(音), say(文), host() 吹き出しを入れる所, base(kind)→Promise(b)（出せなければ null）, still }
   X.kakari = function (o) {
     var k = null, F = null, W = null, wt = 0, need = ri(K().mae, Math.random), busy = false, ft = 0, iv = 0, last = 0, off = false, free0 = 0;
     function E(c, h) { var e = document.createElement('div'); e.className = c + ' novb noruby'; e.innerHTML = h || ''; e.hidden = true; return e; }
@@ -80,7 +82,7 @@
       busy = true; if (F) F.hidden = W.hidden = true; X.log(o.s(), 'tuka', o.day()); o.save();
       Promise.resolve(o.toi(c.kind)).catch(function (e) { console.error(e); return null; }).then(function (r) {
         busy = false; if (off || k !== c) return; last = performance.now();
-        if (r && r.ok) { var n = X.ko(c.kind, r.half); X.log(o.s(), r.half ? 'half' : 'aita', o.day()); o.give(n); X.sunda(o.s(), 'aita'); o.save(); c.b.naka(n); c.done = 1; c.set('aita'); fuki('あいた！ ありがとう！<br><img src="img/hako/buro.webp" alt="">ざいりょう ＋' + n + 'こ', 3.2, '', true); o.say('あいた！ ありがとう！ ざいりょうが、' + n + 'こ。'); o.sound('win'); }
+        if (r && r.ok) { var n = o.give(c.kind, r.half); X.log(o.s(), r.half ? 'half' : 'aita', o.day()); X.sunda(o.s(), 'aita'); o.save(); c.b.naka(n.ko || 1); c.done = 1; c.set('aita'); fuki('あいた！ ありがとう！<br>' + (n.ko ? '<img src="img/hako/buro.webp" alt="">ざいりょう ＋' + n.ko + 'こ' : '<img src="' + o.coin + '" alt="">コイン ＋' + n.coin + '<br>けいけんち ＋' + n.exp), 3.2, '', true); o.say('あいた！ ありがとう！ ' + (n.ko ? 'ざいりょうが、' + n.ko + 'こ。' : 'コインが、' + n.coin + 'まい。けいけんちが、' + n.exp + '。')); o.sound('win'); }
         else { X.log(o.s(), 'mata', o.day()); X.sunda(o.s(), 'mata'); o.save(); c.done = 1; c.set('iu'); fuki(r && r.fast ? 'つぎは ゆっくり よんでね。またね！' : 'またね！', 1.6); }
       });
     }
