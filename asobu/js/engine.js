@@ -40,15 +40,17 @@
   function capFoe(R, e) { var c = R.level.cap; if (c) ['hp', 'atk', 'mag', 'def', 'spd'].forEach(function (k) { if (e[k] > c) { if (k !== 'def' && k !== 'spd') (e.rest = e.rest || {})[k] = e[k] / c; e[k] = c; } }); return e; }
   function rest(s, k) { return s.rest && s.rest[k] || 1; }
   function typeRate(R, a, d) { if (!a || !d) return 1; return R.beats[a] === d ? R.typeUp : R.beats[d] === a ? R.typeDown : 1; }
+  // 技と相手の相性。道場の技（dojo）は、不利でも へらさない
+  function moveRate(R, m, d) { var r = typeRate(R, m.type, d); return m.dojo ? Math.max(1, r) : r; }
   function damage(R, st, move, dst, dstType) {
     // defKPerLv：レベルが上がっても まもりだけで ほとんど効かなくならないようにする。magDef：まほうは まもりを 少し通りぬける（どちらも rules に無ければ前と同じ計算）
     var K = (R.defK + (R.defKPerLv || 0) * ((st.lv || 1) - 1)) * scale(R, 'def', dst.lv || 1), def = dst.def * (move.stat === 'mag' && R.magDef ? R.magDef : 1), p = st[move.stat || 'atk'] * move.pow / 10 * K / (K + def) * scale(R, 'hp', dst.lv || 1) / scale(R, move.stat || 'atk', st.lv || 1) * rest(st, move.stat || 'atk') / rest(dst, 'hp');
-    return Math.max(1, Math.round(p * typeRate(R, move.type, dstType)));
+    return Math.max(1, Math.round(p * moveRate(R, move, dstType)));
   }
   // 技のMP。mp＝決まった数、mpr＝さいだいMPの何割か（回復など、いつのレベルでも使える回数が同じになる技）
   function mpCost(s, m, R) { return m.mpr ? Math.max(1, Math.round((s.mp || 0) * m.mpr)) : Math.round((m.mp || 0) * (R ? mpRate(R, s.lv || 1) : 1)); }
   // 武器の属性：属性のない剣の技とふつうの攻撃だけに付く。相手が苦手なら weaponUp 倍、とくいでも へらさない
-  function weaponRate(R, st, m, foeType) { if (m.type || m.kind === 'magic') return 1; return (st.wt && R.beats[st.wt] === foeType ? R.weaponUp : 1) * (st.any || 1); }
+  function weaponRate(R, st, m, foeType) { if (m.type && !m.dojo || m.kind === 'magic') return 1; var w = (st.wt && R.beats[st.wt] === foeType ? R.weaponUp : 1) * (st.any || 1); return m.dojo && m.type ? Math.max(1, w / moveRate(R, m, foeType)) : w; }   // 道場の技は、技の相性と武器の属性の 高い方だけ（重ねない）
   function dodgeRate(R, me, foe) { return Math.min(R.dodge.max, Math.max(R.dodge.min, R.dodge.base + (me.spd - foe.spd) / scale(R, 'spd', me.lv || 1) * R.dodge.perSpd)); }
 
   // unit: {name,type,s(能力),hp}
@@ -163,6 +165,6 @@
   }
   function gainExp(R, u, n) { u.exp = (u.exp || 0) + n; while (u.lv < R.level.max && u.exp >= need(R, u.lv)) { u.exp -= need(R, u.lv); u.lv++; } return u; }
   function canBuild(R, bag, mon, beaten) { var T = R.tiers[mon.tier]; return !!beaten[mon.id] && (bag[mon.type] || 0) >= T.home; }
-  var api = { foeLeft: foeLeft, rng: rng, fit: fit, find: find, need: need, scale: scale, capFoe: capFoe, stats: stats, typeRate: typeRate, damage: damage, mpCost: mpCost, canUse: canUse, healTo: healTo, weaponRate: weaponRate, foeMove: foeMove, mpAdd: mpAdd, dodgeRate: dodgeRate, newBattle: newBattle, step: step, fuseCan: fuseCan, fuseStart: fuseStart, gainExp: gainExp, canBuild: canBuild };
+  var api = { foeLeft: foeLeft, rng: rng, fit: fit, find: find, need: need, scale: scale, capFoe: capFoe, stats: stats, typeRate: typeRate, moveRate: moveRate, damage: damage, mpCost: mpCost, canUse: canUse, healTo: healTo, weaponRate: weaponRate, foeMove: foeMove, mpAdd: mpAdd, dodgeRate: dodgeRate, newBattle: newBattle, step: step, fuseCan: fuseCan, fuseStart: fuseStart, gainExp: gainExp, canBuild: canBuild };
   if (typeof module !== 'undefined') module.exports = api; else root.GameRules = api;
 })(this);

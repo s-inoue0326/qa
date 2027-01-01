@@ -1,0 +1,45 @@
+// 道場の技の得（ui.js の chuAsk・tkIku・tkAto、core.js の djKiku〜djMorau）。計算と、中ボスの前 → 3問 → 今日だけの技 → 戦い → ずっと使える技 を画面で通す
+//   [ONLY=1 計算だけ] [SIZES=810x1010,…] node asobu/test/dojo_toku.js <qaフォルダ> [写真の出力先]
+require('./wakaru.js');
+var fs = require('fs'), path = require('path'), http = require('http'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0; if (OUT) fs.mkdirSync(OUT, { recursive: true });
+var J = function (f) { return JSON.parse(fs.readFileSync(ROOT + '/asobu/data/' + f, 'utf8')); }, R = J('rules.json'), A = J('town.json'), G = require('../js/engine.js'), C = require('../js/core.js').make(R, G, A, require('../js/kyouka.js')), D = '2027-01-02';
+function is(t, a, b) { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; console.log('NG', t, JSON.stringify(a), '≠', JSON.stringify(b)); } }
+var kid = function (g, c) { var s = C.newSave(7); Object.assign(s.hero, { name: 'アオ', grade: 2, lv: (c - 1) * 10 + 4, won: c - 1 }); s.pack = { g: g, st: {} }; s.friend = 'p3'; s.friends = ['p3']; s.clear = 8; s.tale = { w: c - 1, i: 3, on: false, n: 0 }; s.ended = true; s.opt.nokami = 1; return s; }, mv = function (n) { return G.find(R.moves, 'dj' + n); };
+var s = kid(2, 4), m = C.mid(s), t = G.find(R.monsters, m.id).type; is('技は10個', [R.dojo.waza.length + R.dojo.ju.length, R.dojo.zoku.length], [10, 10]);
+is('小2は10の練習から', [t, C.djMae(s, t, D)], ['ka', 10]); is('小3は九九', C.djMae(kid(3, 4), 'ka', D), 6); is('中ボスの どの属性にも、効く技がある', [A.tale.one].concat(A.tale.list).every(function (c, w) { return C.mids(w).every(function (x) { return C.djTypes(G.find(R.monsters, x.id).type).length; }); }), true);
+var s5 = kid(1, 4); s5.small = { age: 5, lv: {} }; is('小さい子には言わない', C.djMae(s5, 'ka', D), 0); var so = kid(2, 4); so.ju = { mai: 'off' }; is('さそわない', C.djMae(so, 'ka', D), 0);
+C.djTkAdd(s, 'no', 10, D); is('1回 断っても言う', C.djMae(s, t, D), 10); C.djTkAdd(s, 'no', 10, D); is('2回 続けて断ったら言わない', C.djMae(s, t, D), 0); s.chu = { 3: 1 }; is('次の中ボスでは また言う', C.djMae(s, 'ka', D), 10); delete s.chu;
+C.djMorau(s, 10, D); is('今日だけ使える', [C.djKiku(s, 'ka'), C.setOf(s, 'hero').some(function (x) { return x.id === 'dj10'; })], [10, true]); var B = C.midBattle(s), best = C.known(s, 'hero').filter(function (x) { return x.kind === 'sword' && !x.dojo && x.pow; }).sort(function (a, b) { return b.pow - a.pow; })[0], dm = function (x, B) { return G.damage(R, B.hero.s, x, B.enemy.s, B.enemy.type) * G.weaponRate(R, B.hero.s, x, B.enemy.type); };
+is('1.5倍 効く', Math.round(dm(mv(10), B) / dm(best, B) * 10), 15); is('一撃では終わらない', dm(mv(10), B) < B.enemy.s.hp / 2, true); is('戦いに出す技', s.dj.kk, 10); B.enemy.type = 'ku'; is('不利でも へらない', dm(mv(10), B) >= dm(best, B), true);
+s.set.hero = ['sumidashi', 's05', 'haikin', 'm03']; is('自分で選んだ組にも入る・組は書きかえない', [C.setOf(s, 'hero').length, C.setOf(s, 'hero').some(function (x) { return x.id === 'dj10'; }), s.set.hero.length], [4, true, 4]); delete s.set.hero;
+C.startBattle(s, C.sotoNode(s), 'k036', true); is('ふつうの戦いでは消える', s.dj.kk, undefined); C.djHi(s, '2027-01-03'); is('次の日は使えない', C.djKiku(s, 'ka'), 0);
+s = kid(3, 4); B = C.midBattle(s); delete B.mid; B.hero.hp = B.hero.s.hp; is('楽に勝った後は言わない', C.djAto(s, B, D), 0); B.hero.hp = 1; is('苦戦の後は1日1回', [C.djAto(s, B, D), C.djAto(s, B, D)], [6, 0]);
+if (process.env.ONLY) { console.log(bad ? 'NG ' + bad : '道場の得（計算） OK'); process.exit(bad ? 1 : 0); }
+var pw = require(process.env.PLAYWRIGHT || 'playwright'), MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
+var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } if (/js\/ui\.js$/.test(f)) b = String(b).replace('/*END*/', 'window.__t = { save: function () { return s; }, C: function () { return C; }, chu: function () { var e = FM.F.ev.filter(function (x) { return x.kind === "chu"; })[0]; s.seen["chu" + C.midKey(s)] = 1; EV.chu(e); }, ato: function (B) { return tkAto(B, midArt(C.mid(s).art || C.mid(s).id)); } };/*END*/'); r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
+(async function () {
+  await new Promise(function (ok) { srv.listen(0, ok); }); var br = await pw.chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+  for (var z of (process.env.SIZES || '810x1010').split(',')) for (var g of (process.env.G || '2,3').split(',').map(Number)) {
+    var T = z + '_小' + g, w = z.split('x'), cx = await br.newContext({ viewport: { width: +w[0], height: +w[1] }, hasTouch: true }), p = await cx.newPage(), n = 0; p.setDefaultTimeout(20000); p.on('pageerror', function (e) { bad++; console.log('NG', T, e.message); });
+    var shot = async function (k) { if (OUT) await p.screenshot({ path: OUT + '/' + T + '_' + (++n) + k + '.jpg', type: 'jpeg', quality: 85 }); }, wt = function (ms) { return p.waitForTimeout(ms); }, go = function (t) { return p.locator('.ov .row button', { hasText: t }).last().click(); };
+    var fit = async function (k) { var x = await p.evaluate(function () { var P = document.querySelector('.tkb').getBoundingClientRect(), o = [].filter.call(document.querySelectorAll('.tkb button,.tkb img,.tkb b'), function (e) { var q = e.getBoundingClientRect(); return q.width && (q.left < -1 || q.right > innerWidth + 1 || q.top < -1 || q.bottom > innerHeight + 1); }).length, W = document.querySelector('.tkw'), b = W.querySelector('b'); return [o, b.scrollWidth > W.clientWidth + 1, P.height > innerHeight]; }); is(T + k + ' 画面に収まる', x, [0, false, false]); };
+    try {
+      await require('./play.js')(p); var u = 'http://127.0.0.1:' + srv.address().port + '/asobu/'; await p.goto(u); await p.waitForSelector('#go');
+      var sv = kid(g, g === 2 ? 4 : 3); sv.pos = [12, 38]; sv.warp = { w1: 1, w2: 1 }; sv.told = sv.gate = sv.hero.won; sv.ten = { 1: 1, 3: 1 }; sv.seen = { intro: 1, craft: 1, walk: 1, adv: 1, quiz: 1, type: 1, fuse: 1, def: 1, cave: 1, home: 1, shop: 1 };
+      await p.evaluate(function (x) { return GameSave.put(x); }, sv); await p.reload(); await p.click('#go'); await p.waitForSelector('#fd'); for (var i = 0; i < 40 && await p.locator('.ov').count(); i++) { await p.locator('.ov').last().click({ position: { x: 5, y: 5 } }).catch(function () {}); await wt(250); }
+      await p.waitForFunction(function () { return window.Walk && Walk.now; }); await p.evaluate(function () { __t.chu(); }); for (i = 0; i < 40 && !await p.locator('.tkb').count(); i++) { await wt(700); if (!await p.locator('.tkb').count()) await p.locator('.ov').last().click({ position: { x: 5, y: 5 } }).catch(function () {}); }
+      await p.waitForSelector('.tkb'); await wt(600); await fit('前'); await shot('中ボスの前'); var N = g === 2 ? 10 : 3, me = await p.evaluate(function () { return document.querySelector('.tkw b').textContent; }); is(T + ' 出す技', me.indexOf(G.find(R.moves, 'dj' + N).name) >= 0, true);
+      await go('技を もらう'); await p.waitForSelector(g === 2 ? '.juj-fm' : '.dj-kp', { timeout: 30000 }); await wt(700); await shot('道場'); var t0 = Date.now();
+      if (g === 3) for (i = 0; i < 3; i++) { await p.waitForSelector('.dj-kp'); await wt(350); var a = await p.evaluate(function () { return [document.querySelector('.dj-a').firstChild.nodeValue, document.querySelector('.dj-b').firstChild.nodeValue].map(Number); }); for (var c of String(a[0] * a[1])) { await p.locator('.dj-kp [data-n="' + c + '"]').tap(); } await p.locator('.dj-ok[data-n=k]').tap(); await p.waitForSelector('.dj-kp', { state: 'detached' }); }
+      else await p.evaluate(async function () { var C = __t.C(), s = __t.save(); }), await juDo(p, wt);
+      await p.waitForSelector('.tkg', { timeout: 40000 }); await wt(300); await shot('もらった'); is(T + ' 今日だけの技', await p.evaluate(function () { return __t.save().dj.ka.n; }), N); await go('やったー');
+      await p.waitForSelector('.tkb'); await wt(400); await fit('後'); await shot('もどった'); await go('戦う！'); await p.waitForSelector('.arena', { timeout: 30000 }); is(T + ' 戦いに出る', await p.evaluate(function () { var s = __t.save(); return [s.dj.kk, __t.C().movesOf(s, 'hero').some(function (m) { return m.dojo === s.dj.kk; })]; }), [N, true]);
+      var K = await p.evaluate(function () { return __t.save().dj.tk; }); is(T + ' 回数', [K.sa, K.it, K.ow], [1, 1, 1]);
+      p.evaluate(function () { var s = __t.save(), B = { mid: {}, enemy: { type: __t.C().mon(__t.C().mid(s).id).type }, hero: { hp: 1, s: { hp: 9 } } }; __t.ato(B); }).catch(function () {}); await p.waitForSelector('.tkb'); await wt(400); await fit('勝った後'); await shot('勝った後');
+    } catch (e) { bad++; console.log('NG', T, String(e.message).slice(0, 400)); await shot('止まった'); }
+    await cx.close();
+  }
+  await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : '道場の得 OK'); process.exit(bad ? 1 : 0);
+})();
+// 「10の どうじょう」を、見えている式のとおりに解く（さわる段は、光っている物・数字ボタンを順に押す）
+async function juDo(p, wt) { await require('./ju_toku.js')(p, wt); }

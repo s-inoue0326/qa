@@ -91,7 +91,7 @@
       var f = A.nodes[n].foes; if (n >= s.clear || f.length < 2) return f.slice();
       var r = G.rng(nextSeed(s)); return f.map(function () { return W.pick(s, { c: C.chap(s), i: C.foeIdx(s, n) }, r); });
     };
-    C.startBattle = function (s, n, id, wild) {                      // wild＝歩いていて急に出会った相手
+    C.startBattle = function (s, n, id, wild) { if (s.dj) delete s.dj.kk;                      // wild＝歩いていて急に出会った相手
       var m = mon(id), f = mon(s.friend), boss = C.isBoss(id), ch = R.chapter, c = C.chap(s), e = G.stats(R, 'enemy', C.foeLv(s, n, boss), { tier: m.tier, role: m.role, st: m.st }), h = C.unit(C.heroStats(s)), p = C.unit(C.friendStats(s, s.friend), f.type);
       var md = C.mode(s), B; var wr = boss ? { hp: ch.boss[c], atk: ch.bossAtk[c] } : W.rate(c, id); e.hp = Math.round(e.hp * md.hp * ch.hp[c] * wr.hp); ['atk', 'mag'].forEach(function (k) { e[k] = Math.round(e[k] * md.atk * ch.atk[c] * wr.atk); });
       var bg = !boss && R.begin[Object.keys(s.beaten).reduce(function (a, k) { return a + (+s.beaten[k] || 1); }, 0)]; if (bg) { e.hp = Math.round(e.hp * bg.hp); ['atk', 'mag'].forEach(function (k) { e[k] = Math.round(e[k] * bg.atk); }); } G.capFoe(R, e);   // はじめの3戦だけ、相手を弱くする
@@ -228,12 +228,16 @@
       m.mpr = x.mpr * U.mpr; if (x.rel) m.pow = Math.round(R.moves.reduce(function (a, y) { return y.who === t && y.pow && y.lv <= s.hero.lv ? Math.max(a, y.pow) : a; }, 0) * x.rel * U.pow); return m;
     };
     // かけ算道場の技（主人公、段ごとに1つ）。強さは9つとも同じ＝その時のレベルで使える剣の技の いちばん強い物。レベルでは覚えない（lv を大きくしておく）
-    if (R.dojo) R.dojo.waza.forEach(function (n, i) { var id = 'dj' + (i + 1); if (!G.find(R.moves, id)) R.moves.push({ id: id, who: 'hero', kind: 'sword', dojo: i + 1, name: n, lv: 99999, pow: 0, mp: 1, txt: 'かけ算道場、' + (i + 1) + 'の段の技' }); });
-    C.djMoves = function (s) { var t = R.moves.reduce(function (a, m) { return m.who === 'hero' && m.kind === 'sword' && !m.dojo && m.mp && m.pow && ((m.lv || 1) <= s.hero.lv || (s.hero.know || []).indexOf(m.id) >= 0) && (!a || m.pow > a.pow) ? m : a; }, null); return R.moves.filter(function (m) { if (!m.dojo) return false; m.pow = t ? t.pow : 12; m.mp = t ? t.mp : 1; var j = s.dj || {}; return !!(!s.small && j.st && j.st[m.dojo] || j.h5 && j.h5.st[m.dojo]); }); };   // 5さい用（h5）で もらった技は、学年が上がっても残る
+    // 属性（zoku）は1つずつ。苦手な相手に よく効き、不利でも へらない（engine.js の moveRate。本人 2027-01-01「こういう得があるよ」）。10番目＝「10の どうじょう」の技
+    if (R.dojo) R.dojo.waza.concat(R.dojo.ju).forEach(function (n, i) { var id = 'dj' + (i + 1); if (!G.find(R.moves, id)) R.moves.push({ id: id, who: 'hero', kind: 'sword', dojo: i + 1, type: R.dojo.zoku[i], name: n, lv: 99999, pow: 0, mp: 1, txt: i > 8 ? '10の どうじょうの技' : 'かけ算道場、' + (i + 1) + 'の段の技' }); });
+    C.djMoves = function (s) { var t = R.moves.reduce(function (a, m) { return m.who === 'hero' && m.kind === 'sword' && !m.dojo && m.mp && m.pow && ((m.lv || 1) <= s.hero.lv || (s.hero.know || []).indexOf(m.id) >= 0) && (!a || m.pow > a.pow) ? m : a; }, null); return R.moves.filter(function (m) { if (!m.dojo) return false; m.pow = t ? t.pow : 12; m.mp = t ? t.mp : 1; return C.djMotsu(s, m.dojo) || C.djKari(s) === m.dojo; }); };
+    C.djMotsu = function (s, n) { var j = s.dj || {}; return !!(n > 9 ? !s.small && s.ju && s.ju.kai > 1 : !s.small && j.st && j.st[n] || j.h5 && j.h5.st[n]); };   // ずっと使える技か
+    C.djKari = function (s) { var k = s.dj && s.dj.ka; return k && !s.small ? k.n : 0; };   // 3問で もらった「今日だけ」の技。日が変わったら C.djHi が消す
+    C.djHi = function (s, day) { if (s.dj && s.dj.ka && s.dj.ka.d !== day) delete s.dj.ka; };   // 5さい用（h5）で もらった技は、学年が上がっても残る
     C.basic = function (s, who) { return G.find(R.moves, who === 'hero' ? 'tap' : mon(s.friend).type + '1'); };
     C.known = function (s, who) { var k = C.kin(s, who), o = T.known(s.hero.lv, k); (s.hero.know || []).forEach(function (id) { var m = G.find(R.moves, id); if (m && k.indexOf(m.who) >= 0 && o.indexOf(m) < 0) o.push(m); }); if (who === 'hero' && R.dojo) o = o.concat(C.djMoves(s)); var w = who !== 'hero' && C.ownMove(s, s.friend); if (w) o.push(w); return o.filter(costs).sort(function (a, b) { return (a.lv || 1) - (b.lv || 1); }); };
     C.setKey = function (s, who) { return who === 'hero' ? 'hero' : s.friend; };
-    C.setOf = function (s, who) { var l = C.known(s, who), p = s.set[C.setKey(s, who)], o = p ? l.filter(function (m) { return p.indexOf(m.id) >= 0; }) : [], w = l.filter(function (m) { return m.own || m.dojo && s.dj.w === m.dojo; }); if (o.length) return o; o = T.best(l.filter(function (m) { return !m.own && !m.dojo; })); if (w.length && o.length >= R.slots) o.splice(1, 1); return o.concat(w); };   // その子だけの技は、おまかせなら いつも入る。道場の技は、最後に覚えた1つだけ入る
+    C.setOf = function (s, who) { var l = C.known(s, who), p = s.set[C.setKey(s, who)], o = p ? l.filter(function (m) { return p.indexOf(m.id) >= 0; }) : [], D = s.dj || {}, kk = who === 'hero' && (D.kk || C.djKari(s)), w = l.filter(function (m) { return m.own || m.dojo && (kk || D.w) === m.dojo; }); if (o.length) { var km = kk && l.filter(function (m) { return m.dojo === kk; })[0]; if (km && o.indexOf(km) < 0) { if (o.length >= R.slots) o.splice(o.indexOf(o.filter(function (m) { return m.pow; }).sort(function (a, b) { return a.pow - b.pow; })[0] || o[0]), 1); o = o.concat(km); } return o; } o = T.best(l.filter(function (m) { return !m.own && !m.dojo; })); if (w.length && o.length >= R.slots) o.splice(1, 1); return o.concat(w); };   // その子だけの技は、おまかせなら いつも入る。道場の技は、最後に覚えた1つだけ入る
     C.pickMoves = function (s, who, ids) { var k = C.setKey(s, who); if (!ids) delete s.set[k]; else if (ids.length && ids.length <= R.slots) s.set[k] = ids.slice(); };
     C.movesOf = function (s, who) { return [C.basic(s, who)].concat(C.setOf(s, who).sort(function (a, b) { return C.cost(s, who, a) - C.cost(s, who, b) || a.pow - b.pow; })); };
     // おぼえた技を だれが持ち（who）、戦いで使う組に入っているか（on）、組を自分で選んでいるか（own）
@@ -628,7 +632,7 @@
       var w = s.hero.won, k = C.midAt(s), m = w < ORDER.length ? C.mids(w)[k] : null; if (!m) return null; if (w) C.tale(s);
       if (!k) return (w ? s.tale.i : s.clear) >= m.after ? m : null; if (s.chuq != null && (s.solve || 0) - s.chuq < R.chu.rest) return null; return T.eff(s.hero) >= T.cap(s.hero) - R.learn.lvPerStep + m.lv ? m : null;
     };
-    C.midBattle = function (s) { var m = C.mid(s), B = m && C.startBattle(s, C.sotoNode(s), m.id, true); if (!B) return null; B.enemy.s.hp = B.enemy.hp = Math.round(B.enemy.s.hp * R.chu.hp * (m.hp || 1)); ['atk', 'mag'].forEach(function (k) { B.enemy.s[k] = Math.round(B.enemy.s[k] * R.chu.atk * (m.atk || 1)); }); B.mid = { w: s.hero.won, i: C.midAt(s), g: 0 }; return B; };   // g＝終わった遊びの数
+    C.midBattle = function (s) { var m = C.mid(s), B = m && C.startBattle(s, C.sotoNode(s), m.id, true); if (!B) return null; var kk = C.djKiku(s, B.enemy.type); if (kk) C.djOf(s).kk = kk; B.enemy.s.hp = B.enemy.hp = Math.round(B.enemy.s.hp * R.chu.hp * (m.hp || 1)); ['atk', 'mag'].forEach(function (k) { B.enemy.s[k] = Math.round(B.enemy.s[k] * R.chu.atk * (m.atk || 1)); }); B.mid = { w: s.hero.won, i: C.midAt(s), g: 0 }; return B; };   // g＝終わった遊びの数
     C.midDue = function (B) { return !!B.mid && !B.over && (B.mid.g === 0 || B.mid.g === 1 && B.enemy.hp <= B.enemy.s.hp * R.chu.at); };
     C.midHit = function (B, ok) { var d = Math.min(B.enemy.hp - 1, Math.round(B.enemy.s.hp * R.chu.hit[ok ? 0 : 1])); B.enemy.hp -= d; B.mid.g++; return d; };   // 遊びだけでは たおせない（1は残す）
     C.midOf = function (B) { return C.mids(B.mid.w)[B.mid.i || 0]; };
@@ -685,7 +689,7 @@
       o1 = x % 10 < y % 10; t1 = Math.floor(x / 10) % 10 - o1 < Math.floor(y / 10) % 10; if (!o1 && !t1) { for (; y; x = Math.floor(x / 10), y = Math.floor(y / 10)) if (x % 10 < y % 10) o1 = true; if (!o1) return false; }
       id = x < 100 || !t1 || o1 && !(C.jgOf(s, 'kuri') || {}).b ? 'kuri' : 'hako'; return id;   // 一のくらいも くり下がる時は、1本目がまだなら1本目から
     };
-    C.jgAsk = function (s, day) { var j = s.jg, t = C.atDue(s, day); if (t && !s.ow.ata) { s.ow.ata = 1; C.juOf(s).yo = day; return t.id; } if (!j || s.small || j.ask === day || s.ju && s.ju.ask === day) return ''; var id = R.jugyou.list.filter(function (k) { var x = C.jgOf(s, k); return x && x.w === day && !(x.l && x.l[0][0] === day); })[0]; if (id) j.ask = day; return id || ''; };   // 案内は1日1回。その日に受けていたら出さない
+    C.jgAsk = function (s, day) { var j = s.jg, t = C.atDue(s, day); if (t && !s.ow.ata) { s.ow.ata = 1; C.juOf(s).yo = day; return t.id; } if (!j || s.small || j.ask === day || s.dj && s.dj.tk && s.dj.tk.d === day) return ''; var id = R.jugyou.list.filter(function (k) { var x = C.jgOf(s, k); return x && x.w === day && !(x.l && x.l[0][0] === day); })[0]; if (id) j.ask = day; return id || ''; };   // 案内は1日1回。その日に受けていたら出さない
     // ---- 後回し（先生に きく） ---- 紙の問題を2回まちがえて、合う授業がある時だけ、1まとまりに1回。s.ow.at＝その問題の印、ati＝授業の番号、ata＝戦いの後に誘った。問題は残りに数えたまま、出す順だけ最後（owList）。まとまりが変わったら（次の紙・次の日）消えて、ふつうの残りにもどる
     C.atAble = function (s, x, day) { var o = s.ow, l; if (!C.kamiOn(s) || !o || o.d !== day || o.k !== 'pk' || o.end || o.at || x.like) return ''; l = C.owNow(s, day); return l.length > 1 && l.some(function (q) { return C.owKey(q) === 'pk|' + x.k; }) ? C.jgKind(s, x.q, x.a) || '' : ''; };
     C.atSet = function (s, x, id) { C.juOf(s).yo = s.ow.d; s.ow.at = 'pk|' + x.k; s.ow.ati = id; delete s.pend; };   // まだ解いていない問題のまま。まちがいにも数えない（くわしい記録には残る）
@@ -704,14 +708,23 @@
     C.djDue = function (s, day) { var j = s.dj; if (!j || !j.nx) return 0; return +Object.keys(j.nx).sort(function (a, b) { return j.nx[a] < j.nx[b] ? -1 : j.nx[a] > j.nx[b] ? 1 : a - b; }).filter(function (n) { return day >= j.nx[n]; })[0] || 0; };
     // 九九（1けた×1けた）の式をまちがえた時に、段を覚えておく。文章題は見ない
     C.djMiss = function (s, q, day) { var m = /^([1-9])×([1-9])=?(?:は)?[？?。]?$/.exec(String(q || '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/＝/g, '=').replace(/\s/g, '')); if (!m || s.small) return 0; C.djOf(s).ms = { d: day, n: +m[1] }; return +m[1]; };
-    // 戦いの後の案内。1日1回。まちがえた九九の段か、おぼえているかを確かめる日の段
-    C.djAsk = function (s, day) { var j = s.dj, n; if (!j || s.small || j.ask === day) return null; if (j.ms && j.ms.d === day && !(j.l || []).some(function (x) { return x[0] === day && x[1] === j.ms.n; })) n = { n: j.ms.n, k: 'miss' }; else if (n = C.djDue(s, day)) n = { n: n, k: 'due' }; if (n) j.ask = day; return n || null; };
+    // ---- 道場の技の得（本人 2027-01-01「ライオンがアナウンス…こっちに行った方が、こういう得があるよ」） ---- s.dj.ka＝{ n, d } 今日だけ使える技、kk＝いまの中ボスに出す技、tk＝{ sa さそった, it 行った, ow 3問 終わった, zu ずっと使える技にした, no 続けて断った数, k その中ボス, d 戦いの後に言った日, l 記録 }
+    C.djTypes = function (t) { return R.dojo.zoku.map(function (z, i) { return R.beats[z] === t ? i + 1 : 0; }).filter(Boolean); };   // その属性の相手に よく効く技（段。10＝10の どうじょう）
+    C.djKiku = function (s, t) { return C.djTypes(t).filter(function (n) { return C.djMotsu(s, n) || C.djKari(s) === n; })[0] || 0; };   // もう使える中で、よく効く技
+    // まだ持っていない、よく効く技。「10の どうじょう」を先にする学年（rules.json の ju.mai）は、今日できる時だけ10を先に。無ければ 0
+    C.djHoshi = function (s, t, day) { if (s.small || C.djKiku(s, t) || C.juMai(s) === 'off') return 0; var l = C.djTypes(t), ju = l.indexOf(10) >= 0 && C.juNow(s, day).mode === 'all'; return ju && C.juMai(s) === 'mai' ? 10 : l.filter(function (n) { return n < 10; })[0] || (ju ? 10 : 0); };
+    C.djTk = function (s) { var j = C.djOf(s); return j.tk = j.tk || { sa: 0, it: 0, ow: 0, zu: 0, no: 0 }; };
+    // さそった時の答え。v＝'it' 行く・'no' 断った・'ow' 終わった・'zu' ずっと。2回続けて断ったら、次の中ボスまで言わない
+    C.djTkAdd = function (s, v, n, day) { var k = C.djTk(s); if (v === 'it' || v === 'no') k.sa++; if (v === 'no') k.no++; else { k[v]++; k.no = 0; } (k.l = k.l || []).unshift([day, v, n]); k.l = k.l.slice(0, 30); };
+    C.djMae = function (s, t, day) { var k = C.djTk(s), m = C.midKey(s); if (k.k !== m) { k.k = m; k.no = 0; } return k.no > 1 ? 0 : C.djHoshi(s, t, day); };   // 中ボスの前
+    C.djAto = function (s, B, day) { var k = C.djTk(s), h = B.hero; if (k.d === day || k.no > 1 || !(B.saved || h.hp < h.s.hp * 0.3)) return 0; var n = C.djHoshi(s, B.enemy.type, day); if (n) k.d = day; return n; };   // 苦戦して勝った後。1日1回
+    C.djMorau = function (s, n, day) { C.djOf(s).ka = { n: n, d: day }; C.djTkAdd(s, 'ow', n, day); };
     // 1人で答えられた計算の分を、答えた瞬間に付ける（③と確かめだけ。④では呼ばない）。同じ計算は1日1回。返すのは、今回ふえた分
     C.djPay = function (s, n, won, day) { var j = C.djOf(s), o = { exp: 0, coin: 0 }; if (!j.g || j.g.d !== day) j.g = { d: day, k: {} }; (won || []).forEach(function (k) { var x = n + '×' + k; if (j.g.k[x] || j.h5 && j.h5.g && j.h5.g.d === day && j.h5.g.k[x]) return; j.g.k[x] = 1; o.exp += R.learn.exp; o.coin += R.dojo.coin; }); if (o.exp) { T.gain(s.hero, o.exp); s.coin += o.coin; } return o; };
     // 終わった時（やめた時も）。r＝Dojo.play の答え、mode＝'all'・'check'・'time'。経験値とコインは djPay が付けた後なので、ここでは付けない
     C.djDone = function (s, r, mode, day) {
       var j = C.djOf(s), n = r.dan, D = R.dojo, o = { waza: 0 }, d = function (k) { var t = new Date(day + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + k); return t.toISOString().slice(0, 10); };
-      if (mode === 'time') { if (r.clear && (!j.tm[n] || r.ms < j.tm[n].ms)) j.tm[n] = { ms: r.ms, one: r.one }; }
+      if (mode === 'tame') {} else if (mode === 'time') { if (r.clear && (!j.tm[n] || r.ms < j.tm[n].ms)) j.tm[n] = { ms: r.ms, one: r.one }; }
       else if (mode === 'check') { if (r.clear) { j.st[n] = Math.min(3, (j.st[n] || 1) + 1); if (j.st[n] < 3) j.nx[n] = d(D.wait[1]); else delete j.nx[n]; } else if (!r.stop) j.nx[n] = d(1); }
       else if (r.clear) { if (!j.st[n]) { j.st[n] = 1; j.w = n; j.nx[n] = d(D.wait[0]); o.waza = n; } if (j.ms && j.ms.n === n) delete j.ms; }
       if ((r.log || []).length || r.clear) { (j.l = j.l || []).unshift([day, n, mode, r.solo, r.help, r.clear ? 1 : 0]); j.l = j.l.slice(0, 40); }
@@ -724,8 +737,6 @@
     C.juNow = function (s, day) { var j = s.ju || {}, left = R.ju.max - (j.n && j.n.d === day ? j.n.c : 0), kai = j.kai || 0, ok = j.n && j.n.d === day && j.n.ok || []; return { kai: kai, max: left, dekita: ok, mode: j.nx && day >= j.nx ? left < 3 ? '' : 'check' : kai < 2 && j.d !== day && left >= Math.min(3, 5 - ok.length) ? 'all' : '' }; };
     // 引き算の式で、一の位をまちがえた時に覚えておく（くり下がりのある物だけ）。v＝入れた答え、a＝正しい答え。返すのは [上の数, 下の数] か null
     C.juMiss = function (s, q, v, a, day) { if (s.small) return null; var z = function (t) { return String(t == null ? '' : t).replace(/《[^》]*》/g, '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).replace(/\s/g, ''); }, w = z(q), m = /^[^0-9]*(\d{2,3})[−－-](\d{1,3})(?:は|＝|=)?[□？?]?$/.exec(w) || /^(\d{2,3})から(\d{1,3})を(?:引|ひ)くと(?:いくつ|何)/.exec(w), x, y; if (!m || !/^\d+$/.test(z(v)) || +z(a) !== m[1] - m[2] || z(v) % 10 === z(a) % 10) return null; x = +m[1]; y = +m[2]; if (y > x || x % 10 >= y % 10) return null; C.juOf(s).ms = { d: day, a: x, b: y }; return [x, y]; };
-    // 戦いの後の案内。1日1回。きょうもう やった日・授業に誘った日は出さない（授業の案内も、これを出した日は出さない）。子どもが自分で「先生に きく」を選んだ日も出さない（その約束の案内だけが出る）
-    C.juAsk = function (s, day) { var j = s.ju || {}, M = C.juMai(s), n, k; if (s.small || M === 'off' || j.ask === day || j.n && j.n.d === day) return null; if (s.jg && s.jg.ask === day || j.yo === day) return null; n = C.juNow(s, day); k = n.mode === 'check' ? 'due' : n.mode !== 'all' ? '' : M === 'mai' ? 'mai' : j.ms && j.ms.d === day ? 'miss' : ''; if (k) C.juOf(s).ask = day; return k || null; };
     // 1問が合った瞬間に1回だけ：問題の数・できた数・合格・ごほうびを、ここ1か所でまとめて書く（途中で閉じても、ずれない）。q＝{ n, lv, solo }。返すのは、今回ふえた経験値とコイン
     // ごほうびは「数だけ」で、1人で、1回目にできた計算だけ。同じ計算は1日1回
     C.juSave = function (s, at, mode, q, day) {
@@ -956,7 +967,7 @@
     C.renOk = function (s) { return !!s.friend && C.hearts(s, s.friend) >= FD.lv.length && C.belly(s, s.friend) >= R.renkei.belly; };
     C.renUse = function (s, B) { B.ren = 1; hara(s, R.renkei.belly); };   // 使った：この戦いではもう出せず、おなかもへる
     C.canRen = function (s, B) { return C.renOk(s) && !B.ren && !B.fuse && B.hero.hp > 0 && B.friend.hp > 0; };
-    C.renMove = function (s, B, who) { var u = B[who], l = C.movesOf(s, who).filter(function (m) { return m.pow && G.mpCost(u.s, m, R) <= u.mp; }), v = function (m) { return m.pow * (m.type ? G.typeRate(R, m.type, B.enemy.type) : 1) * u.s[m.kind === 'magic' ? 'mag' : 'atk']; }; l.sort(function (a, b) { return v(b) - v(a); }); return l[0] ? l[0].id : 'tap'; };   // 2人とも、いま出せるいちばん強い攻撃
+    C.renMove = function (s, B, who) { var u = B[who], l = C.movesOf(s, who).filter(function (m) { return m.pow && G.mpCost(u.s, m, R) <= u.mp; }), v = function (m) { return m.pow * (m.type ? G.moveRate(R, m, B.enemy.type) : 1) * u.s[m.kind === 'magic' ? 'mag' : 'atk']; }; l.sort(function (a, b) { return v(b) - v(a); }); return l[0] ? l[0].id : 'tap'; };   // 2人とも、いま出せるいちばん強い攻撃
     // カートの部品：s.buhin = { 部品の番号: 1 } 持っている物、s.cart = { body, tire, flag, horn } いま車に付けている物（Race.open にそのまま渡す）
     C.hasPart = function (s, id) { return !!(s.buhin && s.buhin[id]); };
     C.buyPart = function (s, p) { var c = R.cart.coin[p.kind]; if (C.hasPart(s, p.id) || s.coin < c) return false; s.coin -= c; (s.buhin = s.buhin || {})[p.id] = 1; return true; };
