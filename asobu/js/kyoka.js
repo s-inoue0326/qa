@@ -19,17 +19,17 @@
   // その本の登録。番号が同じか、番号がちがっても（iPadで先に表紙を撮ってあった本）呼び名が同じなら同じ本
   function hi(t) { var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   K.hon = function (s, b) { var H = s.kh || {}, k; if (!b) return null; k = H[b.id] ? b.id : Object.keys(H).filter(function (i) { return H[i].m !== 'x' && bare(H[i].t) && bare(H[i].t) === bare(b.t); }).sort(function (x, y) { return H[y].a - H[x].a; })[0]; return k && H[k].m !== 'x' ? H[k] : null; };
+  // 途中まで終わった本は、時間を渡す写真を読んだ時のページ番号（pgs＝[1回目の読み取り, 線や丸を見た2回目の読み取り]。2回目をしていない紙は raw.pg だけ）が、全部読めて、同じで、続きの範囲の時だけ通す。前の写真から引きついだ番号（p.pg）は使わない
   // 許可なしで通してよい紙か。p＝{ bk 選んだ本, raw 読んだ物, pass 大人が通した, pg }
   K.ok = function (s, p, day) {
     if (!K.on(s) || p.pass || s.mt && s.mt.ka === day) return true; var r = K.hon(s, p.bk), R = p.raw || {}, g;
     if (!r || r.m === 'o' || R.bk && R.bk !== p.bk.id) return false;   // 選んだ本と、AIが中身から見分けた本がちがう
-    if (r.m === 'p') { if (p.pgm && R.pg && p.pgm !== R.pg) return false;   // 2回の読み取りで、ページ番号がちがう
-      g = parseInt(String(p.pg || R.pg || '').normalize('NFKC').replace(/^\D+/, ''), 10); return g > r.n; } return true;
+    if (r.m === 'p') { g = (p.pgs || [R.pg]).map(function (x) { return parseInt(String(x || '').normalize('NFKC').replace(/^\D+/, ''), 10); }); return g.every(function (x) { return x === g[0] && x > r.n; }); } return true;
   };
   // 時間を渡した後に呼ぶ。通さない紙の分は、渡した時間から引いて預かる。返す物＝本当に付いた秒
   K.azu = function (s, id, p, add, day) {
     var t = s.mt, o; if (!add || p.pass || !p.kn && K.ok(s, p, day)) return add; if (!p.kn) { if (!t.kf || t.kf.d !== day) t.kf = { d: day, id: id }; if (t.kf.id === id) return add; }
-    t.left = Math.max(0, t.left - add); t.top = Math.max(t.left, Math.min(t.top || 0, t.left)); t.w = t.w || {}; t.wn = tugi(t); o = t.w[t.wn] = { i: id, s: add, a: Date.now(), t: p.bk ? String(p.bk.t).slice(0, 14) : '', p: p.pg || p.pgm || '' }; if (p.kn) o.k = 1; return 0;
+    t.left = Math.max(0, t.left - add); t.top = Math.max(t.left, Math.min(t.top || 0, t.left)); t.w = t.w || {}; t.wn = tugi(t); o = t.w[t.wn] = { i: id, s: add, a: Date.now(), t: p.bk ? String(p.bk.t).slice(0, 14) : '', p: p.pg || p.pgs && p.pgs[1] || '' }; if (p.kn) o.k = 1; return 0;
   };
   K.mati = function (s) { return s && s.mt && s.mt.w ? Object.keys(s.mt.w).length : 0; };
   // 通し番号は ふえる一方。リモコンとの やり取りでは 1〜999 に なおす（中継が通す形が3けたまでのため）。並びは いつも通し番号の順。待っている紙と同じ番号と、決まってから7日たっていない番号（t.wz＝{ 番号: 決まった時刻 }。リモコンが7日前の控えまで使えるため）は飛ばす
