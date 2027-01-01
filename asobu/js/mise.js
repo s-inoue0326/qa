@@ -91,7 +91,7 @@
     }
     async function tool(t, ret) {
       var me = E.at(), back = function () { if (E.at() === me) ret(); };
-      var s = E.s(), n = C.toolN(s, t.id), m = C.toolRoom(s, t.id), ds = '<img class="msb" src="' + pic(t) + '" alt=""><br><b>' + t.name + '</b><div class="sub">' + t.txt + '</div><div class="msw">' + E.coins(t.coin) + '　持っている数 ' + n + '／' + t.max + '</div>', k = 1;
+      var s = E.s(), n = C.toolN(s, t.id), m = C.toolRoom(s, t.id), ds = '<img class="msb" src="' + pic(t) + '" alt=""><br><b>' + t.name + '</b><div class="sub">' + t.txt.replace(/\//g, '') + '</div><div class="msw">' + E.coins(t.coin) + '　持っている数 ' + n + '／' + t.max + '</div>', k = 1;
       if (!m) return E.ask(ds + '<div class="sub">' + (n >= t.max ? 'もう いっぱい持っている' : 'コインが あと' + (t.coin - s.coin) + 'まい') + '</div>', ['もどる']);
       var l = Mise.kosu(m), i = await E.ask(ds, l.map(function (x) { return l.length > 1 ? x + 'こ買う' : '買う'; }).concat('もどる')); if (i >= l.length) return; k = l[i];
       if (!await pay(t, t.coin * k, k) || !C.buyTool(s, t.id, k)) return; Sound.play('get'); E.log('buy', t.id); await E.save(); back();
@@ -170,9 +170,11 @@
         document.body.appendChild(o); if (Yomi.ok() && s.opt.sound) Yomi.say('だれに つかう？'); function fin(v) { o.remove(); ok(v); } on('#bk', function () { fin(null); }, o); on('[data-u]', function (b) { fin(b.dataset.u); }, o);
       });
     }
+    function wb(x) { return x.split('/').map(function (q) { return '<s>' + q + '</s>'; }).join(E.s().small ? ' ' : ''); }   // 「/」の所だけで折る（語の途中で折らない）
     function pick(l) {
+      var sm = !!E.s().small;
       return new Promise(function (ok) {
-        var o = el('<div class="ov mid"><div class="panel pck"><h2>道具を使う</h2><div class="mss">' + l.map(function (x) { var t = C.tool(x.id); return '<button class="msi" data-g="' + t.id + '"' + (x.off ? ' disabled' : '') + '><img src="' + pic(t) + '" alt=""><span class="nm2">' + t.name + '</span><span class="mft">' + (x.off || t.txt) + '</span><i class="bd">' + C.toolN(E.s(), t.id) + '</i></button>'; }).join('') + '</div><div class="row c">' + BACK + '</div></div></div>');
+        var o = el('<div class="ov mid"><div class="panel pck"><h2>' + (sm ? 'どうぐを つかう' : '道具を使う') + '</h2><div class="mss">' + l.map(function (x) { var t = C.tool(x.id); return '<button class="msi" data-g="' + t.id + '"' + (x.off ? ' disabled' : '') + '><img src="' + pic(t) + '" alt=""><span class="nm2"><span>' + wb(sm ? t.kn : t.name.replace('の木', 'の/木')) + '</span></span><span class="mft"><span>' + (x.off || wb(sm ? t.kt : t.txt)) + '</span></span><i class="bd">' + C.toolN(E.s(), t.id) + '</i></button>'; }).join('') + '</div><div class="row c">' + BACK + '</div></div></div>');
         document.body.appendChild(o); function fin(v) { o.remove(); ok(v); } on('#bk', function () { fin(null); }, o); on('[data-g]', function (b) { fin(b.dataset.g); }, o);
       });
     }

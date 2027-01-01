@@ -42,11 +42,14 @@
     }
     return { key: Object.keys(e).sort().join(), n: n, e: Object.keys(e).sort(), name: name, walk: walk };
   }
-  // ---- 数の線結び ---- 左に絵のまとまり、右に数字。t＝最後になぞる数字
-  var RANGE = [[2, 1, 3], [3, 1, 5], [3, 2, 10], [3, 6, 13], [4, 11, 16], [4, 11, 20]];
-  function musubi(lv, r) {
-    var g = RANGE[lv], all = []; for (var i = g[1]; i <= g[2]; i++) all.push(i); var a = mix(all, r).slice(0, g[0]), b = mix(a, r), th = mix(THING, r); if (b.join() === a.join()) b.reverse(); if (b.join() === a.join()) b.push(b.shift());
-    return { key: a.slice().sort().join(), a: a, b: b, th: th.slice(0, g[0]), dots: lv === 0, t: a[int(0, a.length - 1, r)] };
+  // ---- 数の線結び ---- 左に絵のまとまり（a）、右に数字（b）。t＝最後になぞる数字。[数字の数, いちばん小さい数, 大きい数]
+  // 段1から上は、絵が1つ多い（ex＝余る絵の番号）。数が同じだけあると、最後の1組は考えなくても決まるため（本人 2027-01-01）。余る絵は、ほかの絵と1つちがいの数
+  var RANGE = [[2, 1, 3], [3, 1, 5], [4, 2, 10], [4, 6, 13], [4, 11, 16], [4, 11, 20]], RH = 50;
+  function musubi(lv, r, o) {
+    var g = RANGE[lv], all = []; for (var i = g[1]; i <= g[2]; i++) all.push(i); var k = g[0], H = o && o.H; while (lv && H && k > 3 && (H - 4) / (k + 1) - 8 < RH) k--;   // ひくい箱（スマホの横向きなど）では、指で押せる高さになるまで減らす
+    var d = mix(all, r).slice(0, k), e = lv ? mix(all.filter(function (v) { return d.indexOf(v) < 0 && (d.indexOf(v - 1) >= 0 || d.indexOf(v + 1) >= 0); }), r)[0] : null, a = mix(e == null ? d : d.concat(e), r), b = mix(d, r), th = mix(THING, r).slice(0, a.length);
+    if (b.every(function (v, i) { return a[i] === v; })) b.push(b.shift());
+    return { key: d.slice().sort().join(), a: a, b: b, ex: e == null ? -1 : a.indexOf(e), th: th, dots: lv === 0, t: b[int(0, b.length - 1, r)] };
   }
   // ---- 迷路 ---- 形は自作の10こ。いちばん遠い2ますを、始まりと終わりにする
   function el(x, y, a, b, rx, ry) { return Math.hypot((x - a) / rx, (y - b) / ry) <= 1; }
@@ -146,33 +149,34 @@
   };
 
   // ---- 数の線結び ----
-  function Musubi(x) { this.x = x; this.ok = {}; this.miss = 0; this.from = null; }
+  function Musubi(x) { this.x = x; if (x.ex >= 0) this.say += '。えは ひとつ あまるよ'; this.ok = {}; this.miss = 0; this.from = null; }
   Musubi.prototype = {
     say: 'かぞえて、おなじ かずと、せんで つなごう', q: 'おなじ かずと つなごう',
     draw: function (S, W, H) {
-      var g = this, k = g.x.a.length, m = 6, gap = 8, rh = (H - m * 2 - gap * (k - 1)) / k, cw = W * 0.56, nw = Math.min(W * 0.24, rh * 1.5), nx = W - m - nw; g.A = []; g.B = []; g.it = []; g.box = [];
+      var g = this, k = g.x.a.length, m = 6, gap = 8, rh = (H - m * 2 - gap * (k - 1)) / k, cw = W * 0.56, kb = g.x.b.length, rb = (H - m * 2 - gap * (kb - 1)) / kb, nw = Math.min(W * 0.24, rb * 1.5), nx = W - m - nw; g.A = []; g.B = []; g.it = []; g.box = []; g.pt = [];
       g.ink = E(S, 'g', { stroke: '#e8543f', 'stroke-width': 8, 'stroke-linecap': 'round' }); g.live = E(S, 'line', { stroke: '#ffb52e', 'stroke-width': 8, 'stroke-linecap': 'round', visibility: 'hidden' });
       g.x.a.forEach(function (n, i) {
         var y = m + i * (rh + gap), iw = cw - 14, ih = rh - 10, best = null; g.box[i] = E(S, 'rect', { x: m, y: y, width: cw, height: rh, rx: 14, fill: '#fff', stroke: '#7d8aa5', 'stroke-width': 3 });
         [5, 10].forEach(function (c) { var ro = Math.ceil(n / c), sp = c === 5 && n > 10 ? 0.35 : 0, z = Math.min(iw / Math.min(c, Math.max(n, 3)), ih / (ro + sp)); if (!best || z > best.z) best = { c: c, z: z, ro: ro, sp: sp }; });   // 5こずつ。10をこえる所に、すき間を入れる
         var z = Math.min(best.z, 110), c = best.c, x0 = m + cw / 2 - z * Math.min(c, n) / 2, y0 = y + rh / 2 - z * (best.ro + best.sp) / 2, L = [];
         for (var j = 0; j < n; j++) { var v = E(S, 'g', {}), px = x0 + z * (j % c + 0.5), py = y0 + z * (Math.floor(j / c) + 0.5 + (j >= 10 ? best.sp : 0)); v.bg = E(v, 'circle', { cx: px, cy: py, r: z * 0.5, fill: '#ffe14d', visibility: 'hidden' }); emo(v, g.x.th[i], px, py, z * 0.78); v.p = [px, py, z]; L.push(v); } g.it.push(L);
-        g.A.push([m + cw + 2, y + rh / 2]); E(S, 'circle', { cx: m + cw + 2, cy: y + rh / 2, r: 10, fill: '#27407a' });
+        g.A.push([m + cw + 2, y + rh / 2]); g.pt[i] = E(S, 'circle', { cx: m + cw + 2, cy: y + rh / 2, r: 10, fill: '#27407a' });
       });
-      g.x.b.forEach(function (n, i) { var y = m + i * (rh + gap), cy = y + rh / 2; E(S, 'rect', { x: nx, y: y, width: nw, height: rh, rx: 14, fill: '#fff3cf', stroke: '#c98a1b', 'stroke-width': 3 }); var z = Math.min(rh * (g.x.dots ? 0.6 : 0.8), (nw - 24) / (n > 9 ? 1.3 : 0.75)); emo(S, n, nx + nw / 2 + 4, g.x.dots ? cy - rh * 0.12 : cy, z, { 'font-weight': 900, fill: '#14285e' }); if (g.x.dots) for (var j = 0; j < n; j++) E(S, 'circle', { cx: nx + nw / 2 + (j - (n - 1) / 2) * nw * 0.24, cy: cy + rh * 0.32, r: nw * 0.08, fill: '#d8431f' }); g.B.push([nx - 2, cy]); E(S, 'circle', { cx: nx - 2, cy: cy, r: 10, fill: '#27407a' }); });
-      g.rh = rh; g.gap = gap; g.m = m; g.cr = m + cw; g.nl = nx; g.W = W; Object.keys(g.ok).forEach(function (i) { g.tie(+i, g.ok[i]); }); S.appendChild(g.ink); S.appendChild(g.live);
+      g.x.b.forEach(function (n, i) { var rh = rb, y = m + i * (rh + gap), cy = y + rh / 2; E(S, 'rect', { x: nx, y: y, width: nw, height: rh, rx: 14, fill: '#fff3cf', stroke: '#c98a1b', 'stroke-width': 3 }); var z = Math.min(rh * (g.x.dots ? 0.6 : 0.8), (nw - 24) / (n > 9 ? 1.3 : 0.75)); emo(S, n, nx + nw / 2 + 4, g.x.dots ? cy - rh * 0.12 : cy, z, { 'font-weight': 900, fill: '#14285e' }); if (g.x.dots) for (var j = 0; j < n; j++) E(S, 'circle', { cx: nx + nw / 2 + (j - (n - 1) / 2) * nw * 0.24, cy: cy + rh * 0.32, r: nw * 0.08, fill: '#d8431f' }); g.B.push([nx - 2, cy]); E(S, 'circle', { cx: nx - 2, cy: cy, r: 10, fill: '#27407a' }); });
+      g.rh = [rh, rb]; g.gap = gap; g.m = m; g.cr = m + cw; g.nl = nx; g.W = W; Object.keys(g.ok).forEach(function (i) { g.tie(+i, g.ok[i]); }); S.appendChild(g.ink); S.appendChild(g.live);
     },
     tie: function (i, j) { var a = this.A[i], b = this.B[j]; return E(this.ink, 'line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1] }); },
-    row: function (p) { return Math.max(0, Math.min(this.x.a.length - 1, Math.floor((p[1] - this.m + this.gap / 2) / (this.rh + this.gap)))); },
+    row: function (p, s) { return Math.max(0, Math.min((s ? this.x.b : this.x.a).length - 1, Math.floor((p[1] - this.m + this.gap / 2) / (this.rh[s ? 1 : 0] + this.gap)))); },
     side: function (p) { return p[0] < this.cr + 26 ? 0 : p[0] > this.nl - 26 ? 1 : -1; },
     used: function (s, i) { var o = this.ok; return s ? Object.keys(o).some(function (k) { return o[k] === i; }) : o[i] != null; },
-    down: function (p) { var s = this.side(p), i = this.row(p); if (s < 0 || this.used(s, i)) return false; this.from = [s, i]; this.sound('tap'); this.move(p); return true; },
+    down: function (p) { var s = this.side(p), i = this.row(p, s); if (s < 0 || this.used(s, i)) return false; this.from = [s, i]; this.sound('tap'); this.move(p); return true; },
     move: function (p) { var a = (this.from[0] ? this.B : this.A)[this.from[1]], L = this.live; L.setAttribute('x1', a[0]); L.setAttribute('y1', a[1]); L.setAttribute('x2', p[0]); L.setAttribute('y2', p[1]); L.setAttribute('visibility', 'visible'); },
     up: async function (p) {
-      var g = this, f = g.from, s = g.side(p), t = g.row(p); g.live.setAttribute('visibility', 'hidden'); g.from = null; if (s < 0 || s === f[0] || g.used(s, t)) return; var i = f[0] ? t : f[1], j = f[0] ? f[1] : t;
-      if (g.x.a[i] === g.x.b[j]) { g.ok[i] = j; g.tie(i, j); g.sound('put'); if (Object.keys(g.ok).length === g.x.a.length) return g.finish(g.miss <= (g.x.a.length > 3 ? 1 : 0), NUM[g.x.a[i]] + '。ぜんぶ つながった！'); return g.tell(NUM[g.x.a[i]]); }
+      var g = this, f = g.from, s = g.side(p), t = g.row(p, s); g.live.setAttribute('visibility', 'hidden'); g.from = null; if (s < 0 || s === f[0] || g.used(s, t)) return; var i = f[0] ? t : f[1], j = f[0] ? f[1] : t;
+      if (g.x.a[i] === g.x.b[j]) { g.ok[i] = j; g.tie(i, j); g.sound('put'); if (Object.keys(g.ok).length === g.x.b.length) { g.rest(); return g.finish(g.miss <= (g.x.b.length > 3 ? 1 : 0), NUM[g.x.a[i]] + '。ぜんぶ つながった！'); } return g.tell(NUM[g.x.a[i]]); }
       g.miss++; var l = g.tie(i, j); l.setAttribute('stroke', '#9aa3b5'); l.setAttribute('class', 'ybf'); setTimeout(function () { l.remove(); }, 900); await g.count(i);
     },
+    rest: function () { var g = this, i = g.x.ex; if (i >= 0) [g.box[i], g.pt[i]].concat(g.it[i]).forEach(function (e) { e.setAttribute('class', 'ybz'); }); },   // 余った絵は、終わった時に静かにうすくする（まちがいの色や音は付けない）
     count: async function (i) {                  // いっしょに1つずつ数える。さわると、とばせる
       var g = this, n = g.x.a[i]; g.busy = true; g.skip = false; g.tell('いっしょに かぞえよう', true); var gone = await g.wait(1500) < 0;
       for (var c = 0; c < n && !gone && !g.skip; c++) { var v = g.it[i][c], q = v.p; v.bg.setAttribute('visibility', 'visible'); var b = E(v, 'text', { x: q[0] + q[2] * 0.3, y: q[1] + q[2] * 0.45, 'text-anchor': 'middle', 'font-size': Math.max(13, q[2] * 0.42), 'font-weight': 900, fill: '#d8431f', stroke: '#fff', 'stroke-width': 4, 'paint-order': 'stroke' }, c + 1); b.setAttribute('class', 'ybn'); g.tell(NUM[c + 1], true); gone = await g.wait(700) < 0; }
@@ -180,7 +184,10 @@
     },
     hint: function () { this.hand(); },
     // 答えまで見せるのは、いちばんやさしい段だけ。ほかは「横へ線を引く」動きだけを見せる
-    route: function () { var g = this, i = [0, 1, 2, 3].filter(function (k) { return k < g.x.a.length && g.ok[k] == null; })[0]; return i == null ? [] : [g.A[i], g.x.dots ? g.B[g.x.b.indexOf(g.x.a[i])] : [g.A[i][0] + (g.B[0][0] - g.A[i][0]) * 0.8, g.A[i][1]]]; }
+    route: function () {
+      var g = this, x = g.x, i = x.a.findIndex(function (n, k) { return g.ok[k] == null && k !== x.ex; }); if (i < 0) return []; if (x.dots) return [g.A[i], g.B[x.b.indexOf(x.a[i])]];
+      if (x.ex < 0) return [g.A[i], [g.A[i][0] + (g.B[0][0] - g.A[i][0]) * 0.8, g.A[i][1]]]; var j = x.b.findIndex(function (_, k) { return !g.used(1, k); }); return [g.B[j], [g.B[j][0] + (g.A[0][0] - g.B[j][0]) * 0.6, g.B[j][1]]];   // 余る絵があると、絵から引く手本は答えを教えてしまうので、数字の方から引いて見せる
+    }
   };
 
   // ---- なぞり ---- 道にそって進んだ所まで色が付く。外れても、はなしても、続きから
