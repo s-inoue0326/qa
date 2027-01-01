@@ -22,7 +22,7 @@
   function start(o) {
     var side = 0;
     var c = o.canvas, g = c.getContext('2d'), M = o.map, U = o.art.U, on = true, last = 0, st = o.state(), sol = M.solids(st), W = {}, T = root.Clock;
-    var x = o.pos[0], y = o.pos[1], fx = x, fy = y, t = 1, face = false, walked = 0, held = null, since = 0, used = true, tap = null, slow = 1, route = [], want = null, tail = [x, y], tf = [x, y], tface = false, hint = [], look = 'down', fast = 1, dpr = 1, k = 3, cam = [0, 0], boxes = [], pid = null, moved = false, time = 0, dirty = true, at = 0;
+    var x = o.pos[0], y = o.pos[1], fx = x, fy = y, t = 1, face = false, walked = 0, held = null, since = 0, used = true, tap = null, slow = 1, route = [], want = null, tail = [x, y], tf = [x, y], tface = false, hint = [], look = 'down', fast = 1, dpr = 1, k = 3, cam = [0, 0], boxes = [], pid = null, aimX, aimY, time = 0, dirty = true, at = 0;
     function size() { dpr = Math.min(2, window.devicePixelRatio || 1); var w = c.clientWidth, h = c.clientHeight; k = Math.max(2, Math.round(Math.max(46, Math.min(84, Math.min(w, h * 1.15) / 8.2)) * dpr / U)); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); dirty = true; }
     function guide() { var e = M.goal(st); hint = []; if (e && !o.noGuide) { var b = M.blocksOf(e, st), p = b[b.length - 1]; hint = M.path([x, y], e.block ? e.at : p, sol); } W.goal = e; }
     W.egaku = function () { dirty = true; };   // 止まっている間も、次のコマを1回描く
@@ -65,11 +65,13 @@
     W.screen = function (tx, ty) { var r = c.getBoundingClientRect(); return [((tx + 0.5) * U * k - cam[0]) / dpr + r.left, ((ty + 0.5) * U * k - cam[1]) / dpr + r.top, r]; };
     function aim(ev, first) {
       var p = tileAt(ev), hit = first && boxes.filter(function (b) { return p[2] >= b[0] && p[2] <= b[2] && p[3] >= b[1] && p[3] <= b[3]; }).pop(), e = hit ? hit[4] : M.eventAt(p[0], p[1], st); if (unseen(e)) e = null;
-      if (!first && e) return; if (p[0] === x && p[1] === y && !e) { route = []; want = null; return; } go(p[0], p[1], e);
+      if (!first && e) return;
+      aimX = ev.clientX; aimY = ev.clientY;   // 地図が動いても、最後に行き先を決めた画面上の点から指の動きを測る
+      if (p[0] === x && p[1] === y && !e) { route = []; want = null; return; } go(p[0], p[1], e);
     }
-    function down(ev) { if (o.busy()) return; if (pid !== null) { pid = null; route = []; want = null; return; } pid = ev.pointerId; moved = false; held = null; aim(ev, true); ev.preventDefault(); }
-    function move(ev) { if (ev.pointerId !== pid || o.busy() || want) return; moved = true; aim(ev, false); }
-    function up(ev) { if (ev.pointerId === pid) { pid = null; if (moved) route = route.slice(0, 1); } }   // 指でなぞって歩いているときは、はなすと止まる。2本目の指がふれたら、歩くのをやめる（つまんで大きさを変えようとした時に、歩き出さないように）
+    function down(ev) { if (o.busy()) return; if (pid !== null) { pid = null; route = []; want = null; return; } pid = ev.pointerId; held = null; aim(ev, true); ev.preventDefault(); }   // 2本目の指がふれたら、歩くのをやめる
+    function move(ev) { if (ev.pointerId !== pid || o.busy() || want) return; if (Math.hypot(ev.clientX - aimX, ev.clientY - aimY) >= 24) aim(ev, false); }
+    function up(ev) { if (ev.pointerId === pid) pid = null; }
     var KEY = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
     function kd(ev) { var d = KEY[ev.key]; if (d && !ev.repeat && !o.busy()) W.press(d); if (d) ev.preventDefault(); } function ku(ev) { var d = KEY[ev.key]; if (d) W.release(d); }
     function blur() { held = null; pid = null; } function hide() { if (document.hidden) blur(); }
