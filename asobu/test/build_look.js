@@ -1,5 +1,6 @@
 // 仲間の家を建てる画面（見本をまねるだけ）：見本と家がいっしょに回る・次に置く所・ちがう所には置けない・前の版の途中の家の続き
 // SIZES=1024x670 PLAYWRIGHT=… node asobu/test/build_look.js <qaフォルダ> <出力先>
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_build', bad = 0;
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.css': 'text/css', '.mp3': 'audio/mpeg' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });

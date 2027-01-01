@@ -121,6 +121,7 @@
       if (k === 'tap') tone(620, 0, 0.06, 'triangle', 0.1);
       else if (k === 'hit') { noise(0.12, 0.3, 1400); tone(320, 0, 0.14, 'square', 0.07, 110); }
       else if (k === 'big') { noise(0.3, 0.4, 700); tone(220, 0, 0.35, 'square', 0.1, 55); }
+      else if (k === 'rai') { noise(0.1, 0.45, 3200); noise(1.3, 0.5, 260); tone(70, 0.05, 0.9, 'sawtooth', 0.07, 38); }   // 雷
       else if (k === 'guard') { tone(1180, 0, 0.25, 'triangle', 0.16); tone(1770, 0, 0.3, 'triangle', 0.08); noise(0.06, 0.2, 3000); }
       else if (k === 'dodge') tone(420, 0, 0.18, 'sine', 0.16, 1300);
       else if (k === 'charge') tone(110, 0, 0.6, 'sawtooth', 0.08, 330);

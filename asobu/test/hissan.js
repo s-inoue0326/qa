@@ -1,5 +1,6 @@
 // 数字ボタンの筆算（js/hissan.js）：どのますからでも・赤いメモ・紙を開いた時・まちがえた後
 // SIZES=768x954,1024x650 PLAYWRIGHT=… node asobu/test/hissan.js <qaフォルダ> <出力先>
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 process.env.IN = '1';   // 数字ボタンの形で出す（play.js）
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_hissan', bad = 0;
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.css': 'text/css', '.mp3': 'audio/mpeg' };

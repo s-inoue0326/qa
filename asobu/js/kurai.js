@@ -1,6 +1,6 @@
 // 2けた・3けたの たし算・ひき算を、位の部屋（100の板・10の棒・1の玉）で、1手ずつ進める全画面の絵。絵と短い文だけで分かるように作る（声は無くてよい）
 // Kurai.plan(a, '+' か '-', b) → 手の列。位ごとに ①ask＝引ける？／10こ できる？ ②kari＝となりから1つ借りる（足りない時だけ）／age＝10こを となりへ ③toru＝とる ④kazu＝のこりを数える
-// Kurai.open({ a, o, b, only: 1つの位だけ（0＝一の位）, KY, tap, ok, ng, kura: くらべる問題（「のこり」と言わない）, mae: 前の絵へもどるボタンを出す, owari: 終わりのボタンの字、at: 前に とじた手の番号（授業 hiku3.js） }) → { done, at, mae, m: まちがえた回数 }
+// Kurai.open({ a, o, b, only: 1つの位だけ（0＝一の位）, KY, tap, ok, ng, kura: くらべる問題（「のこり」と言わない）, mae: 前の絵へもどるボタンを出す, owari: 終わりのボタンの字、at: 前に とじた手の番号（授業 hiku3.js） }) → { done, at, mae, m: まちがえた回数, ans: 位ごとの 数え終わった数（まだは ''。0＝一の位） }
 // ひき算は、引く数も 同じ絵・同じ大きさで 下の「−」のわくに出す（本人 2026-12-30「ここにも入れてあげて」）。とる前＝うすい点線（とる分）、とった後＝上から うつった物。両方を濃く出すと たし算に見えるため
 // 当てずっぽうで進めない（本人 12-31）：まちがえても選ぶボタンは減らさず、ならびを替える。「引ける？」は まちがえたら絵に数を付けて くらべてから、「いくつ？」は同じ問いで2回まちがえたら、絵を1つずつ さわって数え（1・2・3…が付く）、0〜9から自分で入れる。「ハズレ」と書かない
 // 終わりは、部屋の数（6と2）が下の1つの答えの箱へ すべって ならぶ（本人 12-31「62なのに、まん中の6と言った」）
@@ -64,7 +64,7 @@
       while (!one && at < (o.at || 0) && at < S.length) { go(R, S[at]); if (S[at].t === 'kazu') R[S[at].i].ans = S[at].a; at++; }   // 前に とじた所から（授業）
       d.className = 'ov kri' + (hiku ? ' hiku' : ''); d.setAttribute('role', 'dialog'); document.body.appendChild(d);
       function $(q) { return d.querySelector(q); }
-      function end(v) { if (dead) return; dead = true; removeEventListener('resize', size); d.remove(); fin(Object.assign({ done: false, m: m, at: at }, v)); }
+      function end(v) { if (dead) return; dead = true; removeEventListener('resize', size); d.remove(); fin(Object.assign({ done: false, m: m, at: at, ans: R.map(function (r) { return r.ans; }) }, v)); }
       function yasumi(ms) { return new Promise(function (ok) { setTimeout(ok, document.documentElement.classList.contains('still') ? Math.min(ms, 200) : ms); }); }
       function size() {
         if (!d.isConnected) return removeEventListener('resize', size);   // 場面が替わって、外から消された時
@@ -78,7 +78,7 @@
       function draw() {
         var p = S[at], hot = p ? p.i : -1;
         d.innerHTML = '<div class="krh"><button data-x>' + KY(one ? 'とばす' : '問題《もんだい》へ') + '</button>' + (o.mae ? '<button data-m>' + KY('お話《はなし》の 絵《え》') + '</button>' : '') + '<b>' + iro(o.a, hot) + ' ' + (hiku ? '−' : '＋') + ' ' + iro(o.b, hot) + '</b></div><div class="krm">' + R.map(function (r, i) {
-          var b = String(o.b).length > i; return '<div class="krr k' + i + (i === hot ? ' hot' : '') + (r.ans !== '' || r.hid ? ' krz' : '') + '" data-i="' + i + '" style="flex:' + Math.max(maxW[i], 5) + ' 1 0"><div class="krn"><span class="krl">' + NA[i] + '</span><span class="kd">' + (r.d !== r.d0 ? '<s>' + r.d0 + '</s>' : '') + '<b>' + (r.nai && !r.d ? '&nbsp;' : r.d) + '</b>' + (r.c ? '<small>＋1</small>' : '') + '</span><span class="ke">' + (i === String(o.b).length - 1 ? (hiku ? '−' : '＋') : '') + (b ? B[i] : '&nbsp;') + '</span></div><div class="kwe"><div class="krb">' + mono(r, i) + '</div>' + (hiku ? '<div class="krt' + (B[i] ? ' krar' : '') + '" data-t="− ' + (r.x ? 'とった' : 'とる') + '">' + (B[i] ? toru(B[i], r.x, i) : '') + '</div><div class="kws"></div>' : '') + '</div><div class="kukt">' + (r.ans !== '' ? r.ans : p && !(one && i !== hot) && S.some(function (q) { return q.i === i; }) ? '□' : '') + '</div></div>';
+          var b = String(o.b).length > i; return '<div class="krr k' + i + (i === hot ? ' hot' : '') + (r.ans !== '' || r.hid ? ' krz' : '') + '" data-i="' + i + '" style="flex:' + Math.max(maxW[i], 5) + ' 1 0"><div class="krn"><span class="krl">' + NA[i] + '</span><span class="kd">' + (r.d !== r.d0 ? '<s>' + r.d0 + '</s>' : '') + '<b>' + (r.nai && !r.d ? '&nbsp;' : r.d) + '</b>' + (r.c ? '<small>＋1</small>' : '') + '</span><span class="ke">' + (b ? (hiku ? '−' : '＋') + B[i] : '&nbsp;') + '</span></div><div class="kwe"><div class="krb">' + mono(r, i) + '</div>' + (hiku ? '<div class="krt' + (B[i] ? ' krar' : '') + '" data-t="− ' + (r.x ? 'とった' : 'とる') + '">' + (B[i] ? toru(B[i], r.x, i) : '') + '</div><div class="kws"></div>' : '') + '</div><div class="kukt">' + (r.ans !== '' ? r.ans : p && !(one && i !== hot) && S.some(function (q) { return q.i === i; }) ? '□' : '') + '</div></div>';
         }).reverse().join('') + '</div><div class="krf">' + shita(p) + '</div>'; size();
         d.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { o.tap(); end({}); }; }); if ($('[data-m]')) $('[data-m]').onclick = function () { o.tap(); end({ mae: 1 }); };
         osuru(p); if ($('[data-e]')) $('[data-e]').onclick = function () { o.tap(); end({ done: true }); };
@@ -137,8 +137,9 @@
         if (p.t === 'age') { var l = [].slice.call(d.querySelectorAll('.k' + p.i + ' .kg > *')).slice(0, 10); await Promise.all(l.map(function (e) { return fly(e, $('.k' + (p.i + 1) + ' .krb'), 700); })); }
         if (p.t === 'toru') { var c = d.querySelectorAll('.k' + p.i + ' .krt .kg > *'), M = [].slice.call(d.querySelectorAll('.k' + p.i + ' .krb .kg.k > *')), N2 = [].slice.call(d.querySelectorAll('.k' + p.i + ' .krb .kg:not(.k) > *')), kx = Math.min(p.v, M.length), F = M.slice(0, kx).concat(p.v > kx ? N2.slice(N2.length - (p.v - kx)) : []); await Promise.all(F.map(function (e, j) { return yasumi(j * Math.min(90, 400 / F.length)).then(function () { return fly(e, c[j], 500); }); })); }
         if (dead) return; go(R, p); if (p.t === 'kazu') R[p.i].ans = p.a; at++; var last = at >= S.length || one && S[at].i !== o.only;
-        if (one && last) { at = S.length; draw(); $('.krf').innerHTML = '<div class="kwq">' + KY('できた！') + '</div>'; await yasumi(900); return end({ done: true }); }
-        draw(); if (p.t === 'kari') $('.krm .k' + p.to).classList.add('kita'); if (p.t === 'age') $('.krm .k' + (p.i + 1)).classList.add('kita'); await yasumi(p.t === 'kari' || p.t === 'age' ? 900 : 300); busy = false;
+        if (one && last) { at = S.length; draw(); $('.krf').innerHTML = '<div class="kwq">' + KY('この へやは できた！ つぎは、ぜんぶの 数《かず》を 入《い》れよう。') + '</div>'; await yasumi(1700); return end({ done: true }); }
+        draw(); if (p.t === 'kazu' && !last) { $('.krf').innerHTML = '<div class="kwq" role="status">' + KY('つぎは ' + NA[S[at].i] + 'の へや') + ' <i class="ya">➜</i></div>'; size(); await yasumi(1100); if (dead) return; shitaE(shita(S[at])); osuru(S[at]); }
+        if (p.t === 'kari') $('.krm .k' + p.to).classList.add('kita'); if (p.t === 'age') $('.krm .k' + (p.i + 1)).classList.add('kita'); await yasumi(p.t === 'kari' || p.t === 'age' ? 900 : p.t === 'kazu' && !last ? 0 : 300); busy = false;
       }
       addEventListener('resize', size); draw();
     });

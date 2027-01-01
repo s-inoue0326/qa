@@ -1,4 +1,5 @@
 // モンタマ・ライブ！（piano/idol.js）の点検。node asobu/test/piano_idol.js . [出力先] [大きさ,…]   出力先が無ければ計算だけ。音は本物でなく、聞き分けの返事を作って渡す（聞き分けの点検は piano.js）
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const fs = require('fs'), path = require('path'), http = require('http'), root = path.resolve(process.argv[2] || '.'), out = process.argv[3], I = require(root + '/asobu/piano/idol.js'), H = require(root + '/asobu/piano/idol_hanashi.js').IdolHanashi;
 let bad = 0; const ok = (n, v, x) => { if (!v) bad++; console.log((v ? 'ok ' : 'NG ') + n + (x === undefined ? '' : ' ' + x)); };
 { const o = I.fix(null); ok('はじめは、この遊びに入っていない（元の相棒のまま）', !o.on); o.now = 'yura'; I.add(o, 19); ok('19秒では、まだひらかない', !I.ready(o, 'yura', 'a')); I.add(o, 200); ok('いちどにたくさん弾いても、1日1話', I.open(o, 'yura', 'a') && !I.open(o, 'yura', 'a') && o.n.yura === 1); ok('ちがう日に、たまった分がひらく', I.open(o, 'yura', 'b') && o.n.yura === 2 && o.n.sena === 0); I.add(o, 9999); 'cdefg'.split('').forEach(d => I.open(o, 'yura', d)); ok('5話で終わり', o.n.yura === 5 && I.bar(o, 'yura') === 1); }
