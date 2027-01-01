@@ -17,7 +17,7 @@ label{display:flex;gap:12px;align-items:center;background:#22397a;border-radius:
 <label><input type="checkbox" id="j" checked><span>遊べる時間を30分つけて始める<br>（このお試しの中だけ）</span></label>
 <p id="n" role="status">読み込み中…</p><div id="l"></div>
 <ul><li>ここで何をしても、お子さんの記録・たまご・遊べる時間は変わりません。「リモコンへ」で終わると消えます。</li><li>紙の写真の読み取りと「！」の報告は、お試しでは送られません。</li><li>2台をつなぐ対戦は出ません。夜でも遊べます。</li></ul></div></main>
-<script src="../hikae/hikae.js?v=239"></script><script src="../enkaku/na.js?v=239"></script>
+<script src="../hikae/hikae.js?v=241"></script><script src="../enkaku/na.js?v=241"></script>
 <script>
 (function () {
   'use strict';
@@ -36,7 +36,7 @@ label{display:flex;gap:12px;align-items:center;background:#22397a;border-radius:
   }
   // 枠で開くページが、どれも今の版（守りの js/tameshi.js をいちばん先に読む版）かを、新しく取り直して確かめる。古い写しが1つでもあれば始めない
   var PAGES = ['', 'mini/', 'race/', 'tochi/', 'aruku/', 'toru/', 'piano/', 'dojo/', 'dojo/ju.html', 'dojo/hako5.html', 'jugyou/', 'yomu/', 'kirei/', 'tooku/', 'uketori.html'];
-  async function fresh() { var l = await Promise.all(PAGES.map(function (u) { return fetch(u || './', { cache: 'reload' }).then(function (r) { return r.ok ? r.text() : ''; }); })); var vs = l.map(function (t) { var s = (/<script[^>]*>/.exec(t.replace(/<!--[\s\S]*?-->/g, '')) || [''])[0], m = /js\/tameshi\.js\?v=(\d+)" onerror=/.exec(s); return m ? m[1] : ''; }); if (!vs[0] || vs.some(function (x) { return x !== vs[0]; })) throw new Error('新しい版が届いていません。10分ほど待ってください'); }
+  async function fresh() { var l = await Promise.all(PAGES.map(function (u) { return fetch(u || './', { cache: 'reload' }).then(function (r) { return r.ok ? r.text() : ''; }); })); if (!l.every(function (t) { var s = (/<script[^>]*>/.exec(t.replace(/<!--[\s\S]*?-->/g, '')) || [''])[0]; return /js\/tameshi\.js\?v=\d+" onerror=/.test(s); })) throw new Error('新しい版が届いていません。10分ほど待ってください'); }
   function fill(name, store, rows) {
     return new Promise(function (ok, ng) { var q = indexedDB.open(PRE + name, 1); q.onupgradeneeded = function () { q.result.createObjectStore(store); }; q.onerror = function () { ng(q.error); };
       q.onsuccess = function () { var d = q.result, t = d.transaction(store, 'readwrite'), s = t.objectStore(store); rows.forEach(function (r) { s.put(r[1], r[0]); }); t.oncomplete = function () { d.close(); ok(); }; t.onerror = t.onabort = function () { d.close(); ng(t.error); }; }; });
