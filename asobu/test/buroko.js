@@ -25,7 +25,7 @@ function triangles(g) {
 const base = V.tris() + triangles(V.fence) + triangles(V.road(M.LOTS)) +
   M.LOTS.reduce((a, l) => a + V.lot(M.cells(M.KIND[l.i].k, l.r, 3)).tris, 0);
 async function play(small) {
-  const s = game.newSave(5), q = { x: 2.5, y: 0, z: 11 }, A = { player: q, camera: new T.PerspectiveCamera(55, 360 / 640, 0.2, 260) };
+  game.ieNow = () => true; const s = game.newSave(5), q = { x: 2.5, y: 0, z: 11 }, A = { player: q, camera: new T.PerspectiveCamera(55, 360 / 640, 0.2, 260) };
   if (small) s.small = { age: 5 };
   A.camera.position.set(2.5, 4.4, 16.6); A.camera.lookAt(2.5, 1.6, 10);
   let pick, msg, loot = [], plus = [], seen = 0, have = {}, calls = 0;
