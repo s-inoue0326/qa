@@ -152,7 +152,7 @@
   function zen(l) { return (l || []).join('').normalize('NFKC').replace(/[\s、。.,]/g, ''); }
   function kime(L, p, k, pg, src, no) { var t = zen(src); return t && pg && p.bk ? L.filter(function (y) { return y.id !== p.id && no.indexOf(y.id) < 0 && y.kind === k && y.bk && y.bk.id === p.bk.id && y.pg === pg && zen(y.src) === t; }).pop() : null; }
   async function kaita1(p, J, kind) {
-    if (p.st !== 'wait') return; var s0 = p.sl, L = kind ? await mae5(J.w) : [], ph = await photo(p), R, r, l, x, y0, sv, i, m, dm, sent = [], nx; if (!ph) return; p.krs = p.krs || [hex(8), hex(8), hex(8)];
+    if (p.st !== 'wait') return; var s0 = p.sl, L = kind ? await mae5(J.w) : [], ph = await photo(p), R, r, l, x, y0, sv, i, m, dm, mi, sent = [], nx; if (!ph) return; p.krs = p.krs || [hex(8), hex(8), hex(8)];
     try {
       for (i = 0, nx = L.slice(-12); i < 3 && (!i || nx.length); i++) {   // 12枚ずつ。1回目の返事の後は、今日の同じ種類で まだ見くらべていない紙だけ。p.krm＝受付番号ごとの、送った相手（返事が失われて同じ番号で送り直すと、中継は前の返事を返すので、相手も同じにする）
         p.krm = p.krm || []; if (p.krm[i]) nx = L.filter(function (y) { return p.krm[i].indexOf(y.id) >= 0; }); else { p.krm[i] = nx.map(function (y) { return y.id; }); await keep(); }
@@ -160,13 +160,14 @@
         if (!kind || !r || !r.kaki) break; x = p.pass ? null : L.filter(function (y) { return y.id === r.dup && !(y.pg && R.pg && y.pg !== R.pg); })[0]; dm = dm || !p.pass && L.some(function (y) { return y.id === r.dup; }); nx = x ? [] : kouho(L, { mz: sent, ki: p.ki }, p.raw.kind, R.pg, R.src || []).slice(-12); if (x) break;
       }
     } catch (e) { if (lostIt(e) || NET.test(e.message)) throw e; console.error(e); m = 1; if (!R) R = { pg: p.raw.pg || '', src: p.raw.src || [] }; if (kind) p.bk = await bookOf(p, J); x = kind && !p.pass ? kime(L, p, p.raw.kind, R.pg, R.src || [], sent) : null; }
-    if (p.st !== 'wait') return; l = R && R.kaki ? Matomete.list5(R) : m ? [{ i: 0, st: 1 }] : null; p.kn = m || nx.length && !p.pass || dm && !x ? 1 : 0; p.pgs = [p.raw.pg || '', R && R.pg || ''];
+    if (p.st !== 'wait') return; l = R && R.kaki ? Matomete.list5(R) : m ? [{ i: 0, st: 1 }] : null; mi = m || nx.length && !p.pass; p.kn = mi || dm && !x ? 1 : 0; p.pgs = [p.raw.pg || '', R && R.pg || ''];
     if (kind && l) {
       sv = await Yomu.kid(J.w); m = !p.pass && Hantei.fp(R.src || []).length > 2 ? Hantei.men(R.src, R.pg) : '';
       if (x) { y0 = J.p.filter(function (y) { return y !== p && y.id === x.id && y.st !== 'off'; })[0]; var had = Math.max(y0 && y0.kl ? Matomete.sec(y0.kl) : -1, sv && sv.mt && sv.mt.g && sv.mt.g[x.id] != null ? sv.mt.g[x.id] : -1); if (had >= Matomete.sec(l)) { p.dp = y0 ? { id: x.id, rid: y0.rid0, kai: 1 } : { id: x.id }; p.st = 'same'; return; } p.id = x.id; if (x.bk !== undefined) p.bk = x.bk; }
       if (!x || (p.sel || '') !== s0) p.bk = await bookOf(p, J);   // 見てもらっている間に、本を選び直した・表紙が読めた
+      // 面の印は、読めた紙には必ず残す（ページの食いちがいで預かった紙も。残さないと、OK の後にもう一度撮った時、新しい面として また時間が付く）。mi＝見くらべられなかった
       // 直して撮り直した紙（前より できている）は、ふえた分だけ足す。本も、前に撮った時の本
-      p.men0 = m && R.pg && !p.kn ? m : ''; menHon(p); m = p.sel || ''; await oboe(p, J, R.pg, R.src); if ((p.sel || '') !== m) { p.bk = await bookOf(p, J); await oboeHon(p, J.w); }
+      p.men0 = m && R.pg && !mi ? m : ''; menHon(p); m = p.sel || ''; await oboe(p, J, R.pg, R.src); if ((p.sel || '') !== m) { p.bk = await bookOf(p, J); await oboeHon(p, J.w); }
     } else if ((p.sel || '') !== s0) p.bk = await bookOf(p, J);
     p.hb = jibun(p, await bookOf(p, J)); if (x && l) p.hk = 1; p.kl = l ? l.map(function (o) { return { i: o.i, st: o.st }; }) : 0; if (!l) p.kn = 0; await keep();
   }
