@@ -10,7 +10,7 @@
 (function (root) {
   'use strict';
   // KEEP＝控えの数、SHOW＝一覧に出す数。印を付けた事のある問題（mk）は、その日の間ずっと控えと一覧に残す（いつでも外せるように）。計算し直すのに間の問題も要るので、そこから後ろは全部残す。多くても MAX 問
-  var KEEP = 12, SHOW = 5, MAX = 40, SEP = '\t';
+  var KEEP = 12, SHOW = 5, NAO = 5e12, MAX = 40, SEP = '\t';
   // 1つずつ見る欄。[道, その下を何段 分けるか]。ボスの扉（small.last）・今日の分（ow）・復習の並び（nao.q）は、わざと見ない
   var MAP = [[['hero', 'st'], 1], [['hero', 'kan'], 1], [['hero', 'kana'], 1], [['hero', 'miss'], 0], [['sub'], 1], [['subSt'], 1], [['nao', 'l'], 1], [['got'], 1], [['best'], 1]];
   var LV = ['now', 'up', 'bad', 'run', 'adv', 'fd', 'hot'];   // 算数の段は、7つで1組（1つだけ戻すと合わなくなる）
@@ -141,8 +141,22 @@
         if (e) { mark(s, e, v > 0); } else if (s.osn && s.osn.t === t) { if (v > 0) s.osn.on = 1; else delete s.osn.on; } else return; now[k] = v; c++;
       }); if (c) s.osr = now; return c;
     };
+    // ---- 「合っていた」（親が /qa/seicho/ の「まちがいになった問題」で直す）---- 同じ合図の道（os）で、番号に NAO を足して送る（印の番号＝時こくとは、けたの頭がちがうので混ざらない）
+    // 届いた分のうち、まだ当てていない物を [{ t: 記録の時こく, on, k, v }] で返す。当て終わったら O.naoDone で覚える（s.nar）
+    O.naoDue = function (s, m) { var was = s.nar || {}; return Object.keys(m || {}).filter(function (k) { return +k >= NAO && was[k] !== m[k]; }).map(function (k) { return { t: +k - NAO, on: m[k] > 0, k: k, v: m[k] }; }); };
+    // e＝直した くわしい記録（無ければ null＝この端末に無い）。紙の問題は、「まちがえた問題」の印も戻す：その日のまちがいのままなら、1回できた事にする（別の日にもう一度だけ出る）
+    // 経験値・コイン・種類ごとの「できた」・今日の分は変えない。元に戻す時は、その後に解いていなければ、前の印へ戻す
+    O.naoDone = function (s, m, d, e) {
+      var n = {}, was = s.nar || {}, B = s.nab = s.nab || {}, a, z, day, b; if (was[d.k] === d.v) return; Object.keys(was).forEach(function (k) { if (k in m) n[k] = was[k]; }); n[d.k] = d.v; s.nar = n; Object.keys(B).forEach(function (k) { if (!(k in m)) delete B[k]; });
+      if (e && e.b === 'pk' && !e.os && !e.bu) {
+        a = String(e.k).split(':'); day = String(e.id).split('|')[1]; z = s.pack && s.pack.st && (s.pack.st[a[0]] || {})[a[1]];
+        if (d.on && z && z.m === day && z.w > 0 && !B[d.k]) { b = JSON.stringify(z); z.w--; z.r = Math.max(z.r || 0, 1); z.q = 0; delete z.m; B[d.k] = [b, JSON.stringify(z)]; }
+        else if (!d.on && z && B[d.k]) { if (JSON.stringify(z) === B[d.k][1]) s.pack.st[a[0]][a[1]] = JSON.parse(B[d.k][0]); delete B[d.k]; }
+      }
+      if (!Object.keys(B).length) delete s.nab;
+    };
     return O;
   }
   function cut(n) { n = Array.from(String(n).replace(/[<>&"'\n]/g, ' ').trim()); while (n.join('').length > 24) n = n.slice(0, n[n.length - 1] === '…' ? -2 : -1).concat('…'); return n.join(''); }   // 絵文字の途中で切らない
-  var X = { make: make, units: units, key: function (r, k) { return k && !(r && (r.k != null || r.list)) ? String(k) : keyOf(r); }, SHOW: SHOW, KEEP: KEEP, MAX: MAX }; if (typeof module !== 'undefined') module.exports = X; else root.Oshi = X;
+  var X = { make: make, units: units, key: function (r, k) { return k && !(r && (r.k != null || r.list)) ? String(k) : keyOf(r); }, SHOW: SHOW, KEEP: KEEP, MAX: MAX, NAO: NAO }; if (typeof module !== 'undefined') module.exports = X; else root.Oshi = X;
 })(typeof window === 'undefined' ? globalThis : window);

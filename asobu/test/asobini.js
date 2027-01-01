@@ -1,5 +1,6 @@
 // 前の島の まだ会っていない子が出た時の札「前の島から来た！」。1回目だけ出て、消えて、2回目と この島の子では 出ない
 // SIZES=412x780,1080x810 PLAYWRIGHT=… node asobu/test/asobini.js <qaフォルダ> <出力先>
+require('./tobasu.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_asobini', bad = 0, CH = +(process.env.CH || 1);
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); if (/rules\.json$/.test(f)) { var R = JSON.parse(b), W = R.wild; Object.keys(W.home).forEach(function (k) { W.home[k] = W.home[k].filter(function (x) { return x !== 'k036'; }); }); W.rare.list = W.rare.list.map(function (x) { return x === 'k036' ? 'k140' : x; }); W.legend.list = [{ id: 'k036', won: 1 }]; b = JSON.stringify(R); } r.end(b); }); });
