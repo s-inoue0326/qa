@@ -12,6 +12,11 @@ s = mk(5); var ev = []; for (var d = 1; d < 40; d++) { var r = A(s, d); if (r) {
 s = mk(5); A(s, 1); done(s, 'mj1', 1, 'all'); A(s, 4); done(s, 'mj1', 4, 'check', 0); is('3日後に書けなければ 1日あけて もう一度', [A(s, 5), A(s, 6)], ['mj2all', 'mj1check']);
 // 「く」だけ ずっと書けない子でも、ほかの3字は進む
 s = mk(5); for (d = 1; d < 26; d++) { var r1 = A(s, d); if (r1) done(s, r1.slice(0, 3), d, r1.slice(3), /^mj1check/.test(r1) ? 0 : 1); } is('書けない字で 止まらない', ['mj2', 'mj3', 'mj4'].map(function (k) { return (C.jgOf(s, k) || {}).at >= 2; }), [true, true, true]);
+s = mk(5); for (d = 1; d < 26; d++) { var r2 = A(s, d); if (r2 && !/^mj1check/.test(r2)) done(s, r2.slice(0, 3), d, r2.slice(3)); else if (r2 && d % 4) C.hdDone(s, 'mj1', { n: 0, solo: 0, clear: false, skip: true }, D(d), 'check'); } is('確かめを いつも途中でやめても・閉じても 止まらない', ['mj2', 'mj3', 'mj4'].map(function (k) { return (C.jgOf(s, k) || {}).at >= 2; }), [true, true, true]);
+// たまごの候補が1人だけの時：たまごが先にある→授業は約束しない／授業が先→たまごは配らない。えらべない たまごは残らない
+var hitori = function () { var s = mk(5); s.friends = R.egg.list.map(function (x) { return x.id; }).filter(function (k) { return k !== 'k068'; }); return s; };
+s = hitori(); C.T.eggGet(s.hero, C.ownKid(s)); is('たまごが先', [s.hero.egg.wait, C.hdKid(s, 'mj1'), C.T.eggChoice(s.hero, C.ownKid(s)).length], [1, '', 1]);
+s = hitori(); is('授業が先', [C.hdKid(s, 'mj1'), C.T.eggGet(s.hero, C.ownKid(s)), s.hero.egg.wait], ['k068', false, 0]);
 // 途中で小学生の設定に変えたら、もう出ない
 s = mk(5); A(s, 1); delete s.small; is('小学生に変えたら出ない（あとで）', A(s, 2), null); s = mk(5); A(s, 1); done(s, 'mj1', 1, 'all'); delete s.small; is('小学生に変えたら出ない（3日後）', A(s, 4), null);
 // あたためている たまごの子・授業で生まれる約束の子と、重ならない
