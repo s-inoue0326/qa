@@ -19,11 +19,11 @@ is('リモコンのOK（2回届いても1回）', [E.apply(s, 'aaaaaa1', { frien
 give(s, 'x4', P(null), 600); is('付けない', [E.apply(s, 'aaaaaa2', { friend: 'v2' }, DD).ok, s.mt.left, K.mati(s)], [1, 1800, 0]);
 give(s, 'x5', P(null), 600); is('今日は全部OK：預かった分も、その後の紙も', [E.apply(s, 'aaaaaa3', { friend: 'z2' }, DD).ok, s.mt.left, give(s, 'x6', P(null), 600), s.mt.left], [1, 2400, 600, 3000]);
 // 親が見た後に解いた紙は、まとめて決めない
-const jj = (s, v, D2) => E.apply(s, 'cc' + v + 'xxxx', { friend: v }, { C: { kyou: () => D2 || D } }).ok, W = s => Object.keys(s.mt.w || {}), at2 = Date.parse(D + 'T12:00:00'), N0 = Date.now;
+const jj = (s, v, D2) => E.apply(s, 'cc' + v + 'xxxx', { friend: v }, { C: { kyou: () => D2 || D } }).ok, W = s => Object.values(s.mt.w || {}).map(x => x.i), at2 = Date.parse(D + 'T12:00:00'), N0 = Date.now;
 Date.now = () => at2; const held = () => { const s = S([reg(A, 'm')]); s.mt.left = 0; s.friend = 'p1'; s.friends = ['p1']; ['a0', 'a1', 'a2'].forEach(i => give(s, i, P(null), 600)); return s; };
-s = held(); is('見ていた紙だけ付く', [jj(s, 'c1'), s.mt.left, W(s)], [1, 1200, ['a2']]); s = held(); is('見ていた紙だけ付けない', [jj(s, 'v1'), s.mt.left, W(s)], [1, 600, ['a2']]);
+s = held(); give(s, 'a1', P(null), 300); is('見た後に、同じ紙を直して ふえた分は待つ', [jj(s, 'c1'), s.mt.left, W(s)], [1, 1200, ['a2', 'a1']]); s = held(); is('昔の返事は当てない', [jj(s, 'c999'), jj(s, 'c300'), s.mt.left], [1, 1, 600]); s = held(); is('見ていた紙だけ付く', [jj(s, 'c1'), s.mt.left, W(s)], [1, 1200, ['a2']]); s = held(); is('見ていた紙だけ付けない', [jj(s, 'v1'), s.mt.left, W(s)], [1, 600, ['a2']]);
 s = held(); Date.now = () => at2 + 864e5; give(s, 'a3', P(null), 600); s.mt.w || 0; is('次の日に届いた「今日は全部」は、押した日の分だけ', [jj(s, 'z2', '2027-01-03'), s.mt.left, W(s), s.mt.ka === undefined], [1, 1800, ['a3'], true]); Date.now = () => at2;
-is('年をまたぐ', (() => { const s = held(); K.henji(s, 'z365', '2027-01-01'); return [W(s).length, s.mt.ka]; })(), [2, null].map((v, i) => i ? undefined : v)); is('番号の一回り', [K.made(999, 1), K.made(1, 999), K.made(5, 5), K.made(6, 5)], [true, false, true, false]);
-s = { mt: { left: 0, g: {} } }; is('見くらべられなかった紙は、登録の無い子でも預かる', [give(s, 'k1', P(null, { kn: 1 }), 600), s.mt.left, s.mt.w.k1.k, give(s, 'k2', P(null), 600)], [0, 0, 1, 600]); Date.now = N0;
+is('年をまたぐ', [['z365', '2027-01-01'], ['z1', '2027-12-31'], ['z367', D]].map(x => { const s = { mt: { left: 0, g: {} } }; K.henji(s, x[0], x[1]); return s.mt.ka || ''; }), ['', '2028-01-01', '']); is('番号の一回り', [K.made(999, 1), K.made(1, 999), K.made(5, 5), K.made(6, 5)], [true, false, true, false]);
+s = { mt: { left: 0, g: {} } }; is('見くらべられなかった紙は、登録の無い子でも預かる', [give(s, 'k1', P(null, { kn: 1 }), 600), s.mt.left, s.mt.w[1].k, give(s, 'k2', P(null), 600)], [0, 0, 1, 600]); Date.now = N0;
 is('ほかの形は通さない', ['j13', 'c0', 'v01', 'z', 'j0', 'j99'].map(v => E.apply(s, 'bbbbb' + v, { friend: v }, DD).ok || 0), [0, 0, 0, 0, 0, 0]);
 console.log(ng ? 'NG ' + ng : '全部 ok'); process.exitCode = ng ? 1 : 0;
