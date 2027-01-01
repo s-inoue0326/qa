@@ -2287,8 +2287,8 @@
         var id = k.a + k.o + k.b; if (!r.kat || r.kat.id !== id) { r.kat = { id: id, at: 0 }; r.oita = {}; }
         var v = await Kurai.open(Object.assign({}, k, { KY: KY, at: r.kat.at, tap: function () { Sound.play('tap'); }, ok: function () { Sound.play('get'); }, ng: function () { Sound.play('put'); } }, o1)), A = String(k.o === '-' ? k.a - k.b : k.a + k.b), n = 0; r.kat.at = v.done ? 0 : v.at;
         var an = QuizKyouka.plain(x.a).match(/\d+(?:\.\d+)?/g), same = !!an && an.length === 1 && an[0] === A; v.ans.forEach(function (c, i) { if (c === '') return; deki(c); if (i < A.length) { n++; if (same) r.oita[i] = c; } });
-        // もどったら、入れかけを片づける（残すと「2」の後の 82 が 28 になる）。答えの箱は空に。筆算は、数えた数と1つでも ちがえば答えのますを全部空に（赤いメモは残す）
-        if (same) { r.ket = A.length; if (cmd.nyu && cmd.nyu.V) cmd.nyu.V = cmd.nyu.V.map(function () { return ''; }); var hv = HV.k === x.k && HV.v; if (hv && window.Hissan && Object.keys(hv).some(function (k) { var c = k[0] === 'a' && hv[k] && r.oita[k.slice(1)]; return c != null && c !== false && c !== '' && String(c) !== hv[k]; })) Hissan.wipe(hv); }
+        // もどったら、入れかけは必ず空にする（残すと「2」の後の 82 が 28 に、筆算で「3」の後の 3・2・1 が 133 になる）。うすい数と赤いメモは残る
+        if (same) { r.ket = A.length; if (cmd.nyu && cmd.nyu.V) cmd.nyu.V = cmd.nyu.V.map(function () { return ''; }); if (window.Hissan) Hissan.wipe(HV.v); }
         v.nokori = A.length - n; return v;
       }
       function heyaN(v) { return v.done ? '数《かぞ》えた 数《かず》を、ぜんぶ 入《い》れよう。' : v.ans.some(function (c) { return c !== ''; }) ? 'まだ とちゅうだよ。ヒントを おすと、つづきから 見《み》られるよ。' : ''; }
@@ -2503,13 +2503,13 @@
         function awanai() { return r.ket > 0 && FM.length === 2 && V[0].length !== r.ket; }
         function press(k) {
           if (cmd.classList.contains('hold')) return;
-          if (k === '決定') { if (!full(V[at]) || FM.who && FM.at < 0) return; if (awanai()) { if (HP) hz.naosu(r.ket); else { V[0] = ''; draw(); } var ak = $(HP ? '.hsn .a.on' : ket() ? '.ket s' : '[data-f]', cmd); if (ak) T.anim(ak, [{ transform: 'none' }, { transform: 'scale(1.35)', background: '#ffd84d' }, { transform: 'none' }], 700); return Sound.play('put'); } var n = V.findIndex(function (t) { return !full(t); }); if (n >= 0) { at = n; return draw(); } return answer(Quiz.typed(FM, V), okb()); }
+          if (k === '決定') { if (!full(V[at]) || FM.who && FM.at < 0) return; if (awanai()) { if (HP) hz.kara(); else { V[0] = ''; draw(); } var ak = $(HP ? '.hsn .a.on' : ket() ? '.ket s' : '[data-f]', cmd); if (ak) T.anim(ak, [{ transform: 'none' }, { transform: 'scale(1.35)', background: '#ffd84d' }, { transform: 'none' }], 700); return Sound.play('put'); } var n = V.findIndex(function (t) { return !full(t); }); if (n >= 0) { at = n; return draw(); } return answer(Quiz.typed(FM, V), okb()); }
           if (hz) { if (T.paused) return; hz.press(k); return Sound.play('tap'); }
-          if (k === '消す') V[at] = V[at].slice(0, -1); else if (V[at].length < (ket() ? Math.max(r.ket, 1) : 9) && !(k === '.' && (!V[at] || V[at].indexOf('.') >= 0))) V[at] = V[at] === '0' && k !== '.' ? k : V[at] + k;
+          if (k === '消す') V[at] = V[at].slice(0, -1); else if (V[at].length < 9 && !(k === '.' && (!V[at] || V[at].indexOf('.') >= 0))) V[at] = V[at] === '0' && k !== '.' ? k : V[at] + k;
           Sound.play('tap'); draw();
         }
         if (FM.who) { FM.at = N0 && N0.V === V && N0.who >= 0 ? N0.who : -1; on('[data-w]', function (b) { if (cmd.classList.contains('hold')) return; FM.at = +b.dataset.w; Sound.play('tap'); draw(); }, cmd); }
-        on('[data-f]', function (b) { at = +b.dataset.f; draw(); }, cmd); push('[data-y]', function (b) { press(b.dataset.y); }, cmd); if (HP) { if (HV.k !== x.k) HV = { k: x.k, v: {} }; hz = Hissan.on($('.hsn', cmd), HP, HV.v, function () { if (hz) V[0] = hz.value(); draw(); }); V[0] = hz.value(); HV.again = hz.again; if (V[0] && !(r.ket > 0 && V[0].length < r.ket)) hz.again(); else hz.naosu(r.ket); } draw();
+        on('[data-f]', function (b) { at = +b.dataset.f; draw(); }, cmd); push('[data-y]', function (b) { press(b.dataset.y); }, cmd); if (HP) { if (HV.k !== x.k) HV = { k: x.k, v: {} }; hz = Hissan.on($('.hsn', cmd), HP, HV.v, function () { if (hz) V[0] = hz.value(); draw(); }); V[0] = hz.value(); HV.again = hz.again; if (V[0]) hz.again(); } draw();
         var box = $('.kyp', cmd);
         document.addEventListener('keydown', function kd(e) {     // キーボードでも入れられる
           if (!box.isConnected) return document.removeEventListener('keydown', kd); if (T.paused || document.querySelector('.ov:not(.qd)')) return;
