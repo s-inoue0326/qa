@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var $ = function (i) { return document.getElementById(i); }, esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var R, C, ART, L = [], sel = '', note = '', busy = false, V = '?v=221';
+  var R, C, ART, L = [], sel = '', note = '', busy = false, V = '?v=222';
   if (window.Ruby) Ruby.on = false;   // ruby.js は壁に貼る紙のふりがなにだけ使う。この画面の字には付けない
   function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function md(d) { return +d.slice(5, 7) + '/' + +d.slice(8, 10); }
@@ -163,12 +163,13 @@
     m.hidden = !x; if (x) {
       if (!busy) $('at').textContent = x.dev === 'この端末' ? 'この端末の記録です。' : x.dev + 'の記録です。' + x.at + ' に届いた分まで。'; if (!busy && dup[nm(x)] > 1) $('at').textContent += ' 同じ名前でも、端末ごとに別の記録です（足していません）。';
       var r = Seicho.make(JSON.parse(JSON.stringify(x.v)), x.days, { C: C, R: R, K: QuizKyouka, San: San, sum: Kiroku.sum, teach: Kiroku.teach, today: today() }); r.name = nm(x);
-      NOW = x; m.innerHTML = r.first ? head(r) + Mikaesu.html(x, { today: today(), full: Hikae.full() && /^[0-9a-f]{12}$/.test(dv(x)) }) + '<div class="g2"><div>' + total(r) + then(r) + '</div><div>' + next(r) + jiji(x.v) + amount(r) + '</div></div>' + map(r) + more(r) : '<section><p>まだ解いた問題がありません。</p></section>';
+      NOW = x; m.innerHTML = r.first ? head(r) + Mikaesu.html(x, { name: nm(x), kids: S.length > 1 ? $('ks').innerHTML : '', at: busy ? '' : x.at, today: today(), full: Hikae.full() && /^[0-9a-f]{12}$/.test(dv(x)) }) + '<div class="g2"><div>' + total(r) + then(r) + '</div><div>' + next(r) + jiji(x.v) + amount(r) + '</div></div>' + map(r) + more(r) : '<section><p>まだ解いた問題がありません。</p></section>';
     } else if (!busy) $('at').textContent = '';
     oboe(x); if (!busy && !went && location.hash === '#mikaesu' && $('mikaesu')) { went = true; $('mikaesu').scrollIntoView(); }   // 親のリモコンの「まちがいを見返す」から来た時
     $('nt').innerHTML = busy ? '' : note === 'ipad' ? '<div class="box"><b>iPadの記録は、まだ届いていません。</b><p>iPadで「あそぶページ」を開き、1分ほどそのままにすると、自動で届きます。それでも届かない時は、<a href="../hikae/">端末の控え</a>の「つなぐリンクを作る」でつなぎます。</p></div>' : note === 'ng' ? '<div class="box">ほかの端末の記録を読めませんでした。電波を確かめて、上の「読み直す」を押してください。</div>' : note === 'link' && !L.length ? '<div class="box">ほかの端末の記録は、勉強アプリをつないだ端末（スマホ・PC）で開くと見られます。</div>' : '';
   }
   $('ks').onclick = function (e) { var b = e.target.closest('[data-i]'); if (!b) return; sel = b.dataset.i; put('qa_seichoSel', sel); draw(); scrollTo(0, 0); };
+  $('m').addEventListener('click', function (e) { var b = e.target.closest('#mikaesu [data-i]'); if (!b) return; sel = b.dataset.i; put('qa_seichoSel', sel); draw(); $('mikaesu').scrollIntoView(); });   // 一覧の中でも、お子さんを選べる
   $('re').onclick = load; if (/asobu/.test(document.referrer)) $('bk').href = '../asobu/';
   try { sel = localStorage.getItem('qa_seichoSel') || ''; } catch (e) { }
   Promise.all(['rules', 'town', 'art'].map(function (f) { return fetch('../asobu/data/' + f + '.json' + V).then(function (r) { if (!r.ok) throw new Error(f); return r.json(); }); })).then(function (a) {
