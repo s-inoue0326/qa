@@ -187,12 +187,40 @@
         };
       });
     };
+    // 遠景は2×2ごとに屋根の高さと色を拾い、隣に隠れる壁を省く。
+    V.distanceLot = function (g, cells) {
+      var columns = {}, o = new Out(), full = g.children.slice();
+      Object.keys(cells).forEach(function (s) {
+        var a = s.split(',').map(Number), b = C.BY[cells[s] >> 2];
+        if (!b || b.pass && !b.door) return;
+        var x = a[0] >> 1, z = a[2] >> 1, key = x + ',' + z;
+        var c = columns[key] || (columns[key] = { x: x, z: z, h: 0 });
+        if (a[1] >= c.h) { c.h = a[1] + 1; c.top = b; }
+        if (a[1] <= 2 && !b.s) c.wall = b;
+      });
+      Object.values(columns).forEach(function (c) {
+        F.forEach(function (f, i) {
+          if (i === 1) return;
+          var other = columns[(c.x + f.n[0]) + ',' + (c.z + f.n[2])], low = i && other ? other.h : 0;
+          if (low >= c.h) return;
+          var b = i && c.wall || c.top, t = Array.isArray(b.t) ? b.t[f.t] : b.t;
+          o.face(f.v.map(function (v) { return [Math.min(9, 2 * (c.x + v[0])), v[1] ? c.h : low, Math.min(9, 2 * (c.z + v[2]))]; }),
+            t || 0, rgb(b.c), [f.l, f.l, f.l, f.l], [0, 0, 0, 0]);
+        });
+      });
+      if (!o.i.length) return;
+      var far = new T3.Mesh(geo(o), M); far.visible = false; g.add(far);
+      g.distance = function (p) {
+        var distant = Math.hypot(p.x - g.position.x - 4.5, p.z - g.position.z - 4.5) > 13;
+        if (distant === far.visible) return;
+        far.visible = distant; full.forEach(function (m) { m.visible = !distant; });
+      };
+    };
     V.unlot = function (g) { if (!g) return; if (g.parent) g.parent.remove(g); g.children.forEach(function (m) { m.geometry.dispose(); }); };
     V.road = function (lots) {                                                   // 土地のまわりの道と、門・場所の前の道
       var o = new Out(), done = {}, w = [1, 1, 1], q = function (x, z) { var k = x + ',' + z; if (done[k]) return; done[k] = 1; o.face([[x, 0.03, z + 1], [x + 1, 0.03, z + 1], [x + 1, 0.03, z], [x, 0.03, z]], 16, w, [1, 1, 1, 1], [0, 0, 0, 0]); }, i, j;
-      for (i = -19; i < 19; i++) for (j = 0; j < 2; j++) { q(i, 17 + j); q(i, -19 + j); q(17 + j, i); q(-19 + j, i); } for (i = -1; i < 1; i++) { q(i, 16); q(i, -17); q(16, i); q(-17, i); }
-      lots.forEach(function (l) { if (l.i > 7) { if (l.r % 2) q(l.r === 1 ? -20 : 19, l.z + 4), q(l.r === 1 ? -21 : 20, l.z + 4); else for (j = 19; j < (l.r ? l.z : 21); j++) q(l.x + 4, l.r ? j : -1 - j); return; }   /* 新しい区画：まっすぐ 家のまわりの道へ */
-        if (l.x === -30 || l.x === 21) { if (Math.abs(l.z) < 10) for (j = 19; j < 21; j++) q(l.x < 0 ? -1 - j : j, 0); else { for (j = 0; j < 8; j++) q(l.x < 0 ? -20 - j : 19 + j, l.z < 0 ? -19 : 18); for (j = 19; j < 21; j++) q(l.x + 4, l.z < 0 ? -1 - j : j); } } else for (j = 19; j < 21; j++) q(0, l.z < 0 ? -1 - j : j); });
+      if (Array.isArray(lots)) lots = root.TochiMachi.streets(lots);
+      Object.keys(lots).forEach(function (key) { var p = key.split(','); q(+p[0], +p[1]); });
       var m = new T3.Mesh(geo(o), M); scene.add(m); return m;
     };
 

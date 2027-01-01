@@ -151,18 +151,29 @@
     // r.like＝数字を変えた問題の文。元の問題と番号（k）が同じなので、文が違えば別の1問に数える（数えないと、宿題が終わった後は 何問解いてもブロック・岩・家が進まない）
     C.matsu = function (s, day) { var h = s.hero; if (!s.small || s.small.age !== 5) { delete h.mat; delete h.ake; return 0; } return T.matsu(h, dayNo(day), h.limd === day); };   // ボスの扉で、追い越さない相手を待つ日数。本人が決めたのは5歳だけ
     C.solved = function (s, r, day) { s.solve = (s.solve || 0) + 1; if (r && day && r.sub !== 'pk') C.eggAsk(s, r, day); if (r && r.right && !r.quit && !r.same) { if (C.tane(s, r.small || !r.k ? '' : (r.sub || 'ma') + '|' + r.k + (r.like ? '|' + r.like : ''), day)) s.digok = (s.digok || 0) + 1, s.ieok = (s.ieok || 0) + 1; } C.gift(s); };
-    // 正解の数 s.tane（減らない）。家の材料と町は、下の s.iet で増える。1回目で合った時だけ・同じ問題は1日1回だけ数える（覚えた答えの連打で増やさないため。コインと同じ考え）
+    // 正解の数 s.tane（減らない）。土地と看板はそれぞれ別に1日1回。1回目で合った時だけ・同じ問題は1日1回だけ数える（覚えた答えの連打で増やさないため。コインと同じ考え）
     // 正解した所から呼ぶのは、ここ1か所。k＝問題を見分ける字（'' なら毎回数える）、n＝まとめて数える時の数
     C.tane = function (s, k, day, n) {
-      var h = C.ieNow(), m = n == null ? 1 : n, d; C.ieTane(s);
-      if (k) { d = s.taneD = s.taneD && s.taneD.d === day ? s.taneD : { d: day, k: {} }; if (h && !(d.h = d.h || {})[k]) { d.h[k] = 1; s.iet += m; } if (d.k[k]) return false; d.k[k] = 1; } else if (h) s.iet += m;
+      var h = C.ieNow(), m = n == null ? 1 : n, d, field = h === 'machi' ? 'm' : 'h';
+      C.ieTane(s);
+      if (k) {
+        d = s.taneD = s.taneD && s.taneD.d === day ? s.taneD : { d: day, k: {} };
+        d[field] = d[field] || {};
+      }
+      if (h && (!k || !d[field][k])) {
+        if (k) d[field][k] = 1;
+        if (h === 'machi') s.machiOk = (s.machiOk || 0) + m;
+        else s.iet += m;
+      }
+      if (k && d.k[k]) return false;
+      if (k) d.k[k] = 1;
       s.tane = (s.tane || 0) + m; return true;
     };
     // 家のブロック・特別な材料・町の力は、自分の家（まわりの町・外の世界も）で解いた正解 s.iet だけで増える。冒険・ミニゲーム・レースの正解では増えない（本人 2027-01-01）。
     // 前の記録は、その時までの正解 s.tane から始める＝今ある分は1つも減らない。C.ieNow＝今 家にいるか（ui.js が入れる）
     C.ieNow = function () { return false; };
     C.ieTane = function (s) { if (s.iet == null) { s.iet = s.tane || 0; s.iem = 5 * (s.clear || 0) + 3 * Object.keys(s.kagu || {}).reduce(function (n, k) { return n + (s.kagu[k] || 0); }, 0); } return s.iet; };
-    C.taneHas = function (s, k, day) { return !!(s.taneD && s.taneD.d === day && s.taneD.h && s.taneD.h[k]); };   // その問題は、今日もう家で数えたか
+    C.taneHas = function (s, k, day) { var d = s.taneD, seen = d && d[C.ieNow() === 'machi' ? 'm' : 'h']; return !!(seen && d.d === day && seen[k]); };   // その問題は、今日もう家で数えたか
     // 特別な材料（rules.json の zai）。正解 per 問ごとに1箱、中身は list の順（くじではない）。注文のお礼の部品は s.zai に足す。置いても減らない（置ける数＝持っている数−置いた数）
     C.zaiBox = function (s) { return Math.floor(C.ieTane(s) / R.zai.per); };
     C.zaiAt = function (i) { return R.zai.list[i % R.zai.list.length]; };

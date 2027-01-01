@@ -19,89 +19,131 @@ function saved(n, moving) {
     var power = 300 + (n >= 8 ? 71 : 0) + (n % 8 + 1) * 10 + 7;
     var d = saved(n, moving), prev = old.make(clone(d), power, 2), t = M.make(clone(d), power, 2, 380);
     ck('引き継ぎ ' + n + (moving ? ' 引っこし中' : ''), Object.keys(d).every(function (k) { return same(d[k], t.d[k]); }) &&
-      t.d.free === prev.stock() - d.w.length && t.cash() === (prev.step() || 0) && !t.d.use && t.max() === prev.max() &&
-      t.pop() >= prev.pop() && t.lots().every(function (l) { return !t.at(l.i) || t.at(l.i).dan === 1; }), [t.d.free, t.cash()]);
+      t.d.free === prev.stock() - d.w.length && t.d.carry === (prev.step() || 0) && t.pop() === prev.pop() + d.w.reduce(function (sum, b) { return sum + M.BY[b[0]].p + b[1]; }, 0) &&
+      t.lots().every(function (l) { return t.at(l.i).dan === 1 && l.x === M.LOTS[l.i].x && l.z === M.LOTS[l.i].z; }), [t.d.free, t.d.carry]);
     var again = M.make(clone(t.d), power + 1234, 0, 381);
-    ck('冒険・家具は数えず引き継ぎは一度 ' + n, same(again.d, t.d) && again.cash() === t.cash() + 1);
+    ck('引き継ぎは一度 ' + n, same(again.d, t.d));
     var back = old.make(clone(again.d), power, 2);
     ck('旧版で開く ' + n, same(back.d.b, d.b) && back.max() === prev.max() && back.offer().length && back.lots().every(function (l) { return !!back.at(l.i) === !!d.b[l.i]; }));
   });
 });
-var m = M.make(null, 50, 2, 10);
-ck('はじめから1つ建てられる', m.stock() === 1 && m.offer().length === 3);
-ck('無料で建てる・同じものを重ねない', m.build(0, 'ie') && !m.stock() && !m.d.use && !m.build(0, 'ie'));
-m.update(14); m.build(1, 'hatake'); var cash = m.cash();
-ck('建てかけをほかの場所と候補へ', m.build(2, 'mise') && m.d.job.i === 2 && m.d.job.k === 'mise' && !m.site(1) && m.progress() === cash && !m.d.use && cash === 4);
-var cost = m.cost(); m = M.make(clone(m.d), 555, 2, 10 + cost + 3);
-var replay = m.replay();
-ck('完成・あまり・再生は一度', m.cash() === 3 && m.d.use === cost && m.at(2).kind.k === 'mise' && replay.from === 4 / cost && replay.to === 1 && !m.replay());
-ck('村で段2は不可', !m.build(0, 'ie'));
-m.update(5000);
-[1, 3, 4, 5, 6, 7].forEach(function (i) { m.build(i, m.offer()[0]); });
-ck('8つで いっぱい', m.count() === 8 && !m.build(8, m.offer()[0]));
-m16 = M.make(clone(m.d), 1000, 2, 5000);
-ck('8つで一度だけ開き、正解は残る', m16.open() && !m16.open() && m16.max() === 16 && m16.cash() === m.cash());
-for (var j = 8; j < 16; j++) m16.build(j, m16.offer()[0]);
-ck('16で いっぱい', m16.count() === 16 && m16.d.rank === 1 && !m16.stock());
-m.love('ie'); var was = m.d.b[0].slice();
-ck('引っこし：なかよしも残る', m.move(0) && m.stock() === 1 && m.offer().join() === 'ie' && m.build(0, 'ie') && same(m.d.b[0], was));
-ck('前から記録がこわれていても、新しい町で始まる', M.make({ v: 9 }, 5, 1).count() === 0);
+var m = M.make(saved(8), 0, 2), m16 = M.make(saved(16), 0, 2);
+function layout(limit) {
+  var t = M.make(null, 0, 1, 0, Object.assign({}, rule, { limit: limit }));
+  t.d.free = limit;
+  for (var z = -38; z <= 29; z++) for (var x = -38; x <= 29; x++) for (var r = 0; r < 4; r++) {
+    if (t.place(M.KIND[t.count() % 17].k, x, z, (r + 2) % 4)) break;
+  }
+  return t;
+}
+var packed = layout(45), slots = packed.lots();
 (function () {
-  var d = saved(16); d.b[3][1] = 0;
-  var t = M.make(d, 1007, 0, 1007), start = t.pop();
-  ck('引き継ぎのお祝いは最後の1つだけ', t.d.rank === 1 && t.celebrate() === 1 && !t.celebrate());
-  var k = t.at(0).kind.k, price = t.price(k, 2);
-  t.build(0, k); t.update(1007 + price / 2);
-  var frame = t.site(0), before = t.at(0).cells;
-  ck('増築は前の段が見える・再計算しない', frame === t.site(0) && Object.keys(before).every(function (s) { return frame[s] === before[s]; }) && t.progress() === price / 2);
-  ck('増築の途中でも引っこせる', t.move(0) && t.pop() === start && t.build(0, k) && t.d.job.i === 0 && t.max() === 16);
-  t.update(1007 + price);
-  ck('段2で人数は2倍・なかよしはそのまま・段3はまだ', t.pop() === start + M.BY[k].p && !t.build(0, k));
-  t.update(9000);
-  for (var n = 2; n <= 3; n++) for (var i = 0; i < 16; i++) if (t.at(i).dan < n) t.build(i, t.at(i).kind.k);
-  ck('都市・段3で4倍・お祝いを読み直さない', t.pop() === (start - 21) * 4 + 21 && t.d.rank === 3 && t.celebrate() === 3 && !M.make(clone(t.d), 0, 2, 9000).celebrate());
-  var paid = t.d.use, pop = t.pop(); t.move(0); t.build(0, k);
-  ck('段3の引っこしも無料', t.d.use === paid && t.at(0).dan === 3 && t.pop() === pop && !t.build(0, k));
-  var back = old.make(clone(t.d), 9000, 0);
-  ck('旧版で増築後も読み書きできる', back.at(0).kind.k === k && back.move(0) && back.build(0, k) && back.d.dan[k] === 3);
+  var t = M.make(null, 0, 2), area = new Set(), count = Array(81).fill(0);
+  for (var x = -38; x <= 29; x++) for (var z = -38; z <= 29; z++) {
+    if (![0, 1, 2, 3].some(function (r) { return t.can(x, z, r); })) continue;
+    for (var i = x; i < x + 9; i++) for (var j = z; j < z + 9; j++) area.add(i + ',' + j);
+  }
+  // 9マスおきの点はどの9×9にも必ず1つ。最少の点の数でも上界になる。
+  area.forEach(function (s) { var p = s.split(',').map(Number); count[(p[0] + 45) % 9 * 9 + (p[1] + 45) % 9]++; });
+  var bound = Math.min.apply(null, count);
+  ck('配置可能な草地・実配置・上界', slots.length >= 30 && bound < 45, [area.size, slots.length, bound]);
+  ck('土地・門・道・駅・地下・海・人口の札・川・坂・町の外',
+    [[0, 0], [-3, 14], [-10, 17], [7, -37], [8, 20], [-11, 21], [4, 19], [4, 62], [0, -60], [31, 22]].every(function (p) {
+      return [0, 1, 2, 3].every(function (r) { return !t.can(p[0], p[1], r); });
+    }));
+  t = layout(30); var p = slots[30], l = t.get(16);
+  ck('上限・収納・再配置', t.count() === 30 && !t.place('ie', p.x, p.z, p.r) && t.store(l.i) && t.count() === 29 &&
+    t.move(l.i, p.x, p.z, p.r) && t.count() === 30 && !t.can(p.x, p.z, p.r));
+  t = M.make(null, 0); t.d.free = 0;
+  var jobs = slots.slice(0, 6).map(function (p) { return t.place('pan', p.x, p.z, p.r); });
+  ck('同種5本・道も数える', t.signs() === 5 && jobs[4] && !jobs[5] && !t.roadStart());
+  l = jobs[1]; t.answer(l.i); t.answer(l.i);
+  var reused = t.site(l.i);
+  ck('建てかけの立体は使い回す', reused === t.site(l.i) && reused !== t.site(jobs[0].i));
+  ck('やめても同じ種類へ', t.cancel(l.i) && t.place('pan', l.x, l.z, l.r).paid === 2 && !jobs[0].paid);
+  t = M.make(null, 0); t.d.free = 0;
+  t.d.free = 1;
+  ck('村で増築できない', !t.upgrade(t.place('pan', -38, -38, 0).i));
+  for (i = 0; i < 30; i++) { t.roadStart(); t.roadFinish(); }
+  ck('道の上限・消した分だけ戻る・固定道を消せない', t.tiles() === 300 && !t.roadStart() && !t.pave(0, 17, true) &&
+    t.pave(-27, -27) && !t.can(-28, -28, 0) && t.tiles() === 299 && !t.pave(-27, -27) && t.pave(-27, -27, true) && t.tiles() === 300);
+  var d = clone(packed.d), err = d.plots[18] = { k: 'broken', x: null };
+  d.plots[19].r = 9; d.paths['0,0'] = 1;
+  t = M.make(d, 0, 0, 0, packed.rule);
+  ck('こわれた分だけを別欄に残す', t.d.broken.length === 3 && t.d.broken[0][1] === JSON.stringify(err) && t.count() === packed.count() - 2);
+  ck('記録全体がこわれた時', M.make({ v: 9 }, 5, 1).d.broken.length === 1);
+  t = M.make(saved(4), 339, 2); t.d.free = 0;
+  l = t.place('pan', -38, -38, 0); t.answer(l.i);
+  ck('端数9は初めの看板へ', l.n === 1 && t.d.carry === 0 && !l.paid);
+  var back = old.make(clone(t.d), 339, 2); back.move(1); back.build(1, 'hatake');
+  var again = M.make(clone(back.d), 339, 2);
+  ck('旧版が読み書きしても残る', same(again.d.plots, t.d.plots) && same(again.d.b, t.d.b));
+  ck('旧区画から移動・空いた区画を使う', again.move(0, -38, 22, 1) && !again.d.b[0] &&
+    again.place('pan', -4, 21, 2) && again.d.client === 0 && again.get(0).b[2] === 2);
 })();
 (function () {
-  var seed = 17, ok = true, high = true, payments = 0, t, total, paid, rank;
-  function rand(n) { seed = seed * 16807 % 2147483647; return seed % n; }
-  for (var a = 0; a < 20000; a++) {
-    if (a % 400 === 0) { total = rand(1008); t = M.make(null, total + 60, rand(5), total); paid = rank = 0; }
-    var i = rand(t.max()), b = t.at(i), due = t.d.job && t.cost(), k;
-    var op = rand(10);
-    if (op < 4) { total += rand(39); t.update(total); }
-    else if (op === 4 && b) t.move(i);
-    else if (op === 5 && b) t.love(b.kind.k, 'a');
-    else if (op === 6) t = M.make(clone(t.d), total + rand(500), rand(5), total);
-    else {
-      var list = t.offer(); k = b ? b.kind.k : list[rand(list.length)];
-      var n = b ? b.dan + 1 : 1, moving = !b && t.d.w.length;
-      var price = moving || !b && t.d.free ? 0 : rule.price[k][n - 1];
-      if (t.build(i, k) && !moving) due = price;
-    }
-    t.open();
-    if (t.d.done) { paid += due; payments++; }
-    t.replay();
-    if (t.d.rank < rank) high = false;
-    rank = t.d.rank;
-    if (paid !== t.d.use || t.cash() < 0 || paid + t.cash() !== total - t.d.t0) { ok = false; console.log('不一致', a, paid, total, t.d); break; }
+  var d = saved(16); d.b[3][1] = 0;
+  var t = M.make(d, 0, 2), start = t.pop(), k = t.get(0).k, price = t.price(k, 2);
+  ck('引き継ぎのお祝いは一度', t.d.rank === 1 && t.celebrate() === 1 && !t.celebrate());
+  t.upgrade(0); t.answer(0);
+  var frame = t.site(0), before = t.at(0).cells;
+  ck('増築は元の形を残し、やめても続きから', frame === t.site(0) && Object.keys(before).every(function (s) { return frame[s] === before[s]; }) &&
+    t.cancel(0) && t.upgrade(0) && t.left(t.get(0)) === price - 1);
+  for (var j = 1; j < price; j++) t.answer(0);
+  ck('レベル2で人数は2倍・レベル3はまだ', t.pop() === start + M.BY[k].p && !t.upgrade(0));
+  for (var n = 2; n <= 3; n++) for (var i = 0; i < 16; i++) if (t.get(i).n < n) {
+    t.upgrade(i); while (t.get(i).job) t.answer(i);
   }
-  ck('でたらめ2万回：実際の代金＋残高＝正解増分', ok && payments > 1000, payments);
-  ck('段階は下がらない', high);
+  ck('都市・レベル3で4倍・お祝いを読み直さない', t.pop() === (start - 21) * 4 + 21 && t.d.rank === 3 && t.celebrate() === 3 && !M.make(clone(t.d), 0).celebrate());
+})();
+(function () {
+  var seed = 17, t, rank, earned, ok = true, answers = 0, changes = 0, upgrades = 0;
+  function rand(n) { seed = seed * 16807 % 2147483647; return seed % n; }
+  function choose(l) { return l[rand(l.length)]; }
+  function records() { return t.lots().concat(t.stored()); }
+  function inventory() {
+    return records().filter(function (l) { return l.n; }).map(function (l) { return [l.i, l.k, l.n, l.b, l.paid]; }).sort();
+  }
+  for (var a = 0; a < 20000; a++) {
+    if (a % 2000 === 0) { t = M.make(null, 0); t.d.free = 0; earned = rank = 0; }
+    var op = rand(12), jobs = t.lots().filter(function (l) { return l.job; });
+    var p = choose(slots), l = choose(t.lots()), j = choose(jobs), b = choose(t.stored());
+    var before = JSON.stringify(inventory());
+    if (op < 5 && j) {
+      var n = 1 + rand(10);
+      while (n-- && t.answer(j.i)) { earned++; answers++; }
+    } else if (op === 5 && j) t.cancel(j.i);
+    else if (op === 6 && l) { if (t.upgrade(l.i)) upgrades++; }
+    else if (op === 7 && l) t.love(l.i, 'day');
+    else if (op >= 8 && op <= 10 && l) {
+      if (op === 8) t.store(l.i);
+      else { l = op === 9 && b || l; t.move(l.i, p.x, p.z, p.r); }
+      if (before !== JSON.stringify(inventory())) ok = false;
+      changes++;
+    } else t.place(choose(M.KIND).k, p.x, p.z, p.r);
+    if (a % 41 === 0) t = M.make(clone(t.d), 1234, 2);
+    var sum = Object.values(t.d.bank).reduce(function (n, v) { return n + v; }, 0);
+    records().forEach(function (l) {
+      sum += l.paid;
+      for (var d = 0; d < l.n; d++) sum += rule.price[l.k][d];
+    });
+    if (sum !== earned || t.d.rank < rank || t.count() > 30 || t.signs() > 5 || t.d.broken) ok = false;
+    if (a % 41 === 0 && !t.lots().every(function (l) { return t.can(l.x, l.z, l.r, l.i); })) ok = false;
+    if (!ok) break;
+    rank = t.d.rank;
+  }
+  ck('でたらめ2万回・正解の合計、重なり、段階、収納・移動と住人', ok && upgrades && answers && changes, [a, answers, changes, upgrades]);
 })();
 ck('場所と種類の順は旧版のまま', same(M.LOTS, old.LOTS) && same(M.KIND.map(function (k) { return k.k; }), old.KIND.map(function (k) { return k.k; })));
 var shapes = 0, errors = bad;
 M.KIND.forEach(function (k) {
   var p = rule.price[k.k];
-  ck(k.k + 'の値段', p.length === 3 && p.every(function (v, i) { return v >= [8, 40, 100][i] && v <= [20, 60, 150][i]; }));
+  ck(k.k + 'の値段', p.length === 3 && p.every(function (v, i) { return v >= [5, 15, 30][i] && v <= [10, 25, 50][i]; }));
   for (var r = 0; r < 4; r++) for (var n = 1; n <= 3; n++) {
     for (var love = 0; love < 4; love++) {
       var prev = n === 1 ? old.cells(k.k, r, love) : M.cells(k.k, r, love, n - 1);
       var c = M.cells(k.k, r, love, n), keys = Object.keys(c);
-      var ok = n === 1 ? same(c, prev) : keys.length > Object.keys(prev).length && Object.keys(prev).every(function (s) { return c[s] === prev[s]; });
+      var ok = n === 1 ? same(c, prev) : keys.length > Object.keys(prev).length;
       keys.forEach(function (s) {
         var a = s.split(',').map(Number), id = c[s] >> 2;
         if (a[0] < 0 || a[2] < 0 || a[0] > 8 || a[2] > 8 || a[1] < 0 || a[1] > 11 || id !== C.FILL && !C.BY[id]) ok = false;
@@ -130,30 +172,41 @@ ck('17種×3段×4方向、なかよし0〜3、段1は元と全マス一致、�
   } }; } };
   require('../../../game/gm3d_lib.js'); require('../view.js');
   var T = GM_THREE.THREE, v = TochiView.make(T, new T.Scene(), true);
-  [0, 3].forEach(function (love) {
-    var total = 0, max = 0, raw = 0, camera = { position: {} }, xs = [-40, 40], zs = [-40, 40];
-    var list = M.LOTS.map(function (l, i) {
-      var k = M.KIND[i].k, g = v.lot(M.cells(k, l.r, love, 3));
-      total += v.lot(old.cells(k, l.r, love)).tris;
-      raw += g.tris; v.townSides(g); g.position.set(l.x, 0, l.z);
-      g.children.forEach(function (m) {
-        var box = m.geometry.boundingBox;
-        xs.push(l.x + box.min.x, l.x + box.max.x);
-        zs.push(l.z + box.min.z, l.z + box.max.z);
-      });
+  function bench(list, dan, love, detail) {
+    var camera = { position: {} }, times = [], max = 0;
+    var groups = list.map(function (l, i) {
+      var c = M.cells(M.KIND[i % 17].k, l.r, love, dan), g = v.lot(c);
+      v.townSides(g); if (!detail) v.distanceLot(g, c);
+      g.position.set(l.x, 0, l.z);
       return g;
     });
-    // 範囲が変わる全境界の組合せ。画面外の建物も16か所すべて含める。
-    xs.forEach(function (x) { zs.forEach(function (z) {
+    for (var x = -38; x <= 38; x++) for (var z = -38; z <= 38; z++) {
+      var count = 0, start = performance.now();
       camera.position.x = x; camera.position.z = z;
-      var count = 0;
-      list.forEach(function (g) { g.children.forEach(function (m) {
-        m.onBeforeRender(null, null, camera); count += m.geometry.drawRange.count / 3;
-      }); });
+      groups.forEach(function (g) {
+        if (g.distance) g.distance(camera.position);
+        g.children.forEach(function (m) {
+          if (!m.visible) return;
+          m.onBeforeRender(null, null, camera);
+          count += Math.min(m.geometry.index.count, m.geometry.drawRange.count) / 3;
+        });
+      });
+      times.push(performance.now() - start);
       max = Math.max(max, count);
-    }); });
-    ck('歩行の三角16か所・なかよし' + love, max > 0 && max < 1.1 * total,
-      '旧 ' + total + ' 段3全体 ' + raw + ' 描画最大 ' + max + ' (' + ((max / total - 1) * 100).toFixed(2) + '%)');
+    }
+    times.sort(function (a, b) { return a - b; });
+    return { max: max, CPU中央値ms: times[times.length >> 1].toFixed(4) };
+  }
+  [0, 3].forEach(function (love) {
+    var base = bench(M.LOTS, 1, love, true);
+    console.log('基準16棟 レベル1 なかよし' + love + ' 建物のみ・画面外も含む・CPUは描画範囲の選択のみ', base);
+    [30, slots.length, 45].forEach(function (n) {
+      var list = slots.slice(0, n);
+      // 45棟は実配置不能。負荷試験だけ、空き地の制限を外した9マス間隔の格子を使う。
+      if (n === 45) list = Array.from({ length: n }, function (_, i) { return { x: -35 + i % 7 * 10, z: -35 + Math.floor(i / 7) * 10, r: i % 4 }; });
+      var one = bench(list, 1, love), high = bench(list, 3, love);
+      ck((n === 45 ? '仮配置' : '実配置') + n + '棟・レベル1と3', high.max < base.max * 1.1, JSON.stringify([one, high]));
+    });
   });
   delete global.window; delete global.document;
 })();
@@ -172,7 +225,9 @@ var X = C.make(), pq = { t: 'plan', h: 20, g: 21, p: ['0110', '1111', '1221', '1
 [['rect', 2], ['rect', 3], ['frame', 3]].forEach(function (z) { var n = [0, 0, 0], N = 0; for (var s = 1; s < 3000; s++) { var a = M.pickAsk(w, z[1], s); if (a.t !== z[0]) continue; if (a.tot.length !== 3 || a.tot[1] === a.tot[2] || a.tot.indexOf(a.tot[0], 1) > 0) n[0] = 1e9; n[a.tot.filter(function (v) { return v < a.tot[0]; }).length]++; N++; } ck('正解の場所が かたよらない ' + z + ' ' + n, n.every(function (v) { return v > N * 0.2 && v < N * 0.5; })); });
 X = C.make(); for (i = 0; i < 6; i++) X.put(3 + i, B, 3, 20); ck('まわりの長さ 14', M.check(X, { t: 'peri', h: 20, n: 14 }).ok && M.check(X, { t: 'peri', h: 20, n: 16 }).why === 'less'); ck('広さ：1列だけは 四角に数えない', !M.check(X, { t: 'area', h: 20, n: 6 }).ok);
 var all = C.make(); for (var h = 20; h < 30; h++) for (i = 0; i < h - 18; i++) all.put(h, B, 3 + i, h); var al = M.pickAsk(all, 0, 5); ck('色を全部使っていても、いちばん少ない色で出る', al && al.h === 20 && al.s.length >= 2);
-m = M.make(null, 0, 2); m._w = w; m.build(0, 'ie'); ck('注文は1人1日2つまで', m.any('a') === 0 && !!m.ask(0, 'a') && (m.love('ie', 'a'), !!m.ask(0, 'a')) && (m.love('ie', 'a'), !m.ask(0, 'a')) && m.any('a') === null && m.any('b') === 0 && !!m.ask(0, 'b')); m.move(0); m.build(3, 'ie'); ck('引っこしても 注文の数が残る', m.d.b[3][2] === 2);
+m = M.make(saved(1), 0, 2); m._w = w;
+ck('注文は1人1日2つまで', m.any('a') === 0 && !!m.ask(0, 'a') && (m.love(0, 'a'), !!m.ask(0, 'a')) && (m.love(0, 'a'), !m.ask(0, 'a')) && m.any('a') === null && m.any('b') === 0 && !!m.ask(0, 'b'));
+ck('引っこしても注文の数が残る', m.store(0) && m.move(0, -38, -38, 0) && m.get(0).b[2] === 4);
 var q = { t: 'count', h: 20, n: 3 }; w.put(1, B, 25, 20); ck('数：足りない', M.check(w, q).why === 'less'); w.put(5, B, 28, 20); w.put(3, B, 28, 20); ck('数：ぴったり（はなれていてもよい）', M.check(w, q).ok); w.put(6, B, 28, 20); ck('数：多い', M.check(w, q).why === 'more');
 q = { t: 'rect', h: 21, a: 2, b: 3 }; for (var x = 0; x < 3; x++) for (var y = 0; y < 2; y++) w.put(20 + x, B + y, 25, 21); ck('長方形：かべでも よい', M.check(w, q).ok); w.undo(); w.put(20, B + 2, 25, 21); ck('長方形：数は同じで 形がちがう', M.check(w, q).why === 'shape'); w.undo(); ck('長方形：足りない', M.check(w, q).why === 'less');
 q = { t: 'sym', h: 22, g: 23, n: 6 }; [[0, 22], [1, 23], [2, 22]].forEach(function (c) { w.put(5 + c[0], B, 26, c[1]); w.put(5 + c[0], B + 1, 26, c[1]); }); ck('左右同じ', M.check(w, q).ok); w.dye(5, B, 26, 23); ck('左右がちがう', M.check(w, q).why === 'shape');

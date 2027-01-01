@@ -1,8 +1,8 @@
-// PLAYWRIGHT=… node asobu/test/machi_nedan_look.js . [写真の出力先]
+// PLAYWRIGHT=… node asobu/test/machi_nedan_look.js . [写真の出力先] 1080x810
 // 通信は全リクエストをファイルに置き換える。実際の記録は読まない。
 'use strict';
 const fs = require('fs'), path = require('path'), pw = require(process.env.PLAYWRIGHT || 'playwright');
-const root = path.resolve(process.argv[2] || '.'), out = path.resolve(process.argv[3] || 'shots/machi_nedan');
+const root = path.resolve(process.argv[2] || '.'), out = path.resolve(process.argv[3] || 'shots/machi_nedan_r4');
 const M = require('../tochi/machi.js'), rule = require('../data/rules.json').machi;
 const mime = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp' };
 let bad = 0;
@@ -22,7 +22,7 @@ async function run(browser, size) {
     if (file.endsWith('/tochi/index.html')) body = body.toString().replace('<body>', '<body><script>window.TOWN=' +
       JSON.stringify(town) + ';window.POWER=window.TANE=' + tane + ';</script>');
     // 撮影時だけ、候補の絵と同じ関数で3段を並べる。
-    if (file.endsWith('/tochi/tochi.js')) body = body.toString().replace('root.Tochi.now = {', 'root.Tochi.now = { shotThumb: thumb,');
+    if (file.endsWith('/tochi/tochi.js')) body = body.toString().replace('root.Tochi.now = {', 'root.Tochi.now = { shotThumb: thumb, get stats() { return ren.info; },');
     return route.fulfill({ body, contentType: mime[path.extname(file)] || 'application/octet-stream' });
   });
   async function shot(name) {
@@ -43,53 +43,74 @@ async function run(browser, size) {
     await p.waitForFunction(() => window.Tochi && Tochi.now && Tochi.now.walk() && !document.querySelector('.tc-load'), null, { timeout: 60000 });
     await p.evaluate(() => {
       window.calls = [];
-      Tochi.now.toi(b => { window.calls.push(b); return null; });
+      Tochi.now.toi(b => { window.calls.push(b.machi); if (b.machi) b.credit(); return { ok: true }; });
       const a = Tochi.now.walk(), f = TochiMachi.front(TochiMachi.LOTS[0]);
-      a.player.put(f[0], 0.02, f[1] - 1); a.cam.snap(Math.PI);
+      a.player.put(f[0], 0.02, 18); a.cam.snap(Math.PI);
     });
-    await p.waitForSelector('.tc-act:not([hidden]),.tc-machie');
+    await p.waitForSelector('.tc-r4open:not([hidden])');
   }
   const pick = i => p.click('.tc-ov [data-i="' + i + '"]');
   const read = () => p.evaluate(() => window.TOWN);
-  try {
-    await enter({ v: 1, p0: 380, b: { 1: ['ie', 2] }, w: [], q: null }, 380);
-    await p.click('.tc-act'); await p.waitForSelector('.tc-machie .big');
-    check('候補3つ', await p.locator('.big .tc-nedan').count() === 3);
-    await shot('01_candidates'); await pick(0);
-    await p.waitForSelector('.tc-machie .pc.tc-danpic');
-    const initial = await read(), price = rule.price.hatake[0];
-    check('建てかけ0', initial.job.k === 'hatake' && !initial.use && !initial.b[0]);
-    check('5さいはかな', !small || !/[一-龥]/.test(await p.locator('.tc-machie').innerText()));
-    await shot('02_zero'); await pick(0);
-    await p.waitForFunction(() => window.calls.length === 1);
-    check('押すと材料の問題', await p.evaluate(() => window.calls[0].atsu === 1));
-    await shot('03_zero_walk');
-    await enter(initial, 380 + price / 2);
-    await p.waitForSelector('.tc-machie .pc.tc-danpic');
-    await p.waitForTimeout(1500); await shot('04_half');
-    check('足りない数', (await p.locator('.tc-machie p').innerText()).includes('あと' + price / 2));
-    await pick(1); await shot('05_half_walk');
-    await enter(await read(), 380 + price + 2);
-    await p.waitForSelector('.tc-machie .pc.tc-danpic');
-    await p.click('.tc-machie .pc canvas'); await shot('06_built');
-    const result = await read();
-    check('完成とあまり', result.b[0][0] === 'hatake' && result.use === price && !result.job && tane - result.t0 - result.use === 2);
-    await pick(0); await shot('07_built_walk');
-    for (let rank = 1; rank <= 3; rank++) {
-      const d = { v: 1, p0: 380, x: 70, b: {}, w: [], q: null };
-      M.LOTS.forEach(l => { d.b[l.i] = [M.KIND[l.i].k, rank === 3 ? 2 : 0]; });
-      const t = M.make(d, 380, 2, 380);
-      M.LOTS.forEach(l => { t.d.dan[d.b[l.i][0]] = rank; });
-      await enter(t.d, 380); await p.waitForSelector('.tc-machie .tc-face');
-      check('お祝い ' + rank, (await read()).fete === rank);
-      await p.evaluate(() => Promise.all(Array.from(document.querySelectorAll('.tc-machie img'), i => i.decode())));
-      await shot('08_fete_' + rank); await pick(0);
-      if (rank === 1) {
-        await p.click('.tc-act'); await shot('09_talk');
-        await p.locator('.tc-machie .c button').filter({ hasText: 'きくする' }).click();
-        await shot('10_upgrade'); await pick(0); await shot('11_extension');
-        check('段1を残して段2へ', (await read()).job.n === 2 && (await read()).b[0][0] === 'ie');
+  async function grass(x, z) {
+    const r = await p.locator('.tc-r4>canvas').boundingBox(), scale = Math.min(r.width / 99, r.height / 84);
+    const cs = 20 / Math.hypot(6, 20), sn = cs * 0.3, pitch = 28 / Math.hypot(28, 20, 6);
+    await p.mouse.click(r.x + r.width / 2 + (x * cs - z * sn) * scale, r.y + r.height / 2 + (x * sn + z * cs) * scale * pitch);
+  }
+  async function frames(label) {
+    const result = await p.evaluate(async () => {
+      const intervals = [], triangles = [], a = Tochi.now.walk();
+      let last = 0;
+      for (let i = 0; i < 85; i++) {
+        const t = await new Promise(requestAnimationFrame);
+        if (i >= 25) { intervals.push(t - last); triangles.push(Tochi.now.stats.render.triangles); }
+        last = t; a.pad.x = 0.7;
       }
+      a.pad.x = 0;
+      intervals.sort((a, b) => a - b);
+      return { medianMs: intervals[30], p95Ms: intervals[56], triangles: Math.max(...triangles) };
+    });
+    console.log(size, label, result);
+  }
+  try {
+    const start = M.make({ v: 1, b: { 1: ['ie', 2] }, w: [], p0: 380, k2: 1, free: 0, rank: 1, fete: 1 }, 380, 2);
+    await enter(start.d, 380);
+    await shot('00_walk');
+    await p.click('.tc-r4open');
+    check('17種類と道', await p.locator('.tc-r4 footer button').count() === 18);
+    await shot('01_candidates');
+    await p.click('[data-kind=pan]');
+    await grass(0, 0);
+    const build = p.locator('.tc-r4 section button').nth(5);
+    check('赤', await build.isDisabled()); await shot('02_red');
+    await grass(-25.5, 25.5);
+    check('緑', await build.isEnabled()); await shot('03_green');
+    await build.click(); await p.waitForSelector('.tc-machie');
+    await shot('04_zero');
+    check('5さいはかな', !small || !/[一-龥]/.test(await p.locator('.tc-machie').innerText()));
+    for (let i = 1; i <= 10; i++) {
+      await pick(0); await p.waitForSelector('.tc-machie');
+      if (i === 5 || i === 10) { await p.waitForTimeout(850); await shot(i === 5 ? '05_half' : '06_built'); }
+    }
+    check('10問で完成', (await read()).plots[16].n === 1);
+    await pick(0); await grass(-25.5, 25.5); await pick(0);
+    await shot('07_upgrade'); await pick(1);
+    await p.click('[data-kind=road]'); await p.locator('.tc-r4 section button').nth(2).click();
+    await pick(0); await pick(0);
+    await grass(25, 25); await shot('08_road');
+    for (const n of [16, 30]) {
+      const d = { v: 1, b: {}, w: [], k2: 1, free: 30, rank: 3, fete: 3 };
+      if (n === 16) M.LOTS.forEach(l => { d.b[l.i] = [M.KIND[l.i].k, 0]; });
+      const t = M.make(d, 380, 2);
+      if (n === 30) {
+        for (let z = -38; z <= 29; z++) for (let x = -38; x <= 29; x++) for (let r = 0; r < 4; r++)
+          if (t.place(M.KIND[t.count() % 17].k, x, z, (r + 2) % 4)) break;
+        for (const l of t.lots()) for (let j = 0; j < 2; j++) {
+          t.upgrade(l.i); while (l.job) t.answer(l.i);
+        }
+      }
+      await enter(t.d, 380);
+      await frames(n + '棟');
+      if (n === 30) { await p.click('.tc-r4open'); await shot('10_limit'); }
     }
     for (let i = 0; i < M.KIND.length; i++) {
       const visible = await p.evaluate(i => {
@@ -103,7 +124,7 @@ async function run(browser, size) {
         box.appendChild(row);
         for (let n = 1; n <= 3; n++) {
           const pic = Tochi.now.shotThumb(k.k, n, 0, 1), item = document.createElement('div');
-          item.textContent = 'だん ' + n;
+          item.textContent = 'レベル' + n;
           pic.style.cssText = 'display:block;margin:auto;width:min(29vw,300px);height:auto';
           if (innerWidth < 500) pic.style.width = 'min(55vw,26vh)';
           item.appendChild(pic); row.appendChild(item);
@@ -120,7 +141,7 @@ async function run(browser, size) {
   fs.mkdirSync(out, { recursive: true });
   const browser = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   try {
-    for (const size of ['1080x810', '390x780']) {
+    for (const size of [process.argv[4] || '1080x810']) {
       try { await run(browser, size); } catch (e) { console.error('NG', size, e); bad++; }
     }
   } finally { await browser.close(); }

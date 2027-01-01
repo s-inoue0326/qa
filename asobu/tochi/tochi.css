@@ -167,3 +167,42 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
 .tc-buro u{display:none;position:absolute;right:-42px;top:-4px;width:42px;height:42px;border-radius:50%;background:#2f86e8;border:3px solid #fff;box-shadow:0 2px 4px #0006;place-items:center;text-decoration:none}
 .tc-buro u svg{width:28px;height:28px}
 .tc-buro.chika u{display:grid}
+
+/* 町をつくる。歩行中の十字キーと右下の操作には重ねない。 */
+.tc .tc-g[hidden],.tc:not(.walk) .tc-r4area,.tc:not(.walk) .tc-r4open,
+.tc:is(.deep,.umie,.tabi,.out) :is(.tc-r4area,.tc-r4open){display:none}
+.tc-r4area,.tc .tc-r4open{position:absolute;z-index:2;left:calc(9px + var(--l));top:calc(10px + var(--t));background:#fff8e6;border-radius:12px;padding:5px;text-align:center;font-size:13px}
+.tc-r4area{max-width:85px;pointer-events:none}
+.tc-r4area svg,.tc-r4open svg{width:28px;height:28px;display:block;margin:auto}
+.tc .tc-r4open{left:auto;right:calc(12px + var(--r));top:calc(152px + var(--t));background:#ffdc64;font-size:17px;min-width:118px;padding:6px 12px}
+.tc-r4open svg{width:40px;height:40px}
+.tc-r4{position:absolute;inset:0;z-index:5;background:#c2ebf6;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-columns:minmax(0,1fr);padding:var(--t) var(--r) var(--d) var(--l);touch-action:none}
+.tc-r4>canvas{width:100%;height:100%;touch-action:none;display:block}
+.tc-r4 header,.tc-r4 section,.tc-r4 footer{display:flex;align-items:center;gap:6px;padding:7px 10px 10px;background:#fff1cf;text-align:center}
+.tc-r4 header{border-bottom:3px solid #704c2b}
+.tc-r4 header b{flex:1;font-size:19px}
+.tc-r4 section{justify-content:center;flex-wrap:wrap;border-top:3px solid #704c2b;min-height:66px}
+.tc-r4 button{min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;padding:3px;flex:none;gap:4px}
+.tc-r4 svg{width:25px;height:25px;flex:none}
+.tc-r4 button:disabled{background:#ffd4c4}
+.tc-r4 header button:first-child,.tc-r4 section button:nth-child(6):enabled{background:#ffce46}
+.tc-r4 footer{overflow-x:auto;touch-action:pan-x;background:#bc8854;overscroll-behavior:contain}
+.tc-r4 footer button{width:clamp(70px,7vw,96px);display:block;line-height:1.2;touch-action:pan-x;padding-bottom:6px}
+.tc-r4 footer canvas{display:block;width:100%;height:auto;pointer-events:none}
+.tc-r4 footer button.on{border-color:#873808;background:#ffda51}
+.tc-r4 footer button[data-i]{background:#c0f1e9}
+.tc-machie .tc-two>canvas{max-width:38%;height:auto}
+.tc-machie .pc:is(canvas){width:min(190px,40vw);height:auto}
+@media(max-width:560px){
+  .tc-r4 header b{font-size:15px}
+  .tc-r4 section{font-size:14px;gap:5px;padding:5px 4px 9px}
+  .tc-r4 section button{min-width:39px}
+  .tc-r4 section button:last-child svg{display:none}
+  .tc-r4area{font-size:10px;max-width:73px}
+}
+@media(max-height:480px){
+  .tc-r4 footer canvas{width:42px;margin:auto}
+  .tc-r4 footer button{font-size:13px}
+  .tc-r4 section,.tc-r4 header,.tc-r4 footer{min-height:0;padding:3px 6px 6px}
+  .tc .tc-r4open{top:calc(70px + var(--t));font-size:14px}
+}
