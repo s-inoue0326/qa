@@ -53,7 +53,7 @@ label{display:flex;gap:12px;align-items:center;background:#22397a;border-radius:
       var r = await Promise.all([H.call('bkGet', [x.bk.id]).then(H.unpack), packs(), wipe(), fresh()]), d = r[0], v = ((d.kids || []).filter(function (k) { return k[0] === x.who; })[0] || [])[1]; if (!v || !v.hero) throw new Error('この子の記録が、まだ届いていません'); if (!r[2]) throw new Error('前のお試しを片付けられません。ほかのタブのお試しを閉じてください');
       if ($('j').checked) { var m = v.mt = v.mt || { left: 0, g: {}, v: 2 }; m.left = Math.max(0, m.left || 0) + 1800; m.top = m.left; m.d = day(); delete m.end; }   // enkaku.js の jikan と同じ足し方
       await fill('kids_save', 'save', [[x.who, v]]); await fill('kids_kiroku', 'log', (d.kir || []).filter(function (k) { return String(k[0]).split('|')[0] === x.who; })); if (r[1]) await fill('kids_pack', 'p', [['mine', r[1]]]);
-      Object.keys(d.ls || {}).forEach(function (k) { if (/^qa_piano/.test(k)) ses.setItem(PRE + 'L_' + k, d.ls[k]); });
+      Object.keys(d.ls || {}).forEach(function (k) { if (/^qa_piano|^kids_kyoku$/.test(k)) ses.setItem(PRE + 'L_' + k, d.ls[k]); });
       $('m').hidden = true; $('re').hidden = false; $('t').textContent = x.label + '（' + x.bk.at.slice(5) + ' までの写し）記録には入りません';
       fr = document.createElement('iframe'); fr.title = 'お試しのゲーム'; fr.allow = 'camera; microphone; autoplay; screen-wake-lock; accelerometer; gyroscope'; fr.addEventListener('load', look); fr.src = './'; document.body.append(fr);
     } catch (e) { await wipe(); $('m').hidden = false; $('re').hidden = true; say('始められませんでした（' + H.why(e) + '）。もう一度押してください。'); document.querySelectorAll('.k').forEach(function (b) { b.disabled = false; }); }

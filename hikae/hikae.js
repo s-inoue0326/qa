@@ -34,6 +34,7 @@
   async function collect() {
     var ls = {}, i, k;
     for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i); if (MINE.test(k) && !SECRET.test(k)) ls[k] = localStorage.getItem(k); }
+    k = localStorage.getItem('kids_kyoku'); if (k) ls.kids_kyoku = k;   // この端末だけに届いた教本の曲。親の「お試し」で、同じ曲を出すため（戻す時は書かない）
     // あそぶの1問ごとの記録（kids_kiroku、鍵は「番号|日付|時こく」）は、新しい120日分だけ入れる（送る量が大きくなりすぎないように）
     var kir = await dump('kids_kiroku', 'log'), t = new Date(Date.now() - 120 * 864e5), from = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
     if (kir) kir = kir.filter(function (r) { return String(r[0]).split('|')[1] >= from; });
