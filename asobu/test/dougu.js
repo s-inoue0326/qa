@@ -19,6 +19,7 @@ var R = require(D + 'data/rules.json'), G = require(D + 'js/engine.js'), C = req
   s = mk(); B = bt(s); B.saved = 1; B.hero.hp = Math.round(H * .6); eq(kn(s, B), 'kab/pot', '助けられた後'); X.dasu(s, B, { k: 'kab' }); B.saved = 2; eq(kn(s, B), '', '助けの話は 1回の戦いで1回'); s.pot = 0; s.tool.big = 0; B = bt(s); B.saved = 1; eq(kn(s, B), 'kab0/', '薬が無い時');
   // 言葉：声はかなだけ（小さい子に漢字を見せない）、続けて同じ文にならない
   Object.keys(X.SAY).forEach(function (k) { X.SAY[k].forEach(function (a) { if (/[一-龠]/.test(a[1] + a[2])) ng('小さい子の文に漢字', k, a[1], a[2]); }); }); s = mk(); if (X.bun(s, { k: 'hp' }).t === X.bun(s, { k: 'hp' }).t) ng('同じ文が続く');
+  R.tools.list.forEach(function (t) { if (!t.kn || !t.kt || /[一-龠]/.test(t.kn + t.kt)) ng('小さい子の道具の名前・文（kn・kt）', t.id); });
   eq([0, 1, 2, 3, 7, 30].map(function (m) { return kosu(m).join(''); }).join(), ',1,12,13,135,13510', 'まとめ買いの数');
 })();
 if (process.env.ONLY) { console.log(bad ? 'NG ' + bad : 'ok 計算'); process.exit(bad ? 1 : 0); }

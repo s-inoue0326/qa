@@ -1,4 +1,5 @@
 // 遊びの途中の問題が出ている時も、「もどる」と、困った事を知らせる「！」が、指で本当に押せるか（本人 2026-12-29「戻るが押せないし、びっくりマークも押せません」）。node asobu/test/modoru_toi.js . [写真]   G=島などのid  WHO=5歳|小2  VP=1024x650
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3];
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };

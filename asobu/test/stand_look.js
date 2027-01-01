@@ -1,4 +1,5 @@
 // 道に立つ子の見た目と、話しかけた時の名前。node asobu/test/stand_look.js <qaフォルダ> [写真の出力先] [大きさ]
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_stand'; fs.mkdirSync(OUT, { recursive: true });
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }; let ng = 0;
 // その子のそばで、立てるマス（置いた場所が通れないと、出発地点に戻されて同じ写真になる）

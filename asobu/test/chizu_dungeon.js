@@ -1,5 +1,6 @@
 // 地図（X）に「ダンジョン」の名札が出るか。中ボスがいて「次」の印がそちらへ付く間も、頼まれた所が分かるか
 // node asobu/test/chizu_dungeon.js <qaフォルダ> <写真の出力先> [1024x698,768x921 など]
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/chizu_dungeon', SIZE = (process.argv[4] || '1024x698,768x921,390x780,844x390').split(','), bad = 0; fs.mkdirSync(OUT, { recursive: true });
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 function is(t, a, b) { if (JSON.stringify(a) === JSON.stringify(b)) return console.log('ok', t); bad++; console.log('NG', t, JSON.stringify(a), '≠', JSON.stringify(b)); }

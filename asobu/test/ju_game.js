@@ -1,5 +1,6 @@
 // 10の どうじょうとゲームのつなぎ。 node asobu/test/ju_game.js <qaフォルダ> [写真の出力先]（SIZES=810x1010,…　KIND=mise,kuri,yame,kakunin,nokori,yomikomi）
 // 見る物：決まり（1日10問・合格2回・3日後と2週間後・さそい方の切り替え・経験値）／先生から入って合格 → ごほうび → きょうは終わり／宿題の引き算で2回まちがえる → 10の箱 → 同じ問題へもどる／途中でホーム・夜の終わり／おうちの方への切り替え
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 process.env.IN = '1'; var fs = require('fs'), path = require('path'), http = require('http'), Rules = require('../js/engine.js'), Core = require('../js/core.js'), Ky = require('../js/kyouka.js'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 function is(k, a, b) { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; console.log('NG', k, JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); } }
 var J = function (f) { return JSON.parse(fs.readFileSync(ROOT + '/asobu/' + f)); }, RU = J('data/rules.json'), C = Core.make(RU, Rules, J('data/town.json'), Ky), s, D = '2026-12-31', i;

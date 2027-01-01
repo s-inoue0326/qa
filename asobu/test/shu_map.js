@@ -1,5 +1,6 @@
 // 歩いて行ける 家族の街（js/shu_map.js）の点検。計算（広がり方・階・人口・入口・戦いの道）は node asobu/test/shu_map.js だけで動く
 // 画面：SIZES=1024x690 N=1,7,13 PLAYWRIGHT=… node asobu/test/shu_map.js <qaフォルダ> <出力先>
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 var fs = require('fs'), path = require('path'), http = require('http'), M = require('../js/shu_map.js'), GF = require('../js/field.js'), bad = 0, F0 = JSON.parse(fs.readFileSync(__dirname + '/../data/field.json'));
 var KIND = ['ie', 'mise', 'kouen', 'eki', 'pan', 'ike', 'gakko', 'ie2', 'hatake', 'tosho', 'mansion', 'fusha', 'byoin', 'tokei', 'shiro'], MON = ['k061', 'k200', 'k040', 'k102', 'k006', 'k185', 'k018'];
 function ck(k, ok, v) { if (!ok) bad++; console.log((ok ? 'ok ' : 'NG ') + k + (v == null ? '' : ' ' + JSON.stringify(v))); }
