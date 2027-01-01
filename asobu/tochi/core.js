@@ -78,7 +78,11 @@
     { id: 151, k: 'oya_dan', n: 'かいだん', g: 'ie', zai: 1, of: 'oya', kaidan: 1, s: [[0, 0, 0, 16, 5.33, 16, '', 24], [0, 5.33, 0, 16, 10.67, 10.67, '', 24], [0, 10.67, 0, 16, 16, 5.33, '', 24]] },
     { id: 152, k: 'oya_hashira', n: 'はしら', g: 'ie', zai: 1, of: 'oya', s: [[1, 0, 1, 15, 2.5, 15, '', 24], [3, 2.5, 3, 13, 13.5, 13, '', 24], [1, 13.5, 1, 15, 16, 15, '', 24]] },
     { id: 153, k: 'oya_arch', n: 'アーチ', g: 'ie', zai: 1, of: 'oya', s: arch() },
-    { id: 154, k: 'gomu', n: 'はねる ゴム', g: 'ie', zai: 1, hazumu: 1, t: 25 }
+    { id: 154, k: 'gomu', n: 'はねる ゴム', g: 'ie', zai: 1, hazumu: 1, t: 25 },
+    { id: 155, k: 'yukihana', n: 'ゆきの はな', g: 'ie', zai: 1, t: 27 },
+    { id: 156, k: 'shimo', n: 'しもばしら', g: 'ie', zai: 1, t: 28 },
+    { id: 157, k: 'fuyumi', n: 'ふゆの み', g: 'ie', zai: 1, t: 29 },
+    { id: 158, k: 'seihyo', n: 'あおい こおり', g: 'ie', zai: 1, t: 30 }
   ];
   function of(b) { return b ? b.of || b.k : ''; }                                 // 数える時の名前
   var BY = {}, KEY = {}; LIST.forEach(function (b) { BY[b.id] = b; KEY[b.k] = b; }); var FILL = 1023, BASEID = new Uint16Array(1024); LIST.forEach(function (b) { BASEID[b.id] = b.of ? KEY[b.of].id : b.id; });   // FILL＝たて2マス・奥へ2マスの物の、もう1つのマス
@@ -166,7 +170,7 @@
     };
     // もどす・やりなおす。その間に もう1つの世界（土地と地下）で同じ物を使っていたら、数が足りるか見る（足りなければ 何もしない。両方に同じ物が残ると、問題なしで増えてしまう）
     function others() { return all().reduce(function (n, w) { return w === X ? n : n + w.rev; }, 0); }
-    function lack(op, back) { if (op.o === others()) return null; var n = 0, m = {}, k; op.forEach(function (o) { var fl = o[0] < base * W * D, f = BY[o[back ? 2 : 1] >> 2], t = BY[o[back ? 1 : 2] >> 2]; if (!fl && basic(f)) n--; if (!fl && basic(t)) n++;   /* はじめの地面のマスは、ふつうのブロックだけ数えない。特別な材料は、left と同じく 床に使った分も数える */
+    function lack(op, back) { if (op.o === others() && !rule.traded) return null; var n = 0, m = {}, k; op.forEach(function (o) { var fl = o[0] < base * W * D, f = BY[o[back ? 2 : 1] >> 2], t = BY[o[back ? 1 : 2] >> 2]; if (!fl && basic(f)) n--; if (!fl && basic(t)) n++;   /* はじめの地面のマスは、ふつうのブロックだけ数えない。特別な材料は、left と同じく 床に使った分も数える */
       if (f) m[KEY[of(f)].id] = (m[KEY[of(f)].id] || 0) - 1; if (t) m[KEY[of(t)].id] = (m[KEY[of(t)].id] || 0) + 1; }); if (n > 0 && X.rest() < n) return 'brick'; for (k in m) if (m[k] > 0 && X.left(+k) < m[k]) return 'have'; return null; }
     function step(from, to, back) { var op = from[from.length - 1], w = op && lack(op, back); if (!op) return { ok: false }; if (w) return { ok: false, why: w }; to.push(from.pop()); return { ok: true, cells: run(op, back) }; }
     X.undo = function () { return step(past, later, true); }; X.redo = function () { return step(later, past); };

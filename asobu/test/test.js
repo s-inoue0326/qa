@@ -302,4 +302,27 @@ Object.keys(R.mode).forEach(function (hard) { ['random', 'normal'].forEach(funct
   (function () { var s = C.newSave(4), n; s.tochi = { eo: 1, e: { d: 'd1', l: ['heya5x4x3'] }, br: { b: 376 + 42, t: 0, s: null } }; n = C.bricks(s, 226 + 42) - 226 - 42; if (n !== 72) ng('当てた分を使った後 ' + n); s = C.newSave(4); s.tochi = { eo: 1, e: { d: 'd1', l: ['heya5x4x3'] }, br: { b: 376 + 42, t: 0, s: null } }; n = C.bricks(s, 226) - 226; if (n !== 72) ng('当てた分は残す ' + n); })();
   // 家：2けん目からは、材料のほかに 3問の正解がいる
   (function () { var s = C.newSave(5), l = R.monsters.filter(function (m) { return R.tiers[m.tier].home === 4 && !C.isKid(m.id); }), c = [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0]], i; C.TYPES.forEach(function (t) { s.bag[t] = 99; }); s.beaten[l[0].id] = s.beaten[l[1].id] = 1; if (C.homeLeft(s) || !C.build(s, l[0].id, c)) ng('はじめの家が 建たない'); if (C.homeLeft(s) !== 3) ng('石だけで 2けん目が建つ'); for (i = 0; i < 3; i++) C.solved(s, { right: true }); if (C.homeLeft(s) || !C.build(s, l[1].id, c)) ng('3問正解で 建たない'); if (C.homeLeft(s) !== 3 || s.digok !== 3) ng('家の正解の数え方 ' + [s.ieok, s.digok]); })();
+(function () {
+  var day = '2027-01-01', old = C.ieNow;
+  [false, 'ie', 'machi'].forEach(function (place) {
+    var s = C.newSave(4), r = { sub: 'pk', k: 'p260101a:0', step: 'p260101a', right: true, sec: 4 };
+    C.ieNow = function () { return place; }; C.owDay(s, day); s.coin = 100;
+    var e = C.subDone(s, r, day);
+    if (!e || s.coin !== (place ? 100 : 100 + R.pack.coin) || (r.coin || 0) !== (place ? 0 : R.pack.coin)) ng('紙とコイン ' + place);
+    var before = s.coin, g = C.sotoKo(s, 'mori', 'k013', { n: 1 }, day);
+    if (!g.mat || !g.n || (place ? g.coin || s.coin !== before : !g.coin || s.coin !== before + g.coin)) ng('外の戦い ' + place);
+    s.hero.over = C.need(s); before = s.coin; C.gift(s);
+    if (place ? s.coin !== before : s.coin <= before) ng('レベルを止めた時 ' + place);
+  });
+  var t = C.newSave(5), where = 'machi';
+  C.ieNow = function () { return where; };
+  var start = C.bricks(t, 0);
+  function solve(k) { C.solved(t, { k: k, right: true, step: 1 }, day); }
+  for (var i = 0; i < 5; i++) { solve('n' + i); solve('n' + i); }
+  if (t.tane !== 5 || t.machiOk !== 5 || C.zaiBox(t) || C.bricks(t, 0) !== start) ng('看板の5問と重複');
+  where = 'ie';
+  for (i = 0; i < 5; i++) { solve('n' + i); solve('n' + i); }
+  if (t.tane !== 5 || t.machiOk !== 5 || C.zaiBox(t) !== 1 || C.bricks(t, 0) !== start + R.zai.brick.per * 5) ng('土地は同じ5問を別に数える');
+  C.ieNow = old;
+})();
 console.log(bad ? 'NG ' + bad + '件' : 'OK'); process.exit(bad ? 1 : 0);
