@@ -345,7 +345,7 @@ main.idol{max-width:none;padding:0}.idb{display:flex;align-items:center;gap:14px
   }
   // 画面を離れたら、マイクを必ず止める。弾いていた分は残す
 function away() { var l = LA; if (idol()) ID.hush(); hush(); if (l) { gen++; return top(); } if (!mic && !cur) { gen++; if (busy >= 0) { busy = -1; top(); } return; } stash(); save(); cur = null; close(); top(); }
-  document.addEventListener('visibilitychange', function () { if (document.hidden) away(); }); addEventListener('pagehide', function () { OUT = true; away(); clearTimeout(ML); }); addEventListener('pageshow', function () { OUT = false; });   // ページを離れたら保存し直しを止める（後から来た古い画面が、新しい記録を上書きしないため）
+  document.addEventListener('visibilitychange', function () { if (document.hidden) away(); }); addEventListener('pagehide', function () { OUT = true; away(); clearTimeout(ML); }); addEventListener('pageshow', function (e) { OUT = false; if (e.persisted) location.reload(); });   // ページを離れたら保存し直しを止める。履歴でもどって来た画面は古い記録を持っているので、読み直してから使う（新しい記録を上書きしないため）
   top();
 })();
 </script></body></html>
