@@ -98,6 +98,8 @@ setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 240000
       await p.waitForSelector('.tcmd [data-y]'); is(z + ' ' + bk + '：始めは絵なし', [await has('.kko'), await has('.tcmd .kzm')], [0, 0]); await p.waitForTimeout(400); await type('18'); if (!await has('.kko')) await type('3'); await p.waitForSelector('.kko .kzc'); is(z + ' ' + bk + '：外れたら 絵と□2つ', await gyou(), [3, 18, 2, false]); await shot('ボス二');
       await kp('6'); await at(1); await kp('3'); await p.waitForFunction(function () { return window.__d; }); is(z + ' ' + bk + '：記録', await p.evaluate(function () { return [__d.right, __d.ezu, __kc]; }), [false, 1, [0, 1]]);
     }
+    // ふつうの箱：紙の形で もどった後に外しても、紙は もう一度 開かない
+    await kk(0, Object.assign({}, X.zenbu, AO)); await p.click('.kko [data-kk]'); await p.waitForTimeout(500); await type('5'); if (!await has('.tcmd .qn')) await type('5'); await p.waitForTimeout(700); is(z + ' 2つ：もどって外しても、紙は1回だけ', [await has('.kko'), await p.evaluate(function () { return !!window.__r; })], [0, false]);
     // いちばん多い 9こ×9まい
     await ask(X.ikutsu); await p.click('.tcmd .hd [data-kz]'); await p.waitForSelector('.kzo'); await osu(8); await shot('9まい'); await osu(1); await p.waitForSelector('.kzd .go'); await p.click('.kzt button'); is(z + ' もどるで閉じる', await has('.kzo'), 0); await p.close();
   }
