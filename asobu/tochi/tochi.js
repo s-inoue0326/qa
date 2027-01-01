@@ -1086,7 +1086,7 @@
       var scale, fit, width, height, cx, cy, zoom = TM.count() >= TM.rule.limit ? 1 : 1.21, dx = 0, dy = 0, drag = {}, gesture, lastCell, dirty;
       var cs = 20 / Math.hypot(6, 20), sn = cs * 0.3, pitch = 28 / Math.hypot(28, 20, 6), lift = Math.sqrt(1 - pitch * pitch);
       var kind, moving, target, partner, nearby, erase, direction = 0, layers = [], groundPic = document.createElement('canvas');
-      var mapTags = [], focus, beforeRoad, stone = V.mapTile(16), grass = V.mapTile(2), soil = V.mapTile(4), boards = {};
+      var mapTags = [], focus, beforeRoad, stone = V.mapTile(16), grass = V.mapTile(2), soil = V.mapTile(4), water = V.mapTile(17), dim = document.createElement('canvas'), boards = {};
       var hero = new Image();
       hero.onload = function () { if (panel.isConnected && fit) draw(); };
       hero.src = opt.face || BASE + '../img/boy/fudan_w0_idle.webp';
@@ -1158,7 +1158,12 @@
           var t = math.terrain(x, z), road = TM.fixed[x + ',' + z], a = (38 + x) * u, b = (38 + z) * u;
           if (road) { g.drawImage(stone, a, b, u, u); continue; }
           if (!t || t === 'home') g.drawImage(grass, a, b, u, u);
-          else if (t === 'umi') { g.fillStyle = '#57b6df'; g.fillRect(a, b, u, u); }
+          else if (t === 'umi') {
+            /* 池も草や道と同じブロックの模様。上と左の ふちを暗くして、1段 低く見せる */
+            g.drawImage(water, a, b, u, u); g.fillStyle = '#123e6a66';
+            if (math.terrain(x, z - 1) !== 'umi') g.fillRect(a, b, u, 8);
+            if (math.terrain(x - 1, z) !== 'umi') g.fillRect(a, b, 6, u);
+          }
           else g.drawImage(soil, a, b, u, u);
         }
         g.strokeStyle = '#896235'; g.lineWidth = 5; g.strokeRect(21 * u, 21 * u, 34 * u, 34 * u);
@@ -1173,20 +1178,20 @@
         width = map.clientWidth; height = map.clientHeight;
         var dpr = Math.min(2, root.devicePixelRatio || 1);
         map.width = width * dpr; map.height = height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        fit = Math.min(width / 97, height / 80); draw();
+        fit = Math.min(width / 97, height / 85); draw();
       }
       function magnify(k, p) {
         p = p || { x: width / 2, y: height / 2 };
         var old = zoom; zoom = clamp(zoom * k, 1, 12);
         dx = p.x - width / 2 - (p.x - cx) * zoom / old;
-        dy = p.y - height / 2 - (p.y - cy) * zoom / old;
+        dy = p.y - height / 2 - (p.y - cy) * zoom / old - 2.5 * fit * zoom;
         if (zoom === 1) dx = dy = 0;
         draw();
       }
       function draw() {
         scale = fit * zoom;
         dx = clamp(dx, -43 * scale, 43 * scale); dy = clamp(dy, -35 * scale, 35 * scale);
-        cx = width / 2 + dx; cy = height / 2 + dy;
+        cx = width / 2 + dx; cy = height / 2 + dy + 2.5 * scale;
         map.dataset.projection = [cx, cy, scale].join(',');
         ctx.clearRect(0, 0, width, height);
         ctx.save(); ctx.translate(cx, cy); ctx.transform(cs * scale, pitch * sn * scale, -sn * scale, pitch * cs * scale, 0, 0);
@@ -1200,7 +1205,7 @@
         });
         layers.forEach(function (l) {
           ctx.fillStyle = '#19382d58'; ctx.fillRect(l.x + 0.8, l.z + 0.8, 9, 9);
-          ctx.fillStyle = l.job ? '#e2bb79' : '#447d39'; ctx.fillRect(l.x, l.z, 9, 9);
+          ctx.fillStyle = focus && eligible(l) ? '#fff45c' : l.job ? '#e2bb79' : '#447d39'; ctx.fillRect(l.x, l.z, 9, 9);
         });
         ctx.restore();
         layers.forEach(function (l) {
@@ -1208,17 +1213,10 @@
           var pic = tilePic(l.k, l.n + Number(l.job), l.r, l.b[1], l.job ? l.paid / TM.cost(l) : 1, l);
           var lit = focus && eligible(l);
           ctx.shadowOffsetX = 0.4 * scale; ctx.shadowOffsetY = 0.6 * scale; ctx.shadowColor = '#20243888'; ctx.shadowBlur = 4;
-          if (lit) {
-            ctx.shadowColor = '#ffff58'; ctx.shadowBlur = 16;
-            ctx.drawImage(pic, p[0] - 9 * scale, p[1] - (9 + 4.5 * lift) * scale, scale * 18, scale * 18);
-          }
-          ctx.globalAlpha = l === moving || focus && !lit ? 0.35 : 1;
+          if (focus && !lit) pic = shade(pic);
+          ctx.globalAlpha = l === moving ? 0.35 : 1;
           ctx.drawImage(pic, p[0] - 9 * scale, p[1] - (9 + 4.5 * lift) * scale, scale * 18, scale * 18);
           ctx.globalAlpha = 1; ctx.shadowBlur = ctx.shadowOffsetX = ctx.shadowOffsetY = 0;
-          if (lit) {
-            ctx.beginPath(); ctx.ellipse(p[0], p[1], scale * 5.6, scale * 4.6, 0, 0, Math.PI * 2);
-            ctx.strokeStyle = '#fff864'; ctx.lineWidth = 3; ctx.stroke();
-          }
           if (l.job) {
             p[1] -= Math.min(14, 2.8 * scale);
             var key = TM.cost(l) + '/' + l.paid, blocks = boards[key] || (boards[key] = meter(TM.cost(l), l.paid));
@@ -1263,6 +1261,12 @@
           map.dataset.pairs = pairs.length;
           pairs.forEach(function (pair) { link(p, pair); });
         }
+      }
+      /* えらべない建物は、透かさずに少し暗くする */
+      function shade(pic) {
+        var g = dim.getContext('2d'); dim.width = pic.width; dim.height = pic.height;
+        g.drawImage(pic, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#1c244077'; g.fillRect(0, 0, dim.width, dim.height);
+        return dim;
       }
       function link(from, pair) {
         var l = pair.other, q = point(l.x + 4.5, l.z + 4.5);
@@ -1666,7 +1670,7 @@
       var rows = decorRows(l);
       var choices = rows.map(function (row) {
         var key = row.worn ? 'remove' : row.need ? 'want' : 'decor';
-        var text = row.worn ? 'はずす' : !row.need ? 'かざる' : row.available ? 'ほしい 材料《ざいりょう》に する' : 'ほかの 材料《ざいりょう》を えらぶ';
+        var text = row.worn ? 'はずす' : !row.need ? 'かざる' : row.available ? 'この ざいりょうを あつめる' : 'ほかの ざいりょうを えらぶ';
         var tips = { remove: 'はずすと ざいりょうが もどるよ', want: 'つぎの はこを えらぼう', decor: 'おして かざろう' };
         var choice = ['', text, comparison(l, row), 0, [key, tips[key]]];
         choice.voice = row.name + '。' + kana(C.KEY[row.k].n) + ' ' + row.n + 'こ。' +
@@ -1695,7 +1699,7 @@
     }
     var tagTime = 0, tags = [], walkTags = [];
     function decorTags() {
-      if (!TM || !opt.town.decorate || !opt.boxMenu) return [];
+      if (!TM || !opt.town.decorate || !opt.boxMenu || TM.count() < 2) return [];   // まず1軒 建ててから
       return TM.nearDecor(A.player).map(function (l) {
         var rows = decorRows(l).filter(function (r) { return !r.worn; });
         var next = opt.nextBox();

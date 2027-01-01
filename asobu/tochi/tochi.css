@@ -234,7 +234,7 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
 /* できるまで出す案内。指と文の下も、いつもどおりさわれる。 */
 .tc .tc-dk{position:absolute;z-index:8;display:flex;align-items:center;gap:4px;box-sizing:border-box;width:min(308px,calc(100% - 12px));padding:5px 6px 8px;background:#fff9dc;color:#382842;border:3px solid #51355d;border-radius:17px;box-shadow:0 3px 0 #44325444;font:bold 14px/1.35 sans-serif;pointer-events:none}
 .tc-dk>svg{width:26px;height:26px;flex:none}
-.tc-dk>span{flex:1;text-align:center;text-wrap:balance}
+.tc-dk>span{flex:1;text-align:center;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
 .tc-dk>i{font:23px/1 sans-serif}
 .tc-dk>i b{display:block;animation:tc-dk-point .55s ease-in-out infinite alternate}
 @keyframes tc-dk-point{to{transform:translateY(-5px)}}
