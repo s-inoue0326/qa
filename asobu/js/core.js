@@ -230,7 +230,8 @@
     };
     // かけ算道場の技（主人公、段ごとに1つ）。強さは9つとも同じ＝その時のレベルで使える剣の技の いちばん強い物。レベルでは覚えない（lv を大きくしておく）
     if (R.dojo) R.dojo.waza.forEach(function (n, i) { var id = 'dj' + (i + 1); if (!G.find(R.moves, id)) R.moves.push({ id: id, who: 'hero', kind: 'sword', dojo: i + 1, name: n, lv: 99999, pow: 0, mp: 1, txt: 'かけ算道場、' + (i + 1) + 'の段の技' }); });
-    C.djMoves = function (s) { var t = R.moves.reduce(function (a, m) { return m.who === 'hero' && m.kind === 'sword' && !m.dojo && m.mp && m.pow && ((m.lv || 1) <= s.hero.lv || (s.hero.know || []).indexOf(m.id) >= 0) && (!a || m.pow > a.pow) ? m : a; }, null); return R.moves.filter(function (m) { if (!m.dojo) return false; m.pow = t ? t.pow : 12; m.mp = t ? t.mp : 1; var j = s.dj || {}; return !!(!s.small && j.st && j.st[m.dojo] || j.h5 && j.h5.st[m.dojo]); }); };   // 5さい用（h5）で もらった技は、学年が上がっても残る
+    if (R.dojo && R.dojo.ji) R.dojo.ji.waza.forEach(function (n, i) { if (!G.find(R.moves, 'ji' + (i + 1))) R.moves.push({ id: 'ji' + (i + 1), who: 'hero', kind: 'sword', dojo: 21 + i, ji: i + 1, name: n, lv: 99999, pow: 0, mp: 1, txt: 'ひらがな道場の技' }); });   // 番号は、かけ算道場（1〜10）と重ならない21から
+    C.djMoves = function (s) { var t = R.moves.reduce(function (a, m) { return m.who === 'hero' && m.kind === 'sword' && !m.dojo && m.mp && m.pow && ((m.lv || 1) <= s.hero.lv || (s.hero.know || []).indexOf(m.id) >= 0) && (!a || m.pow > a.pow) ? m : a; }, null); return R.moves.filter(function (m) { if (!m.dojo) return false; m.pow = t ? t.pow : 12; m.mp = t ? t.mp : 1; var j = s.dj || {}; return !!(!s.small && j.st && j.st[m.dojo] || j.h5 && j.h5.st[m.dojo] || m.ji && j.ji && (j.ji.w || {})[m.ji]); }); };   // 5さい用（h5）で もらった技は、学年が上がっても残る
     C.basic = function (s, who) { return G.find(R.moves, who === 'hero' ? 'tap' : mon(s.friend).type + '1'); };
     C.known = function (s, who) { var k = C.kin(s, who), o = T.known(s.hero.lv, k); (s.hero.know || []).forEach(function (id) { var m = G.find(R.moves, id); if (m && k.indexOf(m.who) >= 0 && o.indexOf(m) < 0) o.push(m); }); if (who === 'hero' && R.dojo) o = o.concat(C.djMoves(s)); var w = who !== 'hero' && C.ownMove(s, s.friend); if (w) o.push(w); return o.filter(costs).sort(function (a, b) { return (a.lv || 1) - (b.lv || 1); }); };
     C.setKey = function (s, who) { return who === 'hero' ? 'hero' : s.friend; };
@@ -757,6 +758,14 @@
     // 筆算の助けを使った時。1人で1回目にできた数／答えた計算の数（2つ）を残す
     C.juTasu = function (s, a, b, r, day) { var j = C.juOf(s); (j.t = j.t || []).unshift([day, a, b, (r.log || []).filter(function (e) { return e.solo; }).length, r.ok ? 1 : 0]); j.t = j.t.slice(0, 20); };
     // ---- 小さい子の道場「はこを かぞえる」（dojo/hako5.js） ---- s.dj.h5＝{ st: {1はこの数: 1}, g: { d: 日, k: {} } その日にごほうびが付いた問題, l: 記録 }。技は小学生の道場と同じ物（1〜5）、強さも同じ
+    // ---- ひらがな道場（dojo/ji.js、5・6さい） ---- s.dj.ji＝{ l: {字: { first: 1回目に お手本なしで書けた日, last: 最後に書けた日, clear: 別の日にも書けた, practice: 練習した日 }}, at: 途中の字（書いた線は残さない）, w: {行: 1} もらった技 }
+    C.jiOn = function (s) { return !!(s.small && R.dojo && R.dojo.ji && s.small.age >= R.dojo.ji.age); };
+    C.jiOf = function (s) { var j = C.djOf(s), h = j.ji = j.ji || {}; h.l = h.l || {}; h.w = h.w || {}; return h; };
+    // 今日することがある、いちばん前の行。1回目がまだの字か、別の日の確かめを待つ字がある行。どこにも無ければ、金色でない字がある行（全部金色なら最後の行）
+    C.jiRow = function (s, day) { var l = C.jiOf(s).l, W = R.dojo.ji.rows, f = function (t) { return W.findIndex(function (w) { return w.split('').some(function (c) { return t(l[c] || {}); }); }); }, i = f(function (x) { return !x.first || !x.clear && x.last !== day; }); if (i < 0) i = f(function (x) { return !x.clear; }); return i < 0 ? W.length - 1 : i; };
+    // 道場の中の記録を写す。行の字が全部金色になった時に、1回だけ技をもらう（その番号を返す）
+    C.jiSave = function (s, rec, row) { var h = C.jiOf(s), n = row + 1; h.l = JSON.parse(JSON.stringify(rec.letters || {})); if (rec.at) h.at = { s: rec.at.s, day: rec.at.day, step: rec.at.step, misses: rec.at.misses }; else delete h.at; if (h.w[n] || !R.dojo.ji.rows[row].split('').every(function (c) { return (h.l[c] || {}).clear; })) return 0; h.w[n] = 1; s.dj.w = 20 + n; return n; };
+    C.jiPay = function (s, k) { var J = R.dojo.ji, o = k === 'kaku' ? { exp: J.exp, coin: J.coin } : { exp: 0, coin: J.ren }; if (o.exp) T.gain(s.hero, o.exp); s.coin += o.coin; return o; };
     C.h5Of = function (s) { var j = C.djOf(s), h = j.h5 = j.h5 || {}; h.st = h.st || {}; return h; };
     // 1人で1回目に当てた時。経験値は普通の1問、コインは道場と同じ。同じ問題は1日1回（その日に小学生の道場でもらった分も）
     C.h5Pay = function (s, n, k, day) { var h = C.h5Of(s), x = n + '×' + k, o = { exp: 0, coin: 0 }; if (!h.g || h.g.d !== day) h.g = { d: day, k: {} }; if (h.g.k[x] || s.dj.g && s.dj.g.d === day && s.dj.g.k[x]) return o; h.g.k[x] = 1; o.exp = R.learn.exp; o.coin = R.dojo.coin; T.gain(s.hero, o.exp); s.coin += o.coin; return o; };
