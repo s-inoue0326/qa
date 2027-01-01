@@ -2822,9 +2822,9 @@
     var st = function (f) { var u = C.friendStats(s, f); return { atk: Math.max(u.atk, u.mag), def: u.def, spd: u.spd, hp: u.hp, mp: u.mp }; }, u = st(id), w = st(now), top = { atk: 0, def: 0, spd: 0 };   // こうげき＝武器と魔法の、強い方
     s.friends.forEach(function (f) { var z = st(f); Object.keys(top).forEach(function (q) { top[q] = Math.max(top[q], z[q]); }); });
     var hp = same ? C.hpOf(s, id) : u.hp, mp = same ? C.mpOf(s, id) : u.mp, bar = function (c, v, x) { return '<div class="bar' + c + '"><i style="width:' + Math.round(100 * v / Math.max(1, x)) + '%"></i></div>'; };
-    if (C.evolves(id)) {
+    if (C.evolves(id)) {   // 育つ分が足りて日数だけ足りない時は「いつ・何をすると」進化するかを書く（「あと1日」だけでは、待てばよいのか分からなかった）
       var v = R.egg.evolve[C.stage(s, id) - 1], p = (s.hero.pal || {})[id] || { n: 0, d: 0 }, q = v && Math.max(0, v.n - p.n), d = v && Math.max(0, v.days - (p.d || 0));
-      ev = '<div class="ple">' + (v ? '<span>進化まで <b>' + (q ? '考えると のびるよ' : d ? 'あと' + d + '日' : 'もうすぐ！') + '</b></span>' + bar(' exp', Math.min(1, p.n / v.n) * 0.7 + Math.min(1, (p.d || 0) / v.days) * 0.3, 1) : '<span>最後の姿まで進化した！</span>') + '</div>';
+      ev = '<div class="ple">' + (v ? (q || !d ? '<span>進化まで <b>' + (q ? '考えると のびるよ' : 'もうすぐ！') + '</b></span>' : '<span><b>' + (d > 1 ? 'あと' + d + '日、いっしょに問題を解くと 進化！' : (p.last === today() ? '明日、' : '') + 'いっしょに1問解くと 進化！') + '</b></span>') + bar(' exp', Math.min(1, p.n / v.n) * 0.7 + Math.min(1, (p.d || 0) / v.days) * 0.3, 1) : '<span>最後の姿まで進化した！</span>') + '</div>';
     }
     show('<div class="top"><div class="me ttl">' + palFace() + '<div>仲間<small>いっしょに冒険する子</small></div></div>' + BK + '</div><div class="scr"><div class="in2">' + tabs2()
       + '<div class="panel pal"><div class="plp' + (same ? ' two' : '') + '" style="background-image:url(' + scenery() + ')">' + (same ? '<img class="plh0' + (isGirl() ? ' gi' : '') + '" src="' + plainArt().idle + '" alt="">' : '') + '<img src="' + a.idle + '" alt=""' + (a.flip ? ' class="fl"' : '') + '>' + (a.hk && window.Yasu ? Yasu.glow(a.hk) : '') + '</div><div class="pls"><h2>' + blk(m.type) + ' ' + esc(C.nameOf(s, id)) + ' <small>レベル' + s.hero.lv + '</small></h2>' + (C.hearts(s, id) ? mise().hearts(id) : '')
