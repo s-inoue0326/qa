@@ -41,7 +41,7 @@
   // 次に かりる位。'' ＝かりなくてよい・もう かりた
   function karu(q, s) { return s.sel === 'b' || s.sel === 'ro' || s.sel === 'rt' || !s.sel ? '' : s.sel === 'o' ? !q.K1 && !s.k1 ? 't' : '' : !q.K1 && !s.k1 && s.v.o == null ? 't' : !s.k2 ? 'h' : ''; }
   function hissan(q, s) {
-    var r = '', v = s.v, nw = s.nw || '', ks = s.kar || karu(q, s), sc = (s.sel || '').slice(-1), ima = !ks && (sc === 'o' || sc === 't') && v[sc] == null ? sc : '', cy = q.K1 ? 0 : -36;   // ks＝先に かりる位（'t'・'h'）。かりるまで 答えの ますは黄色にしない（もう答えを入れる番に見えるため。本人 2026-12-31）
+    var r = '', v = s.v, nw = s.nw || '', ks = s.kar || karu(q, s), sc = (s.sel || '').slice(-1), ima = !ks && (sc === 'o' || sc === 't') && v[sc] == null ? sc : '', cy = q.K1 ? 0 : -46;   // ks＝先に かりる位（'t'・'h'）。かりるまで 答えの ますは黄色にしない（もう答えを入れる番に見えるため。本人 2026-12-31）
     function box(k, x, y, w, h) { var on = s.sel === k && !(ks && k !== 'b'); return '<rect x="' + (x - w / 2) + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="9" stroke-width="4" ' + (on ? 'class="now" fill="#fff3c4" stroke="#ffb52e"' : 'fill="#fffdf6" stroke="#b3a684" stroke-dasharray="7 6"') + '/>'; }
     function cut(x) { return '<path class="' + (nw === 'k' ? 'in' : '') + '" d="M' + (x - 24) + ' 158l48 -44" stroke="' + RED + '" stroke-width="6" stroke-linecap="round"/>'; }
     if (ks && (s.oshi || s.kar)) r += '<rect class="now" x="' + (X[ks] - 34) + '" y="107" width="68" height="57" rx="13" fill="#fff0a8" stroke="#ffb52e" stroke-width="5"/>';
@@ -58,7 +58,7 @@
   }
   function lesson(p) {
     p = p || {}; var KY = p.KY || ruby, K1 = p.kata === 1, is = mix(KATA[K1 ? 0 : 1].is), hi = mix(KATA[K1 ? 0 : 1].hi), E, box, q, s, help;
-    function draw() { box.innerHTML = '<svg viewBox="36 ' + (K1 ? '0 588 318' : '-36 588 354') + '">' + hissan(q, s) + '</svg>'; box.style.visibility = 'visible'; s.nw = ''; }
+    function draw() { box.innerHTML = '<svg viewBox="36 ' + (K1 ? '0 588 318' : '-46 588 364') + '">' + hissan(q, s) + '</svg>'; box.style.visibility = 'visible'; s.nw = ''; }
     function start(x) { q = calc(x[0], x[1]); q.K1 = K1; s = { v: {}, oshi: !E.at, jika: {}, rn: {} }; help = false; E.say_().style.display = ''; draw();   /* oshi＝かりる所・ひく順番を見せる。次の日の1問では、まちがえるまで出さない */ }
     function pt(c, y) { return function () { var m = box.querySelector('svg').getScreenCTM(); return m && [[X[c] * m.a + m.e, y * m.d + m.f]]; }; }
     // 10が となりへ とんで行く
@@ -70,7 +70,7 @@
     // 筆算の となりの数字に さわって かりる（1回目は指の絵が すぐ さす）
     function sawaru(c, k) { s.kar = c; s.tap = 1; draw(); E.none(); E.te(pt(c, 146), 900); return new Promise(function (ok) { box.onclick = function (e) { var d = e.target.dataset && e.target.dataset.c; if (!d) return; if (d !== k) { E.S('tap'); return; } box.onclick = null; E.te(); s.kar = ''; s.tap = 0; ok(); }; }); }
     // 「いっしょに」で、かりた位の 道すじを 1つずつ見せる：10 − 8 → のこり 2 → 4 ＋ 2 → 答え
-    async function miseru(c) { s.sel = 'r' + c; draw(); E.hint('hqo'); await E.wait(2300); if (E.out()) return; s.v['r' + c] = nokori(q, c); s.nw = 'r' + c; s.sel = c; E.S('put'); draw(); E.hint('hqs'); await E.wait(2600); if (E.out()) return; s.sel = ''; s.v[c] = c === 'o' ? q.zo : q.zt; draw(); E.S('get'); await E.wait(900); }
+    async function miseru(c) { E.say_().style.display = 'none'; s.sel = 'r' + c; draw(); E.hint('hqo'); await E.wait(2300); if (E.out()) return; s.v['r' + c] = nokori(q, c); s.nw = 'r' + c; s.sel = c; E.S('put'); draw(); E.hint('hqs'); await E.wait(2600); if (E.out()) return; s.sel = ''; s.v[c] = c === 'o' ? q.zo : q.zt; draw(); E.S('get'); await E.wait(900); if (!E.out()) E.say_().style.display = ''; }
     async function issho() {
       start(is[0]); is.push(is.shift()); E.sign('👀'); E.say('hqa', q.a + ' − ' + q.b); await E.wait(1500); if (E.out()) return;
       while (!await heya(null)) { if (E.out()) return; if (await E.ask([['1', '▶ つづける', 'go']]) == null || E.out()) return; }
