@@ -145,17 +145,19 @@
   // 表紙を後から決めた・変えた時：覚えの本も直す
   async function oboeHon(p, w) { if (!w) return; var L = await mae5(w), n = 0; L.forEach(function (y) { if (y.id === p.id) { y.bk = p.bk || null; n++; } }); if (n) await Pack.put('m5:' + w, L); }
   // だめだった時（上限・こわれた返事）と、今日の同じ種類の紙を全部は見くらべられなかった時は p.kn＝1：紙は食べるが、時間は おうちの人を待つ（kyoka.js）
-  // 見てもらえなかった紙が、前の覚えの どの面か。ページ番号が食いちがわず、問題の説明が1問でも同じか、ページ番号が同じで説明も似ていれば、同じ面と決める（時間は、その面の まだ付けていない分だけ）。決められない時（「○○の めいろ」のように、説明が少し似ているだけなど）は null＝別の番号で預かり、親のリモコンに「確かめられませんでした」と出す
-  function kime(L, p, k, pg, src) { var f = Hantei.fp(src); return f.length ? L.filter(function (y) { var g = Hantei.fp(y.src); return y.id !== p.id && y.kind === k && !(y.pg && pg && y.pg !== pg) && (y.pg && pg || y.at >= asa(p)) && g.length && (g.some(function (h) { return f.indexOf(h) >= 0; }) || y.pg && pg && Hantei.nita(y.src, src)); }).pop() : null; }
+  // 見てもらえなかった紙が、前の覚えの どの面か。同じ本で、問題の説明の全文が同じで（短すぎる文は除く）、ページ番号が食いちがわない時だけ、同じ面と決める。no＝中継が「ちがう紙」と答えた相手
+  // 迷ったら null＝別の番号で預かり、親のリモコンに「確かめられませんでした」と出す（別の紙を同じと決めると、時間が だまって付かなくなるため）
+  function zen(l) { return (l || []).join('').normalize('NFKC').replace(/[\s、。.,]/g, ''); }
+  function kime(L, p, k, pg, src, no) { var t = zen(src), b = p.bk ? p.bk.id : ''; return t.length >= 6 ? L.filter(function (y) { return y.id !== p.id && no.indexOf(y.id) < 0 && y.kind === k && (y.bk ? y.bk.id : '') === b && !(y.pg && pg && y.pg !== pg) && (y.pg && pg || y.at >= asa(p)) && zen(y.src) === t; }).pop() : null; }
   async function kaita1(p, J, kind) {
-    if (p.st !== 'wait') return; var s0 = p.sel || '', L = kind ? await mae5(J.w) : [], ph = await photo(p), R, r, l, x, y0, sv, i, m, sent = [], nx; if (!ph) return; p.krs = p.krs || [hex(8), hex(8), hex(8)];
+    if (p.st !== 'wait') return; var s0 = p.sl, L = kind ? await mae5(J.w) : [], ph = await photo(p), R, r, l, x, y0, sv, i, m, sent = [], nx; if (!ph) return; p.krs = p.krs || [hex(8), hex(8), hex(8)];
     try {
       for (i = 0, nx = L.slice(-12); i < 3 && (!i || nx.length); i++) {   // 12枚ずつ。1回目の返事の後は、今日の同じ種類で まだ見くらべていない紙だけ。p.krm＝受付番号ごとの、送った相手（返事が失われて同じ番号で送り直すと、中継は前の返事を返すので、相手も同じにする）
         p.krm = p.krm || []; if (p.krm[i]) nx = L.filter(function (y) { return p.krm[i].indexOf(y.id) >= 0; }); else { p.krm[i] = nx.map(function (y) { return y.id; }); await keep(); }
         r = await call('toMaru5', [{ img: [b64(ph.b)], mae: nx.map(function (y) { return { id: y.id, kind: y.kind, pg: y.pg, src: y.src }; }) }], 'to' + p.krs[i]); R = R || r; sent = sent.concat(nx.map(function (y) { return y.id; }));
         if (!kind || !r || !r.kaki) break; x = p.pass ? null : L.filter(function (y) { return y.id === r.dup && !(y.pg && R.pg && y.pg !== R.pg); })[0]; nx = x ? [] : kouho(L, { mz: sent, ki: p.ki }, p.raw.kind, R.pg, R.src || []).slice(-12); if (x) break;
       }
-    } catch (e) { if (lostIt(e) || NET.test(e.message)) throw e; console.error(e); m = 1; if (!R) R = { pg: p.raw.pg || '', src: p.raw.src || [] }; x = kind && !p.pass ? kime(L, p, p.raw.kind, R.pg, R.src || []) : null; }
+    } catch (e) { if (lostIt(e) || NET.test(e.message)) throw e; console.error(e); m = 1; if (!R) R = { pg: p.raw.pg || '', src: p.raw.src || [] }; x = kind && !p.pass ? kime(L, p, p.raw.kind, R.pg, R.src || [], sent) : null; }
     if (p.st !== 'wait') return; l = R && R.kaki ? Matomete.list5(R) : m ? [{ i: 0, st: 1 }] : null; p.kn = m || nx.length && !p.pass ? 1 : 0;
     if (kind && l) {
       sv = await Yomu.kid(J.w); m = !p.pass && Hantei.fp(R.src || []).length > 2 ? Hantei.men(R.src, R.pg) : '';
@@ -168,7 +170,7 @@
   }
   // 問題は もう全部できている「同じ紙」でも、線や丸の答えが前より できていれば、ふえた分の時間を渡す。返す物＝次の様子（''＝やっぱり同じ紙）
   async function fueta(p, J) {
-    var d = p.dp, s0 = p.sel || '', y0, sv, had, v; if (!d || !d.id || !mk(p) || (p.raw.mk || []).some(function (m) { return m && m[0]; })) return ''; y0 = d.kai ? J.p.filter(function (y) { return y.rid0 === d.rid; })[0] : null; sv = J.w && await Yomu.kid(J.w); had = sv && sv.mt && sv.mt.g ? sv.mt.g[d.id] : null;
+    var d = p.dp, s0 = p.sl, y0, sv, had, v; if (!d || !d.id || !mk(p) || (p.raw.mk || []).some(function (m) { return m && m[0]; })) return ''; y0 = d.kai ? J.p.filter(function (y) { return y.rid0 === d.rid; })[0] : null; sv = J.w && await Yomu.kid(J.w); had = sv && sv.mt && sv.mt.g ? sv.mt.g[d.id] : null;
     if (y0 && y0.st === 'wait') { p.dp = null; p.nx = Date.now() + 2000; return 'wait'; }   // 先に撮った方を、まだ見ている
     if (d.kai ? !y0 || y0.kl === undefined : had == null) return ''; had = Math.max(had || 0, y0 && y0.kl ? Matomete.sec(y0.kl) : 0); if (had >= Matomete.MEN) return '';
     await kaita(p, J); if (p.st !== 'wait') return p.st; v = p.kl ? Matomete.sec(p.kl) : 0; if (v <= had || p.kn && y0 && !y0.ky) return '';   // 見てもらえなかった時（p.kn）も、同じ面の番号のまま、まだ付けていない分だけを預かる
@@ -177,7 +179,7 @@
   // 1枚を、できるところまで進める。どこで止まっても、残した様子（raw など）から続けられる
   var gate5 = Promise.resolve(), now5 = ''; function work(p, J) { if (!p.r5) return work1(p, J); var r = gate5.then(function () { if (p.st !== 'wait') return; now5 = p.rid0; return work1(p, J); }); gate5 = r.catch(function () {}); return r; }
   async function work1(p, J) {
-    p.ki = p.ki || Date.now();
+    p.ki = p.ki || Date.now(); if (p.sl === undefined) p.sl = p.sel || '';   // sl＝読み始めた時に選んであった本
     if (p.sk && !root.Gakkou) { p.nx = Date.now() + 60000; return; }   // 学校の宿題の決まり（gakkou.js）を読めていない：答えを隠せないので進めず、次に画面を開き直した時に続きから
     try {
       if (!p.raw) { var ph = await photo(p); if (!ph) throw Object.assign(new Error('写真を読めませんでした。もう一度撮ってください。'), { lost: 1 }); if (!p.m5 || !await read5(p, J, ph)) p.raw = await call('toMake', [{ img: [b64(ph.b)], g: J.g || 1, same: !!J.same && !p.sk, sk: p.sk ? 1 : 0, mk: mk(p) ? 1 : 0, books: (await Pack.books()).map(function (b) { return { id: b.id, t: b.t }; }) }], p.rid); if (!p.m5) { await dasu(p, J); if (!Array.isArray(p.raw.mk)) p.mk = 0; } await keep(); }   // 書いた答えを返さない古い中継：今までの紙と同じに扱う（丸つけを待って、問題を出さないままにしない）
@@ -227,7 +229,8 @@
   }
   // どの本の紙か。撮る前に絵で選んだ本（p.sel＝本の番号。pri＝プリントなので本は無し）→ 同じ選び方で先に撮った表紙（「あたらしい本」は、押した回ごと。p.sel＝new＋印） → AIが紙から見分けた本 → 分からなければ無し
   function near(p, J) { for (var k = J.p.indexOf(p) - 1; k >= 0; k--) if (J.p[k].st === 'book' && (J.p[k].sel || '') === (p.sel || '')) return J.p[k].bk; return null; }
-  async function bookOf(p, J) {
+  async function bookOf(p, J) { for (;;) { var z = p.sel, b = await book1(p, J); if (p.sel === z) return b; } }   // 待っている間に本を選び直したら、もう一度決める
+  async function book1(p, J) {
     if (p.sel === 'pri') return null; if (p.sel && !/^new/.test(p.sel)) { var s = (await Pack.books()).filter(function (x) { return x.id === p.sel; })[0]; if (s) return s; }
     var i = J.p.indexOf(p), k, b; for (k = 0; k < 120 && J.p.slice(0, i).some(function (x) { return x.st === 'wait' && !x.raw; }); k++) await wait(500);   // 先に撮った紙が、まだ読めていない（表紙かもしれない）
     if (b = near(p, J)) return b; b = p.raw.bk; return b ? (await Pack.books()).filter(function (x) { return x.id === b; })[0] || null : null;
