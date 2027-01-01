@@ -60,18 +60,18 @@
     var W2 = futa(), g = $('rvg'), P = W2 ? wari(now.q, now.sp)[0].map(function (p) { return [r.x + p[0] * r.w, r.y + p[1] * r.h]; }) : null; $('rvf').setAttribute('d', P ? 'M' + P[1].join() + 'L' + P[2].join() : ''); g.hidden = !P; if (P) { g.style.left = P[2][0] + 'px'; g.style.top = P[2][1] + 'px'; }
     d.querySelectorAll('.rvh').forEach(function (b, i) { b.style.left = l[i][0] + 'px'; b.style.top = l[i][1] + 'px'; b.classList.toggle('on', !!now.g && now.g.i === i); });
   }
-  // 見開き（左右の2ページ）：四角が横長の時だけ「1ページ・2ページ」を出す。まん中に折り目の影があれば、はじめから2ページ。字の無いすき間だけの時は、横長の1まいの計算プリント（列の間）かもしれないので、押すまで分けない（分け目は、そのすき間に合わせておく）。分け目（sp＝左からの割合）は指で動かせる（tm＝人が決めた。決めるまでは、角を動かすたびに見直す）。切らずに写真をぜんぶ使う時は、机や となりの紙も入るので、押すまで分けない。紙をまっすぐにした後の割合なので、斜めの写真でも合う
+  // 見開き（左右の2ページ）：四角が横長の時だけ「1ページ・2ページ」を出す。はじめは いつも1ページ（横長のプリントを2まいに数えると、紙の時間が2倍になるため）。「2ページ」を押すと分かれ、分け目は、折り目の影か、まん中の字の無いすき間に合わせておく。分け目（sp＝左からの割合）は指で動かせる（tm＝人が決めた。決めるまでは、角を動かすたびに見直す）。紙をまっすぐにした後の割合なので、斜めの写真でも合う
   function hiroi() { return !!now && !now.no && !!now.two && yoko(now.q, now.c.width / now.c.height); }
   function futa() { return hiroi() && now.tw === 2; }
   function yoko(q, a) { var L = function (i, j) { return Math.hypot((q[i][0] - q[j][0]) * a, q[i][1] - q[j][1]); }, r = (L(0, 1) + L(3, 2)) / (L(0, 3) + L(1, 2)); return r > 1.15 && r < 2; }
   function ten(M, u, v) { var z = M[6] * u + M[7] * v + 1; return [(M[0] * u + M[1] * v + M[2]) / z, (M[3] * u + M[4] * v + M[5]) / z]; }
   function wari(q, s) { var M = Scan.homo(q, 1, 1), t = ten(M, s, 0), b = ten(M, s, 1); return [[q[0], t, b, q[3]], [t, q[1], q[2], b]].map(copy); }
-  // まん中あたり（35〜65%）の分け目。{ s, ari }。ari＝見開きらしい
+  // まん中あたり（35〜65%）の分け目（左からの割合）。見つからなければ、まん中
   function orime(c) {
     var k = Scan.ink(c, c.width, c.height), n = [], x, y, l = 0, r = 0, best = null, a = 0; for (x = 0; x < k.w; x++) { n[x] = 0; for (y = 0; y < k.h; y++) if (k.n[y * k.w + x] >= 12) n[x]++; n[x] /= k.h; if (x < k.w * 0.4) l += n[x]; if (x > k.w * 0.6) r += n[x]; }
-    var A = Math.floor(k.w * 0.35), B = Math.ceil(k.w * 0.65), mid = function (v) { return Math.abs(v - k.w / 2); }; if (l < 0.3 || r < 0.3) return { s: 0.5, ari: false };
-    for (x = A; x <= B; x++) if (n[x] >= 0.6 && (n[x - 2] || 0) < 0.3 && (n[x + 2] || 0) < 0.3 && (!best || mid(x + 0.5) < mid(best))) best = x + 0.5; if (best) return { s: Math.min(1, best * k.C / k.W), ari: true };
-    for (x = A; x <= B + 1; x++) { if (x <= B && n[x] < 0.06) { a++; continue; } if (a >= 2 && (!best || mid(x - a / 2) < mid(best))) best = x - a / 2; a = 0; } return { s: best ? Math.min(1, best * k.C / k.W) : 0.5, ari: false };
+    var A = Math.floor(k.w * 0.35), B = Math.ceil(k.w * 0.65), mid = function (v) { return Math.abs(v - k.w / 2); }; if (l < 0.3 || r < 0.3) return 0.5;
+    for (x = A; x <= B; x++) if (n[x] >= 0.6 && (n[x - 2] || 0) < 0.3 && (n[x + 2] || 0) < 0.3 && (!best || mid(x + 0.5) < mid(best))) best = x + 0.5; if (best) return Math.min(1, best * k.C / k.W);
+    for (x = A; x <= B + 1; x++) { if (x <= B && n[x] < 0.06) { a++; continue; } if (a >= 2 && (!best || mid(x - a / 2) < mid(best))) best = x - a / 2; a = 0; } return best ? Math.min(1, best * k.C / k.W) : 0.5;
   }
   function put(i, x, y) { var q = copy(now.q); q[i] = [Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))]; if (good(q, now.c.width / now.c.height)) now.q = q; draw(); }
   function down(e) {
@@ -107,7 +107,7 @@
   // 替えた時に、どこに出るかを1秒だけ見せる
   function mihon() { var p = at(2), me = now; now.g = { id: -1, i: 2, dx: 0, dy: 0 }; zoom(p[0], p[1]); now.g = null; setTimeout(function () { if (now === me && !now.g) $('rvz').hidden = true; }, 1200); }
   // 切り取った後の絵を横に出し、ボタンの字を合わせる
-  function after() { heal(); if (now.bad === 'boke') $('rvt').textContent = now.t + (now.out.length ? '　' + OUT : ''); else if (!now.bad) { $('rvt').textContent = now.out.length ? OUT : now.t; $('rvy').classList.toggle('go', !now.out.length); } var c = cut(now.c, now.c.width, now.c.height, now.q, 640, now.cv), i = $('rvi'), hi = hiroi(); if (hi && !now.tm) { var or = orime(c); now.sp = or.s; now.tw = or.ari && !full(now.q) ? 2 : 1; draw(); } $('rv2').hidden = !hi; if (hi) [].forEach.call($('rv2').children, function (b) { b.classList.toggle('on', +b.dataset.n === now.tw); b.setAttribute('aria-pressed', +b.dataset.n === now.tw); }); if (futa()) { var gx = c.getContext('2d'), sx = Math.round(c.width * now.sp); gx.fillStyle = '#14283c'; gx.fillRect(sx - 9, 0, 18, c.height); } i.src = jpg(c); c.width = 0; $('rvl').textContent = full(now.q) ? '写真を ぜんぶ つかうよ' : '切り取ると こうなるよ'; if (futa()) $('rvl').textContent = '左と 右で 2ページに なるよ'; if (now.cv) { $('rva').textContent = '✋ やめる'; $('rva').disabled = false; return; } $('rva').textContent = full(now.q) && now.q0 ? '🔲 四角に もどす' : '🖼️ ぜんぶ つかう'; $('rva').disabled = full(now.q) && !now.q0; }
+  function after() { heal(); if (now.bad === 'boke') $('rvt').textContent = now.t + (now.out.length ? '　' + OUT : ''); else if (!now.bad) { $('rvt').textContent = now.out.length ? OUT : now.t; $('rvy').classList.toggle('go', !now.out.length); } var c = cut(now.c, now.c.width, now.c.height, now.q, 640, now.cv), i = $('rvi'), hi = hiroi(); if (hi && !now.tm) { var or = orime(c); now.sp = or; draw(); } $('rv2').hidden = !hi; if (hi) [].forEach.call($('rv2').children, function (b) { b.classList.toggle('on', +b.dataset.n === now.tw); b.setAttribute('aria-pressed', +b.dataset.n === now.tw); }); if (futa()) { var gx = c.getContext('2d'), sx = Math.round(c.width * now.sp); gx.fillStyle = '#14283c'; gx.fillRect(sx - 9, 0, 18, c.height); } i.src = jpg(c); c.width = 0; $('rvl').textContent = full(now.q) ? '写真を ぜんぶ つかうよ' : '切り取ると こうなるよ'; if (futa()) $('rvl').textContent = '左と 右で 2ページに なるよ'; if (now.cv) { $('rva').textContent = '✋ やめる'; $('rva').disabled = false; return; } $('rva').textContent = full(now.q) && now.q0 ? '🔲 四角に もどす' : '🖼️ ぜんぶ つかう'; $('rva').disabled = full(now.q) && !now.q0; }
   function end(v) { var o = now; if (!o) return; now = null; d.hidden = true; $('rvz').hidden = true; o.c.width = 0; $('rvc').removeAttribute('src'); $('rvi').removeAttribute('src'); o.ok(v); }
   function ask(src, w, h, o) {
     o = o || {}; make(); if (now) end(null);
