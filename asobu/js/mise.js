@@ -165,7 +165,7 @@
       return new Promise(function (ok) {
         var o = el('<div class="ov mid"><div class="panel dam dar"><h2><img src="' + pic(t) + '" alt="">' + (sm ? 'だれに つかう？' : 'だれに使う？') + '</h2><div class="drl">' + l.map(function (u) {
           var full = u.v >= u.max, a = Math.min(u.max, u.v + Math.round(u.max * q)), p = function (v) { return Math.round(v / u.max * 100) + '%'; };
-          return '<button class="drb' + (u.k === top ? ' best' : '') + '" data-u="' + u.k + '"' + (full ? ' disabled' : '') + '><img src="' + u.src + '" alt=""' + (u.fl ? ' class="fl"' : '') + '><b>' + E.esc(u.n) + '</b><span class="drh' + (t.mp ? ' mp' : '') + (u.v / u.max < .3 ? ' lo' : '') + '"><i class="af" style="width:' + p(a) + '"></i><i style="width:' + p(u.v) + '"></i></span><small>' + (full ? (sm ? 'まんタン' : '満タン') : nm + ' ' + u.v + '→' + a) + '</small></button>';
+          return '<button class="drb' + (u.k === top ? ' best' : '') + '" data-u="' + u.k + '"' + (full ? ' disabled' : '') + '><img src="' + u.src + '" alt=""' + (u.fl ? ' class="fl"' : '') + '><b>' + E.esc(u.n) + '</b><span class="drh' + (t.mp ? ' drmp' : '') + (u.v / u.max < .3 ? ' lo' : '') + '"><i class="af" style="width:' + p(a) + '"></i><i style="width:' + p(u.v) + '"></i></span><small>' + (full ? (sm ? 'まんタン' : '満タン') : nm + ' ' + u.v + '→' + a) + '</small></button>';
         }).join('') + '</div><div class="row c">' + BACK + '</div></div></div>');
         document.body.appendChild(o); if (Yomi.ok() && s.opt.sound) Yomi.say('だれに つかう？'); function fin(v) { o.remove(); ok(v); } on('#bk', function () { fin(null); }, o); on('[data-u]', function (b) { fin(b.dataset.u); }, o);
       });
