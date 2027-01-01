@@ -1127,6 +1127,7 @@
     chest: async function (e) { if (s.open[e.id]) return talk([['空っぽだ。']]); s.open[e.id] = 1; var o = ''; Object.keys(e.give).forEach(function (t) { s.bag[t] += e.give[t]; o += blk(t) + ' ＋' + e.give[t]; }); Sound.play('win'); walk.refresh(); save(); prize({ bag: e.give }); await ask('石を見つけた！<br>' + o, ['やったー！']); put(); },
     rest: function (e) { s.rest = e.id; return EV.inn(FM.F.ev.filter(function (x) { return x.kind === 'person' && A.people[x.who].then === 'inn'; })[0]); },   // 宿の建物も、宿屋の人と同じ
     inn: async function (e) {                     // 宿屋：コインで全回復。足りないときは ただ
+      tk().off(); SHIRU = null;
       var c = C.innFee(s), p = A.people[e.who], a = ART.people[e.who]; if (!C.weary(s)) return talk([['HPもMPも満タンですね。', '気をつけて行ってらっしゃい！']], a.joy, p.name);
       if (await ask((c ? 'ひと晩 ' + coins(c) + ' で泊まる？<div class="sub">持っているコイン ' + s.coin + '</div>' : 'コインが足りないようだ。<br>今日はただで泊めてあげよう！'), ['泊まる', 'やめる'])) return;
       C.stay(s); var d = el('<div class="nite"></div>'); $('.fld').appendChild(d); await T.anim(d, [{ opacity: 0 }, { opacity: 1 }], 500, { keep: true, fill: 'forwards' }); Sound.play('heal'); await T.wait(700); hud(); await save(); await T.anim(d, [{ opacity: 1 }, { opacity: 0 }], 500, { keep: true }); d.remove(); toast('HPとMPが全回復した！');
@@ -1256,7 +1257,7 @@
     return '<i class="dgi noruby" aria-hidden="true">' + (id === 'inn' ? '🛏️' : '<img src="' + (id === 'dougu' ? ART.item.pot : KANBAN.mise[2]) + '" alt="">') + (Math.abs(x) + Math.abs(y) > 1 ? '<b>' + (Math.abs(x) >= Math.abs(y) ? x > 0 ? '➡' : '⬅' : y > 0 ? '⬇' : '⬆') + '\uFE0E</b>' : '') + '</i>';
   }
   function dgSoto(mati) {
-    if (AU || T.paused || !s.friend || document.querySelector('.toast') || mati && !dgMise() || tk().on() || Yomi.busy()) return; var w = Dougu.soto(C, R, s, mati, Date.now(), dgAt, today()); if (!w) return; dgAt = Date.now(); if (w.k !== 'aruku') Dougu.kazu(s, w.k, today()); dgK = w.k; save();
+    if (AU || T.paused || !s.friend || document.querySelector('.toast,.ov') || mati && !dgMise() || tk().on() || Yomi.busy()) return; var w = Dougu.soto(C, R, s, mati, Date.now(), dgAt, today()); if (!w) return; dgAt = Date.now(); if (w.k !== 'aruku') Dougu.kazu(s, w.k, today()); dgK = w.k; save();
     var x = Dougu.bun(s, w, s.small); tk().tell({ box: $('.fld'), src: TY.obi(9), t: x.t, y: x.y, ic: w.go ? dgIc(w.go) : '', b: w.k === 'aruku' ? $('#pt') : w.k === 'modoru' ? $('.abxy [data-k=x]') : null });
   }
   function dgMise() { return FM.F.ev.some(function (e) { return e.kind === 'shop' && e.who === 'dougu' && Math.abs(e.at[0] - s.pos[0]) + Math.abs(e.at[1] - s.pos[1]) <= 20; }); }   // 道具屋の近くにいるか
@@ -1524,12 +1525,12 @@
     var g = FM.F.ev.filter(function (e) { return e.node != null && !isDone(e); }).sort(function (a, b) { return a.node - b.node || (a.i || 0) - (b.i || 0); })[0], w = g ? FM.path(s.pos, g.at, FM.solids(fieldState())) : [], q = w[w.length - 4]; if (q && !FM.safe(q[0], q[1])) s.back = { p: q.slice(), r: null };
   }
   function overview() {
-    var gm = dgK === 'modoru' && tk().on('dg');   // 「町へもどって休もう」から来た時は、「町へ行く」を光らせる
+    var gm = dgK === 'modoru' && (tk().on('dg') || C.tired(s) && Date.now() - dgAt < 12e4);   // 「町へもどって休もう」から来た時は、「町へ行く」を光らせる
     var tw = FM.F.ev.filter(function (e) { return e.id === 'w2'; })[0], hm = FM.F.ev.filter(function (e) { return e.kind === 'tochi'; })[0], far = tw && Math.abs(tw.at[0] - s.pos[0]) + Math.abs(tw.at[1] - s.pos[1]) > 3;   // 町へは、石をまだ見つけていなくても、いつでも帰れる（12-27 本人「街に戻りがない」）。先へ進む道は、道をふさぐ敵と建てる所で決まるので、話の順番は変わらない
     var o = el('<div class="ov mid"><div class="panel mp"><div class="mapv"><div class="mapi"><canvas></canvas></div></div><div class="mpb">' + (far ? '<button class="go" data-t><img src="img/machi.webp" alt="">町へ行く</button>' : '') + (hm ? '<button class="go" data-h><img src="img/tochi.webp" alt="">家に帰る</button>' : '') + '<button data-x>もどる</button></div></div></div>'), g = FM.goal(fieldState()), m = homesOn().map(function (x) { return { img: homePic(x.id), x: x.p[0] + 0.5, y: x.p[1] + 1, size: 2.4 }; });
-    var W = [], fly = async function (e) { if (!await sureFly(e, tw) || !o.isConnected) return; o.remove(); var me = scene; Sound.play('charge'); if (!T.still) await iris(); if (me !== scene) return; leap(e); Sound.play('dodge'); await save(); if (me === scene) field(); };
+    var W = [], fly = async function (e) { if (!await sureFly(e, tw) || !o.isConnected) return; o.remove(); var me = scene; Sound.play('charge'); if (!T.still) await iris(); if (me !== scene) return; leap(e); if (e === tw) dgAt = 0; /* 町へ着いたら、すぐ宿を教えられる */ Sound.play('dodge'); await save(); if (me === scene) field(); };
     FM.F.ev.forEach(function (e) { if (e.kind === 'warp') W.push(e); if (g === e && e.kind !== 'cave' || e.kind === 'chu') { var a = LOOK[e.kind](e, 0) || { img: propOf('spot'), pixel: true }; m.push({ img: a.img, x: e.at[0], y: e.at[1], size: a.pixel ? 2 : 3.6, goal: g === e }); } });
-    Walk.overview($('canvas', o), FM, FA0, m); $('[data-x]', o).addEventListener('click', function () { Sound.play('tap'); o.remove(); }); if (far) $('[data-t]', o).addEventListener('click', function () { if (gm) dgAt = 0; tk().off(); fly(tw); }); if (far && gm) setTimeout(function () { if (o.isConnected) tk().point('dg3', $('[data-t]', o)); }, 60); if (hm) $('[data-h]', o).addEventListener('click', function () { o.remove(); Sound.play('tap'); EV.tochi(hm, { iri: 1, mi: 1 }); });
+    Walk.overview($('canvas', o), FM, FA0, m); $('[data-x]', o).addEventListener('click', function () { Sound.play('tap'); o.remove(); }); if (far) $('[data-t]', o).addEventListener('click', function () { tk().off(); fly(tw); }); if (far && gm) setTimeout(function () { if (o.isConnected) tk().point('dg3', $('[data-t]', o)); }, 60); if (hm) $('[data-h]', o).addEventListener('click', function () { o.remove(); Sound.play('tap'); EV.tochi(hm, { iri: 1, mi: 1 }); });
     // 見つけたワープ石は、押すとすぐ飛べる。まだの石は影にして、歩いて見つけてもらう
     W.forEach(function (e) {
       var ok = s.warp[e.id] || e === tw, b = el('<button class="mpw' + (ok ? '' : ' no') + '" style="left:' + (e.at[0] + 0.5) / mapW() * 100 + '%;top:' + (e.at[1] + 0.5) / FM.h * 100 + '%"><span>' + (ok ? e.name : '？') + '</span></button>'), c = propOf(ok ? 'warp' : 'warpoff'), d = document.createElement('canvas');
