@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>2けた×2けたの 授業（見本）</title>
+<link rel="icon" href="data:,">
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#2f5d3a;font:700 18px/1.45 "Hiragino Maru Gothic ProN","Hiragino Sans","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}#b{position:fixed;inset:0}#s{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;text-align:center;padding:20px}#s p{word-break:keep-all;max-width:620px}#s button{font:inherit;font-size:26px;min-height:76px;padding:8px 34px;border:3px solid #7a3600;border-radius:14px;background:#ff8a1f;color:#fff;box-shadow:0 4px 0 #000}#s button.w{background:#fff8e6;color:#2b2340;font-size:19px;min-height:54px}</style>
+</head>
+<body>
+<div id="b"></div>
+<div id="s"><p id="m"></p><button id="g"></button><button id="r" class="w">さいしょから やりなおす</button><small style="font-size:13px;font-weight:600;opacity:.85">声：VOICEVOX:玄野武宏・AivisSpeech:みちのくあいり・VOICEVOX:小夜/SAYO・VOICEVOX:九州そら ／ 字の線：KanjiVG（CC BY-SA 3.0）</small></div>
+<!-- 2けた×2けたの授業（kake22.js）の見本。授業 → （ゲームでは止まっていた問題へ もどる）→ つぎの日の1問 → 1週間後の1問 を続けて見る。日にちは待たずに進む。記録もコインも付かない -->
+<script src="shugyou.js?v=6"></script>
+<script src="hodoki.js?v=22"></script>
+<script src="idol.js?v=2"></script>
+<script src="kake22.js?v=7"></script>
+<script>
+(function () {
+  var I = window.SGIMG || function (n) { return '../img/' + n + '.webp'; }, $ = function (i) { return document.getElementById(i); }, st = { at: 0, sub: 0, k: 0 }, ac = null, KEY = 'nk_idol3', au = new Audio();
+  try { st = JSON.parse(localStorage.getItem(KEY)) || st; } catch (e) {}
+  function keep() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  // k：0＝授業、1＝つぎの日の1問、2＝1週間後の1問、3＝おわり
+  var T = [['小3の お子さん向け、アイドルが 教える「2けた×2けたの 筆算」の 見本です。声が 出ます', '▶ はじめる'], ['ゲームでは、ここで 止まっていた もんだいに もどります。つぎは、つぎの 日の はじめに 出る 1もんです', '✏️ つぎの日の 1もん'], ['1しゅうかん たった ことに します', '✏️ 1しゅうかんごの 1もん'], ['見本は ここまでです', '▶ もういちど はじめから']];
+  function show() { $('s').style.display = ''; $('m').textContent = !st.k && st.skip ? 'とちゅうで やめました。できた ところは 残っています' : T[st.k][0]; $('g').textContent = T[st.k][1]; $('r').style.display = st.k || st.sub ? '' : 'none'; }
+  function beep(l) { if (!ac) return; var t = ac.currentTime; l.forEach(function (x) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = x[0]; g.gain.setValueAtTime(.0001, t + x[1]); g.gain.linearRampToValueAtTime(.09, t + x[1] + .01); g.gain.exponentialRampToValueAtTime(.0001, t + x[1] + .16); o.connect(g); g.connect(ac.destination); o.start(t + x[1]); o.stop(t + x[1] + .18); }); }
+  var SE = { kami: [[98, 0], [73, .07], [87, .18], [65, .3], [55, .44]], tap: [[520, 0]], put: [[660, 0], [880, .06]], get: [[660, 0], [830, .09], [990, .18]], win: [[523, 0], [659, .1], [784, .2], [1047, .3]], no: [[330, 0], [290, .1]] };
+  function base() { return { box: $('b'), dir: '', v: '?v=18', koe: window.SGKOE, at: st.at, sub: st.sub, must: st.skip && !st.at, ido: true, les: Kake22.lesson(), cast: Idol.cast({ img: function (n) { return I('idol/' + n); }, kao: { Kc7: 'joy', Kd3: 'joy', Kd4: 'joy', Kd5: 'joy', Kh1: 'x', Kh3: 'x', Kh6: 'x', Kc8: 'x', Km1: 'x', Iy1: 'joy', Iy2: 'joy' } }), bg2: I('bg/kyoshitsu_n'), bgs: [1, .55], bgf: I('bg/kyoshitsu_y'), mon: { idle: I('p3_1_idle'), joy: I('p3_1_joy'), attack: I('p3_1_attack') }, ki: I('ki/ki5'), baby: [I('kid/k068_1_idle'), I('kid/k068_2_joy')], bg: I('bg/kyoshitsu'), kd: 'mi', au: au, fx: function (n) { return I('bannin/' + n); }, sound: function (n) { beep(SE[n] || SE.tap); }, onAt: function (a, s) { st.at = a; st.sub = s; st.skip = 0; keep(); } }; }
+  $('g').onclick = async function () {
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} Shugyou.unlock(au); $('s').style.display = 'none';
+    try { await Shugyou.load(base()); } catch (e) { return show(); }   // 文が届かない時は、記録を変えずに はじめの画面へ
+    if (st.k === 3) { st = { at: 0, sub: 0, k: 0 }; keep(); return show(); }
+    var r = await Hodoki.play(base()); window.__r = r; if (r.skip) st.skip = 1; if (r.clear) st.k++; keep(); show();
+  };
+  $('r').onclick = function () { st = { at: 0, sub: 0, k: 0 }; keep(); show(); }; show();
+})();
+</script>
+</body>
+</html>

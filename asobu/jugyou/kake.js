@@ -66,7 +66,7 @@
     // さわるたびに、10こずつ つめる。n＝つめる回数
     function pack(k, n, no) {
       var f = k === 'bags' ? 'p2' : 'p1', a = k === 'bags' ? 't' : 'o'; say(no, [[0, function () { if (!B.st[f]) B.lit(a); }]]);
-      return X.nudge(no, Promise.race([X.ends, new Promise(function (ok) { var o = {}; o[k] = function () { if (B.st[f] >= n) return; S('put'); B.lit(k === 'bags' ? 'nh' : 'nt'); var d = {}, i = d[f] = B.st[f] + 1; B.move(d); if (i >= n) B.tap(); say((k === 'bags' ? 'h' : 'p') + i + (i < n ? 'm' : '')).then(function () { if (i >= n) ok(); }); }; B.tap(o); })]), [[0, function () { B.lit(a); }]]);
+      return X.nudge(no, Promise.race([X.ends, new Promise(function (ok) { var o = {}; o[k] = function () { if (B.st[f] >= n) return; S('put'); B.lit(k === 'bags' ? 'nh' : 'nt'); var d = {}, i = d[f] = B.st[f] + 1; B.move(d); if (i >= n) B.tap(); say((k === 'bags' ? 'h' : 'p') + i + (i < n ? 'm' : '')).then(function () { if (i >= n) ok(); }); }; B.tap(o); root.JGte(B.hot, k === 'bags' ? 150 : 310, 260); })]), [[0, function () { B.lit(a); }]]);
     }
     function ko(x) { return x + 'こ'; } function uniq(x, i, l) { return l.indexOf(x) === i; } function up(x, y) { return x - y; }
     async function guide(p, a, b) {
