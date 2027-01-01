@@ -4,7 +4,7 @@ var fs = require('fs'), path = require('path'), http = require('http'), pw = req
 var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } if (/js\/ui\.js$/.test(f)) b = String(b).replace('/*END*/', 'window.__t = { save: function () { return s; }, put: save };/*END*/'); r.writeHead(200, { 'Content-Type': MT[path.extname(f)] || 'text/plain' }); r.end(b); }); });
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
-var D = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), PK = { v: 1, packs: [{ id: 'p261230z', d: D, g: 2, t: '数の しくみ', q: [process.env.HEYA === '2' ? ['バナナが 70こ、りんごが 125こ あります。どちらが 何こ 多いですか。', 'りんごが 55こ', 'バナナが 55こ', 'りんごが 65こ', '125 − 70 を します。'] : process.env.HEYA === '3' ? ['74 − 27 は？', '47', '53', '57', '4 − 7 は ひけません。'] : process.env.HEYA ? ['10が 8こと 1が 2こで、いくつ？', '82', '28', '10', '10が 8こで 80。'] : ['10が 12こと 1が 3こで、いくつ？', '123', '132', '15', '10が 12こで 120。']] }] };
+var D = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), PK = { v: 1, packs: [{ id: 'p261230z', d: D, g: 2, t: '数の しくみ', q: [process.env.HEYA === '2' ? ['バナナが 70こ、りんごが 125こ あります。どちらが 何こ 多いですか。', 'りんごが 55こ', 'バナナが 55こ', 'りんごが 65こ', '125 − 70 を します。'] : process.env.HEYA === '4' ? ['りんごが 12こ あります。みかんが 3こ あります。あわせて 何こですか。', '15こ', '9こ', '14こ', '12 ＋ 3 を します。'] : process.env.HEYA === '3' ? ['74 − 27 は？', '47', '53', '57', '4 − 7 は ひけません。'] : process.env.HEYA ? ['10が 8こと 1が 2こで、いくつ？', '82', '28', '10', '10が 8こで 80。'] : ['10が 12こと 1が 3こで、いくつ？', '123', '132', '15', '10が 12こで 120。']] }] };
 var IRO = process.env.IRO; if (IRO) PK.packs[0].q = [['白・黄・茶・みどり・むらさきの つみ木が 1つずつ あるよ。1回ずつ つかった ものは どれ？', '茶白黄みどりむらさき', '白白黄みどりむらさき', '黄茶茶みどり', '同じ 色が 2回 出て いないかな。']];   // IRO=1：色の名前で選ぶ問題の、色の箱の付いたボタンだけを見る
 var RU = JSON.parse(fs.readFileSync(ROOT + '/asobu/data/rules.json', 'utf8')), VE = /V = '(\?v=\d+)'/.exec(fs.readFileSync(ROOT + '/asobu/js/ui.js', 'utf8'))[1];
 setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 100000);
@@ -38,6 +38,11 @@ setTimeout(function () { console.log('時間切れ'); process.exit(2); }, 100000
       return p.close();   // 守りの箱（noe）は zu_play.js で見る
     }
     if (IRO) { is(z + ' 色の箱', await p.evaluate(function () { return [].map.call(document.querySelectorAll('.cmd .irs button'), function (b) { return b.querySelectorAll('.irt i').length; }).sort().join(); }), '4,5,5'); return p.close(); }
+    // HEYA=4：お話の絵だけ見て もどっても、前に入れた数が残らない（「1」の後の 15 が 115 になっていた。Astra3 junban r5）
+    if (process.env.HEYA === '4') {
+      var fr = function () { return p.waitForFunction(function () { return !document.querySelector('.cmd.hold,.cmd.yom'); }); }; await fr(); await p.locator('.cmd [data-y="1"]').tap(); await p.waitForTimeout(300); await p.locator('.cmd .kzbt').first().tap(); await p.waitForSelector('.hbx .h1'); await p.locator('.hbx [data-n]').tap(); await p.waitForSelector('.hbx', { state: 'detached' }); await fr();
+      is(z + ' もどったら 空', await p.evaluate(function () { return document.querySelector('.cmd [data-f]').textContent.trim(); }), ''); await L.key('15'); await p.waitForTimeout(500); is(z + ' 正解になる', await p.evaluate(function () { var v = (__t.save().pack.st.p261230z || {})[0]; return !!v && !v.w; }), true); return p.close();
+    }
     // HEYA：まちがえた後の位の部屋は、1つの部屋で終わらず、いちばん上の位まで続く。途中で とじても続きから。数えた1つの位だけでは 決定できない（1＝ふつうの答えの箱、2＝「だれが」、3＝筆算のます。2027-01-01）
     var HY = { 1: ['80', 2, 8, '82'], 2: ['73', 5, 5, '55'], 3: ['07', 7, 4, '47'] }[process.env.HEYA];   // 3 は ますの右から入れる
     if (HY) {
