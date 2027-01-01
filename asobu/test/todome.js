@@ -1,5 +1,6 @@
 // PLAYWRIGHT=… node asobu/test/todome.js <qaフォルダ> <写真の出力先> … 宿題を全部解き終わった（太陽神が「からっぽ！」）後も、戦いが「いけー！」で止まらないか（2026-12-28「バグでしょうか」の点検）。
 // 紙の問題が1〜2問だけの日に、わざと外し続けて解き終える。前の版は、次の「とどめだ！」の番で止まっていた。もう1つは、戦いの途中でプログラムが失敗しても地図へもどるか
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_todome'; fs.mkdirSync(OUT, { recursive: true });
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }, D = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), N = D.slice(2).replace(/-/g, '');
 let ng = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) ng++; console.log(ok ? 'ok' : 'NG', n, ok ? '' : JSON.stringify(a) + ' ← ' + JSON.stringify(b)); };

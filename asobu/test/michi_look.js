@@ -1,5 +1,6 @@
 // 村と家を つなぐ地下の道を通しで：村の広場の入口→道→家の地下1階→とびら→道→村、地図の「家に帰る」の絵
 // SIZES=1024x650 PLAYWRIGHT=… node asobu/test/michi_look.js <qaフォルダ> <出力先>
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_umiie', bad = 0;
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.css': 'text/css', '.mp3': 'audio/mpeg' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });

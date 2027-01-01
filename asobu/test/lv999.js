@@ -35,7 +35,7 @@ ok(C.packSub('p261226a:0') === 'kk' && C.packSub('p261226b:0') === 'ma' && C.pac
 // ⑤ きょうだいの上限で止まっている子：数え方を変えても、強さのレベルと扉が前と同じ
 [[18, 420, 1], [12, 1300, 1], [17, 55, 1], [15, 900, 1], [9, 60, 0], [25, 700, 2]].forEach(function (x) {
   var s = start('p1'), g = s.hero, p = 30 + x[1], l = x[0]; g.won = x[2]; g.lv = g.lim = x[0]; g.exp = 30; g.push = x[1]; g.pass = x[2]; delete g.nd; while (l < T.cap(g) && p >= 60 + 8 * l) { p -= 60 + 8 * l; l++; }
-  C.upgrade(s); ok(T.eff(g) === l && T.door(g) === (l >= T.cap(g)), '強さのレベル ' + l + '→' + T.eff(g)); var e = T.eff(g); C.upgrade(s); ok(T.eff(g) === e, '2度直さない'); T.gain(g, 5); ok(T.eff(g) >= e && g.lv === x[0], '1問後');
+  C.upgrade(s); ok(T.eff(g) === l && T.door(g) === (l >= T.cap(g) && g.lim > T.cap(g)), '強さのレベル ' + l + '→' + T.eff(g)); var e = T.eff(g); C.upgrade(s); ok(T.eff(g) === e, '2度直さない'); T.gain(g, 5); ok(T.eff(g) >= e && g.lv === x[0], '1問後');
 });
 // ⑥ 同じ日に わざとまちがえても、のびない。図鑑も9999まで
 z = start('p1'); C.initSub(z, 2); for (i = 0; i < 6; i++) C.subDone(z, { sub: 'ri', step: C.subIds('ri')[0], k: 'あ', right: i % 2 === 1, sec: 5 }, day(1)); ok(!z.hero.gr.def && !z.hero.gr.spd && z.hero.gr.mp === 3, '同じ日 ' + JSON.stringify(z.hero.gr)); C.subDone(z, { sub: 'ri', step: C.subIds('ri')[0], k: 'あ', right: true, sec: 5 }, day(2)); ok(z.hero.gr.spd === 1, '別の日');

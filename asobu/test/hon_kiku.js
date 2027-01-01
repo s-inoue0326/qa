@@ -1,5 +1,6 @@
 // 表紙を撮り忘れた時（toru.js の grs・kiku）：一覧の先頭に「どの 本？」、分からない時は「これで ぜんぶ」で止めて選ばせる。AIが分かった本は聞かない（本人 2026-12-31「子供がやると表紙を忘れている」）
 //   node asobu/test/hon_kiku.js . [写真の置き場]　　W=810 H=1010
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], VW = +process.env.W || 810, VH = +process.env.H || 1010;
 let bad = 0; const is = (k, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png' }, W = { make: [], n: 0, hold: null, seen: [] };

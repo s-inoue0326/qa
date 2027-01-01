@@ -3,7 +3,7 @@
 //   印　m＝まだ やっていない・p＝数のページまで 終わり・o＝終わった 本・x＝登録を消す
 // ・s.kh＝{ 本の番号: { t 呼び名, m 印, n ページ, a 時刻 } }。1冊も登録していない子は、今までどおり どの紙も通す（急に時間が付かなくならないように）
 // ・通さない紙も、食べた事と問題はそのまま。時間だけを s.mt.w＝{ 通し番号（s.mt.wn）: { i 紙の番号, s 秒, a 撮った時刻, t 本, p ページ , k 前の紙と見くらべられなかった } } に、付くたびに1件ずつ預かる（同じ紙を直して ふえた分も別の件。親が見た後に ふえた分まで、前の返事で決めないため。決まるまで消さない）（親のリモコンは、iPad の控えからこれを読む）。1日に1面分は、だれの許可も無しで付ける（s.mt.kf）
-// ・許可＝リモコンから { friend: 'c12' }（通し番号 12 までの紙に付ける）・'v12'（12 までは付けない）・'z2'（その年の2日目の分は全部通す。押した日。届くのが次の日でも、次の日の紙は通さない）か、この iPad で暗証番号。番号と日を付けるのは、親が見た後に子が解いた紙まで、まとめて決めないため
+// ・許可＝リモコンから { friend: 'c12' }（通し番号 12 までの紙に付ける）・'r12'（12 までは付けない）・'z2'（その年の2日目の分は全部通す。押した日。届くのが次の日でも、次の日の紙は通さない）か、この iPad で暗証番号。番号と日を付けるのは、親が見た後に子が解いた紙まで、まとめて決めないため
 // ・前に撮った紙と見くらべられなかった紙（p.kn）は、登録していてもいなくても、「今日は全部OK」の日でも預かる（同じ紙に二重に付けないため）。5歳の面（字の無い紙で、本を選ばない）は、まだ対象にしない
 (function (root) {
   'use strict';
@@ -48,8 +48,8 @@
   function dasu(s, f) { var t = s.mt, n = 0, z; if (!K.mati(s)) return 0; z = t.wz = t.wz || {}; Object.keys(z).forEach(function (i) { if (Date.now() - z[i] >= 7 * 864e5) delete z[i]; }); Object.keys(t.w).forEach(function (i) { if (f && !f(t.w[i], +i)) return; n += t.w[i].s; z[K.ban(+i)] = Date.now(); delete t.w[i]; }); if (!K.mati(s)) delete t.w; return n; }
   K.tukeru = function (s, day, f) { var t = s.mt, n = K.fue = dasu(s, f); if (!n) return 0; t.left = (t.left || 0) + n; t.top = t.left; t.d = day; delete t.end; return n; };
   K.nashi = function (s, f) { return dasu(s, f); };
-  // リモコンの返事 v（上の c・v・z）を入れる。day＝今日
-  K.RE = /^(?:[cv]([1-9]\d{0,2})|z([1-9]\d{0,2}))$/;
+  // リモコンの返事 v（上の c・r・z）を入れる。day＝今日
+  K.RE = /^(?:[cr]([1-9]\d{0,2})|z([1-9]\d{0,2}))$/;
   K.nanichi = function (day) { var a = day.split('-').map(Number); return Math.round((Date.UTC(a[0], a[1] - 1, a[2]) - Date.UTC(a[0], 0, 0)) / 864e5); };
   K.henji = function (s, v, day) {
     var m = K.RE.exec(v), n, y, d; K.fue = 0; if (!m) return false; if (m[1]) { n = s.mt ? K.jun(s.mt).slice(0, K.N).filter(function (i) { return K.ban(i) === +m[1]; })[0] : 0; if (!n) return true;   // リモコンに出ている紙に その番号が無い＝昔の返事。何もしない

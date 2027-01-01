@@ -29,10 +29,12 @@
   // 進化の進み（いっしょに解いた数・日数・姿）を、はじめの子 p1〜p4 から、今のはじめの仲間へ引きつぐ（本人 12-31）＝{ friend: 'u3' }（数字は渡す側）。中継は変えずに送れる。u で始まる子は作らない。もどせない
   // 紙の時間を足す（2027-01-01、解いた紙に時間が付かなかった時の うめ合わせ）＝{ friend: 'j6' }。数字は面の数（1〜12）で、1面 Matomete.MEN 秒。j で始まる子は作らない。もどせない
   function jikan(c) { return /^j([1-9]|1[0-2])$/.test(c.friend) || kyoka(c); }
-  // 本の登録に無い紙の、預かっている時間（kyoka.js）：c12 通し番号12まで付ける・v12 12まで付けない・z2 その年の2日目は全部通す。c・v・z で始まる子は作らない
-  function kyoka(c) { return /^[cvz][1-9]\d{0,2}$/.test(c.friend); }
+  // 本の登録に無い紙の、預かっている時間（kyoka.js）：c12 通し番号12まで付ける・r12 12まで付けない・z2 その年の2日目は全部通す。c・r・z で始まる子は作らない
+  function kyoka(c) { return /^[crz][1-9]\d{0,2}$/.test(c.friend); }
   function tama(c) { return c.friend === 't1' || hiki(c) || jikan(c); }
   function hiki(c) { return /^u[1-4]$/.test(c.friend); }
+  // 仲間の育つ速さの倍率（本人 2027-01-01）＝{ friend: 'v15' }（1.5倍。v1〜v30、v0＝学年の決まりにもどす）。中継は変えずに送れる。v で始まる子は作らない。もどせる
+  function haya(c) { return /^v([0-9]|[12]\d|30)$/.test(c.friend); }
   function side(c) { return Object.keys(c).every(function (k) { return k === 'nm' || k === 'oya'; }); }
   function starter(s) { return s.friends.filter(function (f) { return FIRST.indexOf(f) >= 0; })[0] || ''; }
   // 1つの依頼を記録 s に入れる。D＝{ C, Small, day }。返すのは { ok } か { ng: わけ }。同じ番号は2回入れない
@@ -49,12 +51,13 @@
     } else {
       // 先に全部たしかめる（半分だけ入ることがないように）
       if ('ne' in c && Object.keys(c).length > 1) return { ng: 'katachi' }; var NE = 'ne' in c ? D.C.neJudge(s, c.ne.slice(0, 10), c.ne.slice(10)) : null; if ('ne' in c && !NE) return { ng: 'zumi' };
-      if (c.first && !starter(s)) return { ng: 'nai' }; var fr = c.friend; if (fr && s.friends.indexOf(fr) < 0 && fr !== c.first && (c.first || FIRST.indexOf(fr) < 0) || fr && c.first && fr === starter(s) && fr !== c.first) return { ng: 'nakama' };
+      if (c.first && !starter(s)) return { ng: 'nai' }; var fr = haya(c) ? '' : c.friend; if (fr && s.friends.indexOf(fr) < 0 && fr !== c.first && (c.first || FIRST.indexOf(fr) < 0) || fr && c.first && fr === starter(s) && fr !== c.first) return { ng: 'nakama' };
       if ('os' in c) { w.os = { opt: copy(s.opt), ans: s.ans ? s.ans.m || null : null, pack: s.pack ? s.pack.g : null, small: copy(s.small), san: s.san ? copy(s.san.on) : null, grade: copy(s.grade), hg: HG.reduce(function (o, k) { o[k] = copy(s.hero[k]); return o; }, {}) }; Object.keys(w.os.opt).forEach(function (k) { if (OSOPT.indexOf(k) < 0) delete w.os.opt[k]; }); var sm = (s.en.small = s.en.small || {}), age = s.small ? s.small.age : 0; if (age) sm[age] = copy(s.small);
         D.C.osusume(s, c.os, 'calmset' in c ? c.calmset : !!s.opt.calm, D.Small); if (s.small && s.small.age !== age && sm[s.small.age] && !(s.osK && s.osK['y' + s.small.age])) s.small = copy(sm[s.small.age]);   // 小さい子の入口の進みは、年齢ごとに取っておき、同じ年齢へもどした時に続きから
         w.os.to = { opt: OSOPT.reduce(function (o, k) { o[k] = copy(s.opt[k]); return o; }, {}), ans: copy(s.ans && s.ans.m), pack: s.pack ? s.pack.g : null, grade: copy(s.hero.grade) }; }
       if (c.first) { var a = starter(s), i = s.friends.indexOf(a), j = s.friends.indexOf(c.first); w.first = { from: a, to: c.first, had: j >= 0, friend: s.friend }; if (a !== c.first) { if (j >= 0) s.friends[j] = a; s.friends[i] = c.first; if (s.friend === a) s.friend = c.first; } }
       if (fr) { w.friend = s.friend; if (s.friends.indexOf(fr) < 0) s.friends.push(fr); s.friend = fr; }   // はじめの仲間（FIRST）は、まだいなくても仲間に足して連れて行く。前の子も仲間のまま。戻す時も、足した子は残す
+      if (haya(c)) { w.bai = s.bai || null; put(s, 'bai', +c.friend.slice(1) || null); }
       if ('plan' in c) { var ps = s.small; w.plan = { p: copy(ps.plan), lv: copy(ps.lv) }; D.C.setPlan(s, c.plan); w.plan.to = copy(ps.lv); }
       if ('ans' in c) { w.ans = s.ans ? s.ans.m || null : null; D.C.setAns(s, c.ans); }
       if ('rq' in c) { w.rq = s.restQ ? s.restQ.m : null; s.restQ = { m: c.rq }; }
@@ -70,7 +73,7 @@
   // 変えた項目だけを、変える前の値へ。その後に進んだ分（レベル・解いた問題・新しい仲間・稼いだコイン）はそのまま
   function back(s, t, D) {
     var w = t.was; if ('coin' in w) s.coin = Math.max(0, (s.coin || 0) - w.coin); if (w.ne) D.C.neUndo(s, w.ne);
-    if ('nm' in w && s.hero.name === t.c.nm) s.hero.name = w.nm; if ('oya' in w) put(s, 'oya', w.oya);
+    if ('nm' in w && s.hero.name === t.c.nm) s.hero.name = w.nm; if ('oya' in w) put(s, 'oya', w.oya); if ('bai' in w) put(s, 'bai', w.bai);
     OPT.forEach(function (k) { if ('o_' + k in w) s.opt[k] = w['o_' + k]; }); if ('mode' in w) s.opt.mode = w.mode; if ('rq' in w) s.restQ = { m: w.rq || 'norm' }; if ('ans' in w) put(s.ans = s.ans || {}, 'm', w.ans);
     if ('friend' in w && s.friend === t.c.friend && s.friends.indexOf(w.friend) >= 0) s.friend = w.friend;   // その後に子どもが選び直していたら、そのまま
     if (w.first && w.first.from !== w.first.to) { var f = w.first, i = s.friends.indexOf(f.to), j = s.friends.indexOf(f.from), on = s.friend; if (i >= 0) { if (j >= 0) { s.friends[i] = f.from; s.friends[j] = f.to; } else s.friends[i] = f.from; if (on === f.to && f.friend === f.from) s.friend = f.from; if (s.friends.indexOf(s.friend) < 0) s.friend = f.from; } }
@@ -80,7 +83,8 @@
       if (sm && !s.small && s.pack && !s.pack.g && o.pack) s.pack.g = o.pack;   // 間に端末で小さい子にした時は、学校の学年が 0 になっている。小学生にもどすなら、学年ももどす（自分で「出さない」にした 0 は、そのまま）
       if (s.san) put(s.san, 'on', o.san); if (o.hg.grade !== to.grade && copy(s.hero.grade) === to.grade) { HG.forEach(function (k) { put(s.hero, k, o.hg[k]); }); put(s, 'grade', o.grade); } }
   }
-  function setLim(s, n) { if (Number.isInteger(n) && n >= 1 && n <= 100) s.hero.lim = n; else delete s.hero.lim; }
+  function kazu(n) { return Number.isInteger(n) && n >= 1 && n <= 999; }   // 追い越さない相手のレベルとして使える数字か。この1か所で決める
+  function setLim(s, n) { if (kazu(n)) s.hero.lim = n; }   // 形のちがう数字が届いた時は、前の数字のまま
   // 名前は、入れた後は中継へ返さない
   function noName(c) { if (!c || !('nm' in c)) return c; var o = copy(c); delete o.nm; o.oya = o.oya !== false; return o; }
   // 親の画面に出す、今の値。名前は入れない
@@ -88,11 +92,11 @@
     var o = {}; OPT.forEach(function (k) { o[k] = s.opt && s.opt[k] ? 1 : 0; });
     return { id: id, kind: s.hero && s.hero.kind === 'girl' ? 'girl' : 'boy', lv: s.hero && s.hero.lv || 1, coin: s.coin || 0, friend: s.friend || '', first: s.friends ? starter(s) : '', friends: (s.friends || []).slice(0, 220).join(','), ans: s.ans && s.ans.m || 'step', rq: s.restQ && s.restQ.m || 'norm', mode: s.opt && s.opt.mode || 'normal', opt: o, small: s.small && s.small.age || 0, sch: s.pack && s.pack.g || 0, at: s.at || 0, ne: s.opt && s.opt.noneru ? '' : (s.neL || []).slice(-7).map(function (x) { return x.d + x.k + (x.c ? 1 : 0) + (x.v || '-'); }).join(','), log: (s.en && s.en.log || []).slice(-6).map(function (x) { return { id: x.id, at: x.at, off: x.off ? 1 : 0, c: noName(x.c) }; }) };
   }
-  var X = { KEYS: KEYS, OPT: OPT, FIRST: FIRST, check: check, apply: apply, state: state, has: has, once: once, tama: tama, setLim: setLim };
+  var X = { KEYS: KEYS, OPT: OPT, FIRST: FIRST, check: check, apply: apply, state: state, has: has, once: once, tama: tama, setLim: setLim, haya: haya };
   if (typeof module !== 'undefined') { module.exports = X; return; }
   root.Enkaku = X;
 
-  var H = null, O = null, me = null, Q = [], since = {}, bad = {}, dirty = false, busy = false, doing = false, wait = 0, sent = '', LIM = null, BK = '', EVERY = 20000;
+  var H = null, O = null, me = null, Q = [], since = {}, bad = {}, dirty = false, busy = false, doing = false, wait = 0, sent = '', BK = '', EVERY = 20000;
   function keepCopy(who, id, s) {                  // 変える前の写し。作れなくても、変える前の値は s.en に残るので進める
     return new Promise(function (ok) {
       setTimeout(ok, 3000); var q = indexedDB.open('kids_save_en', 1); q.onupgradeneeded = function () { q.result.createObjectStore('save'); }; q.onerror = function () { ok(); };
@@ -100,7 +104,21 @@
     });
   }
   // きょうだいを追い越さないための数字（中継から、相手のレベルだけが届く）。電波が無い時は、記録に残っている最後の数字のまま
-  function limit() { var s = LIM && O.save(); if (s && s.hero) setLim(s, LIM[O.id()]); }
+  // 数字が抜けて届いても、外さない（前の数字のまま）。中継の返事だけでは「組を外した」と「抜けた」を見分けられず、まちがえると追い越して、後で直せないため。iPad が自分で外す仕組みは持たない（外すのは、大人が「おうちの方へ」の「そのほか」で押した時だけ。ui.js の oyaLim）
+  //   親の画面で「決めない」を選んでも、最後の数字は残る（扉は、5歳なら7日までに開く＝C.matsu）。レベルの止まる所を上げるのは、先にいる子を相手に選び直す
+  // 置き場所は、この端末の kids_lim＝{ 記録の番号: { l レベル, d 届いた日 } }。届いたらすぐ書く。記録の保存を待たず、記録も書きかえないので、子を替えている時・閉じた時と重なっても、数字も記録も失わない
+  //   記録の中の hero.lim・limd は、その写し。記録を開く時（ui.js の fix → lims）と、数字が届いた時に、ここから入れる。記録と番号の組は OWNER が覚える（保存先の番号は、名前を直す間だけ ほかの子になる）
+  var LK = 'kids_lim', OWNER = new WeakMap();
+  function limAll() { try { var o = JSON.parse(localStorage.getItem(LK)); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+  function limPut(o) { try { localStorage.setItem(LK, JSON.stringify(o)); } catch (e) { console.error(e); } }
+  // 記録の中の数字とくいちがう時は、低い方（書けなかった・控えからもどした・別の画面で受けた、のどれでも追い越さない）。高い方へは、次に数字が届いた時に上がる
+  X.lims = function (s, id) { var x = limAll()[id]; OWNER.set(s, id); if (x && kazu(x.l) && !(s.hero.lim < x.l)) { s.hero.lim = x.l; s.hero.limd = x.d; } };
+  window.addEventListener('storage', function (e) { if (e.key !== LK || !O) return; var s = O.save(), id = s && OWNER.get(s); if (id) X.lims(s, id); });   // 同じ端末の別の画面で届いた時
+  X.limOff = function (s, id) { var o = limAll(); delete o[id]; limPut(o); ['lim', 'limd', 'mat', 'ake'].forEach(function (k) { delete s.hero[k]; }); };
+  function limit(l, s, day) {
+    if (!l || typeof l !== 'object') return; var o = limAll(), n = 0; Object.keys(l).forEach(function (k) { if (/^(main|p\d)$/.test(k) && kazu(l[k])) { o[k] = { l: l[k], d: day }; n = 1; } }); if (n) limPut(o);
+    var id = s && OWNER.get(s); if (id && kazu(l[id])) { s.hero.lim = l[id]; s.hero.limd = day; O.C.matsu(s, day); }
+  }
   // 今の様子を送り、たまっている依頼をもらう
   async function ask() {
     if (busy || document.hidden || !H || Date.now() < wait) return; busy = true;
@@ -112,7 +130,7 @@
       var kids = S.slice(0, 8).map(function (k) { return state(k.id, k.v); }), j = JSON.stringify(kids.map(function (k) { return Object.assign({}, k, { at: 0 }); })), x = { dev: me.id, name: me.name, now: cur, done: done, snd: snd() }; if (j !== sent) x.kids = kids;
       var F = root.Fukugen; if (F) { await F.ready; if (F.done) x.bkd = F.done; if (BK) x.bk = BK; }   // 記録を控えへ戻す依頼（fukugen.js）
       var r = await H.call('enGet', [x]); if (x.kids) sent = j; if (r && r.want) sent = ''; var ids = done.map(function (d) { return d.id; });
-      BK = r && r.bk && r.bk.id || ''; if (F && r && r.bk) { if (r.bk.z) F.got(r.bk, H, O.rest, O.osi); else if (!F.done || F.done.id !== BK) setTimeout(ask, 1500); } if (r && r.lim && typeof r.lim === 'object') LIM = r.lim; limit();
+      BK = r && r.bk && r.bk.id || ''; if (F && r && r.bk) { if (r.bk.z) F.got(r.bk, H, O.rest, O.osi); else if (!F.done || F.done.id !== BK) setTimeout(ask, 1500); } if (r) limit(r.lim, O.save(), O.C.kyou());
       Q = (r && Array.isArray(r.q) ? r.q : []).filter(function (q) { return q && /^[0-9a-z]{6,20}$/.test(q.id) && /^(main|p\d)$/.test(q.who) && ids.indexOf(q.id) < 0; }); Q.forEach(function (q) { since[q.id] = since[q.id] || Date.now(); });
       if (Q.some(function (q) { return S.some(function (k) { return k.id === q.who && has(k.v, q.id); }); })) setTimeout(ask, 1500);   // もう入れてある（前に、入れた知らせが届かなかった）。すぐ知らせ直す
     } catch (e) { wait = Date.now() + (/KEY_NG|NG_FN|不明|unknown/i.test(e && e.message) ? 600000 : 45000); } finally { busy = false; }
@@ -121,7 +139,7 @@
   async function put1() {
     if (doing || busy || document.hidden || !Q.length || dirty) return; var z = Q.filter(function (x) { return x.who !== O.id() && side(x.c) && !bad[x.id] && !since['s' + x.id]; })[0]; if (z) return other(z); var cur = O.id(), s = O.save(), q = Q.filter(function (x) { return x.who === cur && !bad[x.id] && !has(s, x.id); })[0]; if (!q || !O.ready(Date.now() - since[q.id] > 60000, q.c)) return;
     doing = true; try {
-      await keepCopy(cur, q.id, s); if (O.save() !== s || O.id() !== cur || !O.ready(true, q.c)) return;
+      await keepCopy(cur, q.id, s); if (O.save() !== s || O.id() !== cur || !O.ready(true, q.c) || bad[q.id] || !Q.some(function (x) { return x.id === q.id; })) return;   // 写しを作る間に、古いと分かった・取り消された依頼は入れない
       var r = apply(s, q.id, q.c, O); if (r.ng) { bad[q.id] = r.ng; return; } dirty = true; try { O.shown(q.c); } catch (e) { console.error(e); } dirty = !await O.put();
     } catch (e) { console.error(e); bad[q.id] = 'dame'; } finally { doing = false; if (!dirty) ask(); }
   }

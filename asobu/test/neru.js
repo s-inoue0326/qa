@@ -1,4 +1,5 @@
 // 早く寝た次の日は少し強い（js/neru.js・core.js の C.ne…）。 PLAYWRIGHT=… node asobu/test/neru.js <qaフォルダ> [絵の出力先] ／ 計算だけなら、出力先を付けない
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 var fs = require('fs'), path = require('path'), http = require('http'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0, J = path.join(ROOT, 'asobu/js/');
 function is(k, a, b) { var ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
 var G = require(J + 'engine.js'), R = JSON.parse(fs.readFileSync(ROOT + '/asobu/data/rules.json', 'utf8')), Core = require(J + 'core.js'), C = (Core.make || Core)(R, G, JSON.parse(fs.readFileSync(ROOT + '/asobu/data/town.json', 'utf8')), require(J + 'kyouka.js'));

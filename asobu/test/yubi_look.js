@@ -17,7 +17,7 @@ async function run(br, size) {
     var o = await p.evaluate(function () {
       var g = window.__yubi, x = g.x; if (g.s) return { t: 'trace', l: g.s.map(function (s) { return s.filter(function (_, i) { return i % 3 === 0 || i === s.length - 1; }).map(function (q) { return [q[0] * g.z + g.ox, q[1] * g.z + g.oy]; }); }) };
       if (x.walk) return { t: 'ten', l: x.walk.map(function (v) { return v.map(function (i) { return g.P(i); }); }) }; if (x.food) { g.t = [x.s]; return { t: 'meiro', l: [(function () { var l = [x.s], c = x.s; while (c !== x.g) { c = x.near(c).filter(function (q) { return x.open[c < q ? c + '-' + q : q + '-' + c] && x.D[q] < x.D[c]; })[0]; l.push(c); } return l.map(g.P); })()] }; }
-      return { t: 'musubi', l: x.a.map(function (n, i) { return i % 2 ? [g.B[x.b.indexOf(n)], g.A[i]] : [g.A[i], g.B[x.b.indexOf(n)]]; }) };
+      return { t: 'musubi', l: x.b.map(function (n, j) { var i = x.a.indexOf(n); return i % 2 ? [g.B[j], g.A[i]] : [g.A[i], g.B[j]]; }) };
     });
     for (var l of o.l) await drag(l); return o.t;
   }
@@ -39,6 +39,10 @@ async function run(br, size) {
   await p.waitForSelector('#fd'); await enter('ten', 3); await p.click('#ag'); await ready();
   var wr = await p.evaluate(function () { var g = __yubi, n = g.x.n * g.x.n; for (var a = 0; a < n; a++) for (var b = 0; b < n; b++) { var u = Yubi.units(a, b, g.x.n); if (u && u.length === 1 && g.x.e.indexOf(u[0]) < 0) return [g.P(a), g.P(b)]; } }); for (var z = 0; z < 3; z++) { await drag(wr); await p.waitForTimeout(z ? 300 : 60); if (!z) await shot('6点のまちがい'); } await shot('7点のてがかり'); if (await p.evaluate(function () { return Object.keys(__yubi.got).length; })) ng(size, 'まちがった線が残る');
   await p.setViewportSize({ width: h, height: w }); await p.waitForTimeout(400); if (h >= 360) await fit('向きを変える'); await solve(); if (!await p.locator('.yb.ok').count()) ng(size, '向きを変えると解けない'); await p.setViewportSize({ width: w, height: h }); await p.click('#bk'); await p.waitForSelector('#fd');
+  // かずつなぎ：最後の1組も、自分で引くまで終わらない。終わりには、どの絵も数字もつながっている
+  await enter('musubi', 2); await p.click('#ag'); await ready();
+  for (var mu = (await p.evaluate(function () { return __yubi.x.b.length; })), mi = 0; mi < mu; mi++) { if (await p.locator('.yb.ok').count()) ng(size, 'かずつなぎが、先に終わる', mi); await drag(await p.evaluate(function (j) { var g = __yubi; return [g.A[g.x.a.indexOf(g.x.b[j])], g.B[j]]; }, mi)); }
+  if (!await p.evaluate(function () { var g = __yubi; return !!document.querySelector('.yb.ok') && g.A.length === 4 && g.B.length === 4 && Object.keys(g.ok).length === 4; })) ng(size, 'かずつなぎが全部つながらない'); await shot('7全部つながる'); await p.click('#bk'); await p.waitForSelector('#fd');
   // 迷路：かべはこえない・足あと
   await enter('meiro', 2); await p.click('#ag'); await ready(); await drag(await p.evaluate(function () { var g = __yubi; return [g.P(g.x.s), g.P(g.x.g)]; })); if (await p.locator('.yb.ok').count() && await p.evaluate(function () { return __yubi.x.len; }) > 8) ng(size, 'かべをこえた'); await p.evaluate(function () { __yubi.when = 0; }); await p.waitForTimeout(1300); await shot('8足あと'); if (!await p.locator('.yb svg text').filter({ hasText: '👣' }).count()) ng(size, '足あとが出ない'); await p.click('#bk'); await p.waitForSelector('#fd');
   // 長い迷路：指が道から半ます近くずれて、かべの上を通っても、最後まで行ける。途中で指をはなして少しずれた所をさわっても、道は消えない

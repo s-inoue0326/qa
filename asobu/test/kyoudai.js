@@ -1,5 +1,6 @@
 // きょうだいの紙が、ほかの子の iPad に出ないこと。撮った子の紙は、消えないこと（?v=85）
 //   node asobu/test/kyoudai.js .
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright'), http = require('http'), fs = require('fs'), path = require('path'), R = path.resolve(process.argv[2] || '.');
 const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' }, D = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), N = D.slice(2).replace(/-/g, '');
 const pack = (id, g, w) => ({ id: 't' + N + id, d: D, g, t: 'テスト' + id, w, q: [0, 1, 2].map(i => [id + 'の問い' + i, 'あ' + i, 'い' + i, 'う' + i, '考え方']) }), P3 = pack('00000a', 3), P2 = pack('00000b', 2), W3 = pack('00000c', 3, 1), own = p => ({ [p.id]: 1 });

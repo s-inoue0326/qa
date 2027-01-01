@@ -1,5 +1,6 @@
 // レベル100より上の画面の点検：終わりの話→次の目標、900のボスの扉、999の後、ステータス（999と17）、999の戦い
 // PLAYWRIGHT=… node asobu/test/lv999_look.js <qaフォルダ> <出力先> [412x780,1080x810 など]
+require('./tobasu.js');   // 始まりの物語は、全部とばす
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_lv999', bad = 0;
 var SIZE = (process.argv[4] || '412x780').split(','), A = JSON.parse(fs.readFileSync(ROOT + '/asobu/data/town.json', 'utf8')), R = JSON.parse(fs.readFileSync(ROOT + '/asobu/data/rules.json', 'utf8')), MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 fs.mkdirSync(OUT, { recursive: true });

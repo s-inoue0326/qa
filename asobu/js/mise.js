@@ -27,7 +27,8 @@
   };
 
   // E＝画面の道具（ui.js が渡す）：{ s(), C, R, ART, $, $$, on, el, show, ask, coins, blk, BK, save, log, today, dressUp, at()＝今の画面の番号, done() }
-  function make(E) {
+  function make(E0) {
+    var E = Ruby.kanaE(E0);   // 小さい子には、店の画面の漢字を全部かなにする
     var C = E.C, R = E.R, $ = E.$, on = E.on, el = E.el;
     function kpic(k) { return 'tochi/kagu/' + k + '.webp?t=3'; }
     function pic(it) { return it.src ? it.src : it.kind ? 'img/cart/' + it.id + '.webp' : it.art ? E.ART.tool.replace('{art}', it.art) : E.ART.item[it.k].replace('{id}', it.id); }
@@ -49,7 +50,7 @@
           var h, need = Kai.parts(price), help = miss > 1 || q.hint && price >= 1000;   // 1年は、4けたの金がくをまだ習っていないので、はじめから「何まい」を出す
          
           if (q.kind === 'fuku') {
-            h = head('<span data-yo="おなじ かずだけ、ふくろを だそう。">同じ数だけ 出そう</span>') + '<div class="pyn novb">' + '<i></i>'.repeat(q.n) + '</div>' + '<div class="pyt fk">' + Array(bag).fill(0).map(function (_, i) { return '<button data-r="' + i + '"' + (help && i >= q.n ? ' class="rdy"' : '') + ' aria-label="もどす"><i></i></button>'; }).join('') + '</div>'
+            h = head('<span data-yo="おなじ かずだけ、ふくろを だそう。"><span class="nwr">同じ数だけ</span> <span class="nwr">出そう</span></span>') + '<div class="pyn novb">' + '<i></i>'.repeat(q.n) + '</div>' + '<div class="pyt fk">' + Array(bag).fill(0).map(function (_, i) { return '<button data-r="' + i + '"' + (help && i >= q.n ? ' class="rdy"' : '') + ' aria-label="もどす"><i></i></button>'; }).join('') + '</div>'
               + (msg ? '<div class="pym">' + msg + '</div>' : '') + '<div class="row c"><button class="pyb' + (help && bag < q.n ? ' rdy' : '') + '" data-f="1" aria-label="ふくろを 1つ 出す"><i></i>＋1</button><button class="go' + (help && bag === q.n ? ' rdy' : '') + '" id="pok"' + (bag ? '' : ' disabled') + '>はい どうぞ</button>' + BACK + '</div>';
           } else if (q.kind === 'dasu') {
             h = head((n > 1 ? '<div class="sub">1つ ' + price / n + ' を ' + n + 'こ</div>' : '') + '<b class="pyp">' + E.coins(price) + '</b> ちょうど出そう') + tray(CO.map(function (c, i) { return Array(put[i]).fill(0).map(function (_, j) { return big(c, i, 'r', help && j >= need[i]); }).join(''); }).join(''))
@@ -57,7 +58,7 @@
           } else {
             h = head((n > 1 ? '<div class="sub">1つ ' + price / n + ' を ' + n + 'こ</div>' : '') + E.coins(q.give) + ' 出した。<b class="pyp">' + price + '</b> の買い物。おつりは？') + (help ? '<div class="pym">' + q.give + ' − ' + price + ' ＝ <b>' + q.a + '</b></div>' : miss ? '<div class="pym">' + (msg || '') + '</div>' : '') + '<div class="pyo">' + q.op.map(function (v) { return '<button data-o="' + v + '" class="' + (help && v === q.a ? 'rdy' : '') + '"' + (v === was || help && v !== q.a ? ' disabled' : '') + '>' + v + '</button>'; }).join('') + '</div><div class="row c">' + BACK + '</div>';
           }
-          p.innerHTML = h;
+          p.innerHTML = E.kana(h);
           on('#bk', function () { fin(false); }, p);
           on('[data-f]', function () { if (bag < 10) bag++; draw(); }, p);
           on('[data-r]', function (b) { if (q.kind === 'fuku') bag--; else put[+b.dataset.r]--; draw(); }, p);
@@ -89,9 +90,10 @@
       }
       await E.save(); await E.dressUp(); back();
     }
+    function tnm(t) { return E.s().small ? t.kn.replace('/', ' ') : t.name; }
     async function tool(t, ret) {
       var me = E.at(), back = function () { if (E.at() === me) ret(); };
-      var s = E.s(), n = C.toolN(s, t.id), m = C.toolRoom(s, t.id), ds = '<img class="msb" src="' + pic(t) + '" alt=""><br><b>' + t.name + '</b><div class="sub">' + t.txt + '</div><div class="msw">' + E.coins(t.coin) + '　持っている数 ' + n + '／' + t.max + '</div>', k = 1;
+      var s = E.s(), n = C.toolN(s, t.id), m = C.toolRoom(s, t.id), ds = '<img class="msb" src="' + pic(t) + '" alt=""><br><b>' + tnm(t) + '</b><div class="sub">' + (s.small ? t.kt.replace(/\//g, ' ') : t.txt.replace(/\//g, '')) + '</div><div class="msw">' + E.coins(t.coin) + '　<span class="nwr">持っている数 ' + n + '／' + t.max + '</span></div>', k = 1;
       if (!m) return E.ask(ds + '<div class="sub">' + (n >= t.max ? 'もう いっぱい持っている' : 'コインが あと' + (t.coin - s.coin) + 'まい') + '</div>', ['もどる']);
       var l = Mise.kosu(m), i = await E.ask(ds, l.map(function (x) { return l.length > 1 ? x + 'こ買う' : '買う'; }).concat('もどる')); if (i >= l.length) return; k = l[i];
       if (!await pay(t, t.coin * k, k) || !C.buyTool(s, t.id, k)) return; Sound.play('get'); E.log('buy', t.id); await E.save(); back();
@@ -140,7 +142,7 @@
     function shop(o) {
       var s = E.s(), tabs = o.tabs; if (tabs.indexOf(at) < 0) at = tabs[0]; var best = at === 't' || at === 'g' || at === 'k' || R.cart.coin[at] ? null : C.nextItem(s, at), P = E.ART.people[o.who], y = 0;
       E.show('<div class="top"><div class="me shn">' + o.name + '</div><span class="cnt mn">' + E.coins(s.coin) + '</span>' + E.BK + '</div><div class="shw"><div class="msh' + (tabs.length > 2 ? ' m4' : '') + '">' + (P ? '<img src="' + P.idle + '" alt="">' : '') + (tabs.length > 1 ? tabs.map(function (k) { return '<button data-t="' + k + '" class="' + (k === at ? 'on' : '') + '" aria-pressed="' + (k === at) + '"><img src="' + pic(R.cart.coin[k] ? parts(k)[0] : k === 't' ? R.tools.list[0] : GameRules.find(R.items, { w: 'w1', a: 'b1', h: 'a3', s: 'a4', f: 'f1', o: 'o1' }[k])) + '" alt="">' + TAB[k] + '</button>'; }).join('') : '<div class="grow">' + (at === 'g' ? eater() : o.say) + '</div>') + '</div><div class="scr"><div class="in2">' + (at === 'g' ? '<div class="ghs">' + E.gohan.card() + '</div>' : '') + '<div class="mss">' + (at === 'k' ? kagus().map(function (t) { var n = C.kaguN(s, t.k); return '<button class="msi" data-k="' + t.k + '"><img src="' + kpic(t.k) + '" alt=""><span class="nm2">' + pnm({ name: t.n }) + '</span><span class="mft">' + E.coins(R.kagu.coin[t.k]) + '</span>' + (n ? '<i class="bd">' + n + '</i>' : '') + '</button>'; }) : R.cart.coin[at] ? parts(at).map(function (p) { var has = C.hasPart(s, p.id), use = s.cart && s.cart[at] === p.id; return '<button class="msi' + (use ? ' use' : has ? ' has' : '') + '" data-p="' + p.id + '"><img src="' + pic(p) + '" alt=""><span class="nm2">' + pnm(p) + '</span><span class="mft">' + (use ? '付いている' : has ? '持っている' : E.coins(R.cart.coin[at])) + '</span></button>'; }) : at === 't' ? R.tools.list.map(function (t) {
-        var n = C.toolN(s, t.id); return '<button class="msi" data-g="' + t.id + '"><img src="' + pic(t) + '" alt=""><span class="nm2">' + t.name + '</span><span class="mft">' + E.coins(t.coin) + '</span>' + (n ? '<i class="bd">' + n + '</i>' : '') + '</button>';
+        var n = C.toolN(s, t.id); return '<button class="msi" data-g="' + t.id + '"><img src="' + pic(t) + '" alt=""><span class="nm2">' + tnm(t) + '</span><span class="mft">' + E.coins(t.coin) + '</span>' + (n ? '<i class="bd">' + n + '</i>' : '') + '</button>';
       }) : at === 'g' ? R.food.list.map(function (t) { return '<button class="msi" data-f="' + t.id + '"><img src="' + pic(t) + '" alt=""><span class="nm2">' + t.name + '</span><span class="mft">' + E.coins(t.coin) + '</span>' + E.gohan.heal(t) + (C.gohanN(s, t.id) ? '<b class="gnb noruby">×' + C.gohanN(s, t.id) + '</b>' : '') + (((s.naka || {})[s.friend] || {}).like && C.likes(t, s.friend) ? '<b class="glv noruby" aria-label="好物">♥</b>' : '') + '</button>'; }) : C.items(at).filter(function (x) { return x.id !== 'w0'; }).map(function (it) {
         var has = C.has(s, it.id), use = s.hero[at] === it.id; return '<button class="msi' + (use ? ' use' : has ? ' has' : '') + (best && best.id === it.id && C.canBuy(s, it) ? ' best' : '') + '" data-i="' + it.id + '"><img src="' + pic(it) + '" alt="" loading="lazy"><span class="nm2">' + it.name.replace(/ノ(?=.{2})|ワラ(?=ボ)/, '$&<wbr>') + '</span><span class="mft">' + (use ? '使っている' : has ? '持っている' : E.coins(it.coin)) + '</span>' + (use || has || s.coin >= it.coin ? '' : '<span class="ato"><i style="width:' + Math.floor(s.coin / it.coin * 100) + '%"></i><b>あと ' + (it.coin - s.coin) + '</b></span>') + (it.type || it.res ? '<i class="tp">' + E.blk(it.type || it.res) + '</i>' : '') + '</button>';
       })).join('') + '</div></div></div></div>');
@@ -170,9 +172,11 @@
         document.body.appendChild(o); if (Yomi.ok() && s.opt.sound) Yomi.say('だれに つかう？'); function fin(v) { o.remove(); ok(v); } on('#bk', function () { fin(null); }, o); on('[data-u]', function (b) { fin(b.dataset.u); }, o);
       });
     }
+    function wb(x) { return x.split('/').map(function (q) { return '<s>' + q + '</s>'; }).join(E.s().small ? ' ' : ''); }   // 「/」の所だけで折る（語の途中で折らない）
     function pick(l) {
+      var sm = !!E.s().small;
       return new Promise(function (ok) {
-        var o = el('<div class="ov mid"><div class="panel pck"><h2>道具を使う</h2><div class="mss">' + l.map(function (x) { var t = C.tool(x.id); return '<button class="msi" data-g="' + t.id + '"' + (x.off ? ' disabled' : '') + '><img src="' + pic(t) + '" alt=""><span class="nm2">' + t.name + '</span><span class="mft">' + (x.off || t.txt) + '</span><i class="bd">' + C.toolN(E.s(), t.id) + '</i></button>'; }).join('') + '</div><div class="row c">' + BACK + '</div></div></div>');
+        var o = el('<div class="ov mid"><div class="panel pck"><h2>' + (sm ? 'どうぐを つかう' : '道具を使う') + '</h2><div class="mss">' + l.map(function (x) { var t = C.tool(x.id); return '<button class="msi" data-g="' + t.id + '"' + (x.off ? ' disabled' : '') + '><img src="' + pic(t) + '" alt=""><span class="nm2"><span>' + wb(sm ? t.kn : t.name.replace('の木', 'の/木')) + '</span></span><span class="mft"><span>' + (x.off || wb(sm ? t.kt : t.txt)) + '</span></span><i class="bd">' + C.toolN(E.s(), t.id) + '</i></button>'; }).join('') + '</div><div class="row c">' + BACK + '</div></div></div>');
         document.body.appendChild(o); function fin(v) { o.remove(); ok(v); } on('#bk', function () { fin(null); }, o); on('[data-g]', function (b) { fin(b.dataset.g); }, o);
       });
     }
