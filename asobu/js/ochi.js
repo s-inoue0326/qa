@@ -43,7 +43,7 @@
     function fin() { if (box !== o) return; box = shut = null; hold = 0; clearInterval(look); if (off) off(); if (rs) rs.end(); var n = Date.now(); ev.d = Math.round((n - t0) / 1000); if (!till) calm(MZ, n, n - t0 < QUICK); o.remove(); if (O.save()) O.put(); back(); } shut = fin;
     // 指を付けた時に決めて、離した時（click）に開く。下のボタンに当たらないように
     var ok = false; o.addEventListener('pointerdown', function () { var n = Date.now(); ok = !rs && n >= hold && may(at, last, n); last = n; }, true); o.addEventListener('click', function (e) { e.stopPropagation(); if (ok) fin(); });
-    o.addEventListener('touchmove', function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false }); D.body.appendChild(o); if (!till && root.Shizu && root.Shizu.rest) { o.classList.add('oy'); o.removeAttribute('role'); o.setAttribute('aria-label', 'ひとやすみ'); rs = root.Shizu.rest(o, fin); }
+    o.addEventListener('touchmove', function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false }); D.body.appendChild(o); if (!till && root.Shizu && root.Shizu.rest) { o.classList.add('oy'); o.removeAttribute('role'); o.setAttribute('aria-label', 'ひとやすみ'); rs = root.Shizu.rest(o, fin, { w: why }); }
     // 親のリモコンから：先に「気持ちをしずめる画面」（shizu.js）。開き直した時は、その続きから（たまったパワーも残る。休みの木の画面も shizu.js が出す）
     if (till && root.Shizu) { if (!old) o.classList.add('oy'); off = root.Shizu.lay(o, { id: till, old: old, blue: function () { ev.z = 1; }, note: function (u, z) { ev.u = [u.l, u.r, u.e, u.s, u.dl, u.dr, u.lo]; if (O.save() && (z || Date.now() - up > 10000)) { up = Date.now(); O.put(); } }, go: function () { if (root.Rimocon && root.Rimocon.go) root.Rimocon.go(); fin(); } }); }
   }
