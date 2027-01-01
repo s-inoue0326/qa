@@ -5,16 +5,18 @@
   function tick(ms) {
     var dt = Math.min(100, ms - last); last = ms;
     if (!T.paused) { T.now += dt * T.rate * T.boost; T.active += dt / 1000; for (var i = waits.length - 1; i >= 0; i--) if (T.now >= waits[i][0]) { var w = waits.splice(i, 1)[0]; w[1](); } }
-    var w = Date.now(); if (!T.paused) idle += Math.max(0, w - wall) / 1000; wall = w;
+    haka();
     if (T.onFrame) T.onFrame(); requestAnimationFrame(tick);
   }
-  // 考えた時間から「放置」を外す（本人 2027-01-01「つけっぱなし、怒って放置」）。3分つづけて さわらなければ放置。画面が消えていた間も足して見る。止めている間（ポーズ・休憩）は足さない
-  //   3分の理由：3人の記録 2609問で、3分より前に答えた問題は99%。紙で静かに考える子を、放置とまちがえないため短くしない
+  // 考えた時間から「放置」を外す（本人 2027-01-01「つけっぱなし、怒って放置」）。5分つづけて さわらなければ放置。画面が消えていた間も足して見る。止めている間（ポーズ・休憩）は足さない
+  //   5分の理由：3人の記録 2609問で、99%は3分より前に答えている。紙に書いて静かに3〜4分考える子を、放置とまちがえないため短くしない
+  //   画面が消えて長くもどらない時は、消える前の さわっていない間も放置と見る（自動で画面が消えるまでの つけっぱなしと、見分けられないため。わざと）
   //   T.sec(t0, 放置の時の下の数)＝t0 から考えた秒（180まで）。放置があれば、その さわらなかった間を引き、残りが少なければ ふつうの1問分（24秒）
-  var HO = 180, FU = 24, wall = Date.now(), idle = 0, act0 = 0, hos = [];
-  function sawaru() { if (idle >= HO) { hos.push([T.active, T.active - act0]); if (hos.length > 20) hos.shift(); } idle = 0; act0 = T.active; }
+  var HO = 300, FU = 24, wall = Date.now(), idle = 0, act0 = 0, hos = [];
+  function haka() { var w = Date.now(); if (!T.paused) idle += Math.max(0, w - wall) / 1000; wall = w; }   // 画面を描くのと さわるのの どちらが先でも同じになるように、使う前に必ず呼ぶ
+  function sawaru() { haka(); if (idle >= HO) { hos.push([T.active, T.active - act0]); if (hos.length > 20) hos.shift(); } idle = 0; act0 = T.active; }
   T.sawaru = sawaru; ['pointerdown', 'pointerup', 'keydown'].forEach(function (k) { if (root.addEventListener) root.addEventListener(k, sawaru, true); });
-  T.ho = function (t0) { var n = 0, on = idle >= HO; hos.forEach(function (h) { if (h[0] > t0) { on = true; n += Math.min(h[1], h[0] - t0); } }); if (idle >= HO) n += T.active - Math.max(t0, act0); return on ? n : -1; };   // -1＝放置なし、それより上＝引く秒
+  T.ho = function (t0) { haka(); var n = 0, on = idle >= HO; hos.forEach(function (h) { if (h[0] > t0) { on = true; n += Math.min(h[1], h[0] - t0); } }); if (idle >= HO) n += T.active - Math.max(t0, act0); return on ? n : -1; };   // -1＝放置なし、それより上＝引く秒
   T.sec = function (t0) { var v = T.active - t0, h = T.ho(t0); return Math.min(180, h < 0 ? v : Math.max(Math.min(v, FU), v - h)); };
   requestAnimationFrame(function (m) { last = m; tick(m); });
   T.wait = function (ms) { return new Promise(function (ok) { waits.push([T.now + ms, ok]); }); };

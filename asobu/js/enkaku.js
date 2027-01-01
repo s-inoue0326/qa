@@ -40,7 +40,8 @@
     if (has(s, id)) return { ok: 1, again: 1 }; if (!check(c)) return { ng: 'katachi' }; if (!s.friend || !Array.isArray(s.friends)) return { ng: 'mada' };
     if ('plan' in c && !('os' in c) && !Plan.can(s.small) || 'plan' in c && 'os' in c && c.os !== 'y5') return { ng: 'nenrei' };   // 5・6さい の冒険の子だけ
     if (tama(c) && Object.keys(c).length > 1) return { ng: 'katachi' }; if (hiki(c)) { if (!D.C.palPass(s, 'p' + c.friend[1], starter(s))) return { ng: 'nai' }; }
-    else if (hazu(c)) setLim(s, null);
+    else if (hazu(c)) { if (!D.kumi) setLim(s, null); }   // kumi＝いま組がある（選び直した後に、前の「決めない」が遅れて届いた時は、外さない）
+   
     else if (tama(c)) { if (!D.C.T.eggGet(s.hero, s.friends)) return { ng: 'ippai' }; if (D.C.kiro) D.C.kiro(s, D.C.kyou(), 'e', 'oya'); (s.news = s.news || []).push({ k: 'egg', id: '' }); }
     var L = (s.en = s.en || { log: [] }).log, w = {}; if (tama(c)) w = {}; else if ('undo' in c) {
       var t = has(s, c.undo), last = L.filter(function (x) { return !x.off && !x.c.undo && !once(x.c) && !tama(x.c); }).pop(); if (!t || t.off || t.c.undo || tama(t.c)) return { ng: 'nai' }; if (t !== last) return { ng: 'jun' };   // 新しい物から順に戻す
@@ -123,7 +124,7 @@
     if (doing || busy || document.hidden || !Q.length || dirty) return; var z = Q.filter(function (x) { return x.who !== O.id() && side(x.c) && !bad[x.id] && !since['s' + x.id]; })[0]; if (z) return other(z); var cur = O.id(), s = O.save(), q = Q.filter(function (x) { return x.who === cur && !bad[x.id] && !has(s, x.id); })[0]; if (!q || !O.ready(Date.now() - since[q.id] > 60000, q.c)) return;
     doing = true; try {
       await keepCopy(cur, q.id, s); if (O.save() !== s || O.id() !== cur || !O.ready(true, q.c)) return;
-      var r = apply(s, q.id, q.c, O); if (r.ng) { bad[q.id] = r.ng; return; } if (hazu(q.c) && LIM) delete LIM[cur]; dirty = true; try { O.shown(q.c); } catch (e) { console.error(e); } dirty = !await O.put();
+      O.kumi = !!(LIM && LIM[cur] != null); var r = apply(s, q.id, q.c, O); if (r.ng) { bad[q.id] = r.ng; return; } dirty = true; try { O.shown(q.c); } catch (e) { console.error(e); } dirty = !await O.put();
     } catch (e) { console.error(e); bad[q.id] = 'dame'; } finally { doing = false; if (!dirty) ask(); }
   }
   // 開いていない記録の、名前と「大人の記録」の印だけを変える
