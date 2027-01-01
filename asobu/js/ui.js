@@ -286,7 +286,7 @@
   function tkName(n) { return GameRules.find(R.moves, 'dj' + n).name; }
   function kbPic(n, x) { return '<span class="kbw"><img src="dojo/img/kabe' + (x || 0) + '.webp' + V + '" alt="まもりのカベ">' + (x ? '' : '<b class="noruby">' + (n > 9 ? '10' : n) + '<small>' + (n > 9 ? 'から ひく' : 'のだん') + '</small></b>') + '</span>'; }
   // 技の絵 → カベと、その後ろの相手。字が読めなくても「この技で これが割れる」と分かる形。say＝ライオンの言葉
-  function kbHtml(src, n, motsu, say, top) { return top + '<div class="kbp"><div class="kbx' + (motsu ? '' : ' mada') + '"><img src="' + heroArt().attack + '" alt=""><b>' + tkName(n) + '</b></div><i class="kby" aria-hidden="true"></i><div class="kbq kbf"><img src="' + src + '" alt="">' + kbPic(n) + '</div></div><div class="kbl"><img src="' + TY.obi(9) + '" alt=""><span>' + say + '</span></div>'; }
+  function kbHtml(src, n, motsu, say, top) { return top + '<div class="kbp"><div class="kbx' + (motsu ? '' : ' mada') + '"><img src="' + (motsu ? heroArt().attack : 'dojo/img/maki0.webp' + V) + '" alt=""><b>' + tkName(n) + '</b></div><i class="kby" aria-hidden="true"></i><div class="kbq kbf"><img src="' + src + '" alt="">' + kbPic(n) + '</div></div><div class="kbl"><img src="' + TY.obi(9) + '" alt=""><span>' + say + '</span></div>'; }
   function kbMasu(n) { var m = (C.djOf(s).ok || {})[n] || {}; return n > 9 || !Object.keys(m).length ? '' : '<div class="kbm noruby">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (k) { return '<i' + (m[k] ? ' class="on"' : '') + '>' + n + '×' + k + '</i>'; }).join('') + '</div><div class="sub">覚えた 式は、残っているよ。あと ' + (9 - Object.keys(m).length) + 'つ！</div>'; }
   // 中ボスの「戦う？」。答え：0 戦う・1 やめておく・null 画面が変わった。割れる技が無いまま、戦いは始めない
   async function chuAsk(m, a) {
@@ -296,7 +296,7 @@
       if (!n) return ask('中ボス<br><b>' + esc(m.n) + '</b>と 戦う？<div class="sub">HPとMPを全回復してから始まる。</div>', ['戦う！', 'やめておく']);
       C.kbMi(s, n, today()); save();
       if (C.djMotsu(s, n)) return ask(kbHtml(a.wild, n, true, '「' + tkName(n) + '」なら、このカベを 割れるよ！', top + 'と 戦う？') + '<div class="sub">HPとMPを全回復してから始まる。</div>', ['戦う！', 'やめておく'], 'kbb');
-      v = await ask(kbHtml(a.wild, n, false, '技を 忘れさせる カベだ。<b>' + C.djDan(n) + 'を クリアした技</b>だけが、割れるよ。', top + 'は カベの 向こう') + kbMasu(n), ['🥋 ' + C.djDan(n) + 'に ちょうせん', 'やめておく'], 'kbb'); if (me !== scene) return null;
+      v = await ask(kbHtml(a.wild, n, false, 'まもりのカベだ！ <b>' + C.djDan(n) + 'を クリアした技</b>だけが、割れるよ。', top + 'は カベの 向こう') + kbMasu(n), ['🥋 ' + C.djDan(n) + 'に ちょうせん', 'やめておく'], 'kbb'); if (me !== scene) return null;
       log('kabe', n, v ? 'no' : 'it'); if (v) return 1; if (n > 9) await juDojo(1); else await dojo(n, 'kabe');
     }
   }
@@ -1961,18 +1961,19 @@
         }
         mpBar(who, X); if (paid(m)) await moveName(m.name);
         var c = center(u), f = center(U.enemy), dx = f[0] - c[0] - f[2] * 0.42, big = m.pow >= 26, hits = Math.min(4, 1 + Math.floor(m.pow / 24));
+        if (war) { await lunge(u, dx, 260); slash('enemy', true); war = false; await kabeWare(); home(u, dx); await T.wait(200); }   /* カベを割る時は、技の絵で隠さず、割れる所を見せる */
         if (m.type) { await T.anim(u, [{ transform: 'none' }, { transform: 'translateX(12%)' }, { transform: 'none' }], 160); await magic(who, m.type, tier(m)); }
         else if (m.kind === 'magic') await magic(who, 'li', tier(m));
         else { await lunge(u, dx, 260); slash('enemy', big); for (var z = 1; z < hits; z++) { await T.wait(110); slash('enemy', z % 2); Sound.play('hit'); } }
         var tmh = e[3] === 'tame'; if (tmh) { U.hero.classList.remove('tmd'); big = true; T.anim(ar, [{ filter: 'brightness(1)' }, { filter: 'brightness(1.5)', offset: 0.25 }, { filter: 'brightness(1)' }], 450); }   // ためた力が当たった手ごたえ
-        if (war) { war = false; await kabeWare(); } if (e[3] === 'kabe') { Sound.play('guard'); kabeYure(); num('enemy', 'カキン！', 'dn', 'カベが はね返した'); await T.wait(450); if (!m.type && m.kind !== 'magic') home(u, dx); await T.wait(170); pose(u, 'idle'); continue; }
+        if (e[3] === 'kabe') { Sound.play('guard'); kabeYure(); num('enemy', 'カキン！', 'dn', 'カベが はね返した'); await T.wait(450); if (!m.type && m.kind !== 'magic') home(u, dx); await T.wait(170); pose(u, 'idle'); continue; }
         var rt = GameRules.moveRate(R, m, type); if (rt === 1 && !m.type && m.kind !== 'magic' && who === 'hero' && B.hero.s.wt && R.beats[B.hero.s.wt] === type) rt = 2; Sound.play(big ? 'big' : 'hit'); shake('enemy', big); num('enemy', e[2], (rt > 1 ? 'up' : rt < 1 ? 'dn' : '') + (tmh ? ' tmn' : ''), tmh ? 'ためた力！' : pw === true ? 'パワーアップ！' : rt > 1 ? '効果ばつぐん！' : rt < 1 ? '効果いまひとつ' : ''); foeHp = GameRules.foeLeft(R, X || B, foeHp, e[2]); pw = 0; delete B.pw; $('.bar i', P.enemy).style.width = Math.max(0, foeHp / B.enemy.s.hp * 100) + '%';
         await T.wait(170); if (!m.type && m.kind !== 'magic') home(u, dx); await T.wait(170); pose(u, 'idle');
       }
     }
     // まもりのカベ：相手の前に立つ絵。割れるまで残る
     var KB = null, KBR = null;
-    function kabePut() { if (!KB) return; var c = center(U.enemy), z = c[2] * 0.76; KB.style.cssText = 'left:' + (c[0] - z * 0.6) + 'px;top:' + (gy(U.enemy) - z * 0.9) + 'px;width:' + z + 'px;font-size:' + z * 0.2 + 'px'; }
+    function kabePut() { if (!KB) return; var c = center(U.enemy), z = c[2] * 0.64; KB.style.cssText = 'left:' + (c[0] - z * 0.82) + 'px;top:' + (gy(U.enemy) - z * 0.9) + 'px;width:' + z + 'px;font-size:' + z * 0.2 + 'px'; }
     if (B.mid && B.mid.kabe) { KB = el(kbPic(B.mid.kabe)); KB.classList.add('kba'); ar.appendChild(KB); KBR = new ResizeObserver(kabePut); KBR.observe(ar); kabePut(); $('img', KB).addEventListener('load', kabePut); }
     function kabeYure() { if (KB) T.anim(KB, [0, -3, 3, -2, 0].map(function (v) { return { transform: 'translateX(' + v + '%)' }; }), 300); }
     async function kabeWare() { if (!KB) return; var k = KB; KB = null; if (KBR) KBR.disconnect(); $('img', k).src = 'dojo/img/kabe1.webp' + V; var b = $('b', k); if (b) b.remove(); Sound.play('big'); num('enemy', 'カベが 割れた！', 'up'); await T.anim(k, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.25)', opacity: 1, offset: 0.5 }, { transform: 'scale(1.7)', opacity: 0 }], 800); k.remove(); await T.wait(250); }
