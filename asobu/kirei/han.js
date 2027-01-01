@@ -1,24 +1,26 @@
 // 「きれいに かく」練習の判定。線を比べる部品は js/kanji.js（読めれば合格）。ここだけ、きれいさの線を足す
-// 決めた元：小2の子の本物の字69こ（1本8点に間引いた記録）。ずれ15で、目で見て「きれい」30こ中29こを通し、「直したい」13こは1こも通さない。「まあまあ」は26こ中11こが通る
+// 決めた元：小2の子の本物の字69こ（1本8点に間引いた記録）。70点（ずれ15）で、目で見て「きれい」30こ中29こを通し、「直したい」13こは1こも通さない。「まあまあ」は26こ中11こが通る
 (function (root) {
   'use strict';
   var KJ = typeof module !== 'undefined' && module.exports ? require('../js/kanji.js') : root.Kanji;
-  var KIREI = 15, KCHI = 20, OOKII = 74, CHI = 'ぁぃぅぇぉっゃゅょゎァィゥェォッャュョ';
+  var GOU = 70, OOKII = 74, CHI = 'ぁぃぅぇぉっゃゅょゎァィゥェォッャュョ';
   function box(ls) { var x = [], y = []; ls.forEach(function (l) { l.forEach(function (p) { x.push(p[0]); y.push(p[1]); }); }); var a = Math.min.apply(null, x), b = Math.max.apply(null, x), c = Math.min.apply(null, y), d = Math.max.apply(null, y); return { x: a, y: c, w: b - a, h: d - c, m: Math.max(b - a, d - c), cx: (a + b) / 2, cy: (c + d) / 2 }; }
   // 小さい字は、ますの左下の部屋に入れる（横書き）
   function small(s) { var b = box(s), k = 54 / b.m; return s.map(function (l) { return l.map(function (p) { return [(p[0] - b.cx) * k + 36, (p[1] - b.cy) * k + 72]; }); }); }
   function load(J) { var r = {}; Object.keys(J.list).forEach(function (k) { var s = J.list[k].map(KJ.unpack), c = CHI.indexOf(k) >= 0; r[k] = { k: k, s: c ? small(s) : s, chi: c, kata: k >= 'ァ' && k <= 'ヿ' }; }); return r; }
   // 比べる相手は、同じ種類（ひらがな・カタカナ）だけ。つ と っ は形が同じなので、相手に入れない（大きさは別に見る）
   function others(T, x) { return Object.keys(T).filter(function (k) { var y = T[k]; return y !== x && y.kata === x.kata && !y.chi; }).filter(function (k) { return !x.chi || k.charCodeAt(0) !== x.k.charCodeAt(0) + 1; }).map(function (k) { return T[k].s; }); }
-  // → { g: 'kirei' | 'jun' 形はきれい、書き順がちがう | 'ato' 読めるが、きれいまで もう少し | 'yomenai', d: ずれ, f: 直す所1つ { t, i, d } }
+  // 点：ずれ0＝100点、ずれ15＝70点（小さい字は、ずれ20＝70点）。読めない字は50点まで、大きすぎる小さい字は60点まで。書き順は点に入れない
+  function ten(x, d) { return Math.max(0, Math.round(100 - d * (x.chi ? 1.5 : 2))); }
+  // → p: 点（70から合格）、g: 'kirei' | 'jun' 形はきれい、書き順がちがう | 'ato' 読めるが、きれいまで もう少し | 'yomenai', d: ずれ, f: 直す所1つ { t, i, d } }
   function han(T, k, ink) {
-    var x = T[k], j = KJ.judge(x.s, ink, others(T, x)), f = KJ.look(x.s, ink), n = ink.filter(function (l) { return l.length; }); if (!n.length) return { g: 'yomenai', d: 100, f: { t: 'less', i: 0 } };
-    if (j.g === 'miss') return { g: 'yomenai', d: j.d, f: f || { t: 'form', i: 0 } };
-    if (x.chi && box(n).m > OOKII) return { g: 'ato', d: j.d, f: { t: 'big', i: -1 } };
-    if (j.d > (x.chi ? KCHI : KIREI)) return { g: 'ato', d: j.d, f: f || { t: 'form', i: 0 } };
-    var v = KJ.jun(x.s, ink, k); if (v && !v.ok) return { g: 'jun', d: j.d, f: { t: v.t, i: v.i } };
-    return { g: 'kirei', d: j.d };
+    var x = T[k], j = KJ.judge(x.s, ink, others(T, x)), f = KJ.look(x.s, ink), n = ink.filter(function (l) { return l.length; }), p = ten(x, j.d); if (!n.length) return { g: 'yomenai', p: 0, d: 100, f: { t: 'less', i: 0 } };
+    if (j.g === 'miss') return { g: 'yomenai', p: Math.min(50, p), d: j.d, f: f || { t: 'form', i: 0 } };
+    if (x.chi && box(n).m > OOKII) return { g: 'ato', p: Math.min(60, p), d: j.d, f: { t: 'big', i: -1 } };
+    if (p < GOU) return { g: 'ato', p: p, d: j.d, f: f || { t: 'form', i: 0 } };
+    var v = KJ.jun(x.s, ink, k); if (v && !v.ok) return { g: 'jun', p: p, d: j.d, f: { t: v.t, i: v.i } };
+    return { g: 'kirei', p: p, d: j.d };
   }
-  var api = { load: load, han: han, box: box, KIREI: KIREI, OOKII: OOKII };
+  var api = { load: load, han: han, box: box, GOU: GOU, OOKII: OOKII };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Han = api;
 })(typeof window !== 'undefined' ? window : this);

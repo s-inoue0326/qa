@@ -1,7 +1,9 @@
 // 「きれいに かこう」：冒険の合間に、2〜4文字の言葉を1つ、きれいに書く練習の画面。判定は han.js
-// 流れ：見る（書き順が動く・見る所1つ）→ 1字ずつ書く → きれいな字だけ光る → 直すのは1字だけ・1回だけ → 読めない字だけ、うすい線をなぞる → つづきへ
-// 「ちがう」「ハズレ」「×」は出さない。どう書いても、必ず つづきへ 進める
-// Kirei.play({ el: 置く所, T: Han.load(ten.json), w: { w: 言葉, e: 絵文字, n: 見る字（何番目）, t: 見る所の文, i: 見る線, p: 丸を付ける点 [x, y] }, pal: { idle, joy } }) → Promise { w, list: [{ k, g, d, g2, d2, ink, ink2 }] }
+// 流れ：見る（書き順が動く・見る所1つ）→ 1字ずつ書く → 70点からの字が光る → 70点未満は もう一度：2回目は直す所1つを見て書く、3回目は うすい線の上に書く → つづきへ
+// 3回目でも70点に届かなければ、先へ進む（同じ画面で止めない）。r.list の asu: 1＝「できた」にせず、次の日にまた出す（なぞって届いた字も入る。自分で書けたかは まだ分からないため）
+// 点の数字は子どもに見せない。金色が下からたまり、点線（70点）をこえると光る
+// 「ちがう」「ハズレ」「×」は出さない
+// Kirei.play({ el: 置く所, T: Han.load(ten.json), w: { w: 言葉, e: 絵文字, n: 見る字（何番目）, t: 見る所の文, i: 見る線, p: 丸を付ける点 [x, y] }, pal: { idle, joy } }) → Promise { w, list: [{ k, t: [1回目・2回目・3回目の { g, p, d, f, ink }], ok, asu }] }
 (function (root) {
   'use strict';
   var still = root.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -27,13 +29,17 @@
       : t === 'pos' && MUKI[f.d] ? a + 'を もっと ' + MUKI[f.d] + 'に' : t === 'order' ? 'あおい せんが さきだよ' : t === 'dir' ? 'まるい ところから かこう' : a + 'の かたちを みてね'; }
 
   function play(o) { return new Promise(function (done) {
-    var T = o.T, W = o.w, ks = W.w.split(''), L = ks.map(function (k) { return { k: k }; }), alive = true, token = 0, shown = false;
+    var T = o.T, W = o.w, ks = W.w.split(''), L = ks.map(function (k) { return { k: k, t: [] }; }), alive = true, token = 0, shown = false;
     var d = document.createElement('div'); d.className = 'kr'; o.el.appendChild(d);
     function live(t) { return function () { return alive && t === token && d.isConnected; }; }
     function q(s) { return d.querySelector(s); }
-    function strip(on) { return '<div class="st">' + L.map(function (v, i) { var s = v.ink2 || v.ink; return '<span class="sm' + (i === on ? ' on' : '') + (shown && v.fin === 'kirei' ? ' hk' : '') + '"><svg viewBox="0 0 109 109">' + (s ? lines(s, 'ik') : '') + '</svg></span>'; }).join('') + '</div>'; }
+    function last(v) { return v.t[v.t.length - 1]; }
+    function good(v) { return last(v).p >= Han.GOU; }
+    // 金色のたまり方。h＝点。点線＝合格の所
+    function gold(z, c, cls) { return '<svg viewBox="0 0 109 109"><rect class="gd" x="0" y="' + (109 - 1.09 * z.p).toFixed(1) + '" width="109" height="' + (1.09 * z.p).toFixed(1) + '"/><path class="gl" d="M0 ' + (109 - 1.09 * Han.GOU).toFixed(1) + 'H109"/>' + lines(z.ink, cls || 'ik') + '</svg>'; }
+    function strip(on) { return '<div class="st">' + L.map(function (v, i) { var z = last(v); return '<span class="sm' + (i === on ? ' on' : '') + (shown && z && good(v) ? ' hk' : '') + '">' + (z ? '<svg viewBox="0 0 109 109">' + lines(z.ink, 'ik') + '</svg>' : '') + '</span>'; }).join('') + '</div>'; }
     // 形の直しで、始めに見せた字なら、同じ言葉で言う（見る所をふやさない）
-    function say(i) { var f = L[i].f; return i === W.n && f && (f.t === 'form' || f.t === 'tilt' || f.t === 'pos') ? W.t : tip(f); }
+    function say(i) { var f = last(L[i]).f; return i === W.n && f && (f.t === 'form' || f.t === 'tilt' || f.t === 'pos') ? W.t : tip(f); }
     function go(t) { return '<button class="go" data-k="go">' + t + '</button>'; }
     function press(f) { d.onclick = function (e) { var b = e.target.closest('button'); if (b && !b.disabled) f(b.dataset.k); }; }
 
@@ -49,10 +55,10 @@
       if (!me()) return; q('.mr').classList.add('foc'); b.disabled = false; b.classList.add('rdy');
     }
 
-    // ② 書く。mode：0 はじめて・1 書き直し・2 うすい線をなぞる
+    // ② 書く。mode：0 はじめて・1 直す所を見て書く・2 うすい線の上に書く
     function kaku(i, mode) {
       var t = ++token, x = T[ks[i]], ink = [], cur = null, v = L[i]; mode = mode || 0;
-      d.innerHTML = '<div class="pn kk"><div class="lf">' + strip(i) + '<div class="oh"><svg viewBox="0 0 109 109">' + GRID + x.s.map(function (l, j) { return lines([l], 'md' + (mode === 1 && v.f && (v.f.i === j || v.f.i < 0) ? ' bl' : '')); }).join('') + nums(x.s, mode === 1 && v.f ? v.f.i : -1) + '</svg><small>おてほん</small></div><p class="nt">' + (mode === 2 ? 'うすい せんを なぞろう' : mode ? esc(say(i)) : x.chi ? 'ちいさく かこう' : 'ゆっくり きれいに') + '</p></div>' +
+      d.innerHTML = '<div class="pn kk"><div class="lf">' + strip(i) + '<div class="oh"><svg viewBox="0 0 109 109">' + GRID + x.s.map(function (l, j) { return lines([l], 'md' + (mode === 1 && last(v).f && (last(v).f.i === j || last(v).f.i < 0) ? ' bl' : '')); }).join('') + nums(x.s, mode === 1 && last(v).f ? last(v).f.i : -1) + '</svg><small>おてほん</small></div><p class="nt">' + (mode === 2 ? 'うすい せんを なぞろう' : mode ? esc(say(i)) : x.chi ? 'ちいさく かこう' : 'ゆっくり きれいに') + '</p></div>' +
         '<div class="pad"><svg viewBox="0 0 109 109">' + GRID + (x.chi ? '<rect class="rm" x="5" y="42" width="62" height="62" rx="4"/>' : '') + (mode === 2 ? lines(x.s, 'us') : '') + '<circle class="sd" cx="' + x.s[0][0][0] + '" cy="' + x.s[0][0][1] + '" r="4"/><g class="ink"></g></svg></div>' +
         '<div class="bt"><button data-k="un">1つ もどす</button><button data-k="cl">ぜんぶ けす</button>' + go('できた') + '</div></div>';
       var pad = q('.pad'), S = q('.pad svg'), G = q('.ink'), okb = q('.go');
@@ -69,35 +75,42 @@
       press(function (k) {
         if (k === 'un') { ink.pop(); G.lastChild && G.lastChild.remove(); return put(); } if (k === 'cl') { ink = []; G.innerHTML = ''; return put(); }
         if (k !== 'go' || !ink.length || t !== token) return; var h = Han.han(T, x.k, ink);
-        if (!mode) { v.ink = ink; v.g = h.g; v.d = h.d; v.f = h.f; v.fin = h.g; if (i + 1 < ks.length) return kaku(i + 1); return miseru(); }
-        v.ink2 = ink; v.g2 = h.g; v.d2 = h.d; v.nazo = mode === 2 ? 1 : 0; if (mode === 1 && h.g === 'yomenai') { v.f = h.f; return kaku(i, 2); }
-        v.fin = mode === 2 ? 'nazo' : h.g; yoku(i);
+        h.ink = ink; v.t.push(h);
+        if (!mode) return i + 1 < ks.length ? kaku(i + 1) : miseru();
+        yoku(i, mode);
       });
     }
 
-    function big(cls) { return '<div class="ms rs">' + L.map(function (v) { return '<span class="m' + (v.fin === 'kirei' ? ' hk' : '') + '"><svg viewBox="0 0 109 109">' + lines(v.ink2 || v.ink, 'ik') + '</svg></span>'; }).join('') + '</div>'; }
-    // ③ きれいな字だけ光る。直す字は1つだけ（読めない字 → 形 → 書き順 の順に選ぶ）
+    function big() { return '<div class="ms rs">' + L.map(function (v) { return '<span class="m' + (good(v) ? ' hk' : '') + '">' + gold(last(v)) + '</span>'; }).join('') + '</div>'; }
+    // 次に直す字。70点未満が無くなったら、書き順がちがう字を1つだけ見せる（点はもう合格なので「つぎへ」で進める）
+    var junDone = false;
+    function tsugi() {
+      for (var i = 0; i < L.length; i++) if (!good(L[i]) && L[i].t.length < 3) return naosu(i);
+      if (!junDone) for (i = 0; i < L.length; i++) if (L[i].t.length === 1 && L[i].t[0].g === 'jun') { junDone = true; return naosu(i); }
+      owari();
+    }
+    // ③ 1字ずつ、金色がたまる
     async function miseru() {
-      var t = ++token, me = live(t), R = { yomenai: 3, ato: 2, jun: 1, kirei: 0 }, w = -1; L.forEach(function (v, i) { if (R[v.g] && (w < 0 || R[v.g] * 100 + v.d > R[L[w].g] * 100 + L[w].d)) w = i; });
-      d.innerHTML = '<div class="pn ed"><b class="ti">かけた！</b>' + big() + '</div>'; press(function () {}); var S = d.querySelectorAll('.rs .m'); S.forEach(function (e) { e.classList.remove('hk'); });
-      for (var i = 0; i < L.length; i++) { await wait(still ? 60 : 420); if (!me()) return; if (L[i].g === 'kirei') S[i].classList.add('hk'); }
-      await wait(700); if (!me()) return; shown = true; if (w < 0) return owari(); naosu(w);
+      var t = ++token, me = live(t); shown = true;
+      d.innerHTML = '<div class="pn ed"><b class="ti">かけた！</b>' + big() + '</div>'; press(function () {}); var S = d.querySelectorAll('.rs .m'); S.forEach(function (e) { e.classList.remove('hk'); e.classList.add('wt'); });
+      for (var i = 0; i < L.length; i++) { await wait(still ? 60 : 350); if (!me()) return; S[i].classList.remove('wt'); await wait(still ? 0 : 450); if (!me()) return; if (good(L[i])) S[i].classList.add('hk'); }
+      await wait(800); if (me()) tsugi();
     }
     // ④ 直す所を1つだけ、自分の字の上に青い線で見せる
     async function naosu(i) {
-      var t = ++token, me = live(t), v = L[i], x = T[v.k], f = v.f || { i: -1 }, one = f.i >= 0 ? [x.s[f.i]] : x.s;
-      var a = one[0][0];
-      d.innerHTML = '<div class="pn ns">' + strip(i) + '<b class="ti">' + (v.g === 'jun' ? 'かたちは きれい！' : 'ここを なおすと もっと きれい') + '</b><div class="pad vw"><svg viewBox="0 0 109 109">' + GRID + (x.chi ? '<rect class="rm" x="5" y="42" width="62" height="62" rx="4"/>' : '') + lines(v.ink, 'old') + lines(one, 'bl') + '<circle class="bd" cx="' + a[0] + '" cy="' + a[1] + '" r="5"/></svg></div><p class="nt">' + esc(say(i)) + '</p><div class="bt"><button data-k="nx">つぎへ</button>' + go('もう1かい') + '</div></div>';
-      press(function (k) { if (k === 'nx') return owari(); kaku(i, 1); });
+      var t = ++token, me = live(t), v = L[i], z = last(v), x = T[v.k], f = z.f || { i: -1 }, one = f.i >= 0 ? [x.s[f.i]] : x.s, a = one[0][0], jn = z.g === 'jun';
+      d.innerHTML = '<div class="pn ns">' + strip(i) + '<b class="ti">' + (jn ? 'かたちは きれい！' : 'ここを なおすと ひかるよ') + '</b><div class="pad vw"><svg viewBox="0 0 109 109">' + GRID + (x.chi ? '<rect class="rm" x="5" y="42" width="62" height="62" rx="4"/>' : '') + lines(z.ink, 'old') + lines(one, 'bl') + '<circle class="bd" cx="' + a[0] + '" cy="' + a[1] + '" r="5"/></svg></div><p class="nt">' + esc(say(i)) + '</p><div class="bt">' + (jn ? '<button data-k="nx">つぎへ</button>' : '') + go('もう1かい') + '</div></div>';
+      press(function (k) { if (k === 'nx') return tsugi(); kaku(i, 1); });
       var ps = d.querySelectorAll('.bl'); while (me()) { for (var j = 0; j < ps.length; j++) ps[j].style.opacity = 0; for (j = 0; j < ps.length; j++) { await run(ps[j], me); if (!me()) return; } if (still) return; await wait(1100); }
     }
-    // ⑤ 前と今を並べる
-    function yoku(i) {
-      ++token; var v = L[i], up = v.fin === 'kirei' || v.d2 < v.d - 1;
-      d.innerHTML = '<div class="pn yk"><b class="ti">' + (v.fin === 'kirei' ? 'ひかった！' : up ? 'よくなった！' : 'かけた！') + '</b><div class="ms rs ab"><span class="m sm1"><svg viewBox="0 0 109 109">' + lines(v.ink, 'old') + '</svg></span><i class="ar">▶</i><span class="m' + (v.fin === 'kirei' ? ' hk' : '') + '"><svg viewBox="0 0 109 109">' + lines(v.ink2, 'ik') + '</svg></span></div><div class="bt">' + go('つぎへ') + '</div></div>'; press(owari);
+    // ⑤ 前と今を並べる。まだなら、うすい線の上に書く。3回目の後は、必ず次へ
+    function yoku(i, mode) {
+      ++token; var v = L[i], z = last(v), b = v.t[v.t.length - 2], ok = good(v), nx = !ok && mode === 1;
+      d.innerHTML = '<div class="pn yk"><b class="ti">' + (ok ? 'ひかった！' : z.p > b.p ? 'よくなった！' : 'かけた！') + '</b><div class="ms rs ab"><span class="m sm1">' + gold(b, 0, 'old') + '</span><i class="ar">▶</i><span class="m' + (ok ? ' hk' : '') + '">' + gold(z) + '</span></div>' + (nx ? '<p class="nt">つぎは うすい せんの うえに かこう</p>' : ok ? '' : '<p class="nt">また あした かこう</p>') + '<div class="bt">' + go(nx ? 'かく' : 'つぎへ') + '</div></div>';
+      press(function () { if (nx) kaku(i, 2); else tsugi(); });
     }
     function owari() {
-      ++token; var n = L.filter(function (v) { return v.fin === 'kirei'; }).length;
+      ++token; var n = L.filter(good).length; L.forEach(function (v) { v.ok = good(v) ? 1 : 0; v.asu = !v.ok || v.t.length > 2 ? 1 : 0; });
       d.innerHTML = '<div class="pn ow"><img src="' + o.pal.joy + '" alt=""><b class="ti">' + (n === L.length ? 'ぜんぶ ひかった！' : n ? n + 'つ ひかった！' : 'さいごまで かけた！') + '</b>' + big() + '<div class="bt">' + go('ぼうけんの つづきへ') + '</div></div>';
       press(function () { alive = false; d.remove(); done({ w: W.w, list: L }); });
     }
