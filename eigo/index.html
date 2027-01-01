@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="えいご">
+<meta name="theme-color" content="#FBF4E2">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon.png">
+<title>えいご</title>
+<style>
+:root {
+  --paper:#fbf4e2; --ink:#3b2f2a; --red:#b5493a; --rust:#993b2e;
+  --muted:#74604c; --rule:#d8c9ab; --milk:#fffaf0; --round:12px;
+  --height:100vh;
+}
+@supports (height:100dvh) { :root { --height:100dvh } }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif; word-break:auto-phrase; line-break:strict; -webkit-text-size-adjust:100% }
+h1,h2,p { margin:0 }
+h1,h2 { text-wrap:balance }
+h1 { font-size:23px }
+h2 { font-size:18px }
+button,textarea { font:inherit; color:inherit; border-radius:var(--round) }
+button { appearance:none; -webkit-appearance:none; background:transparent; border:0; display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; min-height:48px; padding:5px; touch-action:manipulation; line-height:1.4; font-weight:600 }
+button:active { background:#ebdfc7 }
+button:focus-visible, textarea:focus { outline:3px solid #336d69; outline-offset:2px }
+svg { display:block; flex:none }
+[lang=en] { font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif; font-size:26px; line-height:1.23; word-break:normal; text-wrap:balance }
+strong { font-weight:750 }
+main { width:min(100%,500px); margin:auto; padding:calc(env(safe-area-inset-top,0px) + 5px) 20px calc(env(safe-area-inset-bottom,0px) + 12px); min-height:var(--height); display:flex; flex-direction:column }
+header { display:flex; justify-content:space-between; align-items:center; flex:none; min-height:48px; color:var(--muted) }
+header button { font-weight:500; gap:6px }
+header button:first-child { margin-left:-5px }
+header button:last-child { margin-right:-5px }
+.brand { display:flex; align-items:center; gap:8px; font-weight:700; font-size:20px; letter-spacing:.07em; color:var(--ink) }
+.brand svg { color:var(--red) }
+.primary,.outline { width:100%; border:1px solid var(--red); color:var(--rust); min-height:54px; font-size:18px }
+.primary { background:var(--red); color:white; min-height:60px }
+.primary:active { background:#92392d }
+.home { text-align:center; justify-content:space-between; gap:8px }
+.guide { position:relative; flex:1 0 95px; max-height:calc(var(--height) * .31) }
+.guide>* { position:absolute; inset:0; width:100%; height:100%; object-fit:contain }
+.guide [hidden] { display:none }
+.home h1 { font-family:"Hiragino Mincho ProN","Yu Mincho",serif; font-size:clamp(21px,5.7vw,24px); letter-spacing:.03em; font-weight:600; margin:0 0 6px }
+.choices,.pair { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+.scene { position:relative; background:var(--milk); border:1px solid var(--rule); flex-direction:column; gap:4px; height:clamp(82px,calc(var(--height) * .12),105px); font-size:17px; font-weight:600 }
+.scene[aria-pressed=true] { background:#fbe6d6; border:2px solid var(--red); color:var(--rust) }
+.tick { position:absolute; top:7px; right:8px; color:var(--red) }
+.scene[aria-pressed=false] .tick { display:none }
+.start { display:grid; gap:8px; margin-top:6px }
+.start .primary { gap:0; position:relative; font-size:20px }
+.start .primary svg { position:absolute; right:14px }
+.start span { font-size:16px; font-weight:500 }
+.start .outline { min-height:48px; font-size:17px }
+nav { display:flex; align-items:center; justify-content:center; gap:20px }
+nav button { font-weight:500; color:var(--muted) }
+nav i { height:18px; width:1px; background:var(--rule) }
+.study { text-align:center }
+.study article { display:flex; flex-direction:column; flex:1; padding-top:clamp(4px,calc(var(--height) * .16 - 85px),56px) }
+.label { color:var(--rust); font-weight:600; display:flex; align-items:center; justify-content:center; gap:8px }
+.prompt { height:124px; display:flex; flex-direction:column; justify-content:center; gap:12px }
+.prompt h1 { font-size:clamp(23px,6.4vw,27px); line-height:1.5 }
+.hint,.sub { color:var(--muted) }
+.hint { font-size:17px }
+.solution { flex:1; border-top:1px solid var(--rule); display:flex; flex-direction:column; justify-content:center; gap:14px; padding:10px 0 }
+.solution [lang=en],.sample [lang=en] { font-size:clamp(28px,7.8vw,34px); line-height:1.3 }
+.audio { display:flex; justify-content:center; gap:8px }
+.audio button { font-size:16px; border:1px solid var(--rule); background:var(--milk); padding:4px 9px; color:var(--rust); font-weight:500; gap:5px }
+.audio button:active { background:#f1e2ca }
+.noVoice { color:var(--muted); text-align:center; margin-top:5px }
+.quiet .noVoice { display:none }
+.note { color:var(--muted); font-size:16px }
+.foot { padding:0 0 clamp(4px,3vh,26px); display:grid; gap:10px; flex:none }
+.foot .pair>* { min-height:60px }
+.study .foot { grid-template-rows:25px 60px }
+.study .foot .primary:only-child { grid-row:2 }
+.new h1 { font-size:32px; color:var(--rust) }
+.new .hint { color:var(--ink); font-size:20px }
+.window { width:15px; height:15px; display:inline-grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:2px; flex:none; vertical-align:middle; margin-left:9px }
+.window i { background:#f2b93b }
+.pageTitle { margin:18px 0 10px }
+.line { border-bottom:1px solid var(--rule); padding:13px 0 }
+.line [lang=en] { font-size:26px }
+.done { gap:12px }
+.done .pageTitle { margin-bottom:0 }
+.sample { background:var(--milk); padding:18px 12px; border-radius:var(--round); text-align:center; display:grid; gap:10px; margin:12px 0 16px }
+.sample h2 { font-size:16px; color:var(--rust) }
+.done .foot { margin-top:auto; text-align:center }
+.done .foot { position:sticky; bottom:0; background:var(--paper); padding-top:10px; padding-bottom:calc(8px + env(safe-area-inset-bottom,0px)) }
+.done { padding-bottom:0 }
+@media (max-height:740px) {
+  .done { gap:4px }
+  .done .line { padding:5px 0 }
+  .done .line [lang=en] { font-size:20px }
+  .done .sample { padding:8px 12px; gap:4px; margin:6px 0 }
+  .done .sample [lang=en] { font-size:26px }
+  .done .foot { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:center }
+}
+.tabs { display:flex; flex-wrap:wrap; gap:6px }
+.tabs button,.option { border:1px solid var(--rule); background:var(--milk); font-weight:500 }
+.tabs button { flex:1 0 46% }
+.tabs button[aria-pressed=true],.option[aria-pressed=true] { border-color:var(--red); background:#fbe6d6; font-weight:600; color:var(--rust) }
+.entry { display:block; width:100%; border-radius:0; text-align:left; font-weight:400; padding:20px 0; line-height:1.55 }
+.entry>* { display:block }
+.entry .term { display:flex; align-items:center; justify-content:space-between; color:var(--rust); font-weight:650 }
+.entry .example { margin:12px 0 3px }
+.entry .note { margin-top:5px }
+.settings h2 { margin:20px 0 8px }
+.settings p { margin:10px 0 }
+textarea { resize:vertical; border:1px solid var(--rule); background:var(--milk); width:100%; padding:12px; margin-top:10px; display:block; min-height:94px }
+.settings .outline { margin-top:10px; font-size:16px; min-height:48px }
+.status { color:var(--rust); font-weight:600 }
+@media (max-height:700px) {
+  .home { gap:5px }
+  .home h1 { margin-bottom:3px }
+  .study .foot { padding-bottom:4px }
+}
+@media (max-height:610px) {
+  .guide { flex-basis:76px }
+  .scene { height:78px }
+  .study .solution { gap:8px }
+  .study .prompt { height:118px; gap:7px }
+  .study .foot { gap:5px }
+}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="data.js"></script>
+<script id="rules">
+const Rules = (() => {
+  const scenes = {ie:"家・料理", machi:"町・買い物", hito:"人と話す", soto:"おでかけ"};
+  const ids = new Set(window.EIGO.map(x => x.id));
+  const steps = [1,3,7,14,30,60];
+  // 端末の暦を日番号に変換。夏時間で一日が24時間にならない地域でも同じ扱い。
+  function day(date = new Date()) {
+    return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate() - (date.getHours() < 4 ? 1 : 0)) / 86400000;
+  }
+  function review(old, ok, voiced, retry = false, now = new Date()) {
+    const d = day(now);
+    const r = {...(old || {stage:0, up:null, miss:null, lit:false}), last:now.getTime()};
+    if (ok && voiced) r.lit = true;
+    if (retry || r.miss === d) return r;
+    if (!ok) {
+      r.stage = Math.max(0, r.stage - 1);
+      r.miss = d;
+      r.due = d + 1;
+    } else if (r.up !== d) {
+      r.stage = Math.min(steps.length, r.stage + 1);
+      r.up = d;
+      r.due = d + steps[r.stage - 1];
+    }
+    return r;
+  }
+
+  function plan(items, scene, count, d = day()) {
+    const seen = window.EIGO.filter(x => items[x.id]).sort((a,b) => items[a.id].last - items[b.id].last);
+    const due = seen.filter(x => items[x.id].due <= d).sort((a,b) => items[a.id].due - items[b.id].due);
+    const fresh = window.EIGO.filter(x => x.ba === scene && !items[x.id]);
+    const first = due.slice(0, Math.min(3,count));
+    const intro = fresh.slice(0,count-first.length);
+    const chosen = [...new Set([...first, ...intro, ...due, ...seen])].slice(0,count);
+    // 新出が一つだけで、残りが予定日前の再出題の場合にも間をあける。
+    if (chosen.length > 1 && chosen[0] === intro[intro.length-1]) chosen.push(chosen.shift());
+    return {intro, chosen};
+  }
+
+  function empty() {
+    return {version:1, scene:"ie", voice:true, slow:false, items:{}, day:day(), today:[], ms:0};
+  }
+  function rollover(s, d = day()) {
+    if (s.day !== d) { s.day = d; s.today = []; s.ms = 0; }
+  }
+  function record(s, id, ok, retry, now = new Date()) {
+    rollover(s,day(now));
+    s.items[id] = review(s.items[id],ok,s.voice,retry,now);
+    if (!s.today.includes(id)) s.today.push(id);
+  }
+  function answer(s, queue, ok, now = new Date()) {
+    const {item,retry} = queue.shift();
+    record(s,item.id,ok,retry,now);
+    if (!ok && !retry) queue.push({item,retry:true});
+    return item;
+  }
+
+  // 読み込みと復元に共通の検証。全項目が有効な場合だけ新しいオブジェクトを返す。
+  function decode(raw) {
+    const s = JSON.parse(raw);
+    const object = v => !!v && typeof v === "object" && !Array.isArray(v);
+    const integer = (n,max) => Number.isSafeInteger(n) && n >= 0 && n <= max;
+    const validDay = d => integer(d,10000000);
+    const bool = b => typeof b === "boolean";
+    const check = cond => { if (!cond) throw new Error("Invalid record"); };
+    check(object(s) && s.version === 1 && Object.keys(scenes).includes(s.scene));
+    check(bool(s.voice) && bool(s.slow) && validDay(s.day) && integer(s.ms, 2*86400000));
+    check(object(s.items) && Array.isArray(s.today) && new Set(s.today).size === s.today.length);
+    for (const [id,r] of Object.entries(s.items)) {
+      check(ids.has(id) && object(r) && integer(r.stage,steps.length) && bool(r.lit));
+      check(validDay(r.due) && integer(r.last,864000000000000));
+      check([r.up,r.miss].every(v => v === null || validDay(v)));
+      check(r.stage ? r.up !== null : r.miss !== null);
+      const missed = r.miss !== null && (r.up === null || r.miss >= r.up);
+      check(r.due === (missed ? r.miss+1 : r.up+steps[r.stage-1]));
+    }
+    check(s.today.every(id => ids.has(id) && s.items[id]));
+    return s;
+  }
+  function restore(current, raw, d = day()) {
+    const other = decode(raw);
+    const out = {...current, items:{...current.items}};
+    rollover(out,d);
+    rollover(other,d);
+    for (const [id,b] of Object.entries(other.items)) {
+      const a = out.items[id];
+      const best = !a || b.stage > a.stage || (b.stage === a.stage && b.last > a.last) ? b : a;
+      out.items[id] = {...best, lit:b.lit || !!a?.lit};
+    }
+    out.today = [...new Set([...out.today,...other.today])];
+    out.ms = Math.max(out.ms,other.ms);
+    return out;
+  }
+  return {scenes,day,review,plan,empty,rollover,record,answer,decode,restore};
+})();
+</script>
+<script>
+"use strict";
+const app = document.querySelector("#app");
+const {scenes} = Rules;
+const words = new Map(window.EIGO.map(x => [x.id,x]));
+const key = "eigo_v1";
+let state = Rules.empty(), warning = "";
+try {
+  const raw = localStorage.getItem(key);
+  if (raw !== null) state = Rules.decode(raw);
+} catch {
+  warning = "記録を読み込めません。今回はこの画面を開いている間だけ記録します。";
+}
+function save() {
+  if (warning) return;
+  try { localStorage.setItem(key,JSON.stringify(state)); }
+  catch { warning = "記録を保存できません。画面を閉じる前に控えをコピーしてください。"; }
+}
+try { navigator.storage?.persist?.().catch(() => {}); } catch {}
+
+const drawings = {
+  book:'<path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/>',
+  close:'<path d="m6 6 12 12M6 18 18 6"/>',
+  back:'<path d="m14 5-7 7 7 7"/>',
+  next:'<path d="M4 12h16m-6-6 6 6-6 6"/>',
+  speaker:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m3-9q5 6 0 12"/>',
+  silent:'<path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/>',
+  again:'<path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/>',
+  check:'<path stroke-width="3" d="m5 12 4 4 10-10"/>',
+  gear:'<path d="m10 2-.7 2.5-2 .9-2.3-1.1-2 3.4 2 1.8v4.6l-2 1.8 2 3.4 2.3-1 2 .9L10 22h4l.7-2.8 2-.9 2.3 1 2-3.4-2-1.8V9.5l2-1.8-2-3.4-2.3 1.1-2-.9L14 2Z"/><circle cx="12" cy="12" r="3.4"/>'
+};
+function icon(name,size=20) {
+  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${drawings[name]}</svg>`;
+}
+function art(ba,size=38) {
+  const shapes = {
+    ie:'<path d="M17 10c-5-4 3-5 0-8m7 8c-4-3 2-4 1-7M4 23h5m26 0h5"/><path fill="#d87657" d="M8 19h28l-2 13q-1 4-5 4H15q-4 0-5-4z"/><path fill="#fff6de" d="M6 19q1-6 16-6t16 6Z"/><path d="M19 13v-2h6v2M13 24l1 6" />',
+    machi:'<path fill="#fff5db" d="M7 16v20h30V16"/><path fill="#9cb4ac" d="M12 36V24h8v12m5-12h8v7h-8z"/><path fill="#e79a67" d="M9 6h26l5 10q-1 8-9 3-4 4-9 0-5 4-9 0-8 5-9-3z"/><path fill="#fff6de" d="m16 6-3 10v3q5 4 9 0V6m6 0 3 10v3q7 5 9-3L35 6Z"/>',
+    hito:'<path fill="#a4bab0" d="M27 15q13 0 13 10 0 5-5 8l1 5-7-3q-14 1-14-10z"/><path fill="#f6c36f" d="M18 5Q4 5 4 16q0 6 6 9l-1 6 8-4q15 0 15-11Q32 5 18 5z"/><path stroke-width="3.5" d="M12 16h.1m6 0h.1m6 0h.1"/>',
+    soto:'<path fill="#a1b6ac" d="M9 29V11Q9 4 22 4t13 7v18q0 4-4 4H13q-4 0-4-4z"/><path fill="#fffaee" d="M13 12h18v10H13z"/><path d="M22 12v10m-3-14h6M15 33l-5 6m19-6 5 6m-21-3h18"/><g fill="#ffcd73"><circle cx="15" cy="27" r="2"/><circle cx="29" cy="27" r="2"/></g>'
+  };
+  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 44 42" stroke="#503a2e" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" fill="none">${shapes[ba]}</svg>`;
+}
+
+// 画像の用意ができるまでは、同じ場所に線画を表示。
+const portrait = `<svg viewBox="0 0 260 210" aria-hidden="true" fill="none" stroke="#523629" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <path stroke="#cbb597" stroke-width="2" d="M11 193h238"/>
+  <path fill="#594033" d="M95 122C59 122 76 85 77 63 78 33 98 15 127 16c34-4 53 21 54 47s17 56-19 59Z"/>
+  <path fill="#fffaf0" d="M58 193q3-63 35-74l24-9h25l27 10q29 14 32 73Z"/>
+  <path fill="#fbd8b5" d="M116 98v14l-10 5q22 31 46 0l-11-5V98"/>
+  <path fill="#bc5141" d="M94 119l11-4 6 29h36l7-29 11 4-5 36 9 38H87l12-38Z"/>
+  <path fill="#fddfbf" d="M91 66c-13-8-18 16 2 18 6 38 65 39 73 0 17-1 16-26 1-18l-2-11q-18-4-28-19-18 21-45 23Z"/>
+  <path d="M101 63q5-4 11-1m33 0q6-3 10 1m-28 10-1 6 3 1m-8 10q8 6 16-1"/>
+  <path stroke-width="5" d="M108 72v2m41-2v2"/>
+  <path stroke="#efac8d" stroke-width="6" d="M101 84h7m41 0h7"/>
+  <path fill="#efbd62" d="M106 148h44v23q-1 12-12 12h-20q-12 0-12-13Z"/>
+  <path d="M151 153q18-2 10 11l-10 5"/>
+  <path stroke="#bda587" stroke-width="2.4" d="M122 140c-6-6 5-8 0-13m10 12c-3-5 4-6 1-10"/>
+  <path fill="#fddfbf" d="M87 173q17-23 23-20 5 1 1 6 13-5 6 5 7 1 0 8 3 5-18 12m69-10q-14-24-22-22-4 2-1 7-11-4-6 5-5 3 2 8-3 5 19 12"/>
+  <path fill="#fffaf0" d="m81 149-3 19 12-5q12 6 16 22l-15 8H59m118-44 3 19-13-5q-11 6-15 22l15 8h33"/>
+  <g stroke-width="2.4"><path d="M36 170q4-22-3-36m5 34 9-18"/><path fill="#829b78" d="M35 151q-20-2-21-20 16 0 21 20Zm3 9q3-21 19-19-1 14-19 19ZM35 143q-11-13-3-24 11 8 3 24Z"/>
+  <path fill="#d8875f" d="M22 169h30l-5 24H27Z"/></g>
+</svg>`;
+
+let synth, voice;
+function findVoice() {
+  try {
+    synth = window.speechSynthesis;
+    // iPhone の一覧には変わり種の声もまじるので、ふつうの声を名前で先に選ぶ
+    const all = synth.getVoices();
+    const us = all.filter(v => /^en[-_]US$/i.test(v.lang));
+    voice = ["Samantha","Ava","Allison","Nicky","Aaron","Google US English"].map(n=>us.find(v=>v.name.startsWith(n))).find(Boolean)
+      || (us.length || !all.length ? {lang:"en-US"} : null);
+    if (!window.SpeechSynthesisUtterance) voice = null;
+  } catch { voice = null; }
+  app.classList.toggle("quiet",!!voice);
+}
+findVoice();
+synth?.addEventListener?.("voiceschanged",findVoice);
+let utterance;
+function stop() {
+  utterance = null;
+  try { synth?.cancel(); } catch {}
+}
+function speak(item,slow = false) {
+  stop();
+  findVoice();
+  if (!voice) return;
+  try {
+    const u = new SpeechSynthesisUtterance(item.ex);
+    utterance = u;
+    u.lang = "en-US";
+    if (voice.name) u.voice = voice;
+    u.rate = slow ? 0.65 : state.slow ? 0.82 : 1;
+    u.onerror = () => { if (utterance === u) app.classList.remove("quiet"); };
+    synth.speak(u);
+  } catch { app.classList.remove("quiet"); }
+}
+
+const noVoice = '<p class="noVoice">この端末では声が出せません</p>';
+function btn(action,label,cls="",attr="") {
+  return `<button type="button" data-action="${action}" class="${cls}" ${attr}>${label}</button>`;
+}
+function toggle() {
+  return btn("toggle",icon(state.voice?"speaker":"silent")+(state.voice?"声あり":"声なし"),"",`aria-pressed="${state.voice}"`);
+}
+function header(mode) {
+  const left = mode==="home" ? `<div class="brand">${icon("book",26)}えいご</div>`
+    : btn("home",mode==="study" ? icon("close")+"やめる" : icon("back")+"戻る");
+  return `<header>${left}${mode==="settings"?"":toggle()}</header>`;
+}
+function choices(selected,home) {
+  return Object.entries(scenes).map(([id,name]) => btn((home?"scene:":"tab:")+id,
+    home ? art(id)+name+'<span class="tick">'+icon("check",18)+'</span>' : name,
+    home?"scene":"",`aria-pressed="${selected===id}"`)).join("");
+}
+function hear(item,again=false) {
+  return `<div><div class="audio">${btn("play:"+item.id,icon(again?"again":"speaker")+(again?"もう一度聞く":"聞く"))}
+    ${again?btn("slow:"+item.id,icon("speaker")+"ゆっくり聞く"):""}</div>${noVoice}</div>`;
+}
+function lit(item) {
+  return state.items[item.id]?.lit ? '<span class="window" role="img" aria-label="声に出して言えた"><i></i><i></i><i></i><i></i></span>' : "";
+}
+function example(x) {
+  return x.ex.replace(x.hit,"<strong>"+x.hit+"</strong>");
+}
+function phrase(s) {
+  return s.replace(/、/g,"、<wbr>");
+}
+let page, blockedUntil = 0, session, started = null;
+function show(name,html,guard=false) {
+  page = name;
+  app.className = name;
+  app.innerHTML = html;
+  findVoice();
+  window.scrollTo(0,0);
+  if (guard) blockedUntil = performance.now()+300;
+}
+function home() {
+  session = null;
+  Rules.rollover(state);
+  show("home",`${header("home")}
+    <div class="guide">${portrait}<img hidden width="480" height="480" alt="" src="annai_mune.webp"></div>
+    <h1>今日はどの場面にしますか。</h1>
+    <div class="choices" role="group" aria-label="場面">${choices(state.scene,true)}</div>
+    <div class="start">${btn("start","はじめる<span>（5つ・2分くらい）</span>"+icon("next"),"primary")}
+      ${btn("one","1文だけ","outline")}</div>
+    <nav>${btn("list",icon("book")+"ことばの一覧")}<i></i>${btn("settings",icon("gear")+"設定")}</nav>`);
+  const img = app.querySelector("img");
+  img.onload = () => { img.previousElementSibling.remove(); img.hidden = false; };
+}
+
+// 学習中で画面が見えている時間だけを積算する。
+function tick(now=new Date()) {
+  Rules.rollover(state,Rules.day(now));
+  if (started !== null) {
+    const boundary = new Date(now);
+    if (now.getHours()<4) boundary.setDate(boundary.getDate()-1);
+    boundary.setHours(4,0,0,0);
+    const elapsed = now - Math.max(started,boundary.getTime());
+    state.ms = Math.min(86400000,state.ms+Math.max(0,elapsed));
+  }
+  started = session && !document.hidden ? now.getTime() : null;
+}
+function pause() {
+  stop();
+  if (session) { tick(); started = null; save(); }
+}
+function resume() {
+  if (session && started === null) started = Date.now();
+  if (page==="done" && state.day !== Rules.day()) home();
+  findVoice();
+}
+document.addEventListener("visibilitychange",() => document.hidden ? pause() : resume());
+window.addEventListener("pagehide",pause);
+window.addEventListener("pageshow",resume);
+
+function start(n) {
+  const now = new Date();
+  tick(now);
+  const {intro,chosen} = Rules.plan(state.items,state.scene,n,state.day);
+  session = {intro, queue:chosen.map(item=>({item,retry:false}))};
+  started = now.getTime();
+  study();
+}
+function study(reveal=false) {
+  const fresh = session.intro.length>0;
+  const x = fresh ? session.intro[0] : session.queue[0].item;
+  const label = fresh ? "はじめての言葉" : "英語で言ってみる";
+  const prompt = fresh ? `<h1 lang="en">${x.en}</h1><p class="hint">${x.ja}</p>` :
+    `<h1>${phrase(x.exJa)}</h1><p class="hint">${x.ja}</p>`;
+  const solution = (fresh||reveal) ? `<p lang="en">${example(x)}</p>
+    ${fresh?'<p>'+phrase(x.exJa)+'</p>':""}${x.memo?'<p class="note">'+x.memo+'</p>':""}${hear(x,true)}` : "";
+  const actions = reveal ?
+    `<p class="sub" id="self">${state.voice?"声に出して言えたら":""}</p>
+    <div class="pair">${btn("again","もう一度","outline")}${btn("ok",state.voice?"言えた":"思い出せた","primary")}</div>`
+    : fresh ? btn("next","次へ","primary") : btn("reveal","答えを見る","primary");
+  show("study",`${header("study")}<article class="${fresh?"new":""}">
+    <p class="label">${art(x.ba,31)}${label}</p><div class="prompt">${prompt}</div>
+    <div class="solution" aria-live="polite">${solution}</div></article>
+    <div class="foot">${actions}</div>`,true);
+  // この呼び出しはタップのイベント処理中に同期的に行う。
+  if ((fresh || reveal) && state.voice) speak(x);
+}
+function grade(ok) {
+  const now = new Date();
+  tick(now);
+  const item = Rules.answer(state,session.queue,ok,now);
+  save();
+  if (session.queue.length) study();
+  else finish(item);
+}
+function finish(last) {
+  session = null;
+  started = null;
+  const today = state.today.map(id => words.get(id));
+  const lines = today.map(x => `<div class="line"><p lang="en">${x.ex}${lit(x)}</p></div>`).join("");
+  const family = ["ie02","ie05","ie06","ie07","ie08","ie17","ie24","machi06","machi15","machi28","hito05","hito19","hito22","soto04","soto11","soto15","soto16","soto21"];
+  const x = today.slice().reverse().find(item=>family.includes(item.id)) || last;
+  show("done",`<h1 class="pageTitle">今日の英文</h1><div>${lines}</div>
+    <section class="sample"><h2>お子さんと言ってみるなら、この1文</h2>
+    <p lang="en">${example(x)}</p><p>${phrase(x.exJa)}</p>${hear(x)}</section>
+    <div class="foot">${btn("home","おわる","primary")}
+    ${state.ms>=20*60000?'<p class="sub">今日はここまでで十分です。</p>':btn("start","もう5つ","outline")}</div>`,true);
+}
+function list(scene) {
+  const rows = window.EIGO.filter(x=>x.ba===scene).map(x=>btn("play:"+x.id,
+    `<span class="term"><span><span lang="en">${x.en}</span>${lit(x)}</span>${icon("speaker",22)}</span>
+    <span>${x.ja}</span><span class="example" lang="en">${example(x)}</span>
+    <span>${phrase(x.exJa)}</span>${x.memo?'<span class="note">'+x.memo+'</span>':""}`,"entry line")).join("");
+  show("list",`${header("list")}<h1 class="pageTitle">ことばの一覧</h1>
+    <div class="tabs" role="group" aria-label="場面">${choices(scene,false)}</div>
+    ${noVoice}${rows}${btn("home","戻る","outline")}`);
+}
+function settings() {
+  const ua = navigator.userAgent;
+  const safari = /Safari\//.test(ua) && /Version\//.test(ua) && !/Chrome|CriOS|Edg|OPR|FxiOS|Android/.test(ua);
+  const standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  const option = (name,label,on) => btn(name,label,"option",`aria-pressed="${on}"`);
+  show("settings",`${header("settings")}<h1 class="pageTitle">設定</h1>
+    <section><h2>声の速さ</h2><div class="pair">
+      ${option("normal","ふつう",!state.slow)}${option("slower","ゆっくりめ",state.slow)}</div></section>
+    <section><h2>声の切りかえ</h2><div class="pair">
+      ${option("on","声あり",state.voice)}${option("off","声なし",!state.voice)}</div>
+      <p class="sub">声なしでも「聞く」ボタンで音を聞けます。</p></section>
+    <section><h2>記録の控え</h2>
+      <p class="status" id="warning">${warning}</p>
+      ${safari&&!standalone?'<p>記録を長く残すには、ホーム画面に追加して、そこから開いてください</p>':""}
+      <p>コピーした文字をメモなどに残しておけます。戻すときは今の記録と合わせて、進んだ段と窓の印を残します。</p>
+      ${btn("copy","文字をコピー","outline")}
+      <textarea id="backup" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="記録の控え" placeholder="控えの文字をここに貼り付け"></textarea>
+      ${btn("restore","貼って戻す","outline")}
+      <p class="status" id="status" role="status"></p></section>`);
+}
+async function copyRecord() {
+  const box = app.querySelector("#backup"), status = app.querySelector("#status");
+  Rules.rollover(state);
+  box.value = JSON.stringify(state);
+  try {
+    await navigator.clipboard.writeText(box.value);
+    status.textContent = "控えをコピーしました。";
+  } catch {
+    box.focus();
+    box.select();
+    box.setSelectionRange(0,box.value.length);
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch {}
+    status.textContent = copied?"控えをコピーしました。":"選択した文字をコピーしてください。";
+  }
+}
+function restoreRecord() {
+  const status = app.querySelector("#status");
+  try {
+    state = Rules.restore(state,app.querySelector("#backup").value);
+    save();
+    app.querySelector("#warning").textContent = warning;
+    status.textContent = "控えと今の記録を合わせました。";
+  } catch { status.textContent = "控えを読み取れません。今の記録はそのままです。"; }
+}
+app.addEventListener("click",e => {
+  const button = e.target.closest("button");
+  if (!button) return;
+  const [action,id] = button.dataset.action.split(":");
+  if (performance.now()<blockedUntil && ["next","reveal","again","ok","home","one","start"].includes(action)
+      && !(action==="home" && page==="study")) return;
+  if (action==="play" || action==="slow") {
+    if (page==="list") button.after(app.querySelector(".noVoice"));
+    speak(words.get(id),action==="slow");
+    return;
+  }
+  stop();
+  switch (action) {
+    case "home": pause(); home(); break;
+    case "scene":
+      state.scene = id;
+      save();
+      app.querySelector(".choices").innerHTML = choices(id,true);
+      break;
+    case "start": start(5); break;
+    case "one": start(1); break;
+    case "next": session.intro.shift(); study(); break;
+    case "reveal": study(true); break;
+    case "again": grade(false); break;
+    case "ok": grade(true); break;
+    case "toggle": {
+      state.voice = !state.voice;
+      save();
+      button.outerHTML = toggle();
+      const self = app.querySelector("#self");
+      if (self) {
+        self.textContent = state.voice ? "声に出して言えたら" : "";
+        app.querySelector('[data-action="ok"]').textContent = state.voice?"言えた":"思い出せた";
+      }
+      break;
+    }
+    case "list": list(state.scene); break;
+    case "tab": list(id); break;
+    case "settings": settings(); break;
+    case "normal": case "slower": case "on": case "off":
+      if (action==="on" || action==="off") state.voice = action==="on";
+      else state.slow = action==="slower";
+      save();
+      button.parentElement.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed",b===button));
+      app.querySelector("#warning").textContent = warning;
+      break;
+    case "copy": copyRecord(); break;
+    case "restore": restoreRecord(); break;
+  }
+});
+home();
+</script>
+</body>
+</html>
