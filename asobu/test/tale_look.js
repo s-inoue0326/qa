@@ -1,5 +1,6 @@
 // 2章からの物語の点検：ボスの後の話 → 次の土地 → 頼みごと3つ（話を聞く・進める・箱を探す・知らせる）→ 扉が開いた時の話 を、章ごとに画面で通す。
 // PLAYWRIGHT=… [CH=2,8] node asobu/test/tale_look.js <qaフォルダ> <出力先> [412x780,1080x810 など]
+require('./tobasu.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_tale', bad = 0;
 var SIZE = (process.argv[4] || '412x780').split(','), CH = (process.env.CH || '2,3,4,5,6,7,8,9,10').split(',').map(Number), A = JSON.parse(fs.readFileSync(ROOT + '/asobu/data/town.json', 'utf8')), R = JSON.parse(fs.readFileSync(ROOT + '/asobu/data/rules.json', 'utf8')), MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 fs.mkdirSync(OUT, { recursive: true });
