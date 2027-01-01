@@ -166,7 +166,7 @@ async function one(browser, width, height) {
   }
   const miss = () => send([[[12,18],[85,90],[92,12],[10,94]]]);
   async function stop() {
-    await click('.jid-quit');
+    await p.evaluate(() => JiDojo.close());   // 「ホーム」と同じ閉じ方。途中の段が残る
     await loc('#jid-open').waitFor();
     assert.deepEqual(await p.evaluate(layout), []);
     assert.deepEqual(await p.evaluate(() => [activity.speaking, activity.timers.size,
@@ -229,7 +229,7 @@ async function one(browser, width, height) {
     await send(lines);
     await check('home');
     await level('い',1);
-    assert.match(await loc('.jid-purse').innerText(), /7.*10/);
+    assert.match(await loc('.jid-purse').innerText(), /6.*10/);
     if (width === 1080) await photo();
 
     await pick('お');
@@ -257,6 +257,62 @@ async function one(browser, width, height) {
     const rec = await p.evaluate(() => { JiDojo.close(); return window.done; });
     assert.equal(rec.coin, 1);
     assert.equal(rec.xp, 0);
+
+    // 一覧の言葉の中に、まだの字が見えない（「あぎょう」の あ、「どうじょう」の う、「あと○こ」の あ）
+    await start();
+    assert.ok(!/[あいうえお]/.test((await loc('.jid-home h1').innerText()) + await loc('.jid-scene').innerText()), '一覧に答え');
+    // 書けない字から「もどる」で一覧へ。入り直さなくても、ほかの字を選べる
+    await pick('あ');
+    await click('.jid-back');
+    await check('home');
+    assert.equal(await loc(tile('い') + ' .jid-point').count(), 1, '指は ほかの字をさす');
+    // 手のひらを置いたままでも、もう1本の指で書ける
+    await pick('い');
+    const touch = (type, id, x, y, first) => p.evaluate(([type,id,x,y,first]) => {
+      const e = document.querySelector('.jid-pad'), r = e.getBoundingClientRect();
+      e.dispatchEvent(new PointerEvent(type, {pointerId:id, pointerType:'touch', isPrimary:first, button:0, bubbles:true, cancelable:true,
+        clientX:r.left + x * r.width / 109, clientY:r.top + y * r.height / 109}));
+    }, [type,id,x,y,first]);
+    await touch('pointerdown', 51, 100, 100, true);
+    for (const l of chars['い'].s) {
+      await touch('pointerdown', 52, ...l[0], false);
+      for (const q of l) await touch('pointermove', 52, ...q, false);
+      await touch('pointerup', 52, ...l.at(-1), false);
+    }
+    assert.equal(await loc('.jid-ink path:visible').count(), chars['い'].s.length, '手のひらの線は残らない');
+    // 書いている途中で向きが変わったら、その1画だけ捨てる
+    await touch('pointerdown', 53, 20, 20, true);
+    await touch('pointermove', 53, 60, 60, true);
+    await p.evaluate(() => window.dispatchEvent(new Event('resize')));
+    await touch('pointermove', 53, 90, 20, true);
+    assert.equal(await loc('.jid-ink path').count(), chars['い'].s.length, '途中の1画だけ捨てる');
+    await click('.jid-submit');
+    await check('home');
+    await level('い',1);
+    // 止めている間は、お手本が進まない
+    await pick('う');
+    await click('.jid-help');
+    await check('model');
+    await p.evaluate(() => JiDojo.pause('x', true));
+    await p.waitForTimeout(600);
+    const dash = () => p.evaluate(() => [...document.querySelectorAll('.jid-model path')].map(x => x.style.strokeDashoffset + x.style.visibility).join());
+    const d0 = await dash();
+    await p.waitForTimeout(2500);
+    assert.equal(await dash(), d0, '止めている間は動かない');
+    await p.evaluate(() => JiDojo.pause('x', false));
+    await check('trace');
+    // 開いたまま朝になっても、同じ朝の2回では金色にならない
+    await stop();
+    await p.evaluate(() => { window.D = 1; JiDojo.play({box:document.querySelector('main'), still:true, day:() => window.D, rec:{}}); });
+    await check('home');
+    await p.evaluate(() => { window.D = 2; });
+    for (const n of [1, 1]) {
+      await tapTile('え');
+      await check('try');
+      await send(chars['え'].s);
+      await check('home');
+      await level('え', n);
+    }
 
     await start('?ok=あい');
     await level('あ',1);

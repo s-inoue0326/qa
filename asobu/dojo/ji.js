@@ -123,7 +123,7 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
 }
 `;
 
-  let current;
+  let current, hold = null;
   function close() {
     if (current) current();
   }
@@ -153,7 +153,11 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
   function play(o) {
     close();
     const url = name => (o.dir || '') + name + (o.v || '');
-    const rec = o.rec || {}, day = String(o.day ?? new Date().toDateString());
+    const rec = o.rec || {};
+    // 開いたまま朝になる事があるので、日付は 一覧を出す時・書けた時に 毎回聞き直す（古い日のままだと、同じ朝の2回で金色になる）
+    const date = () => String((typeof o.day === 'function' ? o.day() : o.day) ?? new Date().toDateString());
+    let day = date();
+    const saki = new Set();   // 今回「もどる」で はなれた字。一覧の指は、ほかの字を先にさす
     rec.letters ||= {};
     rec.coin ||= 0;
     rec.xp ||= 0;
@@ -163,6 +167,20 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
     const $ = q => root.querySelector(q);
     const life = new AbortController();
     let screen, timer, frame, cancelVoice, set, chars, rivals;
+    // 止める（ホームの確かめ・休けいなど）：時計と、先へ進む予約を止める。動くお手本は その場で止まる
+    const holds = new Set();
+    let since = 0, lost = 0, kept = null;
+    const clock = () => (holds.size ? since : performance.now()) - lost;
+    function later(fn, ms) {
+      kept = null;
+      timer = setTimeout(() => { if (holds.size) kept = fn; else fn(); }, ms);
+    }
+    hold = (key, on) => {
+      const was = holds.size;
+      if (on) holds.add(key); else holds.delete(key);
+      if (!was && holds.size) { since = performance.now(); quiet(); }
+      if (was && !holds.size) { lost += performance.now() - since; const fn = kept; kept = null; if (fn) fn(); }
+    };
     const image = name => url('img/' + name + '.webp');
     const save = () => { if (o.onRec) o.onRec(rec); };
     function quiet() {
@@ -187,6 +205,7 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
       screen?.abort();
       cancelAnimationFrame(frame);
       clearTimeout(timer);
+      kept = null;
       quiet();
     }
     function show(name, html) {
@@ -202,6 +221,9 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
       return '<img class="jid-' + cls + '" alt="" src="' + image(name) + '">';
     }
     const quit = '<button class="jid-quit">🚪 やめる</button>';
+    // かくす字が、言葉の中に見えないようにする（が・ぎ なども か・き と同じに見る）
+    const plain = t => t.normalize('NFD').replace(/[\u3099\u309a]/g, '');
+    const mieru = (t, l) => l.some(c => plain(t).includes(c));
     const point = '<img class="jid-point" alt="" src="' + url('../img/shizu/yubi.webp') + '">';
     const kid = happy => o.me ? '<img class="jid-kid jid-me" alt="" src="' + (happy ? o.me.joy : o.me.idle) + '">' : img(happy ? 'ko_joy' : 'ko_idle', 'kid');
     const teacher = happy => img(happy ? 'sen_joy' : 'sen_idle', 'teacher');
@@ -210,10 +232,14 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
     }
     function home(result) {
       rec.at = null;
+      day = date();
       const list = set.list, records = rec.letters;
       const remaining = list.filter(x => !records[x.s]?.clear).length;
       const next = list.find(x => records[x.s]?.first && !records[x.s].clear && records[x.s].last !== day)
-        || list.find(x => !records[x.s]?.first);
+        || list.find(x => !records[x.s]?.first && !saki.has(x.s)) || list.find(x => !records[x.s]?.first);
+      // まだの字と、別の日の確かめを待つ字は、題や巻き物の言葉の中にも出さない（「あぎょう」の あ、「どうじょう」の う など）
+      const kakure = list.map(x => x.s).filter(c => !records[c]?.clear && records[c]?.last !== day);
+      const jika = (t, e) => mieru(t, kakure) ? e : t;
       const joy = !!result || !remaining;
       const tiles = list.map((x, i) => {
         const r = records[x.s], level = r?.clear ? 2 : r?.first ? 1 : 0;
@@ -227,16 +253,17 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
       }).join('');
       // はんこは1字に2つ（別の日に1つずつ）。1つ書けるたびに、残りの数が必ずへる。
       const left = list.reduce((n, x) => n + (records[x.s]?.clear ? 0 : records[x.s]?.first ? 1 : 2), 0);
-      const message = remaining ? 'あと <b class="jid-han">✿</b> ' + left + 'こ！' : set.group + 'の わざ';
+      const han = '<b class="jid-han">✿</b> ';
+      const message = !remaining ? set.group + 'の わざ' : !next ? 'きょうの ぶん できた！' : kakure.some(c => 'あとこ'.includes(c)) ? han + '× ' + left : 'あと ' + han + left + 'こ！';
       show('home', '<div class="jid-home"><div class="jid-bar">' + quit +
         '<div class="jid-purse">🪙 ' + (o.coin ? o.coin() : rec.coin + '　🌱 けいけんち ' + rec.xp) + '</div></div>' +
-        '<h1>' + set.title + '</h1><div class="jid-scene">' + kid(joy) +
+        '<h1>' + jika(set.title, '✏️ 🥋') + '</h1><div class="jid-scene">' + kid(joy) +
         '<div class="jid-scroll">' + img('hiraku', 'roll') +
-        (remaining ? '<b>' + set.group + '</b>' : '') +
-        '<strong>' + message + '</strong>' + (result ? '<small>' + result + '</small>' : '') +
+        (remaining ? '<b>' + jika(set.group, word(list[0]).e + ' 〜 ' + word(list[list.length - 1]).e) + '</b>' : '') +
+        '<strong>' + message + '</strong>' + (result ? '<small>' + result.map(t => jika(t, '💮')).join('<br>') + '</small>' : '') +
         '</div>' + teacher(joy) + '</div><div class="jid-rack">' + tiles + '</div></div>');
-      if (result && !remaining && o.fin) timer = setTimeout(close, 2600);
-      if (result) say(remaining ? result.split('<br>')[0] : message);
+      if (result && !remaining && o.fin) later(close, 2600);
+      if (result) say(remaining ? result[0] : message);
       listen($('.jid-rack'), 'click', e => {
         const b = e.target.closest('button');
         if (!b) return;
@@ -250,21 +277,21 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
 
     // 一回の選択で一字。初めて自力で読める形になった日を残す。
     function passed(s) {
+      day = date();
       const r = rec.letters[s] ||= {};
-      const fresh = r.last !== day;
+      const fresh = r.last !== day, coin = r.practice === day ? 2 : 3;   // 1字1日に 合わせて3枚。先に練習でもらった1枚は引く
       if (!r.first) r.first = day;
       else if (r.first !== day) r.clear = true;
       r.last = day;
       if (fresh) {
-        rec.coin += 3;
+        rec.coin += coin;
         rec.xp += 5;
-        o.pay?.('kaku');
+        o.pay?.('kaku', coin);
       }
       rec.at = null;
       save();
       sound('get');
-      home((r.clear ? 'かんせい！' : fresh ? 'いっかいめ できた！' : 'かけた！') +
-        (fresh ? '<br>🪙+3 🌱+5' : ''));
+      home([r.clear ? 'かんせい！' : fresh ? 'いっかいめ できた！' : 'かけた！'].concat(fresh ? '🪙+' + coin + ' 🌱+5' : []));
     }
 
     function write(item) {
@@ -280,9 +307,9 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
       }
       // 「お」の腕試しで「おてほん」が答えにならないようにする。
       // 書く字が、ボタンや札の言葉の中に見えないようにする（か・き・け など）。絵は残るので押せる。
-      const kakusu = t => t.includes(s) ? '' : ' ' + t;
+      const kakusu = t => mieru(t, [s]) ? '' : ' ' + t;
       const help = 'おてほん'.includes(s) ? 'みほん' : 'おてほん';
-      show(step, '<div class="jid-work">' + quit + '<div class="jid-caption">' + (kakusu(label[step]) || '✏️') +
+      show(step, '<div class="jid-work"><button class="jid-quit jid-back">⬅' + kakusu('もどる') + '</button><div class="jid-caption">' + (kakusu(label[step]) || '✏️') +
         '</div><div class="jid-prompt">' + kid(false) +
         '<button class="jid-voice" aria-label="きく">' + hint.e + '<small>🔊</small><span>' + hint.w.replace(s, '<i></i>') + '</span></button>' +
         teacher(false) + '</div><div class="jid-paper"><svg class="jid-pad" viewBox="0 0 109 109">' +
@@ -294,6 +321,8 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
       const submit = $('.jid-submit'), erase = $('.jid-erase'), peek = $('.jid-help');
       const speak = () => say(hint.w + 'の ' + s);
       listen($('.jid-voice'), 'click', speak);
+      // 「もどる」＝一覧へ。書けない字で行き止まりにしない（はんこと練習の記録は残る）
+      listen($('.jid-back'), 'click', () => { sound('tap'); saki.add(s); home(); save(); });
       speak();
       function change(next, misses = 0) {
         Object.assign(a, {step:next, misses, ink:[]});
@@ -316,30 +345,30 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
         peek.disabled = erase.disabled = submit.disabled = true;
         const lines = [...root.querySelectorAll('.jid-model path')];
         if (o.still) {
-          timer = setTimeout(() => change('trace'), 1000);
+          later(() => change('trace'), 1000);
           return;
         }
         const h = hand();
         for (const path of lines) path.style.visibility = 'hidden';
         function draw(i) {
-          const path = lines[i], len = path.getTotalLength(), start = performance.now();
+          const path = lines[i], len = path.getTotalLength(), start = clock();
           path.style.strokeDasharray = len + 1;
           path.style.visibility = '';
-          function move(now) {
-            const t = Math.min(1, Math.max(0, now - start) / Math.max(600, len * 11));
+          function move() {
+            const t = Math.min(1, Math.max(0, clock() - start) / Math.max(600, len * 11));
             path.style.strokeDashoffset = (1 - t) * (len + 1);
             place(h, path.getPointAtLength(t * len));
             if (t < 1) frame = requestAnimationFrame(move);
-            else if (i + 1 < lines.length) timer = setTimeout(() => draw(i + 1), 220);
-            else timer = setTimeout(() => change('trace'), 500);
+            else if (i + 1 < lines.length) later(() => draw(i + 1), 220);
+            else later(() => change('trace'), 500);
           }
-          move(start);
+          move();
         }
         draw(0);
         return;
       }
 
-      let active, locked = false;
+      let cur = {}, pen = 0, locked = false;   // cur＝指の1本ごとの線（js/write.js と同じ持ち方）
       function buttons() {
         erase.disabled = submit.disabled = !a.ink.length;
         submit.querySelector('.jid-point')?.remove();
@@ -356,16 +385,16 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
         if (!trace && step !== 'dots' && !a.ink.length) { const k = hand(); k.classList.add('jid-koko'); place(k, {x:54, y:54}); }
         if (!trace || !tpl[a.ink.length]) return;
         const path = $('.jid-guide').children[a.ink.length], h = hand();
-        const start = performance.now(), len = path.getTotalLength();
-        function move(now) {
-          const t = Math.max(0, now - start) % 2500;
+        const start = clock(), len = path.getTotalLength();
+        function move() {
+          const t = Math.max(0, clock() - start) % 2500;
           place(h, path.getPointAtLength(len * Math.min(1, Math.max(0, (t - 500) / 1600))));
           if (!o.still) frame = requestAnimationFrame(move);
         }
-        move(start);
+        move();
       }
       function clear() {
-        active = null;
+        cur = {};
         ink.replaceChildren();
         a.ink = [];
         note.textContent = '';
@@ -384,7 +413,8 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
         stopHand();
         peek.disabled = erase.disabled = submit.disabled = true;
         submit.querySelector('.jid-point')?.remove();
-        const r = rec.letters[s] ||= {}, gift = r.practice !== day;
+        day = date();
+        const r = rec.letters[s] ||= {}, gift = r.practice !== day && r.last !== day;
         if (gift) { rec.coin++; o.pay?.('ren'); }
         r.practice = day;
         sound('get');
@@ -395,12 +425,13 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
         // ほめている間に閉じても、再開するのは次の段から。
         Object.assign(a, {step:trace ? 'dots' : 'free', misses:0, ink:[]});
         save();
-        timer = setTimeout(() => write(item), 1300);
+        later(() => write(item), 1300);
       }
       listen(peek, 'click', () => change('model'));
       listen(erase, 'click', clear);
       listen(submit, 'click', () => {
-        if (active || locked || !a.ink.length) return;
+        if (locked || !a.ink.length) return;
+        drop();
         if (Kanji.judge(tpl, a.ink, rivals).g === 'miss') return miss();
         if (trace || step === 'dots') return practiced();
         passed(s);
@@ -410,43 +441,69 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
         const r = pad.getBoundingClientRect();
         return [(e.clientX - r.left) * 109 / r.width, (e.clientY - r.top) * 109 / r.height];
       }
+      const span = l => Math.max(...[0, 1].map(k => Math.max(...l.map(p => p[k])) - Math.min(...l.map(p => p[k]))));
+      // まだ決まっていない線を捨てる（向きが変わった・画面がかくれた・手のひら）
+      function drop(id) {
+        for (const k of id === undefined ? Object.keys(cur) : [id]) {
+          cur[k]?.path.remove();
+          delete cur[k];
+        }
+      }
+      // 1画を決める。書いた線がますに入ったら true
+      function commit(id) {
+        const c = cur[id];
+        if (!c) return;
+        delete cur[id];
+        if (c.palm || c.line.length < 2) c.path.remove();
+        else if (trace && (a.ink.length >= tpl.length || !follows(c.line, tpl[a.ink.length]))) {
+          c.path.remove();
+          if (a.ink.length < tpl.length && ++a.misses >= 2) return change('model');
+        } else {
+          a.ink.push(c.line);
+          if (trace) a.misses = 0;
+        }
+        if (Object.values(cur).some(x => !x.palm)) buttons();
+        else prompt();
+        save();
+      }
+      listen(pad, 'pointerdown', e => {
+        if (locked || holds.size || e.button !== 0) return;
+        e.preventDefault();
+        if (e.pointerType === 'pen') { if (!pen) drop(); pen = Date.now(); }
+        else if (pen && Date.now() - pen < 5000 && e.pointerType === 'touch') return;   // ペンの間は、ついた手を無視する
+        // 1本目の指が来た＝前の指は、もう全部はなれている。「はなした」が届かなかった線は捨てる
+        if (e.isPrimary) for (const k of Object.keys(cur)) if (cur[k].kind === e.pointerType) drop(k);
+        if (trace && a.ink.length >= tpl.length) return;
+        stopHand();
+        note.textContent = '';
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        cur[e.pointerId] = {line:[at(e)], path, kind:e.pointerType};
+        ink.append(path);
+        try { pad.setPointerCapture(e.pointerId); } catch (_) {}
+      });
       function move(e) {
-        if (!active || active.id !== e.pointerId) return;
-        const l = active.line;
+        const c = cur[e.pointerId];
+        if (!c) return;
+        if (c.kind === 'pen') pen = Date.now();
+        const l = c.line;
         for (const x of (e.getCoalescedEvents?.() || []).concat(e)) {
           const p = at(x);
           if (distance(p, l[l.length - 1]) > .7) l.push(p);
         }
-        active.path.setAttribute('d', curve(l));
-      }
-      function lift(e) {
-        if (!active || active.id !== e.pointerId) return;
-        if (e.type === 'pointerup') move(e);
-        const {line, path} = active;
-        active = null;
-        if (e.type === 'pointercancel' || line.length < 2) path.remove();
-        else if (trace && !follows(line, tpl[a.ink.length])) {
-          path.remove();
-          if (++a.misses >= 2) return change('model');
-        } else {
-          a.ink.push(line);
-          if (trace) a.misses = 0;
+        c.path.setAttribute('d', curve(l));
+        // 1本が動いている間、じっとしている物は手のひら
+        if (!c.big && span(l) > 10) {
+          c.big = true;
+          for (const x of Object.values(cur)) if (x !== c && span(x.line) < 5) { x.palm = true; x.path.style.display = 'none'; }
         }
-        prompt();
-        save();
       }
-      listen(pad, 'pointerdown', e => {
-        if (locked || active || !e.isPrimary || e.button !== 0 || (trace && a.ink.length >= tpl.length)) return;
-        e.preventDefault();
-        stopHand();
-        note.textContent = '';
-        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        active = {id:e.pointerId, line:[at(e)], path};
-        ink.append(path);
-        pad.setPointerCapture(e.pointerId);
-      });
       listen(pad, 'pointermove', move);
-      for (const event of ['pointerup','pointercancel','lostpointercapture']) listen(pad, event, lift);
+      listen(pad, 'pointerup', e => { move(e); commit(e.pointerId); });
+      for (const event of ['pointercancel','lostpointercapture']) listen(pad, event, e => { if (cur[e.pointerId]) { drop(e.pointerId); if (!Object.keys(cur).length) prompt(); } });
+      // 向きが変わると ますの大きさも変わる。途中の1画だけ捨てて、書けた線は残す
+      const break1 = () => { if (Object.keys(cur).length) { drop(); prompt(); } };
+      listen(window, 'resize', break1);
+      listen(document, 'visibilitychange', break1);
       prompt();
     }
 
@@ -467,7 +524,7 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
         if (e.target.tagName === 'IMG') e.target.style.visibility = 'hidden';
       }, {capture:true, signal:life.signal});
       root.addEventListener('click', e => {
-        if (e.target.closest('.jid-quit')) close();
+        if (e.target.closest('.jid-quit:not(.jid-back)')) close();
       }, {signal:life.signal});
       show('loading', '<div class="jid-home">' + quit + '</div>');
       set = typeof o.set === 'object' ? o.set : await load(o.set || 'ji_hira.json');
@@ -482,7 +539,7 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
     }
     return new Promise((resolve, reject) => {
       current = function () {
-        current = null;
+        current = hold = null;
         life.abort();
         clearScreen();
         root.remove();
@@ -495,5 +552,6 @@ i.jid-han{border:2px dashed #c79a6b;border-radius:50%}
       });
     });
   }
-  window.JiDojo = {play, close};
+  // pause(名前, true/false)：ゲームの ほかの窓が出ている間、止める
+  window.JiDojo = {play, close, pause:(key, on) => { if (hold) hold(key, on); }};
 })();

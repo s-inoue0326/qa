@@ -765,7 +765,8 @@
     C.jiRow = function (s, day) { var l = C.jiOf(s).l, W = R.dojo.ji.rows, f = function (t) { return W.findIndex(function (w) { return w.split('').some(function (c) { return t(l[c] || {}); }); }); }, i = f(function (x) { return !x.first || !x.clear && x.last !== day; }); if (i < 0) i = f(function (x) { return !x.clear; }); return i < 0 ? W.length - 1 : i; };
     // 道場の中の記録を写す。行の字が全部金色になった時に、1回だけ技をもらう（その番号を返す）
     C.jiSave = function (s, rec, row) { var h = C.jiOf(s), n = row + 1; h.l = JSON.parse(JSON.stringify(rec.letters || {})); if (rec.at) h.at = { s: rec.at.s, day: rec.at.day, step: rec.at.step, misses: rec.at.misses }; else delete h.at; if (h.w[n] || !R.dojo.ji.rows[row].split('').every(function (c) { return (h.l[c] || {}).clear; })) return 0; h.w[n] = 1; s.dj.w = 20 + n; return n; };
-    C.jiPay = function (s, k) { var J = R.dojo.ji, o = k === 'kaku' ? { exp: J.exp, coin: J.coin } : { exp: 0, coin: J.ren }; if (o.exp) T.gain(s.hero, o.exp); s.coin += o.coin; return o; };
+    // n＝コインの数（同じ日に練習でもらっていたら、その分を引いた数を道場が渡す）
+    C.jiPay = function (s, k, n) { var J = R.dojo.ji, o = k === 'kaku' ? { exp: J.exp, coin: n == null ? J.coin : Math.min(n, J.coin) } : { exp: 0, coin: J.ren }; if (o.exp) T.gain(s.hero, o.exp); s.coin += o.coin; return o; };
     C.h5Of = function (s) { var j = C.djOf(s), h = j.h5 = j.h5 || {}; h.st = h.st || {}; return h; };
     // 1人で1回目に当てた時。経験値は普通の1問、コインは道場と同じ。同じ問題は1日1回（その日に小学生の道場でもらった分も）
     C.h5Pay = function (s, n, k, day) { var h = C.h5Of(s), x = n + '×' + k, o = { exp: 0, coin: 0 }; if (!h.g || h.g.d !== day) h.g = { d: day, k: {} }; if (h.g.k[x] || s.dj.g && s.dj.g.d === day && s.dj.g.k[x]) return o; h.g.k[x] = 1; o.exp = R.learn.exp; o.coin = R.dojo.coin; T.gain(s.hero, o.exp); s.coin += o.coin; return o; };
