@@ -1,6 +1,8 @@
 // 店・道具・コインの払い方の点検。node asobu/test/mise.js
 var fs = require('fs'), P = __dirname + '/../', J = function (f) { return JSON.parse(fs.readFileSync(P + f, 'utf8')); }, G = require('../js/engine.js'), bad = 0;
 function ng(m) { bad++; console.log('NG ' + m); }
+// 小さい子の店の、漢字→かな
+(function () { var K = require('../js/ruby.js').kana; [['2人のHP 回復！', 'ふたりのHP かいふく！'], ['<i>1人</i>の', '<i>ひとり</i>の'], ['3人で買う', '3にんでかう'], ['<img alt="薬">道具', '<img alt="薬">どうぐ']].forEach(function (x) { if (K(x[0]) !== x[1]) ng('かな ' + x[0] + ' → ' + K(x[0])); }); })();
 var R = J('data/rules.json'), A = J('data/town.json'), C = require('../js/core.js').make(R, G, A, require('../js/kyouka.js')), Kai = require('../js/mise.js').Kai, r = G.rng(7), i, s;
 
 // 払い方：どの段でも、答えがちょうど1つあり、出せるコインだけで払える

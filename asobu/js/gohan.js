@@ -22,6 +22,7 @@
   var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
 
   function make(E) {
+    if (root.Ruby) E = Ruby.kanaE(E);   // 小さい子には、ごはんの画面もかなにする
     var C = E.C, R = E.R, T = E.T, F = R.food, B = F.belly, M = {};
     function rice(n) { var h = '', i; for (i = 0; i < B.max / 2; i++) { var v = n - i * 2; h += v >= 2 ? '<span class="hf">' + RICE + '</span>' : v === 1 ? '<span class="hf off">' + RICE + '<svg viewBox="0 0 24 24" style="display:none"></svg></span>' : '<span class="hf off">' + RICE + '</span>'; } return h; }
     function half(n) { return '<div class="gr" role="img" aria-label="おなか ' + n + '／' + B.max + '">' + rice(n).replace(/<svg viewBox="0 0 24 24" style="display:none"><\/svg>/, RICE.replace('<svg ', '<svg style="--h:1" ').replace('class="r"', 'class="r" style="fill:#fff;stroke:#2b2340"').replace('class="n"', 'class="n" style="fill:#2c3a33"')) + '</div>'; }
