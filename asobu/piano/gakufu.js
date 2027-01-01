@@ -29,7 +29,7 @@
   async function take(l) {
     if (!l.length || busy) return; busy = true; var N2 = OYA && !L ? P.slice() : [], was = P, bad = 0, over = 0, room = DAY - sent(), memo = $('#me') ? $('#me').value : ''; V.querySelectorAll('button,input').forEach(function (b) { b.disabled = true; });
     for (var i = 0; i < l.length; i++) if (N2.length >= room) over++; else try { N2.push({ u: await jpg(l[i]), id: 'hkgf' + Date.now().toString(36) + ('0' + Math.floor(Math.random() * 1296).toString(36)).slice(-2) }); } catch (e) { console.error(e); bad++; }
-    if (N2.length || !was.length) { P = N2; L = null; await keep(); } busy = false; see(over ? (OYA ? '1日に送れるのは' + DAY + '枚までです。' + over + '枚は入っていません。' : 'きょうは もう いっぱいだよ。') : bad ? (OYA ? bad + '枚は、写真として開けませんでした。' : 'しゃしんが ひらけなかったよ。もう一ど とってね。') : '', memo);
+    if (N2.length || !was.length) { P = N2; L = null; await keep(); } busy = false; see(over ? (OYA ? '1日に送れるのは' + DAY + '枚までです。' + over + '枚は入っていません。' : 'きょうは もう いっぱいだよ。') : bad ? (OYA ? bad + '枚は、写真として開けませんでした。' : 'しゃしんが ひらけなかったよ。もう いちど とってね。') : '', memo);
   }
   // ---- 送る ----
   async function post(p, i) {
@@ -39,7 +39,7 @@
   async function send() {
     if (busy || !P.length) return; busy = true; var b = $('#g'), t0 = V.querySelectorAll('button,input,textarea'); t0.forEach(function (x) { x.disabled = true; }); L = L || { at: Date.now(), of: P.length, set: P[0].id, memo: $('#me') ? $('#me').value.trim().slice(0, 300) : '' }; await keep();
     try { for (var i = 0; i < P.length; i++) { b.textContent = OYA ? '送っています… ' + (i + 1) + ' / ' + P.length : 'わたして いるよ…'; if (!P[i].ok) await post(P[i], i); } busy = false; P = []; L = null; await keep(); done(); }
-    catch (e) { console.error(e); busy = false; var f = e.message === 'FULL'; var k = P.filter(function (p) { return p.ok; }).length; see(OYA ? (k ? P.length + '枚のうち' + k + '枚だけ届きました。' : '送れませんでした。') + (f ? '今日は、受け取れる数がいっぱいです。' + (held ? '残りの写真はこのスマホに残るので、明日もう一度送ってください。' : 'この画面を閉じると写真は残りません。明日もう一度選んでください。') : '（' + H.why(e) + '）もう一度押してください。' + (held ? '写真はこのスマホに残っています。' : 'この画面を閉じると、写真は残りません。')) : f ? 'きょうは もう いっぱいだよ。また あした わたしてね。' : 'うまく わたせなかったよ。もう一ど おしてね。'); }
+    catch (e) { console.error(e); busy = false; var f = e.message === 'FULL'; var k = P.filter(function (p) { return p.ok; }).length; see(OYA ? (k ? P.length + '枚のうち' + k + '枚だけ届きました。' : '送れませんでした。') + (f ? '今日は、受け取れる数がいっぱいです。' + (held ? '残りの写真はこのスマホに残るので、明日もう一度送ってください。' : 'この画面を閉じると写真は残りません。明日もう一度選んでください。') : '（' + H.why(e) + '）もう一度押してください。' + (held ? '写真はこのスマホに残っています。' : 'この画面を閉じると、写真は残りません。')) : f ? 'きょうは もう いっぱいだよ。また あした わたしてね。' : 'うまく わたせなかったよ。もう いちど おしてね。'); }
   }
   // ---- 画面 ----
   function done() {
