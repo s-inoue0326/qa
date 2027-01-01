@@ -142,8 +142,10 @@
   var gateK = Promise.resolve();
   // めいろなどの面の覚え（m5:）に足す。見てもらえなかった紙も、問題を読んだ時の説明で残す（撮り直した時に、同じ番号になるように）
   async function oboe(p, J, pg, src) { var L = (await mae5(J.w)).filter(function (y) { return y.id !== p.id; }); L.push({ id: p.id, kind: p.raw.kind, pg: pg || '', src: src || [], at: Date.now(), bk: p.bk || null }); await Pack.put('m5:' + J.w, L.slice(-80)); await mame(p); }
+  // 面の印に本の番号を付ける。men0＝付ける前の印（本を何度 選び直しても、ここから作り直す）
+  function menHon(p) { if (p.men0 !== undefined) p.men = p.men0 && p.bk ? p.men0 + '|' + p.bk.id : ''; }
   // 表紙を後から決めた・変えた時：覚えの本と、面の印（p.men の、本の番号）も直す
-  async function oboeHon(p, w) { if (/\|/.test(p.men || '')) p.men = p.bk ? p.men.split('|')[0] + '|' + p.bk.id : ''; if (!w) return; var L = await mae5(w), n = 0; L.forEach(function (y) { if (y.id === p.id) { y.bk = p.bk || null; n++; } }); if (n) await Pack.put('m5:' + w, L); }
+  async function oboeHon(p, w) { menHon(p); if (!w) return; var L = await mae5(w), n = 0; L.forEach(function (y) { if (y.id === p.id) { y.bk = p.bk || null; n++; } }); if (n) await Pack.put('m5:' + w, L); }
   // だめだった時（上限・こわれた返事）と、今日の同じ種類の紙を全部は見くらべられなかった時は p.kn＝1：紙は食べるが、時間は おうちの人を待つ（kyoka.js）
   // 見てもらえなかった紙が、前の覚えの どの面か。同じ本・同じページ番号（どちらも分かっている時だけ）で、問題の説明の全文も同じ時だけ、同じ面と決める。no＝中継が「ちがう紙」と答えた相手
   // ほかは null＝別の番号で預かり、親のリモコンに「確かめられませんでした」と出す（別の紙を同じと決めると、時間が だまって付かなくなるため）
@@ -158,13 +160,13 @@
         if (!kind || !r || !r.kaki) break; x = p.pass ? null : L.filter(function (y) { return y.id === r.dup && !(y.pg && R.pg && y.pg !== R.pg); })[0]; nx = x ? [] : kouho(L, { mz: sent, ki: p.ki }, p.raw.kind, R.pg, R.src || []).slice(-12); if (x) break;
       }
     } catch (e) { if (lostIt(e) || NET.test(e.message)) throw e; console.error(e); m = 1; if (!R) R = { pg: p.raw.pg || '', src: p.raw.src || [] }; if (kind) p.bk = await bookOf(p, J); x = kind && !p.pass ? kime(L, p, p.raw.kind, R.pg, R.src || [], sent) : null; }
-    if (p.st !== 'wait') return; l = R && R.kaki ? Matomete.list5(R) : m ? [{ i: 0, st: 1 }] : null; p.kn = m || nx.length && !p.pass ? 1 : 0;
+    if (p.st !== 'wait') return; l = R && R.kaki ? Matomete.list5(R) : m ? [{ i: 0, st: 1 }] : null; p.kn = m || nx.length && !p.pass ? 1 : 0; p.pgm = R && R.pg || '';
     if (kind && l) {
       sv = await Yomu.kid(J.w); m = !p.pass && Hantei.fp(R.src || []).length > 2 ? Hantei.men(R.src, R.pg) : '';
       if (x) { y0 = J.p.filter(function (y) { return y !== p && y.id === x.id && y.st !== 'off'; })[0]; var had = Math.max(y0 && y0.kl ? Matomete.sec(y0.kl) : -1, sv && sv.mt && sv.mt.g && sv.mt.g[x.id] != null ? sv.mt.g[x.id] : -1); if (had >= Matomete.sec(l)) { p.dp = y0 ? { id: x.id, rid: y0.rid0, kai: 1 } : { id: x.id }; p.st = 'same'; return; } p.id = x.id; if (x.bk !== undefined) p.bk = x.bk; }
       if (!x || (p.sel || '') !== s0) p.bk = await bookOf(p, J);   // 見てもらっている間に、本を選び直した・表紙が読めた
       // 直して撮り直した紙（前より できている）は、ふえた分だけ足す。本も、前に撮った時の本
-      p.pgm = R.pg || ''; p.men = m && R.pg && p.bk && !p.kn ? m + '|' + p.bk.id : ''; m = p.sel || ''; await oboe(p, J, R.pg, R.src); if ((p.sel || '') !== m) { p.bk = await bookOf(p, J); await oboeHon(p, J.w); }
+      p.men0 = m && R.pg && !p.kn ? m : ''; menHon(p); m = p.sel || ''; await oboe(p, J, R.pg, R.src); if ((p.sel || '') !== m) { p.bk = await bookOf(p, J); await oboeHon(p, J.w); }
     } else if ((p.sel || '') !== s0) p.bk = await bookOf(p, J);
     p.kl = l ? l.map(function (o) { return { i: o.i, st: o.st }; }) : 0; if (!l) p.kn = 0; await keep();
   }

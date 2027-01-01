@@ -29,15 +29,20 @@
   // 時間を渡した後に呼ぶ。通さない紙の分は、渡した時間から引いて預かる。返す物＝本当に付いた秒
   K.azu = function (s, id, p, add, day) {
     var t = s.mt, o; if (!add || p.pass || !p.kn && K.ok(s, p, day)) return add; if (!p.kn) { if (!t.kf || t.kf.d !== day) t.kf = { d: day, id: id }; if (t.kf.id === id) return add; }
-    t.left = Math.max(0, t.left - add); t.top = Math.max(t.left, Math.min(t.top || 0, t.left)); t.w = t.w || {}; do t.wn = (t.wn || 0) + 1; while (K.jun(t).some(function (i) { return K.ban(i) === K.ban(t.wn); }) && K.mati(s) < 999); o = t.w[t.wn] = { i: id, s: add, a: Date.now(), t: p.bk ? String(p.bk.t).slice(0, 14) : '', p: p.pg || p.pgm || '' }; if (p.kn) o.k = 1; return 0;
+    t.left = Math.max(0, t.left - add); t.top = Math.max(t.left, Math.min(t.top || 0, t.left)); t.w = t.w || {}; t.wn = tugi(t); o = t.w[t.wn] = { i: id, s: add, a: Date.now(), t: p.bk ? String(p.bk.t).slice(0, 14) : '', p: p.pg || p.pgm || '' }; if (p.kn) o.k = 1; return 0;
   };
   K.mati = function (s) { return s && s.mt && s.mt.w ? Object.keys(s.mt.w).length : 0; };
-  // 通し番号は ふえる一方。リモコンとの やり取りでは 1〜999 に なおす（中継が通す形が3けたまでのため）。並びは いつも通し番号の順。待っている紙と同じ番号になる時は飛ばす
+  // 通し番号は ふえる一方。リモコンとの やり取りでは 1〜999 に なおす（中継が通す形が3けたまでのため）。並びは いつも通し番号の順。待っている紙と同じ番号と、決まってから7日たっていない番号（t.wz＝{ 番号: 決まった時刻 }。リモコンが7日前の控えまで使えるため）は飛ばす
   K.ban = function (n) { return (n - 1) % 999 + 1; };
   K.jun = function (t) { return Object.keys(t.w || {}).map(Number).filter(Boolean).sort(function (a, b) { return a - b; }); };
+  function tugi(t) {
+    var n = (t.wn || 0) + 1, w = {}, z = t.wz || {}, i; K.jun(t).forEach(function (k) { w[K.ban(k)] = 1; });
+    for (i = 0; i < 999; i++) if (!w[K.ban(n + i)] && !(Date.now() - z[K.ban(n + i)] < 7 * 864e5)) return n + i;
+    for (i = 0; i < 999; i++) if (!w[K.ban(n + i)]) return n + i; return n;   // 7日で999枚をこえた時だけ
+  }
   K.N = 50;   // リモコンに一度に出す数（古い方から）
   // f＝どの紙か（無ければ全部。iPad の暗証番号の時）。取り出した秒の合計を返す
-  function dasu(s, f) { var t = s.mt, n = 0; if (!K.mati(s)) return 0; Object.keys(t.w).forEach(function (i) { if (f && !f(t.w[i], +i)) return; n += t.w[i].s; delete t.w[i]; }); if (!K.mati(s)) delete t.w; return n; }
+  function dasu(s, f) { var t = s.mt, n = 0, z; if (!K.mati(s)) return 0; z = t.wz = t.wz || {}; Object.keys(z).forEach(function (i) { if (Date.now() - z[i] >= 7 * 864e5) delete z[i]; }); Object.keys(t.w).forEach(function (i) { if (f && !f(t.w[i], +i)) return; n += t.w[i].s; z[K.ban(+i)] = Date.now(); delete t.w[i]; }); if (!K.mati(s)) delete t.w; return n; }
   K.tukeru = function (s, day, f) { var t = s.mt, n = K.fue = dasu(s, f); if (!n) return 0; t.left = (t.left || 0) + n; t.top = t.left; t.d = day; delete t.end; return n; };
   K.nashi = function (s, f) { return dasu(s, f); };
   // リモコンの返事 v（上の c・v・z）を入れる。day＝今日
