@@ -1329,21 +1329,27 @@
   function kireiN() { if (kireiOn()) KireiE.kazoe(s, today(), R.kirei); }
   // 出してよい区切りか：夜の終わり・つらい合図・しずめる画面の後（mezuCan）、仲間がかばった戦いの後、紙の丸つけが待っている時は、出さない
   function kireiCan() { return kireiOn() && mezuCan() && !(s.saved && s.saved.d === today() && Date.now() - s.saved.t < R.kirei.kabau * 60000) && !needPaper() && !mtNext() && !document.querySelector('.ov,.talk') && KireiE.deru(s, today(), Date.now(), R.kirei); }
-  var KRT = null;
-  async function kireiGo() {
-    if (!kireiCan()) return; var me = scene, K = R.kirei, ng = false;
-    try { await Promise.race([Promise.all([KRT ? 0 : fetch('kirei/ten.json' + V).then(function (r) { if (!r.ok) throw new Error('ten ' + r.status); return r.json(); }).then(function (j) { KRT = j; }), window.Han ? 0 : script('kirei/han.js' + V), window.Kirei ? 0 : script('kirei/kirei.js' + V), kireiCss()]), new Promise(function (ok, no) { setTimeout(function () { no(new Error('kirei おそい')); }, 5000); })]); } catch (e) { console.error(e); ng = true; }   // 読めない時は、だまって冒険へ（次の戦いの後に、また試す）
-    if (ng || me !== scene || !kireiCan()) return; var T2 = KRT.list ? KRT = Han.load(KRT) : KRT, d = today(), w = KireiE.erabu(s, d), a = friendArt(s.friend);
-    Object.assign(w, KireiE.miru(w.w[w.n], T2[w.w[w.n]].s)); KireiE.hajime(s, w, d, Date.now(), K); await save(); if (me !== scene) return;
-    var back = halt(), r = await Kirei.play({ el: document.body, cls: 'ov novb noruby', T: T2, w: w, pal: { idle: a.idle, joy: a.joy || a.idle }, still: !!s.opt.still, sound: function (k) { Sound.unlock(); Sound.play(k); } });   // 書いている間は、遊べる時間も止める
-    back(); if (me !== scene) return; KireiE.owari(s, r.list, d); Kiroku.kirei(GameSave.id(), d, w, r.list); await save();
+  // 部品は、次に出そうな戦いの間に裏で読んでおく（読み終わるのを待たせない）。読めない・古い物がまざる時は出さず、次の戦いでまた試す
+  var KRT = null, KRP = null;
+  function kireiYomu() {
+    if (KRT || KRP || !kireiOn() || !(window.Kanji && Kanji._ && Kanji._.clean && window.Kiroku && Kiroku.kirei && KireiE.kaki) || s.kr && s.kr.d === today() && (s.kr.n >= R.kirei.n || s.kr.w > 1)) return;
+    KRP = Promise.all([fetch('kirei/ten.json' + V).then(function (r) { if (!r.ok) throw new Error('ten ' + r.status); return r.json(); }), script('kirei/han.js' + V), script('kirei/kirei.js' + V), kireiCss()]).then(function (l) {
+      var T = Han.load(l[0]); KireiE.L.forEach(function (x) { x[0].split('').forEach(function (c) { if (!T[c] || !T[c].s.length || !T[c].s.every(function (z) { return z.length; })) throw new Error('ten に無い字 ' + c); }); }); if (!Kirei.play || !Han.han) throw new Error('kirei 部品'); KRT = T; }).catch(function (e) { console.error(e); }).then(function () { KRP = null; });
   }
-  function kireiCss() { return document.getElementById('kirei-css') ? 0 : new Promise(function (ok, no) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'kirei-css'; l.href = 'kirei/kirei.css' + V; l.onload = ok; l.onerror = function () { l.remove(); no(new Error('kirei.css')); }; document.head.appendChild(l); }); }
+  async function kireiGo() {
+    if (!KRT || !kireiCan()) return; var me = scene, K = R.kirei, back = null, nt = Yoru.turn() || Rimocon.turn(); if (nt) { await nt; if (me !== scene || !kireiCan()) return; }
+    try {   // ここから画面を出すまで、間をあけない（ホームの確認や「止める」と重ならないように）。失敗しても、時計は必ず もどし、冒険へ進む
+      var d = today(), w = KireiE.erabu(s, d, K), a = friendArt(s.friend), id = GameSave.id(), sv = s, e = null; Object.assign(w, KireiE.miru(w.w[w.n], KRT[w.w[w.n]].s)); KireiE.hajime(s, w, d, Date.now(), K); var kaki = KireiE.kaki(s, d); save(); back = halt();   // 書いている間は、遊べる時間も止める
+      await Kirei.play({ el: document.body, cls: 'ov novb noruby', T: KRT, w: w, pal: { idle: a.idle, joy: a.joy || a.idle }, still: !!s.opt.still, sound: function (k) { Sound.unlock(); Sound.play(k); },
+        kaita: function (l) { if (s !== sv || me !== scene) return; kaki(l); save(); e = Kiroku.kirei(id, d, w, l, e); } });   // 1字ごとに残す
+    } catch (x) { console.error(x); } finally { if (back) back(); }
+  }
+  var KRC = null; function kireiCss() { return KRC = KRC || new Promise(function (ok, no) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'kirei/kirei.css' + V; l.onload = ok; l.onerror = function () { l.remove(); KRC = null; no(new Error('kirei.css')); }; document.head.appendChild(l); }); }
   async function hwMeet(m) { var me = scene; await soak(); if (!s.small) await miru(); if (me !== scene || await owDone()) return; return meet(m); }
   async function meet(m) {
     var mt = scene; if (!AU && await tasuke()) { quiet = 0; ran(0, 0, true); return; } if (mt !== scene) return;
     if (s.opt.calm && !AU && await ask(esc(C.nameOf(s, m.id)) + 'を見つけた。<br>戦う？', ['戦う', '通りすぎる'])) { quiet = 0; ran(0, 0, true); return; }   // 敵の出方「聞いてから」：先に知らせて、選べる
-    quick(); if (!s.opt.calm) await startle(); await iris(); if (await battle(m.n, [m.id], 0, true) === 'win') { quiet = 0; kireiN(); await save(); var mg = scene; await gate('f'); if (mg === scene) await kireiGo(); if (mg === scene) field(); } }
+    kireiYomu(); quick(); if (!s.opt.calm) await startle(); await iris(); if (await battle(m.n, [m.id], 0, true) === 'win') { quiet = 0; kireiN(); await save(); var mg = scene; await gate('f'); if (mg === scene) await kireiGo(); if (mg === scene) field(); } }
   function put() { var b = $('#bg'); if (!b) return; b.innerHTML = bags(); b.classList.add('on'); clearTimeout(b.t); b.t = setTimeout(function () { b.classList.remove('on'); }, 2600); }
   var DO = { battle: 'モンスターを探そう', boss: 'ボスにいどもう', road: '黄色い道を進もう', dig: '岩をほろう', build: '家を建てよう' }, ARR = '<svg viewBox="0 0 24 24"><path d="M12 4l9 14H3z" fill="currentColor"/></svg>';
   function goalKind() { var g = FM.goal(fieldState()); return g && hidden(g) ? 'road' : A.nodes[Math.min(s.clear, C.last)].kind; }

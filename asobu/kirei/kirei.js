@@ -4,6 +4,7 @@
 // 点の数字は子どもに見せない。金色が下からたまり、点線（70点）をこえると光る
 // 「ちがう」「ハズレ」「×」は出さない
 // Kirei.play({ el: 置く所, T: Han.load(ten.json), w: { w: 言葉, e: 絵文字, n: 見る字（何番目）, t: 見る所の文, i: 見る線, p: 丸を付ける点 [x, y] }, pal: { idle, joy } }) → Promise { w, list: [{ k, t: [1回目・2回目・3回目の { g, p, d, f, ink }], ok, asu }] }
+// o.kaita(list)＝1字の点が決まるたびに呼ぶ（list は書いた字だけ）。ここで記録するので、最後の画面や途中で閉じても残る。画面が外から消された時は null、中で失敗した時は reject（どちらも待ったままにしない）
 (function (root) {
   'use strict';
   var still = root.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -28,9 +29,14 @@
     var t = f && f.t, a = 'あおい せん'; return t === 'big' ? 'ちいさい じは、ひだりしたに ちいさく' : t === 'gata' ? 'ゆっくり なめらかに' : t === 'small' ? 'もっと おおきく' : t === 'less' ? a + 'も かこう' : t === 'more' ? 'せんの かずを みてね' : t === 'short' ? a + 'を ながく' : t === 'long' ? a + 'を みじかく'
       : t === 'pos' && MUKI[f.d] ? a + 'を もっと ' + MUKI[f.d] + 'に' : t === 'order' ? 'あおい せんが さきだよ' : t === 'dir' ? 'まるい ところから かこう' : a + 'の かたちを みてね'; }
 
-  function play(o) { return new Promise(function (done) {
+  function play(o) { return new Promise(function (done, ng) {
     if (o.still) still = true; var snd = o.sound || function () {}, T = o.T, W = o.w, ks = W.w.split(''), L = ks.map(function (k) { return { k: k, t: [] }; }), alive = true, token = 0, shown = false;
     var d = document.createElement('div'); d.className = (o.cls ? o.cls + ' ' : '') + 'kry'; o.el.appendChild(d);
+    var gone = setInterval(function () { if (!d.isConnected) owaru(null); }, 400);
+    function owaru(r, e) { if (!alive) return; alive = false; clearInterval(gone); d.remove(); if (e) ng(e); else done(r); }
+    function safe(f) { try { Promise.resolve(f()).catch(function (e) { owaru(null, e || new Error('kirei')); }); } catch (e) { owaru(null, e || new Error('kirei')); } }
+    // ok＝70点に届いた、asu＝次の日にまた出す（届いていない・なぞって届いた）
+    function kiroku() { L.forEach(function (v) { if (!v.t.length) return; v.ok = good(v) ? 1 : 0; v.asu = !v.ok || v.t.length > 2 ? 1 : 0; }); if (o.kaita) o.kaita(L.filter(function (v) { return v.t.length; })); }
     function live(t) { return function () { return alive && t === token && d.isConnected; }; }
     function q(s) { return d.querySelector(s); }
     function last(v) { return v.t[v.t.length - 1]; }
@@ -41,7 +47,7 @@
     // 形の直しで、始めに見せた字なら、同じ言葉で言う（見る所をふやさない）
     function say(i) { var f = last(L[i]).f; return i === W.n && f && (f.t === 'form' || f.t === 'tilt' || f.t === 'pos') ? W.t : tip(f); }
     function go(t) { return '<button class="go" data-k="go">' + t + '</button>'; }
-    function press(f) { d.onclick = function (e) { var b = e.target.closest('button'); if (b && !b.disabled) { snd('tap'); f(b.dataset.k); } }; }
+    function press(f) { d.onclick = function (e) { var b = e.target.closest('button'); if (b && !b.disabled) { snd('tap'); safe(function () { return f(b.dataset.k); }); } }; }
 
     // ① 見る：きれいに・書き順 を先に知らせる。見る所は1つだけ
     async function miru() {
@@ -67,15 +73,16 @@
       function span(l) { return Han.box(l.length ? [l] : [[[0, 0]]]).m; }
       function end() { if (!cur) return; ink.push(cur.l); cur = null; put(); }
       pad.addEventListener('pointerdown', function (e) {
-        e.preventDefault(); if (cur) { if (e.pointerType !== 'pen' && span(cur.l) > 5) return; if (cur.id !== e.pointerId) { cur.p.remove(); cur = null; } }   // じっとしている物は手のひら
-        try { pad.setPointerCapture(e.pointerId); } catch (x) {} var p = at(e), n = document.createElementNS('http://www.w3.org/2000/svg', 'path'); n.setAttribute('class', 'kry-ik'); cur = { id: e.pointerId, l: [p], p: n }; n.setAttribute('d', P([p])); G.appendChild(n); });
+        e.preventDefault(); if (cur) { if (e.pointerType !== 'pen' && (cur.pen || span(cur.l) > 5)) return; if (cur.id !== e.pointerId) { cur.p.remove(); cur = null; } }   // じっとしている物は手のひら
+        try { pad.setPointerCapture(e.pointerId); } catch (x) {} var p = at(e), n = document.createElementNS('http://www.w3.org/2000/svg', 'path'); n.setAttribute('class', 'kry-ik'); cur = { id: e.pointerId, pen: e.pointerType === 'pen', l: [p], p: n }; n.setAttribute('d', P([p])); G.appendChild(n); });
       pad.addEventListener('pointermove', function (e) { if (!cur || e.pointerId !== cur.id) return; e.preventDefault(); var l = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (l.length ? l : [e]).forEach(function (c) { var p = at(c), z = cur.l[cur.l.length - 1]; if (Math.hypot(p[0] - z[0], p[1] - z[1]) > 0.8) cur.l.push(p); }); cur.p.setAttribute('d', P(cur.l)); });
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (k) { pad.addEventListener(k, function (e) { if (cur && e.pointerId === cur.id) end(); }); });
       put();
       press(function (k) {
+        if (cur) return;   // 書いている途中に ほかの指が当たっても、決めない・消さない
         if (k === 'un') { ink.pop(); G.lastChild && G.lastChild.remove(); return put(); } if (k === 'cl') { ink = []; G.innerHTML = ''; return put(); }
         if (k !== 'go' || !ink.length || t !== token) return; var h = Han.han(T, x.k, ink);
-        h.ink = ink; v.t.push(h);
+        h.ink = ink; v.t.push(h); kiroku();
         if (!mode) return i + 1 < ks.length ? kaku(i + 1) : miseru();
         yoku(i, mode);
       });
@@ -94,7 +101,7 @@
       var t = ++token, me = live(t); shown = true;
       d.innerHTML = '<div class="kry-pn kry-ed"><b class="kry-ti">かけた！</b>' + big() + '</div>'; press(function () {}); var S = d.querySelectorAll('.kry-rs .kry-m'); S.forEach(function (e) { e.classList.remove('kry-hk'); e.classList.add('kry-wt'); });
       for (var i = 0; i < L.length; i++) { await wait(still ? 60 : 350); if (!me()) return; S[i].classList.remove('kry-wt'); await wait(still ? 0 : 450); if (!me()) return; if (good(L[i])) { S[i].classList.add('kry-hk'); snd('get'); } }
-      await wait(800); if (me()) tsugi();
+      await wait(800); if (me()) return tsugi();
     }
     // ④ 直す所を1つだけ、自分の字の上に青い線で見せる
     async function naosu(i) {
@@ -108,14 +115,14 @@
       ++token; var v = L[i], z = last(v), b = v.t[v.t.length - 2], ok = good(v), nx = !ok && mode === 1;
       d.innerHTML = '<div class="kry-pn kry-yk"><b class="kry-ti">' + (ok ? 'ひかった！' : z.p > b.p ? 'よくなった！' : 'かけた！') + '</b><div class="kry-ms kry-rs kry-ab"><span class="kry-m kry-sm1">' + gold(b, 0, 'kry-old') + '</span><i class="kry-ar">▶</i><span class="kry-m' + (ok ? ' kry-hk' : '') + '">' + gold(z) + '</span></div>' + (nx ? '<p class="kry-nt">つぎは うすい せんの うえに かこう</p>' : ok ? '' : '<p class="kry-nt">また あした かこう</p>') + '<div class="kry-bt">' + go(nx ? 'かく' : 'つぎへ') + '</div></div>';
       if (ok) snd('get');
-      press(function () { if (nx) kaku(i, 2); else tsugi(); });
+      press(function () { if (nx) return kaku(i, 2); return tsugi(); });
     }
     function owari() {
-      ++token; var n = L.filter(good).length; L.forEach(function (v) { v.ok = good(v) ? 1 : 0; v.asu = !v.ok || v.t.length > 2 ? 1 : 0; });
+      ++token; var n = L.filter(good).length;
       d.innerHTML = '<div class="kry-pn kry-ow"><img src="' + o.pal.joy + '" alt=""><b class="kry-ti">' + (n === L.length ? 'ぜんぶ ひかった！' : n ? n + 'つ ひかった！' : 'さいごまで かけた！') + '</b>' + big() + '<div class="kry-bt">' + go('ぼうけんの つづきへ') + '</div></div>';
-      press(function () { alive = false; d.remove(); done({ w: W.w, list: L }); });
+      press(function () { owaru({ w: W.w, list: L }); });
     }
-    miru();
+    safe(miru);
   }); }
   root.Kirei = { play: play, tip: tip };
 })(window);

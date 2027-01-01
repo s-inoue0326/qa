@@ -1,7 +1,7 @@
 // 「きれいに かこう」を、いつ・どの言葉で出すか（画面には触らない。画面は kirei.js、点は han.js、数は rules.json の kirei）
 // ・戦いに勝った数で、ばらばらに出す（抜き打ち）。1日 K.n 回まで、前の回から K.aida 分あける
 // ・言葉の順：①前の日までに届かなかった字・なぞって届いた字（s.kr.z の a: 1）がある言葉 ②まだ書いていない字（並べた順。あやしい字が先）③いちばん前に書いた字
-// 記録 s.kr＝{ d: 日, n: その日に出した回数, w: あと何回勝ったら出すか, t: 前に出した時こく, z: { 字: { d: 書いた日, a: 1＝また出す, p: 1回目の点, m: 出した日数 } }, u: { 言葉: 出した日 } }
+// 記録 s.kr＝{ d: 日, n: その日に出した回数, w: あと何回勝ったら出すか, t: 前に出した時こく, z: { 字: { d: 書いた日, a: 1＝また出す, b: その日に書いた結果（1＝また出す・0＝届いた。まだ書いていなければ無し）, p: 1回目の点（同じ日は低い方）, m: 書いた日数 } }, u: { 言葉: 出した日 } }
 (function (root) {
   'use strict';
   // 言葉：[言葉, 絵, 見る字（何番目）]。並べた順に出る
@@ -24,26 +24,31 @@
     return { t: dk ? dk[0] : 'かたちを よく みて' };
   }
   function rnd(a, r) { return a[0] + Math.floor(r() * (a[1] - a[0] + 1)); }
-  function st(s, day, K, r) { var k = s.kr; if (!k || typeof k !== 'object') k = s.kr = {}; if (!k.z) k.z = {}; if (!k.u) k.u = {}; if (k.d !== day) { k.d = day; k.n = 0; k.w = rnd(K.hajime, r || Math.random); } return k; }
+  // 日が進んだ時だけ、回数を0にもどす。時計を1〜2日もどした時は そのまま数える（もどして何回も出ないように）。大きくもどった時は、先に進みすぎていた時計が直ったと見て、数え直す
+  function st(s, day, K, r) { var k = s.kr; if (!k || typeof k !== 'object') k = s.kr = {}; if (!k.z) k.z = {}; if (!k.u) k.u = {}; if (!k.d || day > k.d || Date.parse(k.d) - Date.parse(day) > 2 * 864e5) { k.d = day; k.n = 0; k.w = rnd(K.hajime, r || Math.random); } return k; }
   // 戦いに1回勝った
   function kazoe(s, day, K, r) { var k = st(s, day, K, r); if (k.w > 0) k.w--; return k.w; }
-  // いま出してよいか。時計をもどした時（t が先の時こく）は、あける時間を見ない
-  function deru(s, day, now, K, r) { var k = st(s, day, K, r); return k.n < K.n && k.w <= 0 && !(k.t && now >= k.t && now - k.t < K.aida * 60000); }
-  // 次の言葉 → { w, e, n: 見る字 }。before＝日の比べ方（'2027-01-01' の形）
-  function erabu(s, day) {
+  // いま出してよいか。時計をもどした時（t が先の時こく）は、今から あける時間を待ち直す
+  function deru(s, day, now, K, r) { var k = st(s, day, K, r); if (k.t > now) k.t = now; return k.n < K.n && k.w <= 0 && !(k.t && now - k.t < K.aida * 60000); }
+  // 次の言葉 → { w, e, n: 見る字 }。day は '2027-01-01' の形
+  function erabu(s, day, K) {
     var k = s.kr || {}, z = k.z || {}, u = k.u || {}, due = Object.keys(z).filter(function (c) { return z[c].a && z[c].d < day; }).sort(function (a, b) { return z[a].d < z[b].d ? -1 : z[a].d > z[b].d ? 1 : 0; });
     function out(x, n) { return { w: x[0], e: x[1], n: n }; }
-    if (due.length) {   // いちばん前からの字がある言葉の中で、また出す字が多く、しばらく出していない物
-      var c = due[0], l = L.filter(function (x) { return x[0].indexOf(c) >= 0; }).map(function (x, i) { return { x: x, i: i, v: x[0].split('').filter(function (a, j, all) { return due.indexOf(a) >= 0 && all.indexOf(a) === j; }).length, u: u[x[0]] || '' }; }).filter(function (q) { return q.u !== day; }).sort(function (a, b) { return b.v - a.v || (a.u < b.u ? -1 : a.u > b.u ? 1 : 0) || a.x[0].length - b.x[0].length || a.i - b.i; });
-      if (l.length) return out(l[0].x, l[0].x[0].indexOf(c));
+    if (due.length) {   // 今日の残りの回数で、また出す字を いちばん多く書ける言葉の組。待った日数の分だけ重く見る（残った字が、後回しのままにならないように）
+      var W = due.map(function (c) { return Math.max(1, Math.round((Date.parse(day) - Date.parse(z[c].d)) / 864e5) || 1); }), sum = function (v) { return v.reduce(function (n, i) { return n + W[i]; }, 0); };
+      var l = L.map(function (x, i) { var v = []; due.forEach(function (c, j) { if (x[0].indexOf(c) >= 0) v.push(j); }); return { x: x, i: i, v: v, g: sum(v), u: u[x[0]] || '' }; }).filter(function (q) { return q.v.length && q.u !== day; }).sort(function (a, b) { return b.g - a.g || a.v[0] - b.v[0] || (a.u < b.u ? -1 : a.u > b.u ? 1 : 0) || a.x[0].length - b.x[0].length || a.i - b.i; });
+      var best = l[0], bg = best && best.g; if (K && K.n - (k.n || 0) > 1) l.forEach(function (p, i) { for (var j = i + 1; j < l.length && p.g + l[j].g > bg; j++) { var g = p.g + sum(l[j].v.filter(function (c) { return p.v.indexOf(c) < 0; })); if (g > bg) { bg = g; best = p; } } });
+      if (best) return out(best.x, best.x[0].indexOf(due[best.v[0]]));
     }
     var nx = L.filter(function (x) { return u[x[0]] !== day && !z[x[0][x[2]]]; })[0]; if (nx) return out(nx, nx[2]);
     var o = L.filter(function (x) { return u[x[0]] !== day; }).sort(function (a, b) { var p = u[a[0]] || '', q = u[b[0]] || ''; return p < q ? -1 : p > q ? 1 : 0; })[0]; return out(o, o[2]);
   }
   // 出した時：途中で閉じても、その日の回数に数え、見る字は次の日にまた出す
-  function hajime(s, w, day, now, K, r) { var k = st(s, day, K, r), c = w.w[w.n], z = k.z[c] = k.z[c] || { m: 0 }; k.n++; k.t = now; k.w = rnd(K.tsugi, r || Math.random); k.u[w.w] = day; z.d = day; z.a = 1; }
-  // 書き終わった時：list＝kirei.js の返す物（{ k, t, asu }）
-  function owari(s, list, day) { var k = s.kr, sm = {}; list.forEach(function (v) { var o = k.z[v.k] || { m: 0 }, two = sm[v.k]; k.z[v.k] = { d: day, a: v.asu || two && o.a ? 1 : 0, p: two ? Math.min(o.p, v.t[0].p) : v.t[0].p, m: o.m + (two ? 0 : 1) }; sm[v.k] = 1; }); }
-  var api = { L: L, M: M, miru: miru, kazoe: kazoe, deru: deru, erabu: erabu, hajime: hajime, owari: owari };
+  function hajime(s, w, day, now, K, r) { var k = st(s, day, K, r), c = w.w[w.n], z = k.z[c] = k.z[c] || { m: 0 }; k.n++; k.t = now; k.w = rnd(K.tsugi, r || Math.random); k.u[w.w] = day; if (z.d !== day) { z.d = day; delete z.b; } z.a = 1; }
+  // 書いた字の記録：list＝kirei.js の返す物（{ k, t, asu }）。同じ日に2回書いた字は、どちらかが届いていなければ次の日にまた出す。前の日までの印は、今日 自分で届けば外れる
+  function owari(s, list, day) { var k = s.kr; list.forEach(function (v) { var o = k.z[v.k] || { m: 0 }, two = o.d === day && o.b != null, b = v.asu || two && o.b ? 1 : 0; k.z[v.k] = { d: day, a: b, b: b, p: two ? Math.min(o.p, v.t[0].p) : v.t[0].p, m: o.m + (two ? 0 : 1) }; }); }
+  // 1字ずつ書き足す記録。始めた時（hajime の後）に1つ作り、点が決まるたびに呼ぶ。同じ字の2・3回目は、前の分を置きかえる
+  function kaki(s, day) { var z0 = JSON.stringify(s.kr.z); return function (list) { s.kr.z = JSON.parse(z0); owari(s, list, day); }; }
+  var api = { L: L, M: M, miru: miru, kazoe: kazoe, deru: deru, erabu: erabu, hajime: hajime, owari: owari, kaki: kaki };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.KireiE = api;
 })(typeof window !== 'undefined' ? window : this);
