@@ -100,6 +100,24 @@
     for (var i = 1; i <= r.y; i++) { box.innerHTML = osara(r, i); o.tap(); await o.wait(i === r.y ? 700 : 1300); if (!box.isConnected) return false; }
     for (i = 1; i <= r.x; i++) { box.innerHTML = osara(r, r.y, i); o.tap(); await o.wait(i === r.x ? 900 : 520); if (!box.isConnected) return false; } o.ok(); return true;
   }
-  var X = { miru: miru, itte: itte, zenbu: zenbu, tsuzuki: tsuzuki };
+  // ゲームの「なおす」（ui.js の mtFix）で、問題の箱の前に出す札。絵（どこを見るか）を見て「自分で なおす」か、何も押さなければ そのまま自動で「いっしょに」＝答えまで通す（続きのボタンは無い）
+  //   o＝{ q 問題の文, KY, tap, ok, ng, wait, hold() 止めている間か }。返す物：true＝いっしょに見た（直した点は 0.5）、false＝自分で
+  var CSS = '.mtf+.cmd.cmd.nhc{display:flex;flex-direction:column;align-items:stretch;gap:6px;flex:none;height:auto;max-height:none;color:#2b2340}.mtf:has(+.nhc) .mt-f>div:last-child{display:none}.nhc .nh-c{background:#fffdf6;border:4px solid #4a3a28;border-radius:18px;padding:8px 12px;display:flex;flex-direction:column;gap:2px}.nhc .nh-q{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 16px;font-size:clamp(18px,3.4vmin,28px);font-weight:800;text-align:center;word-break:keep-all}.nhc .nh-s{margin:0;text-align:center;font-weight:800;font-size:clamp(17px,3.2vmin,26px);line-height:1.5;word-break:keep-all}.nhc .nh-e{display:flex;justify-content:center}.nhc .nh-e svg{width:100%;max-height:min(31vh,330px)}.nhc .nh-e text{font-weight:800}.nhc .nh-b{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nhc .nh-b.one{grid-template-columns:1fr}.nhc .nh-b button{position:relative;overflow:hidden;min-height:58px;font-size:20px}.nhc .now{animation:nhn .9s ease-in-out infinite alternate}@keyframes nhn{to{opacity:.55}}@media(max-height:480px) and (orientation:landscape){.nhc .nh-c{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:0 12px;padding:4px 10px}.nhc .nh-e{grid-column:1;grid-row:1/3}.nhc .nh-e svg{max-height:38vh}.nhc .nh-b button{min-height:48px;font-size:17px}}';
+  function fuda(cmd, r, o) {
+    var d = root.document, c = d.getElementById('nhcss'), B, left = 6000, tm, hi = Date.now(); if (!c) { c = d.createElement('style'); c.id = 'nhcss'; c.textContent = CSS; d.head.appendChild(c); } cmd.classList.add('nhc');
+    function say(t) { cmd.querySelector('.nh-s').innerHTML = o.KY(t.replace(/数え/g, '数《かぞ》え').replace(/数(?!《)/g, '数《かず》').replace(/書/g, '書《か》').replace(/見/g, '見《み》')).replace(/([。？！])(?=.)/g, '$1<br>'); }
+    cmd.innerHTML = '<div class="nh-c"><div class="nh-q"><span>' + o.q + '</span></div><p class="nh-s"></p><div class="nh-e">' + itte(r) + '</div></div><div class="nh-b"><button data-h="0">✏️ 自分で なおす</button><button data-h="1" class="go">👀 いっしょに 見る</button></div>'; say(r.say); B = cmd.querySelector('.nh-b');
+    return new Promise(function (ok) {
+      function end(v) { clearInterval(tm); B.onclick = null; cmd.classList.remove('nhc'); cmd.innerHTML = ''; ok(v); }
+      async function miseru() {
+        clearInterval(tm); B.onclick = null; B.style.visibility = 'hidden'; var E = cmd.querySelector('.nh-e'); if (r.t === 'kake') say(r.x + r.tani + 'ずつ ふえるよ。いっしょに 数えよう。');
+        var z = await tsuzuki(r, E, o); if (!cmd.isConnected) return; if (z) E.innerHTML = zenbu(r); say(z ? 'さいごまで 見たね。こたえを 書こう。' : 'こたえを 書こう。');
+        B.className = 'nh-b one'; B.innerHTML = '<button data-h="2" class="go">✏️ こたえを かく</button>'; B.style.visibility = ''; B.onclick = function (e) { if (e.target.closest('button')) { o.tap(); end(true); } };
+      }
+      B.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; o.tap(); if (b.dataset.h === '0') return end(false); miseru(); };
+      tm = setInterval(function () { var n = Date.now(); if (!cmd.isConnected || !cmd.querySelector('.nh-b')) return clearInterval(tm); if (!o.hold()) left -= Math.min(300, n - hi); hi = n; if (left <= 0) miseru(); }, 100);
+    });
+  }
+  var X = { fuda: fuda, miru: miru, itte: itte, zenbu: zenbu, tsuzuki: tsuzuki };
   if (typeof module !== 'undefined' && module.exports) module.exports = X; else root.NaoshiHint = X;
 })(typeof window === 'undefined' ? globalThis : window);
