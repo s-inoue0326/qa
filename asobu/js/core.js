@@ -173,7 +173,6 @@
       if ((t.eo || 0) <= e.l.length) r.b -= Math.max(0, Math.min(B.old, left) - B.start);
     }
     // 「ブロックには数がある」と はじめに1回だけ知らせる（使い放題だった子が、急に減ったと驚かないように）
-    C.brickHima = function (s, day) { var t = s.tochi = s.tochi || {}, z = t.zh = t.zh && t.zh.d === day ? t.zh : { d: day, n: 0 }, B = R.zai.brick; if (z.n >= (B.hima || 10)) return null; z.n++; t.hako = (t.hako || 0) + B.per; return { left: (B.hima || 10) - z.n }; };   // 紙の時間の「集める」：問題なしで per こ、1日 hima 回まで
     C.brickHi = function (s) { var r = s.tochi.br; if (r.hi) return false; r.hi = 1; return true; };
     C.brickUp = function (s) { var r = s.tochi.br, n = s.tane || 0, u = r.s == null ? 0 : Math.max(0, n - r.s) * R.zai.brick.per; r.s = n; return u; };   // 前に来た時から ふえた数
     // 地下の光る石（tochi/chika.js）。問題を1つ解いたら、めずらしい材料を R.soto.chika の順に。B＝その石に出した問題の記録（n は解いた数）
