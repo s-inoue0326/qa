@@ -17,7 +17,7 @@
       { id: 'hiku', look: '長《なが》い テープが A。その中《なか》の Bは 分《わ》かっているね。聞《き》かれているのは「？」の 所《ところ》だよ。', al: 'A', l1: 'B', l2: '？' }
     ],
     '+': [
-      { id: 'awase', q: new RegExp('(?:ぜんぶ|全部|あわせ|合わせ|みんな|合計)[^\\d]{0,14}' + NAN), look: 'Aと Bが あるね。「ぜんぶ」は、どこから どこまでかな？', al: '？ ぜんぶ', l1: 'A', l2: 'B' },
+      { id: 'awase', q: new RegExp('(?:ぜんぶ|全部|あわせ|合わせ|みんな|合計)[^\\d]{0,14}' + NAN), look: 'Aと Bが あるね。「ぜんぶで」は、どこから どこまでかな？', al: 'ぜんぶで ？', l1: 'A', l2: 'B' },
       { id: 'tasu', look: 'Aと Bを つないだ テープだよ。聞《き》かれているのは「？」の 長《なが》さ 全部《ぜんぶ》だよ。', al: '？', l1: 'A', l2: 'B' }
     ],
     '*': [{ id: 'kakeru', look: '1つ分《ぶん》が A。それが B回《かい》 ならんでいるね。聞《き》かれているのは、全部《ぜんぶ》の 長《なが》さだよ。' }]
@@ -170,7 +170,7 @@ var d = p.e === q.e;   // 置きかえは1回だけ（物の名前が「オレ�
     if (o === '*') { var zu = function (n) { return new RegExp('(?:^|\\D)' + n + '(?:円|えん|[^\\d。、]{1,3}ずつ)').test(t); }; if (a !== b && zu(a) === zu(b)) return null; if (zu(b) && !zu(a)) { i = a; a = b; b = i; } if (b > 12) return null; }
     k = KATA[o].filter(function (r) { return !r.q || r.q.test(W) && (o === '*' || hitotsu(t) && !(r.id === 'nokori' && nokoru(t))); })[0];
     var d = dai(a, o, b, x); if (!d) return null; big = d.steps.slice(); var end = big.pop().q, S = a + ' ' + OP[o] + ' ' + b, ng = o === '+' ? [Math.max(a, b) + ' − ' + Math.min(a, b)] : o === '-' ? [a + ' ＋ ' + b] : [a + ' ＋ ' + b]; if (o === '+' && a === b) ng = [a + ' ＋ ' + (a === 1 ? 2 : 1)];
-    var s1 = k.kura ? { t: 'tape2', p: [[a, String(a)], [b, String(b)]], q: '？ ちがい' } : o === '*' ? { t: 'tape', all: '？ ぜんぶ', p: Array.apply(null, Array(b)).map(function () { return [1, String(a), 'a']; }) } : { t: 'tape', all: put(k.al, a, b), c1: k.id === 'nokori' ? 1 : undefined, p: k.id === 'nokori' ? [[a - b, k.l2], [b, put(k.l1, a, b), 'b']] : o === '-' ? [[b, put(k.l1, a, b), 'b'], [a - b, k.l2]] : [[a, String(a)], [b, String(b)]] };
+    var s1 = k.kura ? { t: 'tape2', p: [[a, String(a)], [b, String(b)]], q: '？ ちがい' } : o === '*' ? { t: 'tape', all: 'ぜんぶで ？', p: Array.apply(null, Array(b)).map(function () { return [1, String(a), 'a']; }) } : { t: 'tape', all: put(k.al, a, b), c1: k.id === 'nokori' ? 1 : undefined, p: k.id === 'nokori' ? [[a - b, k.l2], [b, put(k.l1, a, b), 'b']] : o === '-' ? [[b, put(k.l1, a, b), 'b'], [a - b, k.l2]] : [[a, String(a)], [b, String(b)]] };
     // 帯（tape・tape2）は見せない（本人 12-31「わかりにくいので もういりません」）。物の絵が無い時は show1 なし＝ヒントは すぐ計算の絵から。s1 は、色を付ける数の順を決めるためだけに作る
     s1 = monoE(s1, k.id, t, a, b); var sy = iikae(d.say, k.id, b), mw = monoW(d.show, s1, sy);
     var y = d.y, M = function (v) { var n = nums(plain(v)); if (n[0] === z) return k.kura ? '数《かず》は 合《あ》っているよ。どちらなのかを、もう一度《いちど》 くらべよう。' : '数《かず》の ほかの 所《ところ》を、見直《みなお》そう。'; return chigau(n[0]) ? '何《なに》を 聞《き》かれているか、絵《え》を 見《み》て たしかめよう。' : Hint.miss(d.st, y, String(n[0])); };
@@ -249,13 +249,13 @@ var d = p.e === q.e;   // 置きかえは1回だけ（物の名前が「オレ�
   }
   // 「切りかぶが 横に4つ。いちばん右は ○○。はしが いい △△は 左から何番目？」：場所を ならべ、文に書いてある子だけを すわらせる。答えの場所は「あいている 所」のまま
   // 文は、下の決まった形の時だけ（1文でも ちがえば null）。条件に合う場所が ちょうど1つで、それが答えと同じ時だけ出す
-  // 名前：カタカナだけの言葉と 決まった動物だけ。カタカナは人とは限らない（クウセキ・カラッポ）が、外す言葉を並べると切りがないので並べない。場所に文の言葉をそのまま書き、顔の絵は 動物・さん・くん・ちゃん・友だちの時だけ描く（hintbox.js の narabi）
+  // 名前：カタカナだけの言葉と 決まった動物だけ。カタカナは人とは限らない（クウセキ・カラッポ）が、外す言葉を並べると切りがないので並べない。すわっているかどうかは決めつけず（WAKARU で見分ける）、名前と はじめの1字だけの ふつうの枠にする。すわっている と読んでも、空いている と読んでも数え、答えと合う読み方がある時だけ絵を出す
   // 比べる時は na() で さん・くん・ちゃんを外す。漢字の動物は doubutsu() で ひらがなにする（番号で書くのは ruby.js の表に無い字のため）
-  var NAMAE = '(?:[ァ-ヶー]{2,8}|いぬ|ねこ|うさぎ|とり|くま|ぞう|さる)(?:さん|くん|ちゃん)?', na = function (s) { return String(s || '').replace(/(?:さん|くん|ちゃん)$/, ''); }, doubutsu = function (t) { return t.replace(/\u72ac/g, 'いぬ').replace(/\u732b/g, 'ねこ').replace(/\u9ce5/g, 'とり'); };
+  var NAMAE = '(?:[ァ-ヶー]{2,8}|いぬ|ねこ|うさぎ|とり|くま|ぞう|さる)(?:さん|くん|ちゃん)?', HIRA = { 'イヌ': 'いぬ', 'ネコ': 'ねこ', 'ウサギ': 'うさぎ', 'トリ': 'とり', 'クマ': 'くま', 'ゾウ': 'ぞう', 'サル': 'さる' }, WAKARU = /^(?:友だち|いぬ|ねこ|うさぎ|とり|くま|ぞう|さる)$/, na = function (s) { s = String(s || '').replace(/(?:さん|くん|ちゃん)$/, ''); return HIRA[s] || s; }, doubutsu = function (t) { return t.replace(/\u72ac/g, 'いぬ').replace(/\u732b/g, 'ねこ').replace(/\u9ce5/g, 'とり'); };
   function junban(t, z, a) {
-    var L = doubutsu(t).replace(/[。？?]$/, '').split('。'), h = /^([^、。\d]{1,8})が、?(?:横|よこ)に、?(\d)(?:つ|こ|台|本|人)(?:あります|ならんでいます|ある)?$/.exec(L[0]), m, n, P = {}, end = '', q, d, w, i, C = [], NM = '(' + NAMAE + ')', say, iru = function (s) { return Object.keys(P).some(function (k) { return na(P[k]) === na(s); }); };
+    var L = doubutsu(t).replace(/[。？?]$/, '').split('。'), h = /^([^、。\d]{1,8})が、?(?:横|よこ)に、?(\d)(?:つ|こ|台|本|人)(?:あります|ならんでいます|ある)?$/.exec(L[0]), m, n, P = {}, U = {}, end = '', q, d, w, i, C, ko, NM = '(' + NAMAE + ')', say, iru = function (s) { return Object.keys(P).some(function (k) { return na(P[k]) === na(s); }); };
     if (h) L.shift(); else { if (!(h = /^(\d)つの([^、。\d]{1,8})の、?(.+)$/.exec(L[0]))) return null; L[0] = h[3]; h = [0, h[2], h[1]]; } n = +h[2]; if (n < 3 || n > 6 || L.length < 1) return null; q = L.pop();
-    function at(s, k) { return s === '左' ? k : n + 1 - k; } function put(k, v) { if (k < 1 || k > n || P[k] || v !== '友だち' && iru(v)) return false; P[k] = v; return true; }
+    function at(s, k) { return s === '左' ? k : n + 1 - k; } function put(k, v) { if (k < 1 || k > n || P[k] || v !== '友だち' && iru(v)) return false; P[k] = v; if (!WAKARU.test(na(v)) && na(v) === v) U[k] = 1; return true; }
     for (i = 0; i < L.length; i++) {
       if ((m = new RegExp('^(?:いちばん|一番)(右|左)(?:のはし)?は、?' + NM + '(?:です)?$').exec(L[i]))) { if (!put(at(m[1], 1), m[2])) return null; }
       else if ((m = new RegExp('^' + NM + 'は、?「(?:いちばん|一番)(右|左)がいい」(?:と言いました)?$').exec(L[i]))) { if (end) return null; say = m[1]; end = m[2]; }
@@ -263,12 +263,12 @@ var d = p.e === q.e;   // 置きかえは1回だけ（物の名前が「オレ�
       else if ((m = /^(右|左)から、?(\d(?:[・、とや]\d)+)番目に、?友だちが、?すわ(?:った|りました)$/.exec(L[i]))) { d = m[1]; if (!m[2].match(/\d/g).every(function (k) { return put(at(d, +k), '友だち'); })) return null; }
       else return null;
     }
-    if ((m = new RegExp('^(?:(はし|となり)がいい、?)?(?:' + NM + 'は、?)?(右|左)から(?:何|なん)番目(?:ですか)?$').exec(q))) { w = m[1] || ''; d = m[3]; if (say && m[2] && na(m[2]) !== na(say) || w && !m[2] || iru(m[2] || say)) return null; } else if ((m = /^(?:のこり|残り)は、?(?:(右|左)から)?(?:何|なん)番目(?:ですか)?$/.exec(q))) { w = 'のこり'; d = m[1] || d; if (!d) return null; } else return null;
+    if ((m = new RegExp('^(?:(はし|となり)がいい、?)?(?:' + NM + 'は、?)?(右|左)から(?:何|なん)番目(?:ですか)?$').exec(q))) { w = m[1] || ''; d = m[3]; if (say && m[2] && na(m[2]) !== na(say) || w && !m[2] || iru(m[2] || say)) return null; ko = m[2] || say; } else if ((m = /^(?:のこり|残り)は、?(?:(右|左)から)?(?:何|なん)番目(?:ですか)?$/.exec(q))) { w = 'のこり'; d = m[1] || d; if (!d) return null; } else return null;
     if (end && w || !end && !w) return null;
-    for (i = 1; i <= n; i++) if (!P[i] && (end ? i === at(end, 1) : w === 'はし' ? i === 1 || i === n : w === 'となり' ? P[i - 1] || P[i + 1] : true)) C.push(i);
-    a = a.replace(/ひだり/g, '左').replace(/みぎ/g, '右'); if (/右|左/.test(a.split(d + 'から').join(''))) return null;   // 答えに書いてある向きが、聞かれた向きと ちがう
-    if (C.length !== 1 || (d === '左' ? C[0] : n + 1 - C[0]) !== z) return null; var DK = d === '左' ? '左《ひだり》' : '右《みぎ》';
-    return { max: 1, look: DK + 'から 1、2、3…と 数《かぞ》えるよ。' + (end ? 'いちばん ' + (end === '左' ? '左《ひだり》' : '右《みぎ》') + 'は どこかな？' : w === 'はし' ? 'あいている はしは どこかな？' : w === 'となり' ? 'となりで、あいて いるのは どこかな？' : 'あいて いるのは どこかな？'), show1: { t: 'narabi', n: n, p: P, d: d }, miss: function () { return '絵《え》で、場所《ばしょ》を たしかめよう。'; } };
+    function aki(S) { for (var l = [], i = 1; i <= n; i++) if (!S(i) && (end ? i === at(end, 1) : w === 'はし' ? i === 1 || i === n : w === 'となり' ? S(i - 1) || S(i + 1) : true)) l.push(i); return l; }
+    a = a.replace(/ひだり/g, '左').replace(/みぎ/g, '右'); if (/右|左/.test(a.split(d + 'から').join(''))) return null; if ((m = /^([^はが]+)は/.exec(doubutsu(a))) && w !== 'のこり' && na(m[1]) !== na(ko)) return null;   // 答えに書いてある向きが、聞かれた向きと ちがう
+    C = [aki(function (k) { return !!P[k]; }), aki(function (k) { return !!P[k] && !U[k]; })]; if (!C.some(function (l) { return l.length === 1 && at(d, l[0]) === z; })) return null; var DK = d === '左' ? '左《ひだり》' : '右《みぎ》';
+    return { max: 1, look: DK + 'から 1、2、3…と 数《かぞ》えるよ。' + (end ? 'いちばん ' + (end === '左' ? '左《ひだり》' : '右《みぎ》') + 'は どこかな？' : w === 'はし' ? 'あいている はしは どこかな？' : w === 'となり' ? 'となりで、あいて いるのは どこかな？' : 'あいて いるのは どこかな？'), show1: { t: 'narabi', n: n, p: P, u: U, d: d }, miss: function () { return '絵《え》で、場所《ばしょ》を たしかめよう。'; } };
   }
   // 「ほしは、ねこから 2つ目の ①か②、いぬから 3つ目の ①か④の しまに あるよ。どの しま？」：2つの手がかりを 2だんに ならべる。両方に出てくる物が ちょうど1つで、答えと同じ時だけ
   function ryouho(t, a) {

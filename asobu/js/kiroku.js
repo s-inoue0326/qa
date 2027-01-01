@@ -56,7 +56,7 @@
     teach: function (days, u, kata) {
       var OK = 5, DAY = 2; return Object.keys(u || {}).map(function (k) {
         var n = 0, run = [], day = '', open = {}; Object.keys(days).sort().forEach(function (d) { days[d].slice().sort(function (a, b) { return a.t - b.t; }).forEach(function (e) {
-          if (e.z && !e.ok && !(e.w || []).length) return; if (e.ts || e.e || e.sk || e.bu || !(e.b + ':' + e.st === k || e.q && kata(e.q) === k)) return; if (e.os) n++; var id = [e.b, e.st, e.k, e.q].join('|'), back = open[id]; if (e.ok) delete open[id]; else open[id] = 1;
+          if ((e.z || e.tn) && !e.ok && !(e.w || []).length) return; if (e.ts || e.e || e.sk || e.bu || !(e.b + ':' + e.st === k || e.q && kata(e.q) === k)) return; if (e.os) n++; var id = [e.b, e.st, e.k, e.q].join('|'), back = open[id]; if (e.ok) delete open[id]; else open[id] = 1;
           if (e.ok && !back && !(e.w || []).length && !e.h && !e.tk && (e.au || !e.os)) run.push(d); else { run = []; day = ''; } if (!day && run.length >= OK && run.filter(function (x, i) { return run.indexOf(x) === i; }).length >= DAY) day = d;
         }); }); return { k: k, n: n, run: run.length, may: !!day, day: day };
       });
@@ -76,7 +76,7 @@
       var qs = [], sm = [], open = {}, units = [], U = {}, kj = [], J = {}, kn = [], H = {}, os = [];
       list.forEach(function (e) {
         // でたらめに入れた数字（e.z。印が無い頃の記録は中身で見分ける）は、まちがいに数えない（tsurai.js）
-        if (Array.isArray(e.w) && e.w.length && TS) { var w0 = TS.clean(e); if (w0.length < e.w.length) e = Object.assign({}, e, { w: w0, z: e.z || [1] }); } if (e.z && !e.ok && !(e.w || []).length) return;
+        if (Array.isArray(e.w) && e.w.length && TS) { var w0 = TS.clean(e); if (w0.length < e.w.length) e = Object.assign({}, e, { w: w0, z: e.z || [1] }); } if ((e.z || e.tn) && !e.ok && !(e.w || []).length) return;
         if (e.bu && !all) return;   // 小さく分けた問題は、「自分で正解」「1人でできた」にも、まちがいにも数えない（本人 2026-12-30）
         if (e.os && !e.sk) { var k0 = [e.b, e.st, e.k].join('|'), p0 = open[k0]; if (p0) { qs.splice(qs.indexOf(p0), 1); delete open[k0]; } return void os.push(e); }   // もどる前の まちがいも、教えた1問の中に入れる（次に1人で解いた分に、まざらないように）
         if (e.b === 'sm') return e.sk ? undefined : void sm.push({ st: e.st, x: e.x, ok: e.ok }); if (e.on && !all) return;
