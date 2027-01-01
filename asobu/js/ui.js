@@ -596,7 +596,7 @@
   function mtRec(p, pk) {
     var tk = s.toki && s.toki.d === today() ? s.toki : s.toki = { d: today(), l: [] }, su = Matomete.sumi(s, p.id, p.mt, p.men, mtX(p)).map(function (i) { return p.mt[i].i; });
     p.mt.forEach(function (o) {
-      if (o.st !== 1 || o.rc || p.mt.some(function (x) { return x.i === o.i && x.st !== 1; })) return; p.mt.forEach(function (x) { if (x.i === o.i) x.rc = 1; }); var kk = p.id + ':' + o.i; if (tk.l.indexOf(kk) < 0) tk.l.push(kk); if (tk.l.length > 60) tk.l.shift(); if (su.indexOf(o.i) >= 0) return; var z = s.pack && s.pack.st[p.id] && s.pack.st[p.id][o.i]; if (z && (z.d === today() || z.r > 0)) return;
+      if (o.st !== 1 || o.rc || p.mt.some(function (x) { return x.i === o.i && x.st !== 1; })) return; p.mt.forEach(function (x) { if (x.i === o.i) x.rc = 1; }); var kk = p.id + ':' + o.i; if (tk.l.indexOf(kk) < 0) tk.l.push(kk); if (tk.l.length > 60) tk.l.shift(); if (su.indexOf(o.i) >= 0) return C.packSumi(s, p.id, o.i, today()); var z = s.pack && s.pack.st[p.id] && s.pack.st[p.id][o.i]; if (z && (z.d === today() || z.r > 0)) return;
       var x = Pack.make(pk, o.i, Math.random); Yajirushi.now = null; note1(null, { b: 'pk', st: p.id, x: x, h: 0, sec: 0, wk: 0 }, null); C.subDone(s, { sub: 'pk', step: p.id, k: x.k, right: true, sec: 0, mt: 1 }, today());
     }); Yomu.keep(); goatPut(true);
   }
@@ -3255,7 +3255,7 @@
       shown: function (c) {                        // 今の画面を、変わった記録で描き直す
         if (Enkaku.once(c)) { if (!AU) return; var b = $('#am') || $('#ax'); if (b) b.click(); AU = null; if (spot() === 'f') toast('自分で歩けるよ！'); return; }   // 「自分でやる」を押したのと同じ
         if (c.ne) { if (spot() === 't') title(); if (!/u$/.test(c.ne)) { if (spot() === 'f') hud(); neTell(); } return; } if (c.undo && Enkaku.has(s, c.undo) && Enkaku.has(s, c.undo).c.ne) { if (spot() === 't') title(); if (spot() === 'f') hud(); toast('コインが もとに もどったよ。'); return; } if (c.os || c.undo) nameFit(c.os && 'calmset' in c ? c.calmset : null);
-        if (Enkaku.tama(c)) { if (spot() === 't') return title(); if (spot() === 'f') { AU = null; field(); } return; }   // 地図に着くと tellAll が「たまごを見つけた！」と、あたためるたまごを出す
+        if (Enkaku.hazu(c)) return; if (Enkaku.tama(c)) { if (spot() === 't') return title(); if (spot() === 'f') { AU = null; field(); } return; }   // 地図に着くと tellAll が「たまごを見つけた！」と、あたためるたまごを出す
         apply(); soon = false; var k = spot(), a = c.austop || s.opt.noauto ? null : AU, only = c.austop || c.o_noauto && Object.keys(c).length === 1, m = Enkaku.haya(c) && Object.keys(c).length === 1 ? '' : only ? AU ? '自分で歩けるよ！' : '' : c.first && s.friend === c.first || c.friend && !Enkaku.haya(c) ? C.nameOf(s, s.friend) + 'が、いっしょに行くよ！' : c.coin > 0 ? 'コイン ＋' + c.coin + ' が、とどいた！' : '遊び方が、少し変わったよ！';
         if (k === 't') return title(); if (k === 'f' || k === 's') { AU = a; field(); if (m) toast(esc(m)); }
       } });

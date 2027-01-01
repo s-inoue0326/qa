@@ -108,7 +108,8 @@
   // どの面の分に入れるか。men＝面の中身の印（hantei.js の men）、l＝一覧、x＝{ p ページ番号 }（無ければ問いでは くらべない：5歳の面・大人が「今回は通す」にした紙）
   M.moto = function (s, id, men, l, x) { var t = s && s.mt, k; if (!t) return id; if (men && t.m) { k = Object.keys(t.m).filter(function (i) { return i !== id && t.m[i] === men && t.g[i] != null; })[0]; if (k) return k; } if (!x || !l || t.g[id] != null) return id; k = shi(l, function () { return true; }); return k.length && k.length * 2 >= toi(l, function () { return true; }) && onajiMen(t, k, x.p) || id; };
   // もう数えた面を、別の番号の紙として取り込んだ時：前に できた問いの番号（一覧 l の何番目か）。小学生の紙の1問ずつの育ち・扉を、二重に数えないため
-  M.sumi = function (s, id, l, men, x) { var k = M.moto(s, id, men, l, x), y = k !== id && s.mt.f && s.mt.f[k]; return y ? l.map(function (z, i) { return y.o.indexOf(shi([z], function () { return true; })[0]) >= 0 ? i : -1; }).filter(function (i) { return i >= 0; }) : []; };
+  M.sumi = function (s, id, l, men, x) { var k = M.moto(s, id, men, l, x), y = k !== id && s.mt.f && s.mt.f[k]; if (k !== id && !y && s.mt.g[k] >= M.MEN) return l.map(function (z, i) { return i; });   // 問いの印は60面まで。もう無い面でも、全部できていた面なら全部
+    return y ? l.map(function (z, i) { return y.o.indexOf(shi([z], function () { return true; })[0]) >= 0 ? i : -1; }).filter(function (i) { return i >= 0; }) : []; };
   M.had = function (s, id, men, l, x) { id = M.moto(s, id, men, l, x); return s && s.mt && s.mt.g && s.mt.g[id] || 0; };
   // できた数だけ時間を渡す。返す物＝今回ふえた秒。番号がちがっても、同じ面に もう渡していれば、その面の分に入れる＝何枚撮っても、1つの面の時間は いちばん良い結果の分だけ
   // 面の一部だけを撮った時は、撮った分だけの満点にせず、前に見た面の全部の問いのうち、これまでに できた数で決める
