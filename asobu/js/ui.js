@@ -1334,17 +1334,18 @@
   function kireiYomu() {
     if (KRT || KRP || !kireiOn() || !(window.Kanji && Kanji._ && Kanji._.clean && window.Kiroku && Kiroku.kireiV === KRV && KireiE.V === KRV) || s.kr && s.kr.d === today() && (s.kr.n >= R.kirei.n || s.kr.w > 1)) return;
     KRP = Promise.race([new Promise(function (ok, no) { setTimeout(function () { no(new Error('kirei おそい')); }, 30000); }), Promise.all([fetch('kirei/ten.json' + V).then(function (r) { if (!r.ok) throw new Error('ten ' + r.status); return r.json(); }), script('kirei/han.js' + V), script('kirei/kirei.js' + V), kireiCss()])]).then(function (l) {
-      var T = Han.load(l[0]); KireiE.L.forEach(function (x) { x[0].split('').forEach(function (c) { if (!T[c] || !T[c].s.length || !T[c].s.every(function (z) { return z.length > 1 && z.every(function (p) { return p[0] >= 0 && p[0] <= 109 && p[1] >= 0 && p[1] <= 109; }); }) || !(Han.box(T[c].s).m > 5)) throw new Error('ten に無い字 ' + c); }); }); if (Kirei.V !== KRV || Han.V !== KRV) throw new Error('kirei 部品'); KRT = T; }).catch(function (e) { console.error(e); if (!window.Han) delete SCR['kirei/han.js' + V]; if (!window.Kirei) delete SCR['kirei/kirei.js' + V]; KRC = null; }).then(function () { KRP = null; });
+      var T = Han.load(l[0]); KireiE.L.forEach(function (x) { x[0].split('').forEach(function (c) { if (!T[c] || !T[c].s.length || !T[c].s.every(function (z) { return z.length > 1 && z.every(function (p) { return p[0] >= 0 && p[0] <= 109 && p[1] >= 0 && p[1] <= 109; }); }) || !(Han.box(l[0].list[c].map(Kanji.unpack)).m > 5)) throw new Error('ten に無い字 ' + c); }); }); if (Kirei.V !== KRV || Han.V !== KRV) throw new Error('kirei 部品'); KRT = { T: T, H: Han, K: Kirei }; }).catch(function (e) { console.error(e); if (!window.Han) delete SCR['kirei/han.js' + V]; if (!window.Kirei) delete SCR['kirei/kirei.js' + V]; if (KRC && !KRC.ok) { KRC.l.remove(); KRC = null; } }).then(function () { KRP = null; });
   }
   async function kireiGo() {
     if (!KRT || !kireiCan()) return; var me = scene, K = R.kirei, back = null, nt = Yoru.turn() || Rimocon.turn(); if (nt) { await nt; if (me !== scene || !kireiCan()) return; }
+    window.Han = KRT.H; window.Kirei = KRT.K;   // 確かめた部品に もどす（時間切れの後に、古い物が遅れて届いて 置きかわる事がある）
     try {   // ここから画面を出すまで、間をあけない（ホームの確認や「止める」と重ならないように）。失敗しても、時計は必ず もどし、冒険へ進む
-      var d = today(), w = KireiE.erabu(s, d, K), a = friendArt(s.friend), id = GameSave.id(), sv = s, e = null; Object.assign(w, KireiE.miru(w.w[w.n], KRT[w.w[w.n]].s)); KireiE.hajime(s, w, d, Date.now(), K); var kaki = KireiE.kaki(s, d); save(); back = halt();   // 書いている間は、遊べる時間も止める
-      await Kirei.play({ el: document.body, cls: 'ov novb noruby', T: KRT, w: w, pal: { idle: a.idle, joy: a.joy || a.idle }, still: !!s.opt.still, sound: function (k) { Sound.unlock(); Sound.play(k); },
+      var d = today(), w = KireiE.erabu(s, d, K), a = friendArt(s.friend), id = GameSave.id(), sv = s, e = null; Object.assign(w, KireiE.miru(w.w[w.n], KRT.T[w.w[w.n]].s)); KireiE.hajime(s, w, d, Date.now(), K); var kaki = KireiE.kaki(s, d); save(); back = halt();   // 書いている間は、遊べる時間も止める
+      await Kirei.play({ el: document.body, cls: 'ov novb noruby', T: KRT.T, w: w, pal: { idle: a.idle, joy: a.joy || a.idle }, still: !!s.opt.still, sound: function (k) { Sound.unlock(); Sound.play(k); },
         kaita: function (l) { if (s !== sv || me !== scene) return; kaki(l); save(); e = Kiroku.kirei(id, d, w, l, e); } });   // 1字ごとに残す
     } catch (x) { console.error(x); } finally { if (back) back(); }
   }
-  var KRC = null; function kireiCss() { return KRC = KRC || new Promise(function (ok, no) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'kirei/kirei.css' + V; l.onload = ok; l.onerror = function () { l.remove(); KRC = null; no(new Error('kirei.css')); }; document.head.appendChild(l); }); }
+  var KRC = null; function kireiCss() { if (KRC) return KRC.p; var l = document.createElement('link'), c = KRC = { l: l, ok: false }; l.rel = 'stylesheet'; l.href = 'kirei/kirei.css' + V; c.p = new Promise(function (ok, no) { l.onload = function () { c.ok = true; ok(); }; l.onerror = function () { no(new Error('kirei.css')); }; }); document.head.appendChild(l); return c.p; }
   async function hwMeet(m) { var me = scene; await soak(); if (!s.small) await miru(); if (me !== scene || await owDone()) return; return meet(m); }
   async function meet(m) {
     var mt = scene; if (!AU && await tasuke()) { quiet = 0; ran(0, 0, true); return; } if (mt !== scene) return;

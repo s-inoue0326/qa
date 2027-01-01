@@ -30,7 +30,7 @@
       : t === 'pos' && MUKI[f.d] ? a + 'を もっと ' + MUKI[f.d] + 'に' : t === 'order' ? 'あおい せんが さきだよ' : t === 'dir' ? 'まるい ところから かこう' : a + 'の かたちを みてね'; }
 
   function play(o) { return new Promise(function (done, ng) {
-    if (o.still) still = true; var snd = o.sound || function () {}, T = o.T, W = o.w, ks = W.w.split(''), L = ks.map(function (k) { return { k: k, t: [] }; }), alive = true, token = 0, shown = false;
+    if (o.still) still = true; var Han = root.Han, snd = o.sound || function () {}, T = o.T, W = o.w, ks = W.w.split(''), L = ks.map(function (k) { return { k: k, t: [] }; }), alive = true, token = 0, shown = false;
     var d = document.createElement('div'); d.className = (o.cls ? o.cls + ' ' : '') + 'kry'; o.el.appendChild(d);
     var gone = setInterval(function () { if (!d.isConnected) owaru(null); }, 400);
     function owaru(r, e) { if (!alive) return; alive = false; clearInterval(gone); d.remove(); if (e) ng(e); else done(r); }
