@@ -1,5 +1,6 @@
 // 今日の分の太陽神：地図・戦い・宿題・食べる場面・終わりの画面・小さい子の入口・「おうちの方へ」を写し、終わりまで進むかを見る
 // SIZES=810x1010,412x780 PLAYWRIGHT=… node asobu/test/taiyo_look.js <qaフォルダ> <出力先>
+require('./tobasu.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/asobu_taiyo', bad = 0;
 fs.mkdirSync(OUT, { recursive: true }); var MT = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
 var srv = http.createServer(function (q, r) { var f = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, function (e, b) { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MT[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
