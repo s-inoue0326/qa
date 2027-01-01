@@ -21,7 +21,7 @@
   K.hon = function (s, b) { var H = s.kh || {}, k; if (!b) return null; k = H[b.id] ? b.id : Object.keys(H).filter(function (i) { return H[i].m !== 'x' && bare(H[i].t) && bare(H[i].t) === bare(b.t); }).sort(function (x, y) { return H[y].a - H[x].a; })[0]; return k && H[k].m !== 'x' ? H[k] : null; };
   // 途中まで終わった本は、時間を渡す写真を読んだ時のページ番号（pgs＝[1回目の読み取り, 線や丸を見た2回目の読み取り]。2回目をしていない紙は raw.pg だけ）が、全部読めて、同じで、続きの範囲の時だけ通す。前の写真から引きついだ番号（p.pg）は使わない
   // 本も同じ：hb＝その写真だけで決めた本（yomikomi.js の jibun）。前の写真から引きついだ本（p.bk）は使わない
-  // hk＝前に撮った紙の続き・撮り直しなのに、前と今で、本かページが同じと確かめられない紙（yomikomi.js の tuzuki）。後で本を選び直しても通さない
+  // hk＝前に撮った紙の続き・撮り直し（yomikomi.js の kaita1・fueta・mata）。前の写真の本やページが正しかったかは後から確かめられないので、ふえた時間は、いつも おうちの人が決める。後で本を選び直しても通さない
   // 許可なしで通してよい紙か。p＝{ hb その写真の本, raw 読んだ物, pass 大人が通した, pg }
   K.ok = function (s, p, day) {
     if (!K.on(s) || p.pass || s.mt && s.mt.ka === day) return true; if (p.hk) return false;
