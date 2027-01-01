@@ -2821,6 +2821,11 @@
   // 「仲間」は2つに分ける。a＝仲間（今いっしょの子を大きく1体。ほかの子を押すと、同じ形で見くらべられる）、b＝家（家作りの相手と、建てた家）。家作りの途中（n がある）は b だけ
   var ISL = 'a', PEEK = null;
   function tabs2() { return '<div class="tabs"><button data-tb="a"' + (ISL === 'a' ? ' class="on"' : '') + '>仲間</button><button data-tb="b"' + (ISL === 'b' ? ' class="on"' : '') + '>家と石</button></div>'; }
+  // 進化の流れ（前の姿 → 今の姿 → まだの姿は影）。進化の場面は1回しか出ないので、仲間の画面と図鑑で いつでも見返せるようにする
+  function evoLine(id) {
+    if (!C.evolves(id)) return ''; var st = C.stage(s, id);
+    return '<div class="evl">' + [1, 2, 3].map(function (n) { var a = friendArt(id, n), c = (a.flip ? 'fl' : '') + (n > st ? ' hid' : ''); return (n > 1 ? '<i aria-hidden="true">▶</i>' : '') + '<span' + (n === st ? ' class="on"' : '') + '><img src="' + a.idle + '" alt=""' + (c ? ' class="' + c + '"' : '') + '>' + '</span>'; }).join('') + '</div>';
+  }
   function pals() {
     var now = s.friend, id = PEEK && s.friends.indexOf(PEEK) >= 0 ? PEEK : now, m = C.mon(id), a = friendArt(id), same = id === now, ms, ev = '';
     s.friend = id; ms = C.movesOf(s, 'friend').slice(0, 3); s.friend = now;                          // ほかの子の技も、その子を連れた時の形で出す
@@ -2829,7 +2834,7 @@
     var hp = same ? C.hpOf(s, id) : u.hp, mp = same ? C.mpOf(s, id) : u.mp, bar = function (c, v, x) { return '<div class="bar' + c + '"><i style="width:' + Math.round(100 * v / Math.max(1, x)) + '%"></i></div>'; };
     if (C.evolves(id)) {   // 育つ分が足りて日数だけ足りない時は「いつ・何をすると」進化するかを書く（「あと1日」だけでは、待てばよいのか分からなかった）
       var v = R.egg.evolve[C.stage(s, id) - 1], p = (s.hero.pal || {})[id] || { n: 0, d: 0 }, q = v && Math.max(0, v.n - p.n), d = v && Math.max(0, v.days - (p.d || 0));
-      ev = '<div class="ple">' + (v ? (q || !d ? '<span>進化まで <b>' + (q ? '考えると のびるよ' : 'もうすぐ！') + '</b></span>' : '<span><b>' + (d > 1 ? 'あと' + d + '日、いっしょに問題を解くと 進化！' : (p.last === today() ? '明日、' : '') + 'いっしょに1問解くと 進化！') + '</b></span>') + bar(' exp', Math.min(1, p.n / v.n) * 0.7 + Math.min(1, (p.d || 0) / v.days) * 0.3, 1) : '<span>最後の姿まで進化した！</span>') + '</div>';
+      ev = '<div class="ple">' + (v ? (q || !d ? '<span>進化まで <b>' + (q ? '考えると のびるよ' : 'もうすぐ！') + '</b></span>' : '<span><b>' + (d > 1 ? 'あと' + d + '日、いっしょに問題を解くと 進化！' : (p.last === today() ? '明日、' : '') + 'いっしょに1問解くと 進化！') + '</b></span>') + bar(' exp', Math.min(1, p.n / v.n) * 0.7 + Math.min(1, (p.d || 0) / v.days) * 0.3, 1) : '<span>最後の姿まで進化した！</span>') + '</div>' + evoLine(id);
     }
     show('<div class="top"><div class="me ttl">' + palFace() + '<div>仲間<small>いっしょに冒険する子</small></div></div>' + BK + '</div><div class="scr"><div class="in2">' + tabs2()
       + '<div class="panel pal"><div class="plp' + (same ? ' two' : '') + '" style="background-image:url(' + scenery() + ')">' + (same ? '<img class="plh0' + (isGirl() ? ' gi' : '') + '" src="' + plainArt().idle + '" alt="">' : '') + '<img src="' + a.idle + '" alt=""' + (a.flip ? ' class="fl"' : '') + '>' + (a.hk && window.Yasu ? Yasu.glow(a.hk) : '') + '</div><div class="pls"><h2>' + blk(m.type) + ' ' + esc(C.nameOf(s, id)) + ' <small>レベル' + s.hero.lv + '</small></h2>' + (C.hearts(s, id) ? mise().hearts(id) : '')
@@ -3099,7 +3104,7 @@
   function page(id) {
     var l = C.dexFind(C.dex(s, DEX), dexQ), i = l.findIndex(function (d) { return d.id === id; }), d = l[i], nm = d.st && d.name !== d.m.name, T1 = R.types;
     var info = !d.st ? '<p>' + clue(d) + '</p>'
-      : '<div class="tg">' + (isPal(d) ? '<span class="nkm">仲間</span>' : d.egg || d.pet || C.W.kind(d.id) === 'legend' ? '<span class="mda">まだ仲間ではない</span>' : '<span class="mda">会っただけ</span>') + '<span>' + blk(d.m.type) + ' ' + T1[d.m.type] + '</span><span>' + R.roles[d.m.role].name + 'が得意</span>' + (d.m.tier === 'B' ? '<span>ボス</span>' : '') + (RANK[C.W.kind(d.id)] ? '<span class="rk">' + RANK[C.W.kind(d.id)] + '</span>' : '') + (d.pet || d.m.tier === 'B' || isPal(d) ? '' : '<span>敵の強さ <b>' + C.W.power(d.id, C.chap(s)) + '</b></span>') + '</div><p>' + d.txt.join('<br>') + '</p><div class="sub">' + (nm ? '元の名前：' + d.m.name + '<br>' : '') + (d.st === 2 ? blk(d.weak) + ' ' + T1[d.weak] + 'に弱い<br>' : '勝つと弱点がわかる<br>') + (d.win ? (isPal(d) ? '勝った回数：' : '倒した数：') + d.win + '回' : 'まだ倒していない') + '</div>';
+      : '<div class="tg">' + (isPal(d) ? '<span class="nkm">仲間</span>' : d.egg || d.pet || C.W.kind(d.id) === 'legend' ? '<span class="mda">まだ仲間ではない</span>' : '<span class="mda">会っただけ</span>') + '<span>' + blk(d.m.type) + ' ' + T1[d.m.type] + '</span><span>' + R.roles[d.m.role].name + 'が得意</span>' + (d.m.tier === 'B' ? '<span>ボス</span>' : '') + (RANK[C.W.kind(d.id)] ? '<span class="rk">' + RANK[C.W.kind(d.id)] + '</span>' : '') + (d.pet || d.m.tier === 'B' || isPal(d) ? '' : '<span>敵の強さ <b>' + C.W.power(d.id, C.chap(s)) + '</b></span>') + '</div><p>' + d.txt.join('<br>') + '</p><div class="sub">' + (nm ? '元の名前：' + d.m.name + '<br>' : '') + (d.st === 2 ? blk(d.weak) + ' ' + T1[d.weak] + 'に弱い<br>' : '勝つと弱点がわかる<br>') + (d.win ? (isPal(d) ? '勝った回数：' : '倒した数：') + d.win + '回' : 'まだ倒していない') + '</div>' + (isPal(d) ? evoLine(d.id) : '');
     var o = el('<div class="ov mid"><div class="panel dxp"><div class="pic">' + dexPic(d) + '</div><div class="tx"><small>No.' + d.no + '</small><h2>' + (d.st ? esc(d.name) : '？？？') + '</h2>' + info + (d.st === 2 ? table(isPal(d) ? C.friendStats(s, d.id) : C.dexStats(s, d.m)).replace('class="stt', 'class="stt sm') : '') + (d.st === 2 ? '<button data-g="nm">名前を変える</button>' : '') + '</div><div class="row c nv"><button data-g="-1"' + (i ? '' : ' disabled') + '>前</button><button data-g="x" class="go">もどる</button><button data-g="1"' + (i < l.length - 1 ? '' : ' disabled') + '>次</button></div></div></div>');
     document.body.appendChild(o); on('[data-g]', async function (b) { var g = b.dataset.g; o.remove(); if (g === 'x') return; if (g !== 'nm') return page(l[i + +g].id); await rename(id); dexQ = ''; keep(function () { dic('mon'); }); page(id); }, o);
   }
