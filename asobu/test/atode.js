@@ -3,7 +3,7 @@
 require('./wakaru.js');
 var fs = require('fs'), path = require('path'), http = require('http'), pw = require(process.env.PLAYWRIGHT || 'playwright'), Rules = require('../js/engine.js'), Core = require('../js/core.js'), Ky = require('../js/kyouka.js'), ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3], bad = 0; if (OUT) fs.mkdirSync(OUT, { recursive: true });
 function is(k, a, b) { if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; console.log('NG', k, JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); } else console.log('ok', k); }
-var day = function (t) { return new Date(t + 9 * 36e5).toISOString().slice(0, 10); }, D = day(Date.now()), D2 = day(Date.now() + 864e5), N = [[147, 83], [126, 64], [158, 72], [139, 57]];
+var day = function (t) { return new Date(t + 9 * 36e5).toISOString().slice(0, 10); }, D = day(Date.now()), D2 = day(Date.now() + 864e5), N = [[247, 83], [226, 64], [258, 72], [239, 57]];
 var PK = { id: 't' + D.slice(2).replace(/-/g, '') + '0000aa', d: D, g: 2, t: 'ひき算', q: N.map(function (n) { var a = n[0] - n[1]; return [n[0] + ' － ' + n[1] + ' は？', String(a), String(a + 100), String(a + 10), 'ひく。']; }).concat([['12 ＋ 4 は？', '16', '15', '18', 'たす。']]) };
 var J = function (f) { return JSON.parse(fs.readFileSync(ROOT + '/asobu/data/' + f)); };
 function mk(C) { var v = C.newSave(5); v.hero.name = 'アオ'; v.hero.grade = 1; v.hero.lv = 9; v.friend = 'p1'; v.friends = ['p1']; v.seen = { intro: 1, walk: 1, adv: 1, craft: 1 }; v.pack = { g: 2, st: {} }; return v; }

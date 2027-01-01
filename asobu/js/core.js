@@ -710,6 +710,8 @@
     C.jgKind = function (s, q, a) {
       var z = function (t) { return String(t == null ? '' : t).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }); }, m, n, x, y, o1, t1, id; q = z(q); if (s.small) return false;
       // かけ算（2〜3けた × 1けた）で、くり上がった数を次のくらいに たす物。文章題は、答えが「文の中の2つの数をかけた数」の時だけ
+      // 1けた × 1けた の文章題（2年生から）：答えが 2つの数の積の時だけ。2つの数を たしても同じになる「2と2」は 決められないので外す
+      if (R.jugyou.hodo && R.jugyou.hodo.ka1 && !(s.pack && s.pack.g < 2) && /[ぁ-んァ-ヶ一-龥]/.test(q.replace(/は[？?]?\s*$/, '')) && !/[×✕+＋−－]/.test(q)) { n = z(a).match(/\d+/g); t1 = q.match(/\d+/g) || []; if (t1.length === 3 && t1.indexOf('1') >= 0) t1.splice(t1.indexOf('1'), 1); x = +t1[0]; y = +t1[1]; if (t1.length === 2 && x > 1 && x < 10 && y > 1 && y < 10 && x + y !== x * y && n && (n.length === 1 || n.length === 3 && n[0] * n[1] === x * y) && +n[n.length - 1] === x * y) return 'ka1'; }
       // 2けた × 2けた は、アイドルの教室（小3の設定の時だけ）。文章題は、答えが2つの数の積の時だけ
       if (R.jugyou.hodo && R.jugyou.hodo.k22 && s.pack && s.pack.g >= 3) { m = /^\D{0,8}(\d\d)\s*[×✕]\s*(\d\d)\D{0,4}$/.exec(q); n = z(a).match(/\d+/g); t1 = q.match(/\d+/g); if (!m && n && n.length === 1 && t1 && t1.length === 2 && t1[0].length === 2 && t1[1].length === 2 && t1[0] * t1[1] === +n[0]) m = 1; if (m) return 'k22'; }
       m = /^\D{0,8}(\d{2,3})\s*[×✕]\s*(\d)\D{0,4}$/.exec(q) || /^\D{0,8}(\d)\s*[×✕]\s*(\d{2,3})\D{0,4}$/.exec(q); n = z(a).match(/\d+/g); t1 = q.match(/\d+/g); if (t1 && t1.length === 3 && t1.indexOf('1') >= 0) t1.splice(t1.indexOf('1'), 1);   /* 「1こ 13円」の1は数えない */ if (!m && n && n.length === 1 && t1 && t1.length === 2 && t1[0] * t1[1] === +n[0]) m = [0, t1[0], t1[1]];

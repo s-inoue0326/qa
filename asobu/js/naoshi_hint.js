@@ -33,7 +33,7 @@
       else if (aru >= 0 && d(v, aru) !== d(z, aru) && v === keta(function (j) { return Math.abs(d(s.x, j) - d(s.y, j)); }, L)) { r.kata = 'gyaku'; r.i = aru; var ue = d(s.x, aru) - H.kashi[aru]; r.say = ue + 'から ' + d(s.y, aru) + 'は ひけない。となりから 10 かりて、ひこう。'; if (d(s.x, aru + 1) - H.kashi[aru + 1] < 1 && aru + 2 < L) { r.zero = 1; r.say = 'となりは 0。もう 1つ となりから かりよう。'; } }
       else if (aru >= 0 && keta(function (j) { return (d(s.x, j) - d(s.y, j) + 10) % 10; }, L) % 1000 === v || H.kashi.some(function (b, j) { return b && j < L && v - z === Math.pow(10, j); })) { r.kata = 'heru'; r.i = H.kashi.map(function (b, j) { return b && j < L && d(v, j) !== d(z, j); }).indexOf(true); if (r.i < 0) r.i = aru + 1; r.say = d(s.x, r.i) + 'は、1つ かしたから ' + (d(s.x, r.i) - 1) + 'だよ。'; if (!d(s.x, r.i)) { r.kata = 'kurai'; } }
       else r.kata = 'kurai';
-      if (r.kata === 'kurai') { r.i = chigau(v, z, L); r.say = H.kari[r.i] ? NA[r.i] + 'の くらいを もう 1かい。まず 10から ひこう。' : NA[r.i] + 'の くらいを もう 1かい ひいて みよう。'; }
+      if (r.kata === 'kurai') { r.i = chigau(v, z, L); r.say = H.kari[r.i] && !kyu(r, r.i) ? NA[r.i] + 'の くらいを もう 1かい。まず 10から ひこう。' : NA[r.i] + 'の くらいを もう 1かい ひいて みよう。'; }
       return r;
     }
     if (s && s.o === '+' && s.x + s.y === z && Math.max(s.x, s.y) > 10 && z < 1000) {
@@ -53,17 +53,26 @@
   function T(x, y, z, t, c) { return '<text x="' + x + '" y="' + y + '" font-size="' + z + '" text-anchor="middle" fill="' + (c || '#2b2340') + '">' + t + '</text>'; }
   function ya(x0, y0, x1, y1, cx, cy, c) { var a = Math.atan2(y1 - cy, x1 - cx), P = function (k, t) { return (x1 - 15 * k * Math.cos(a) - t * Math.sin(a)).toFixed(1) + ' ' + (y1 - 15 * k * Math.sin(a) + t * Math.cos(a)).toFixed(1); }; return '<path d="M' + x0 + ' ' + y0 + 'Q' + cx + ' ' + cy + ' ' + P(.8, 0) + '" fill="none" stroke="' + c + '" stroke-width="5"/><path d="M' + P(0, 0) + 'L' + P(1, 9.5) + 'L' + P(1, -9.5) + 'Z" fill="' + c + '" stroke="' + c + '" stroke-width="2" stroke-linejoin="round"/>'; }
   function hikaru(x, y, w, h) { return '<rect class="now" x="' + (x - w / 2) + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="13" fill="#fff0a8" stroke="#ffb52e" stroke-width="5"/>'; }
+  // 0 の位が 10かりて 1つ貸した所は 9 と書く（10から ひく形にしない）
+  function kyu(r, i) { return r.H.kari[i] && r.H.kashi[i] && !d(r.x, i); }
+  // かりた位の 計算の道すじ（授業 hiku3.js と同じ。本人 2027-01-01「10−8、残り2、4+2、これがわかるように」）：下の数から10へ 青い矢印 → 10を消して 上に のこり → のこりと 上の数を 点線で囲む。x＝位の横の場所、u＝上の数（1つ貸した後）
+  function michi(r, i, x, usui) {
+    var ks = r.H.kashi[i], u = d(r.x, i) - (ks ? 1 : 0), Y = ks ? 26 : 62, n = 10 - d(r.y, i), o = '<g' + (usui ? ' opacity=".45"' : '') + '>' + ya(x + 22, 188, x + 28, Y - 8, x + 66, (180 + Y) / 2, AO) + '</g>';
+    return o + (u ? '<path d="M' + (x - 25) + ' ' + (Y + 3) + 'l50 -34" stroke="' + RED + '" stroke-width="5" stroke-linecap="round"/>' + T(x, Y - 39, 36, n, RED) + '<rect x="' + (x - 34) + '" y="' + (Y - 72) + '" width="68" height="' + (ks ? 118 : 150) + '" rx="13" fill="none" stroke="' + RED + '" stroke-width="4" stroke-dasharray="10 7"/>' : '');
+  }
   function hissan(r) {
-    var L = String(Math.max(r.x, r.y, r.t === 'tasu' ? r.z : 0)).length, X = function (i) { return 110 + (L - 1 - i) * 100; }, W = 60 + L * 100, o = '', i = r.i, H = r.H, memo = r.kata === 'kurai' && r.t === 'hiku' && H.kari[i], W2 = W + (memo ? 170 : 0), f, j;
+    var L = String(Math.max(r.x, r.y, r.t === 'tasu' ? r.z : 0)).length, X = function (i) { return 110 + (L - 1 - i) * 100; }, W = 60 + L * 100, o = '', i = r.i, H = r.H, memo = r.kata === 'kurai' && r.t === 'hiku' && H.kari[i] && !kyu(r, i), W2 = W + (memo ? 170 : 0), f, j;
     if (r.kata === 'shirushi') o += hikaru(38, 150, 58, 58);
     if (r.kata === 'gyaku') o += '<rect class="now" x="' + (X(r.zero ? i + 2 : i + 1) - 32) + '" y="82" width="64" height="60" rx="30" fill="none" stroke="' + RED + '" stroke-width="5" stroke-dasharray="10 7"/><g class="in">' + ya(X(r.zero ? i + 2 : i + 1) + 18, 72, X(r.zero ? i + 1 : i) - 30, 46, (X(i) + X(i + 1)) / 2 - (r.zero ? 100 : 0) - 6, 34, RED) + T(X(r.zero ? i + 1 : i), 58, 38, 10, RED) + '</g>';
     if (r.kata === 'heru') o += '<rect class="now" x="' + (X(i) - 27) + '" y="24" width="54" height="46" rx="10" fill="#fff0a8" stroke="#ffb52e" stroke-width="5"/>' + T(X(i), 58, 38, d(r.x, i) - 1, RED) + (i ? '<g opacity=".8">' + ya(X(i) + 34, 48, X(i - 1) - 30, 48, (X(i) + X(i - 1)) / 2, 26, RED) + T(X(i - 1), 58, 38, 10, RED) + '</g>' : '');
     if (r.kata === 'agaru') o += '<g class="in">' + ya(X(i) - 16, 72, X(i + 1) + 26, 48, (X(i) + X(i + 1)) / 2, 30, RED) + '<rect class="now" x="' + (X(i + 1) - 23) + '" y="24" width="46" height="46" rx="10" fill="#fff0a8" stroke="#ffb52e" stroke-width="5"/>' + T(X(i + 1), 59, 34, 1, RED) + '</g>';
-    if (r.kata === 'kurai') { o += '<rect x="' + (X(i) - 44) + '" y="' + (memo ? 18 : 74) + '" width="88" height="' + (memo ? 216 : 160) + '" rx="14" fill="#fff4c2" stroke="#ffb800" stroke-width="5"/>'; if (memo) { f = d(r.x, i) - H.kashi[i]; if (f < 0) f = 9; o += T(X(i), 58, 38, 10, RED) + '<rect x="' + (W + 4) + '" y="36" width="154" height="' + (f ? 146 : 76) + '" rx="14" fill="#eaf3ff" stroke="' + AO + '" stroke-width="2.5"/>' + T(W + 81, 61, 21, 'まず', AO) + T(W + 81, 99, 37, '<tspan fill="' + RED + '">10</tspan> − ' + d(r.y, i)) + (f ? T(W + 81, 132, 21, 'のこりに', AO) + T(W + 81, 170, 37, '＋ ' + f, IRO[i]) : ''); } }
+    if (r.kata === 'kurai') { o += '<rect x="' + (X(i) - 44) + '" y="' + (memo ? H.kashi[i] ? -52 : -16 : 74) + '" width="88" height="' + (memo ? H.kashi[i] ? 286 : 250 : 160) + '" rx="14" fill="#fff4c2" stroke="#ffb800" stroke-width="5"/>'; if (memo) { f = d(r.x, i) - H.kashi[i]; o += T(X(i), H.kashi[i] ? 26 : 62, 36, 10, RED) + (H.kashi[i] ? T(X(i), 62, 36, f, RED) : '') + '<rect x="' + (W + 4) + '" y="36" width="160" height="' + (f ? 156 : 64) + '" rx="14" fill="#eaf3ff" stroke="' + AO + '" stroke-width="2.5"/>' + T(W + 84, 82, 38, '<tspan fill="' + RED + '">10</tspan> − ' + d(r.y, i)) + (f ? T(W + 84, 128, 28, 'のこり <tspan font-size="38" fill="' + RED + '">' + (10 - d(r.y, i)) + '</tspan>') + T(W + 84, 176, 38, '<tspan fill="' + (H.kashi[i] ? RED : IRO[i]) + '">' + f + '</tspan> ＋ <tspan fill="' + RED + '">' + (10 - d(r.y, i)) + '</tspan>') : ''); } }
     for (j = 0; j < L; j++) { if (j < String(r.x).length) o += T(X(j), 132, 56, d(r.x, j), IRO[j]); if (j < String(r.y).length) o += T(X(j), 200, 56, d(r.y, j)); }
     if (r.kata === 'heru' || memo && H.kashi[i]) o += '<path d="M' + (X(i) - 24) + ' 136l48 -46" stroke="' + RED + '" stroke-width="6" stroke-linecap="round"/>';
+    if (r.kata === 'kurai' && r.t === 'hiku' && H.kashi[i] && !memo) o += T(X(i), 62, 36, d(r.x, i) ? d(r.x, i) - 1 : 9, RED) + '<path d="M' + (X(i) - 24) + ' 136l48 -46" stroke="' + RED + '" stroke-width="6" stroke-linecap="round"/>';
+    if (memo) o += michi(r, i, X(i));
     if (r.kata === 'gyaku' && !r.zero) o += ya(X(i) + 22, 188, X(i) + 28, 56, X(i) + 66, 126, AO);   // 10と8をつなぐ：まず ここを計算する（本人 2026-12-31）
-    return '<svg viewBox="0 0 ' + W2 + ' ' + 236 + '" role="img">' + o + T(38, 196, 46, r.t === 'hiku' ? '−' : '＋') + '<path d="M14 220H' + (W - 6) + '" stroke="#2b2340" stroke-width="5" stroke-linecap="round"/></svg>';
+    f = memo ? H.kashi[i] ? 56 : 20 : 0; return '<svg viewBox="0 ' + -f + ' ' + W2 + ' ' + (236 + f) + '" role="img">' + o + T(38, 196, 46, r.t === 'hiku' ? '−' : '＋') + '<path d="M14 220H' + (W - 6) + '" stroke="#2b2340" stroke-width="5" stroke-linecap="round"/></svg>';
   }
   // かけ算：お皿を ぜんぶ出す。n＝数え終わった皿の数（0＝まだ）。下の数は「ここまで」。最後の皿は、中の玉に つづきの番号を1つずつ付ける。m＝その番号を付け終わった玉の数（ぜんぶ付いたら、皿の下に ぜんぶの数）
   function osara(r, n, m) {
@@ -77,12 +86,13 @@
   }
   // ②が終わった後の絵：筆算を さいごまで書いた形（かりた印・新しい数・答え）。かけ算は 数え終わった皿
   function zenbu(r) {
-    if (r.t === 'kake') return osara(r, r.y, r.x); var tasu = r.t === 'tasu', H = r.H, L = String(Math.max(r.x, r.y, r.z)).length, X = function (i) { return 110 + (L - 1 - i) * 100; }, W = 60 + L * 100, o = '', j, n;
+    if (r.t === 'kake') return osara(r, r.y, r.x); var tasu = r.t === 'tasu', H = r.H, L = String(Math.max(r.x, r.y, r.z)).length, X = function (i) { return 110 + (L - 1 - i) * 100; }, W = 60 + L * 100, o = '', j, n, top = 8;
     for (j = 0; j < L; j++) {
       n = d(r.x, j) - (tasu ? 0 : H.kashi[j]) + (!tasu && H.kari[j] ? 10 : 0); if (j < String(r.x).length) o += T(X(j), 132, 56, d(r.x, j), IRO[j]); if (j < String(r.y).length) o += T(X(j), 200, 56, d(r.y, j)); if (j < String(r.z).length) o += T(X(j), 280, 56, d(r.z, j), IRO[j]);
-      if (tasu && H.kita[j]) o += T(X(j), 62, 34, 1, RED); if (!tasu && j < String(r.x).length && n !== d(r.x, j)) o += (!H.kari[j] || H.kashi[j] ? T(X(j), 62, 36, d(r.x, j) ? d(r.x, j) - 1 : 9, RED) : '') + (H.kari[j] && (d(r.x, j) || !H.kashi[j]) ? T(X(j), H.kashi[j] ? 26 : 62, 36, 10, RED) : '') + (!H.kashi[j] ? '' : '<path d="M' + (X(j) - 24) + ' 136l48 -46" stroke="' + RED + '" stroke-width="6" stroke-linecap="round"/>');   // 授業と同じ書き方：貸した位は 1へらした数、借りた位は その上に 10
+      if (tasu && H.kita[j]) o += T(X(j), 62, 34, 1, RED); if (!tasu && j < String(r.x).length && n !== d(r.x, j)) o += (!H.kari[j] || H.kashi[j] ? T(X(j), 62, 36, d(r.x, j) ? d(r.x, j) - 1 : 9, RED) : '') + (H.kari[j] && (d(r.x, j) || !H.kashi[j]) ? T(X(j), H.kashi[j] ? 26 : 62, 36, 10, RED) : '') + (!H.kashi[j] ? '' : '<path d="M' + (X(j) - 24) + ' 136l48 -46" stroke="' + RED + '" stroke-width="6" stroke-linecap="round"/>');
+      if (!tasu && H.kari[j] && j < String(r.x).length && !kyu(r, j)) { o += michi(r, j, X(j), 1); if (d(r.x, j) - H.kashi[j]) top = Math.max(top, H.kashi[j] ? 52 : 16); }   // 授業と同じ書き方：貸した位は 1へらした数、借りた位は その上に 10
     }
-    return '<svg viewBox="0 -8 ' + W + ' 300" role="img">' + o + T(38, 196, 46, tasu ? '＋' : '−') + '<path d="M14 220H' + (W - 6) + '" stroke="#2b2340" stroke-width="5" stroke-linecap="round"/></svg>';
+    return '<svg viewBox="0 ' + -top + ' ' + W + ' ' + (292 + top) + '" role="img">' + o + T(38, 196, 46, tasu ? '＋' : '−') + '<path d="M14 220H' + (W - 6) + '" stroke="#2b2340" stroke-width="5" stroke-linecap="round"/></svg>';
   }
   function itte(r) { return r.t === 'kake' ? osara(r, 0) : hissan(r); }
   async function tsuzuki(r, box, o) {
@@ -90,6 +100,24 @@
     for (var i = 1; i <= r.y; i++) { box.innerHTML = osara(r, i); o.tap(); await o.wait(i === r.y ? 700 : 1300); if (!box.isConnected) return false; }
     for (i = 1; i <= r.x; i++) { box.innerHTML = osara(r, r.y, i); o.tap(); await o.wait(i === r.x ? 900 : 520); if (!box.isConnected) return false; } o.ok(); return true;
   }
-  var X = { miru: miru, itte: itte, zenbu: zenbu, tsuzuki: tsuzuki };
+  // ゲームの「なおす」（ui.js の mtFix）で、問題の箱の前に出す札。絵（どこを見るか）を見て「自分で なおす」か、何も押さなければ そのまま自動で「いっしょに」＝答えまで通す（続きのボタンは無い）
+  //   o＝{ q 問題の文, KY, tap, ok, ng, wait, hold() 止めている間か }。返す物：true＝いっしょに見た（直した点は 0.5）、false＝自分で
+  var CSS = '.mtf+.cmd.cmd.nhc{display:flex;flex-direction:column;align-items:stretch;gap:6px;flex:none;height:auto;max-height:none;color:#2b2340}.mtf:has(+.nhc) .mt-f>div:last-child{display:none}.nhc .nh-c{background:#fffdf6;border:4px solid #4a3a28;border-radius:18px;padding:8px 12px;display:flex;flex-direction:column;gap:2px}.nhc .nh-q{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 16px;font-size:clamp(18px,3.4vmin,28px);font-weight:800;text-align:center;word-break:keep-all}.nhc .nh-s{margin:0;text-align:center;font-weight:800;font-size:clamp(17px,3.2vmin,26px);line-height:1.5;word-break:keep-all}.nhc .nh-e{display:flex;justify-content:center}.nhc .nh-e svg{width:100%;max-height:min(31vh,330px)}.nhc .nh-e text{font-weight:800}.nhc .nh-b{display:grid;grid-template-columns:1fr 1fr;gap:10px}.nhc .nh-b.one{grid-template-columns:1fr}.nhc .nh-b button{position:relative;overflow:hidden;min-height:58px;font-size:20px}.nhc .nh-b u{position:absolute;left:0;bottom:0;height:6px;width:100%;background:#ffe08a;transform-origin:0 50%}.nhc .now{animation:nhn .9s ease-in-out infinite alternate}@keyframes nhn{to{opacity:.55}}@media(max-height:480px) and (orientation:landscape){.nhc .nh-c{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:0 12px;padding:4px 10px}.nhc .nh-e{grid-column:1;grid-row:1/3}.nhc .nh-e svg{max-height:38vh}.nhc .nh-b button{min-height:48px;font-size:17px}}';
+  function fuda(cmd, r, o) {
+    var d = root.document, c = d.getElementById('nhcss'), B, left = 6000, tm, hi = Date.now(); if (!c) { c = d.createElement('style'); c.id = 'nhcss'; c.textContent = CSS; d.head.appendChild(c); } cmd.classList.add('nhc');
+    function say(t) { cmd.querySelector('.nh-s').innerHTML = o.KY(t.replace(/数え/g, '数《かぞ》え').replace(/数(?!《)/g, '数《かず》').replace(/書/g, '書《か》')).replace(/([。？！])(?=.)/g, '$1<br>'); }
+    cmd.innerHTML = '<div class="nh-c"><div class="nh-q"><span>' + o.q + '</span></div><p class="nh-s"></p><div class="nh-e">' + itte(r) + '</div></div><div class="nh-b"><button data-h="0">✏️ 自分で なおす</button><button data-h="1" class="go">👀 いっしょに 見る<u></u></button></div>'; say(r.say); B = cmd.querySelector('.nh-b');
+    return new Promise(function (ok) {
+      function end(v) { clearInterval(tm); B.onclick = null; cmd.classList.remove('nhc'); cmd.innerHTML = ''; ok(v); }
+      async function miseru() {
+        clearInterval(tm); B.onclick = null; B.style.visibility = 'hidden'; var E = cmd.querySelector('.nh-e'); if (r.t === 'kake') say(r.x + r.tani + 'ずつ ふえるよ。いっしょに 数えよう。');
+        var z = await tsuzuki(r, E, o); if (!cmd.isConnected) return; if (z) E.innerHTML = zenbu(r); say(z ? 'できたね！ こたえを 書こう。' : 'こたえを 書こう。');
+        B.className = 'nh-b one'; B.innerHTML = '<button data-h="2" class="go">✏️ こたえを かく</button>'; B.style.visibility = ''; B.onclick = function (e) { if (e.target.closest('button')) { o.tap(); end(true); } };
+      }
+      B.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; o.tap(); if (b.dataset.h === '0') return end(false); miseru(); };
+      tm = setInterval(function () { var n = Date.now(), u = cmd.querySelector('.nh-b u'); if (!cmd.isConnected || !u) return clearInterval(tm); if (!o.hold()) left -= Math.min(300, n - hi); hi = n; u.style.transform = 'scaleX(' + Math.max(0, left / 6000) + ')'; if (left <= 0) miseru(); }, 100);
+    });
+  }
+  var X = { fuda: fuda, miru: miru, itte: itte, zenbu: zenbu, tsuzuki: tsuzuki };
   if (typeof module !== 'undefined' && module.exports) module.exports = X; else root.NaoshiHint = X;
 })(typeof window === 'undefined' ? globalThis : window);
