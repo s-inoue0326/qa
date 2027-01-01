@@ -301,5 +301,5 @@
     T.r = function (a, b) { return a + (b - a) * T.v; };
     return T;
   }
-  root.Aruku3D = { tasuke: tasuke, IN: IN, cross: cross, B: B, PIV: PIV, mover: mover, cast: cast, camera: camera, pad: pad, hito: hito, land: land, shade: shade, stage: stage, make: make, wrap: wrap };
+  root.Aruku3D = { HIT: HIT, tasuke: tasuke, IN: IN, cross: cross, B: B, PIV: PIV, mover: mover, cast: cast, camera: camera, pad: pad, hito: hito, land: land, shade: shade, stage: stage, make: make, wrap: wrap };
 })(typeof window !== 'undefined' ? window : globalThis);
