@@ -140,6 +140,7 @@
     try {
       if (!p.raw) { var ph = await photo(p); if (!ph) throw Object.assign(new Error('写真を読めませんでした。もう一度撮ってください。'), { lost: 1 }); if (!p.m5 || !await read5(p, J, ph)) p.raw = await call('toMake', [{ img: [b64(ph.b)], g: J.g || 1, same: !!J.same && !p.sk, sk: p.sk ? 1 : 0, mk: mk(p) ? 1 : 0, books: (await Pack.books()).map(function (b) { return { id: b.id, t: b.t }; }) }], p.rid); if (!p.m5) { await dasu(p, J); if (!Array.isArray(p.raw.mk)) p.mk = 0; } await keep(); }   // 書いた答えを返さない古い中継：今までの紙と同じに扱う（丸つけを待って、問題を出さないままにしない）
       if (p.st !== 'wait') return; if (p.m5) return await maru5(p, J); if (J.w && mk(p)) await nload(J.w); if (J.chi) return await chii(p); if (p.raw.kind === 'cover') { var nb = await Pack.addBook(Object.assign({}, p.raw.book, { id: p.raw.bk || 'b' + hex(4) })); if (p.st !== 'wait') return; p.bk = nb; p.st = nb ? 'book' : 'ng'; if (p.bk) { await cover(p).catch(function (e) { console.error(e); }); if (p.st !== 'book') return; await after(p, J); } if (!p.bk) p.why = '表紙を読めませんでした。中のページを撮ってください。'; return; }
+      if (p.mi && !p.raw.kind && !(p.raw.q || []).length && !(p.raw.src || []).length) throw new Error((p.raw.note || '').slice(0, 60) || '問題が 見つかりませんでした。');   // 見開きの、問題の無いページ：学年を見るより先に決める
       if (p.raw.kind && !(p.raw.q || []).length) { p.st = J.all ? 'ng' : Hantei.easy(J.g, p.raw.grade || 1) && !p.pass ? 'easy' : 'play'; if (J.all) p.why = '点つなぎ・めいろの紙は、iPadの「宿題を食べさせる」で撮ると遊べます。'; return; }
       var no = p.pass ? '' : await one(function () { return judge(p, J); }); if (no) { p.st = no; return; } if (p.st !== 'wait') return; await make(p, J);
     } catch (e) {
@@ -244,13 +245,14 @@
     load: async function (hon) { if (J) return J; var o = await Pack.get(KEY).catch(function () {}); if (J) return J; if (o) SV[o.sv || ''] = 1; if (o && o.p && !o.end && furui(o)) await azukeru(o); if (J) return J; if (!o || !o.p || !o.p.length || o.end || furui(o) || o.hon && o.hon !== hon) return null; J = o; LAST = moji(o); soon(); return J; },
     // hold＝撮りためている間は、まだ読まない（何十ページも撮れるように、写真は端末の入れ物だけに置く）。kick で読み始める
     kick: async function () { if (J && J.hold) { J.hold = 0; await keep(); go(); } },
-    // y＝見開きのもう1ページ { b, w, h }。写真を端末に残してから、一覧に並べる（間で開き直しても、写真の無い紙・片方だけの紙が残らない）。残せなかった時は p.mem＝1（この画面の間だけ読める。撮りかけの控えは消さない）
+    // y＝見開きのもう1ページ { b, w, h }。写真を端末に残してから、一覧に並べる（間で開き直しても、写真の無い紙・片方だけの紙が残らない）。残せなかった時は、1まいも並べずに知らせる（撮りかけの控えは残る）。1冊の続き（hon）は、元の写真が別にあるので、今まで通りこの画面の間だけで読む
     add: async function (b, w, h, sel, sk, x, y) {
-      var my = J, l = [], mem = 0, i, o, k, p; for (i = 0; i < (y ? 2 : 1); i++) {
+      var my = J, l = [], i, o, k, p; for (i = 0; i < (y ? 2 : 1); i++) {
         o = i ? y : { b: b, w: w, h: h }; k = 'to' + hex(8); p = { id: 't' + day().slice(2).replace(/-/g, '') + (my.all ? my.id.slice(0, 4) + ('0' + (255 - (my.p.length + i) % 256).toString(16)).slice(-2) : hex(3)), rid0: k, rid: k, st: 'wait', raw: null, sel: sel || '' }; if (sk) p.sk = 1; if (x) Object.assign(p, x); if (y) p.mi = 1;
-        o = { b: await o.b.arrayBuffer(), w: o.w, h: o.h }; if (!my.hold) B[k] = o; l.push(p); await Pack.put('yomu:' + k, o).catch(function (e) { console.error(e); mem = 1; });
+        o = { b: await o.b.arrayBuffer(), w: o.w, h: o.h }; if (!my.hold) B[k] = o; l.push(p);
+        try { await Pack.put('yomu:' + k, o); } catch (e) { console.error(e); if (my.hon) continue; l.forEach(function (x) { delete B[x.rid0]; Pack.del('yomu:' + x.rid0).catch(function () {}); }); throw new Error('写真を しまえませんでした。もう一度 撮ってください。'); }
       }
-      if (mem) l.forEach(function (p) { p.mem = 1; }); [].push.apply(my.p, l); if (my.oku) my.oku = 0; await keep(); go(); return l[0];
+      [].push.apply(my.p, l); if (my.oku) my.oku = 0; await keep(); go(); return l[0];
     },
     // 同じ面が2枚あって、使う方を消した時は、残った方（重なり扱い・見送った方）を もう一度見る
     drop: function (p) { p.st = 'off'; p.f = null; if (J) J.p.forEach(function (x) { if (x.st === 'same' && x.dp && x.dp.rid === p.rid0 || x.st === 'off' && x.by === p.rid0) { x.st = 'wait'; x.dp = null; x.by = ''; x.nx = 0; setTimeout(go, 0); } }); Pack.del('yomu:' + p.rid0).catch(function () {}); delete B[p.rid0]; keep(); tell(); },
