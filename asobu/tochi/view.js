@@ -154,6 +154,39 @@
       Object.keys(cells).forEach(function (s) { var p = s.split(',').map(Number); if (w.opaque(p[0], p[1], p[2])) top[p[0] + ',' + p[2]] = Math.max(top[p[0] + ',' + p[2]] || 0, p[1]); }); var L = function (x, y, z) { var t = top[x + ',' + z]; return t == null || y > t ? 1 : 0.6; }, D = lit ? function (x, y, z) { var d = Math.hypot(lit[0] - x, lit[1] - y, lit[2] - z); return d < 7 ? 1.1 * Math.pow(1 - d / 7, 1.2) : 0; } : function () { return 0; };   // lit＝人が住む建物の、夜の明かりの場所
       Object.keys(cells).forEach(function (s) { var p = s.split(',').map(Number); emit(w, p[0], p[1], p[2], o, og, L, D); }); if (soil) for (var a = 0; a < 9; a++) for (var b = 0; b < 9; b++) o.face([[a, 0.02, b + 1], [a + 1, 0.02, b + 1], [a + 1, 0.02, b], [a, 0.02, b]], 4, [1, 1, 1], [1, 1, 1, 1], [0, 0, 0, 0]); if (o.i.length) g.add(new T3.Mesh(geo(o), M)); if (og.i.length) { var m = new T3.Mesh(geo(og), G); m.renderOrder = 2; g.add(m); } g.tris = (o.i.length + og.i.length) / 3; return g;
     };
+    // 町の歩行用。建物を東西・南北から見る9通りの索引を、建てる時だけ作る。
+    // 横から見て必ず裏を向く面だけ省く。上下面や斜面、カメラが幅の中にある軸はそのまま。
+    V.townSides = function (group) {
+      group.children.forEach(function (mesh) {
+        var g = mesh.geometry, pos = g.attributes.position, index = g.index.array;
+        var parts = [[], [], [], [], []], ranges = [], all = [];
+        var u = new T3.Vector3(), v = new T3.Vector3(), w = new T3.Vector3();
+        g.computeBoundingBox();
+        for (var i = 0; i < index.length; i += 3) {
+          var a = index[i], b = index[i + 1], c = index[i + 2];
+          u.fromBufferAttribute(pos, a);
+          v.fromBufferAttribute(pos, b).sub(u);
+          var normal = v.cross(w.fromBufferAttribute(pos, c).sub(u));
+          var side = normal.y ? 0 : !normal.z ? (normal.x < 0 ? 1 : 2) : !normal.x ? (normal.z < 0 ? 3 : 4) : 0;
+          parts[side].push(a, b, c);
+        }
+        for (var z = 0; z < 3; z++) for (var x = 0; x < 3; x++) {
+          var start = all.length;
+          parts.forEach(function (part, side) {
+            if (side && (side === x || z && side === z + 2)) return;
+            for (var j = 0; j < part.length; j++) all.push(part[j]);
+          });
+          ranges.push([start, all.length - start]);
+        }
+        g.setIndex(all); g.setDrawRange(0, index.length);
+        mesh.onBeforeRender = function (renderer, scene, camera) {
+          var box = g.boundingBox, p = camera.position, dx = p.x - group.position.x, dz = p.z - group.position.z;
+          var x = dx > box.max.x ? 1 : dx < box.min.x ? 2 : 0;
+          var z = dz > box.max.z ? 1 : dz < box.min.z ? 2 : 0;
+          var r = ranges[x + 3 * z]; g.setDrawRange(r[0], r[1]);
+        };
+      });
+    };
     V.unlot = function (g) { if (!g) return; if (g.parent) g.parent.remove(g); g.children.forEach(function (m) { m.geometry.dispose(); }); };
     V.road = function (lots) {                                                   // 土地のまわりの道と、門・場所の前の道
       var o = new Out(), done = {}, w = [1, 1, 1], q = function (x, z) { var k = x + ',' + z; if (done[k]) return; done[k] = 1; o.face([[x, 0.03, z + 1], [x + 1, 0.03, z + 1], [x + 1, 0.03, z], [x, 0.03, z]], 16, w, [1, 1, 1, 1], [0, 0, 0, 0]); }, i, j;
