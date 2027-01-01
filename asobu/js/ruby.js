@@ -39,6 +39,8 @@
     '中国(ちゅうごく) 妖怪(ようかい) 灯台(とうだい) 世界樹(せかいじゅ) 種(たね) 王(おう) 童話(どうわ) 子供(こども) 七福神(しちふくじん) 効(き)か 1周(しゅう) お坊(ぼう)さん 三蔵法師(さんぞうほうし) 孫悟空(そんごくう) 悟空(ごくう) 玄奘(げんじょう) 芭蕉扇(ばしょうせん) 扇(おうぎ) 牛魔王(ぎゅうまおう) 西遊記(さいゆうき) お経(きょう) 宝船(たからぶね) 福(ふく) 射落(いお)と 平家物語(へいけものがたり) 平安時代(へいあんじだい) 武士(ぶし) 底(そこ) 怪物(かいぶつ) 岩戸(いわと) 天(あま)の岩戸(いわと) 戸(と) 神様(かみさま) 神(かみ) 女神(めがみ) 来(き)ました 時代(じだい) 機械(きかい) 源頼政(みなもとのよりまさ) 王(おう)の墓(はか) 真(ま)っ暗(くら) 矢(や) 笛(ふえ) 剣(けん)も 魔女(まじょ) 者(もの) 大蛇(だいじゃ) 十二支(じゅうにし) 古事記(こじき) 古(ふる)い 日食(にっしょく) 変装(へんそう) 花(はな)よめ 地下(ちか) 正体(しょうたい) 見破(みやぶ) 都(みやこ)の空(そら) 都(みやこ)を しし座(ざ) おうし座(ざ) さそり座(ざ) グリム兄弟(きょうだい) 兄弟(きょうだい) 毛皮(けがわ) 小石(こいし) 小(こ)づち 大勝負(おおしょうぶ) 木(こ)の葉(は)',
     // 3〜5章の2・3体目の中ボス（tale の mid2）
     '京都(きょうと) 鞍馬山(くらまやま) 鞍馬(くらま) 天狗(てんぐ) 語(かた)りつ 牛若丸(うしわかまる) 修行(しゅぎょう) 源義経(みなもとのよしつね) 義経記(ぎけいき) 義経(よしつね) 弁慶(べんけい) 刀(かたな) 家来(けらい) 迷宮(めいきゅう) 迷路(めいろ) 因幡(いなば) 浜(はま) 若(わか)い 巣(す)',
+    // 6・7章の2・3体目の中ボス（tale の mid2）
+    '紅孩児(こうがいじ) 銀角大王(ぎんかくだいおう) 金角大王(きんかくだいおう) 観音(かんのん) 鉄(てつ)の玉(たま) 鉄(てつ)のくさり 輪(わ) ひと回(まわ)り 北斗七星(ほくとしちせい)',
     // 名前のボタン
     '必(かなら)ず 年齢(ねんれい) 確認(かくにん)',
     // 本だな（js/hon.js）
@@ -76,10 +78,11 @@
     if (buf) o.push([buf]); return o;
   }
   // HTMLの文の漢字を かなにする（タグの中は変えない）。小さい子の店とごはんの画面で使う
-  function kana(h) { var b = ''; return String(h).split(/(<[^>]*>)/).map(function (x, i) { if (i % 2 || !x) return x; var r = parse(x, null, b).map(function (p) { return p[1] || p[0]; }).join(''); b = x.slice(-4); return r; }).join('').replace(/[12１２]((?:<[^>]*>)*)(ひとり|ふたり)/g, '$1$2'); }   // 「2人」は ふたり（2ふたり にしない）
+  var MOTO = {};   // かなにした短い言葉 → 元の言葉。ボタンの絵（eoto.js）が、かなのボタンにも同じ絵を付けるため
+  function kana(h) { var b = ''; return String(h).split(/(<[^>]*>)/).map(function (x, i) { if (i % 2 || !x) return x; var r = parse(x, null, b).map(function (p) { return p[1] || p[0]; }).join(''); b = x.slice(-4); if (r !== x && x.length < 14) MOTO[r.trim()] = x.trim(); return r; }).join('').replace(/おおきな(?=[ぁ-ん])/g, 'おおきな ').replace(/[12１２]((?:<[^>]*>)*)(ひとり|ふたり)/g, '$1$2'); }   // 「2人」は ふたり（2ふたり にしない）
   // 画面の道具 E の el・show・ask を、小さい子の時だけ かなにして出す
   function kanaE(E) { var k = function (h) { return E.s().small ? kana(h) : h; }; return Object.assign({}, E, { kana: k, el: function (h) { return E.el(k(h)); }, show: function (h) { return E.show(k(h)); }, ask: function (h, b, c) { return E.ask(k(h), b.map(k), c); } }); }
-  var Ruby = { on: true, parse: parse, HAN: HAN, dup: DUP, kana: kana, kanaE: kanaE };
+  var Ruby = { on: true, parse: parse, HAN: HAN, dup: DUP, kana: kana, kanaE: kanaE, moto: MOTO };
   if (typeof module !== 'undefined') { module.exports = Ruby; return; }
   var SKIP = 'ruby,r-b,.noruby,.wr,select,script,style,svg';
   // すぐ前に続けて見えている字。色だけの箱（b・i・span）をまたぐ。ふりがなの字は数えない

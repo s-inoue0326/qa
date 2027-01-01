@@ -5,6 +5,7 @@
 //   wk: 「わかった！」を押すまでの秒（s の中に入っている。引かない。無い＝はじめから札が出ていた）
 //   os: 1＝「教えた」の印（oshi.js。漢字・ひらがな・小さい子の問題にも付く）。正解率・苦手・伸びには入れず、sum の os に分けて返す
 //   au: 1＝その印は、「教わりながら」の単元なので自動で付いた（親が押した印には付かない）。tk: 1＝筆算の矢印などの「たすけ」を出した
+//   ho: 1＝5分以上 さわらない間があった（放置。clock.js の T.ho）。s・tt は測ったまま残すので、時間の集計では外す
 //   s: はじめて答えるまでの秒, tt: 合うまでの秒の合計, e: 1＝むずかしくて「やさしくする」を押した（答えていない）, ts: 1＝「始める所を調べる」の問題。e だけの物と ts は、ふりかえりにも弱点の分析の正解率にも入れない
 //   pt・m: 宿題の紙（b＝'pk'）の題名と、その問題のねらい。bk・pg: どの本の何ページか（分かる紙だけ。形は pack.js）。sim: 1＝紙に無い類題（壁に貼る紙 kabe.js に入れない）
 // 漢字 { t, b: 'kj', k, pre, yomi, post, g, pk: お手本を見た, fs: はじめて, ms: 1回目は外れて、なぞって直した, f: くずれた所, od: 1＝書き順が合っていた・0＝ちがった・無し＝見分けに自信が無い, jr: 書き順を見せた後、1＝合った順で書けた・0＝書かなかったか合わなかった, ink・ink2: 1回目・なぞりの線（Kanji.unpack で戻る） }／ひらがな { t, b: 'kn', w: 単語, pic, l: [{ k, g, od, jr, pk, fs }] }
@@ -38,7 +39,7 @@
     // 問題に1回答えるたびに呼ぶ。e＝前の返事（同じ問題の2回目から）。miss＝まちがえて選んだ答え（合ったら null）
     ans: function (e, kid, day, o, miss) {
       if (!e) { var x = o.x; e = stamp(kid, day, { b: o.b || 'ma', st: o.st, k: K.kof(x), q: x.q, a: x.a, c: x.c, see: x.see, w: [], ok: 0 }); if (x.bu) e.bu = 1; if (o.pt) e.pt = o.pt; if (o.m) e.m = o.m; if (o.bk) e.bk = o.bk; if (o.pg) e.pg = o.pg; if (o.r) e.r = 1; if (x.like) e.sim = 1; if (o.ts) e.ts = 1; if (x.only) { e.on = 1; e.fg = x.fig; } if (o.sec) e.s = Math.round(o.sec * 10) / 10; if (o.wk) e.wk = Math.round(o.wk * 10) / 10; }
-      if (o.tk) e.tk = 1; if (o.h) e.h = o.h; if (o.tn) (e.tn = e.tn || []).push(miss); else if (o.z) (e.z = e.z || []).push(miss); else if (o.e) e.e = 1; else if (miss != null) e.w.push(miss); else { e.ok = 1; if (o.sec) e.tt = Math.round(o.sec * 10) / 10; } put(e); return e;
+      if (o.ho) e.ho = 1; if (o.tk) e.tk = 1; if (o.h) e.h = o.h; if (o.tn) (e.tn = e.tn || []).push(miss); else if (o.z) (e.z = e.z || []).push(miss); else if (o.e) e.e = 1; else if (miss != null) e.w.push(miss); else { e.ok = 1; if (o.sec) e.tt = Math.round(o.sec * 10) / 10; } put(e); return e;
     },
     kanji: function (kid, day, x, r, first) { return keep(stamp(kid, day, { b: 'kj', k: x.k, pre: x.pre, yomi: x.yomi, post: x.post, g: r.g, pk: r.peek ? 1 : 0, fs: first ? 1 : 0, ms: r.miss ? 1 : undefined, f: r.f ? r.f.t : undefined, ink: r.ink, ink2: r.ink2, od: r.order == null ? undefined : r.order ? 1 : 0, jr: r.jl ? r.jr ? 1 : 0 : undefined })); },
     small: function (kid, day, kind, x, ok, m) { try { var v = JSON.parse(JSON.stringify(x)); delete v.D; delete v.walk; return keep(stamp(kid, day, Object.assign({ b: 'sm', st: kind, x: v, ok: ok ? 1 : 0 }, m))); } catch (e) { console.error(e); } },
@@ -90,7 +91,7 @@
         if (e.b === 'kn') { kn.push({ w: e.w, pic: e.pic, l: e.l }); e.l.forEach(function (a) { H[a.k] = { good: a.g !== 'miss' && a.od !== 0, k: a.k }; }); return; }
         // とちゅうでやめた問題・レースの「もう一度」は、同じ日のうちに出直した物と1つにする
         var key = [e.b, e.st, e.k].join('|'), p = open[key]; if (p) { p.w = p.w.concat(e.w); p.h = Math.max(p.h || 0, e.h || 0); p.ok = e.ok; if (p.ok) delete open[key]; return; }
-        p = { b: e.b, st: e.st, k: e.k, q: e.q, a: e.a, c: e.c, see: e.see, w: e.w.slice(), h: e.h || 0, r: e.r, ok: e.ok, s: e.s }; if (e.fg) p.fg = e.fg; qs.push(p); if (!p.ok) open[key] = p;
+        p = { b: e.b, st: e.st, k: e.k, q: e.q, a: e.a, c: e.c, see: e.see, w: e.w.slice(), h: e.h || 0, r: e.r, ok: e.ok, s: e.s }; if (e.ho) p.ho = 1; if (e.fg) p.fg = e.fg; qs.push(p); if (!p.ok) open[key] = p;
       });
       qs.forEach(function (q, i) { q.no = i + 1; q.mark = !q.ok ? 'x' : q.w.length || q.h ? 'd' : 'o'; q.unit = name(q.b, q.st); var u = U[q.unit]; if (!u) units.push(u = U[q.unit] = { b: q.b, name: q.unit, m: [], o: 0 }); u.m.push(q.mark); if (q.mark === 'o') u.o++; });
       var bs = units.map(function (u) { return u.b; }); units = units.map(function (u, i) { return [bs.indexOf(u.b), i, u]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; });   // 教科ごとに並べる

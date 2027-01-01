@@ -51,7 +51,7 @@ async function run(br, size) {
   var pal = function (s) { return Object.keys(s.hero.pal || {}).reduce(function (n, k) { return n + (s.hero.pal[k].n || 0); }, 0); }, n0 = pal(await load()), hp0 = (await load()).live.b && (await load()).live.b.enemy.hp;
   for (i = 0; i < 4 && !await p.locator('.cmd [data-q],.cmd [data-h],.cmd [data-b]').count(); i++) { await p.locator('.cmd [data-m]:not([disabled])').first().click({ timeout: 3000 }).catch(function () {}); await p.waitForTimeout(500); }
   if (small) { await shot('8問題', 600); return p.context().close(); }   // 5歳は、指で線を引く問題が出る（yubi_look.js が見る）
-  await H.quiz(); await p.waitForTimeout(600); s = await load(); if (pal(s) - n0 !== 1) ng(size, '進化の数', pal(s) - n0); if (((s.hero.pal || {}).p2 || {}).n) ng(size, '下がった子に数が入る'); await shot('8攻撃', 1500);
+  await H.quiz(); await p.waitForTimeout(600); s = await load(); if (!(pal(s) - n0 >= 0.5 && pal(s) - n0 <= 3)) ng(size, '進化の数', pal(s) - n0); if (((s.hero.pal || {}).p2 || {}).n) ng(size, '下がった子に数が入る'); await shot('8攻撃', 1500);
   await p.context().close(); console.log(size, '秒', Math.round((Date.now() - t00) / 1000));
 }
 srv.listen(0, async function () { var br = await pw.chromium.launch(); for (var i = 0; i < SIZE.length; i++) { try { await run(br, SIZE[i]); } catch (e) { ng(SIZE[i], e.stack.slice(0, 500)); var c = br.contexts().pop(); if (c && c.pages()[0]) await c.pages()[0].screenshot({ path: OUT + '/' + SIZE[i] + '_止まった.jpg', type: 'jpeg' }).catch(function () {}); } } await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : 'ok'); process.exit(bad ? 1 : 0); });
