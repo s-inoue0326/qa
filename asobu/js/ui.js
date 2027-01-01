@@ -2641,8 +2641,9 @@
   }
   function found(by) { Sound.play('get'); return talk(by === 'drop' ? A.story.eggDrop : A.story.egg, eggTop()); }
   // 絵の動きが おわってから ボタンを出す
+  function kn(h) { return s.small ? Ruby.kana(h) : h; }   // 小さい子には かなだけで出す
   function stage(html, txt, btns, play) {
-    var p = ask('<div class="stg2">' + html + '</div><div class="stx">' + txt + '</div>', btns, 'nw'), o = $$('.ov', document.body).pop(); o.classList.add('wt2');
+    var p = ask('<div class="stg2">' + html + '</div><div class="stx">' + kn(txt) + '</div>', btns.map(kn), 'nw'), o = $$('.ov', document.body).pop(); o.classList.add('wt2');
     play(o).then(function () { o.classList.remove('wt2'); }); return p;
   }
   async function hatch(id) {
@@ -2963,9 +2964,9 @@
       if (cells.length < need) return nudge('.slots'); if (fin) return; fin = true; if (id && !C.build(s, id, cells)) { fin = false; return; } halfPut(id); delete s.live;   // できた物が、読み直した時に「途中」へ戻らないように、2つとも同じ保存の前に消す
       var gain = C.planDone(s, miss, need, today(), !id), was = '<div class="same">設計図と同じ！' + (gain ? ' ' + coins('＋' + gain) : '') + '</div>'; log(id ? 'home' : 'job', id || 'see'); await save();
       if (!id) { put(); Sound.play('win'); $('.hm').src = a.joy; T.anim(cv, [{ transform: 'none' }, { transform: 'scale(1.04)' }, { transform: 'none' }], 500); var again = await ask(was, ['もう1つ', 'もどる']); if (again || !await maniau()) return field(); return building(null, null, draft()); }
-      show('<div class="scr title px" style="background-image:url(' + scenery() + ')"><h1 style="font-size:clamp(30px,7vw,60px)">' + esc(C.nameOf(s, id)) + 'が<br>仲間になった！</h1>' + was + '<div class="cast" style="image-rendering:auto"><canvas class="hs"></canvas><img src="' + a.joy + '" alt="" class="fl" style="width:44%"></div><div class="row c"><button class="go" id="tg">連れて行く</button><button id="nm">名前をつける</button><button id="lt">もどる</button></div></div>');
+      show('<div class="scr title px" style="background-image:url(' + scenery() + ')"><h1 style="font-size:clamp(30px,7vw,60px)">' + kn(esc(C.nameOf(s, id)) + 'が<br>仲間になった！') + '</h1>' + kn(was) + '<div class="cast" style="image-rendering:auto"><canvas class="hs"></canvas><img src="' + a.joy + '" alt="" class="fl" style="width:44%"></div><div class="row c"><button class="go" id="tg">' + kn('連れて行く') + '</button><button id="nm">' + kn('名前をつける') + '</button><button id="lt">もどる</button></div></div>');
       Pixel.home($('canvas'), cells, t, true); Sound.play('friend'); T.anim($('.cast img'), [0, -12, 0, -12, 0].map(function (v) { return { transform: 'translateY(' + v + '%) scaleX(-1)' }; }), 1100);
-      on('#tg', function () { s.friend = id; save(); island(n); }); on('#lt', function () { island(n); }); on('#nm', async function () { await rename(id); $('h1').innerHTML = esc(C.nameOf(s, id)) + 'が<br>仲間になった！'; });
+      on('#tg', function () { s.friend = id; save(); island(n); }); on('#lt', function () { island(n); }); on('#nm', async function () { await rename(id); $('h1').innerHTML = kn(esc(C.nameOf(s, id)) + 'が<br>仲間になった！'); });
     });
   }
 
