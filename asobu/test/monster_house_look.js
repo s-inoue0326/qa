@@ -28,11 +28,13 @@ async function run(browser, width, height) {
   await p.addInitScript(({ town, ids, price }) => {
     window.POWER = window.TANE = 380; window.TOWN = town; window.POOL = 0;
     window.SEEN = { dk_town: 1, dk_hit: 1, dk_mhVisit: 1, dk_gather: 1 };
-    window.REC = null; window.FAIL = 0; window.FRIENDS = ids.slice(); window.PAID = 0;
+    window.REC = null; window.LATE = 0; window.HELD = null; window.FRIENDS = ids.slice(); window.PAID = 0;
     // 計算は本編と同じ決まり。本編そのものは monster_house.js が見る
     window.HOUSE = {
       read: () => window.REC, total: used => used + window.POOL,
-      buy: async () => { if (window.REC || window.POOL < price) return null; if (window.FAIL) { window.FAIL--; return { ng: 1 }; } window.POOL -= price; window.PAID++; window.REC = { use: price, pal: [] }; return { take: price }; },
+      wait: () => window.HELD,
+      buy: () => { if (window.REC || window.POOL < price) return null; window.POOL -= price; window.PAID++; window.REC = { use: price, pal: [] };
+        const p = new Promise(f => { if (window.LATE) { window.LATE = 0; window.GO = () => f(true); } else f(true); }).then(ok => { window.HELD = null; return ok; }); return window.HELD = p; },
       next: () => window.REC && window.REC.pal.length < 5 && window.FRIENDS.find(id => !window.REC.pal.includes(id)) || null,
       join: () => { const id = window.HOUSE.next(); if (id) window.REC.pal.push(id); return id; },
       art: id => ({ idle: '../img/kid/' + id + '_1_idle.webp', joy: '../img/kid/' + id + '_1_joy.webp', flip: true })
@@ -95,11 +97,12 @@ async function run(browser, width, height) {
   assert.equal(await p.evaluate(() => window.PAID), 0);
   await button('no').click();
   assert.deepEqual(await p.evaluate(() => [window.PAID, window.POOL]), [0, price + 300]);
-  // 保存できない時：減らず、もう一度できる
-  await p.evaluate(() => { window.FAIL = 1; }); await open(); await button('yes').click();
-  await p.waitForFunction(() => /へっていないよ/.test(document.querySelector('.tc-mh-pay p').textContent)); await shot('14_保存できない');
-  assert.deepEqual(await p.evaluate(() => [window.PAID, window.POOL, document.querySelector('.tc-mh').dataset.state]), [0, price + 300, 'ready']);
-  await button('no').click();
+  // 保存できたか分からない間（くわしくは monster_house_hozon.js）
+  await p.evaluate(() => { window.LATE = 1; }); await open(); await button('yes').click();
+  await p.waitForSelector('.tc-mh[data-state=wait]'); await shot('14_待っている時');
+  await p.evaluate(() => GO()); await p.waitForSelector('.tc-mh[data-state=grow]');
+  assert.deepEqual(await p.evaluate(() => [window.PAID, window.POOL]), [1, 300]);
+  await p.evaluate(() => { window.PAID = 0; }); await visit(price + 300, null);
   await open();
   await button('yes').click(); await p.waitForSelector('.tc-mh[data-state=grow]');
   assert.deepEqual(await p.evaluate(() => [window.PAID, window.POOL]), [1, 300]);

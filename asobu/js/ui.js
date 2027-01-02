@@ -472,7 +472,7 @@
   // ---- 宿題と冒険 ---- 紙を食べたら、今までの冒険の続き（地図・ダンジョン・戦いの途中）へ出る。地図では、数歩あるくと宿題のモンスターが出て、その戦いの問題が紙の問題になる。全部解くと終わり。宿題のための別の画面は作らない（本人 12-27・12-29「同じゲームに揃えて」）
   // 撮ったばかりの紙（yomikomi.js）は、読み終わるまでの間、その子の段の計算で先に戦い、読めた紙から順に足す
   // told＝電波を待っている紙（知らせ済み）。それだけの時は、宿題が無いのと同じに扱う。HOLD＝ほかの子の記録を直している間
-  var HOLD = 0;
+  var HOLD = 0, MHW = null;   // MHW＝モンスターハウスに払って、保存できたか まだ分からない子（tochi の monsterHouse）
   function mine() { var J = Yomu.job(); return J && !J.all && s && !HOLD && J.w === GameSave.id() && Yomu.list().some(function (p) { return !p.told || p.st !== 'ng'; }) ? J : null; }
   function eaten(J) { var o = s.ow; return !!(o && o.k === 'pk' && !o.end && o.d === today() && J.p.some(function (p) { return p.in && (o.p === p.id || (o.b || []).indexOf(p.id) >= 0); })); }
   // 宿題がまだある（読んでいる途中の紙、判定で止まった紙の知らせも）
@@ -1262,12 +1262,13 @@
       }
       var monsterHouse = {
         read: function () { return s.tochi && s.tochi.mh; },
-        // 端末が8秒 返事をしない時も、できなかった事にする。戻した記録も保存し、遅れて入った「払った記録」を残さない
         buy: function (used) {
-          return C.mhBuy(s, used, function () {
-            return Promise.race([save(), new Promise(function (ok) { setTimeout(function () { ok(false); }, 8000); })]);
-          }).then(function (r) { if (r && r.ng) save(); return r; });
+          if (!C.mhBuy(s, used)) return null;
+          var w = MHW = { s: s, id: GameSave.id() };
+          w.p = C.mhKeep(function () { return HOLD || GameSave.id() !== w.id ? false : save(); }, function () { return w.s === s; }).then(function (ok) { if (MHW === w) MHW = null; return ok; });
+          return w.p;
         },
+        wait: function () { return MHW && MHW.s === s ? MHW.p : null; },   // 払って、まだ保存できたか分からない間だけ。家を出て戻っても続く
         next: function () { return C.mhNext(s); },
         join: function () { return C.mhJoin(s, save); },
         total: function (used) { return C.bricks(s, used); },

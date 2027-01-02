@@ -101,14 +101,14 @@
     var T = o.T, V = o.view, I = o.icons, model = o.model, rule = o.rule, el = o.el, plot = root.TochiMachi.MONSTER_HOUSE;
     var scene = new T.Scene(), camera = new T.PerspectiveCamera(46, 1, 0.1, 140);
     var panel = document.createElement('div'), night = !V.isDay, wasDay = V.isDay;
-    var house, garden, pals, grow, state, time = 0, busy = false, gone = false, moving = false, arrival = 1, pause = 0, wait = 0, LONG = 6.5;
+    var house, garden, pals, grow, state, time = 0, busy = false, gone = false, moving = false, arrival = 1, pause = 0, lock = 0, saving = null, LONG = 6.5;
     var yaw = 0.16, target = yaw, inside = false, zoom = 0, near = 0, drag, voice;
     panel.className = 'tc-mh' + (o.still ? ' still' : '');
     panel.innerHTML = '<header><button data-mh="back">' + I.l + 'まち</button><b>' + plot.n +
       '</b><button data-mh="day"></button></header>' +
       '<div class="tc-mh-stock"><i></i><strong></strong></div><button data-mh="inside"></button>' +
       '<div class="tc-mh-foot"><div class="tc-mh-tip"><i></i><span></span><button data-mh="voice" aria-label="もういちど きく">' + I.yomi + '</button></div>' +
-      '<div class="tc-mh-sign"><div class="tc-mh-need"><i></i><progress></progress><i>' + I.dome + '</i></div><div class="tc-mh-left"></div>' +
+      '<div class="tc-mh-sign"><div class="tc-mh-need"><i></i><progress></progress><i>' + I.dome + '</i></div><div class="tc-mh-wait" hidden></div><div class="tc-mh-left"></div>' +
       '<div class="tc-mh-pals"></div><button data-mh="gather"></button><button data-mh="build"></button></div></div>' +
       '<button data-mh="skip">' + I.skip + 'とばす</button>' +
       '<div class="tc-mh-pay" hidden><div><div class="tc-mh-price"><span><i></i><b>' + rule.price + 'こ</b></span><em>' + I.r + '</em><span><i class="d">' + I.dome + '</i></span></div>' +
@@ -117,6 +117,7 @@
     var back = key('back'), enter = key('inside'), light = key('day'), gather = key('gather'), make = key('build'), skip = key('skip'), yes = key('yes');
     var sign = find('.tc-mh-sign'), stock = find('strong'), hint = find('.tc-mh-tip'), pay = find('.tc-mh-pay'), reader = key('voice');
     [find('.tc-mh-stock i'), find('.tc-mh-need i'), find('.tc-mh-price i')].forEach(function (i) { i.appendChild(o.block()); });
+    for (var w = 0; w < 3; w++) find('.tc-mh-wait').appendChild(o.block());
     reader.hidden = !root.Yomi || !root.Yomi.ok();
     reader.onclick = function () { if (voice) say(voice); };
     function say(words) { if (!reader.hidden) root.Yomi.say(words); }
@@ -130,6 +131,7 @@
       if (words) say(words);
     }
     function lesson() {
+      if (saving) return tell('じゅんびを しているよ。まちで まっていても いいよ。', 'dome');
       var left = rule.price - o.left();
       if (!state) return left > 0 ? tell('ブロックを あと ' + left + 'こ あつめると、モンスターの いえが たつよ！', 'atsu') :
         tell('ブロックが たまったよ！ たてるを おしてね。', 'dome');
@@ -140,13 +142,14 @@
     }
     function update() {
       var n = o.left(), left = Math.max(0, rule.price - n), bar = find('progress'), list = find('.tc-mh-pals');
-      stock.textContent = n;
+      stock.textContent = saving ? '…' : n;
       bar.max = rule.price; bar.value = Math.min(n, rule.price);
-      find('.tc-mh-need').hidden = !!state;
-      find('.tc-mh-left').textContent = state ? 'かんせい！' : left ? 'あと ' + left + 'こ' : 'たてられるよ！';
-      gather.hidden = !!state || !left;
+      find('.tc-mh-need').hidden = !!state || !!saving;
+      find('.tc-mh-wait').hidden = !saving;
+      find('.tc-mh-left').textContent = saving ? 'まってね' : state ? 'かんせい！' : left ? 'あと ' + left + 'こ' : 'たてられるよ！';
+      gather.hidden = !!state || !!saving || !left;
       gather.innerHTML = I.atsu + 'あつめる';
-      make.hidden = !!state || left > 0;
+      make.hidden = !!state || !!saving || left > 0;
       make.innerHTML = I.dome + 'たてる';
       sign.hidden = inside || !!grow;
       skip.hidden = !grow;
@@ -162,7 +165,7 @@
         if (state.pal[i]) { spot.className = 'on'; spot.appendChild(badge(model.art(state.pal[i]).idle)); }
         list.appendChild(spot);
       }
-      panel.dataset.state = grow ? 'grow' : state ? 'done' : left ? 'short' : 'ready';
+      panel.dataset.state = saving ? 'wait' : grow ? 'grow' : state ? 'done' : left ? 'short' : 'ready';
       panel.dataset.pals = state ? state.pal.length : 0;
     }
     function sky() {
@@ -183,7 +186,7 @@
     }
     function build() {
       clear();
-      state = model.read() || null;
+      state = !saving && model.read() || null;
       garden = V.monsterGarden(!!state); scene.add(garden);
       house = state ? V.monsterHouse() : V.monsterGhost(); scene.add(house);
       if (state) people(state.pal);
@@ -267,41 +270,44 @@
     }
     function ask(open) {
       pay.hidden = !open;
-      clearTimeout(wait);
+      clearTimeout(lock);
       if (!open) return;
       var n = o.left();
-      offer('てもち ' + n + ' → ' + (n - rule.price) + 'こ', I.dome + 'たてる', 'ブロックを ' + rule.price + 'こ つかって たてるよ。いい？');
-    }
-    // 続けて押した指で払わないように、出すたびに0.9秒 押せない。前に出した時の待ちは、必ず消してから始める
-    function offer(line, label, voice) {
-      pay.querySelector('p').textContent = line;
-      yes.innerHTML = label;
+      pay.querySelector('p').textContent = 'てもち ' + n + ' → ' + (n - rule.price) + 'こ';
+      // 続けて押した指で払わないように、出すたびに0.9秒 押せない（前に出した時の待ちは、上で消してある）
       yes.disabled = true;
-      clearTimeout(wait);
-      wait = setTimeout(function () { yes.disabled = false; }, 900);
-      say(voice);
+      lock = setTimeout(function () { yes.disabled = false; }, 900);
+      say('ブロックを ' + rule.price + 'こ つかって たてるよ。いい？');
     }
     function can() { return !busy && !grow && pay.hidden; }
-    make.onclick = function () { if (can() && !state && o.left() >= rule.price) { o.snd('tap'); ask(true); } };
+    make.onclick = function () { if (can() && !state && !saving && o.left() >= rule.price) { o.snd('tap'); ask(true); } };
     key('no').onclick = function () { if (!busy) { o.snd('tap'); ask(false); } };
-    // 保存できたのを見てから建て始める。できなければ何も減らさず、同じ窓で「もういちど」
-    yes.onclick = async function () {
+    // 保存できたと分かってから建て始める。ふつうは すぐ。0.6秒で分からなければ、窓を閉じて待つ画面にする
+    yes.onclick = function () {
       if (pay.hidden || yes.disabled || grow || busy) return;
-      busy = true; yes.disabled = key('no').disabled = true; pay.dataset.wait = 1;
-      var result = null;
-      try { result = await o.buy(); } catch (error) { console.error(error); result = { ng: 1 }; }
-      busy = false; key('no').disabled = false; delete pay.dataset.wait;
-      if (gone) return;
-      update();
-      if (result && result.ng) {
-        o.snd('dodge');
-        return offer('ブロックは へっていないよ', I.redo + 'もういちど', 'うまく できなかったよ。ブロックは へっていないよ。もういちど おしてね。');
-      }
-      ask(false);
-      if (result) { target = 0.16; rise(); } else build();
+      var saved = o.buy();
+      if (!saved) { ask(false); return build(); }
+      busy = true; yes.disabled = key('no').disabled = true;
+      var open = function () { busy = false; key('no').disabled = false; if (!gone) ask(false); };
+      var slow = setTimeout(function () { open(); if (!gone) hold(saved); }, 600);
+      saved.then(function (ok) {
+        if (!busy || gone) return;
+        clearTimeout(slow); open();
+        if (ok) { target = 0.16; rise(); } else build();
+      });
     };
+    // 保存できたか まだ分からない間。払い直せず、減ったとも減っていないとも言わない。町へは戻れて、また来ても同じ所から続く
+    function hold(saved) {
+      saving = saved; target = 0.16;
+      build(); lesson();
+      saved.then(function (ok) {
+        if (gone || saving !== saved) return;
+        saving = null;
+        if (ok) rise(); else build();
+      });
+    }
     gather.onclick = async function () {
-      if (!can()) return;
+      if (!can() || saving) return;
       busy = true;
       try { await o.gather(); } catch (error) { console.error(error); } finally { busy = false; }
       if (!gone) { update(); lesson(); }
@@ -332,7 +338,7 @@
     panel.onpointerup = panel.onpointercancel = function () { drag = null; };
     function close() {
       if (gone) return;
-      gone = true; clearTimeout(wait); clear(); V.day(wasDay);
+      gone = true; clearTimeout(lock); clear(); V.day(wasDay);
       panel.remove(); el.classList.remove('tc-mh-open');
     }
     back.onclick = function () {
@@ -354,9 +360,11 @@
       o.renderer.render(scene, camera);
     }
     el.classList.add('tc-mh-open'); el.appendChild(panel);
-    build(); sky();
+    saving = model.wait();
+    if (saving) hold(saving); else build();
+    sky();
     // 建った後に仲間が増えていたら、開いた時に来る
-    lesson();
+    if (!saving) lesson();
     if (state && model.next()) come(2.5);
     step(0);
     return { step: step, close: close };

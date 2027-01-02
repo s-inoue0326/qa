@@ -13,7 +13,7 @@ main bda19edc（?v=247）に合わせてある。元を作ったのは Astra3（
 - 正面の顔は「たまごから こんにちは」
 
 ## 場所
-- 計算 `js/core.js`（C.mhBuy・C.mhNext・C.mhJoin・C.bricks）、数 `data/rules.json` の `machi.monster_house`
+- 計算 `js/core.js`（C.mhBuy・C.mhKeep・C.mhNext・C.mhJoin・C.bricks）、数 `data/rules.json` の `machi.monster_house`
 - 画面 `tochi/monster_house.js`、形 `tochi/view.js` の V.monsterHouse・monsterEgg・monsterRise・monsterGhost、つなぎ `tochi/tochi.js`・`js/ui.js`。説明は `tochi/README.md`
 - 記録は `s.tochi.mh`（use 払った数、pal 引っ越した仲間）。br.b は書きかえない
 - 125問の形の記録は、公開していないので誰にも無い。引っ越しの処理は作っていない
@@ -28,14 +28,18 @@ main bda19edc（?v=247）に合わせてある。元を作ったのは Astra3（
 
 ## Astra3 の1回目（f2382506 に NO-GO）で直した事
 - 高：確認の窓を開き直すと、前の待ちが残って0.9秒より早く払えた → 閉じる時に消し、毎回0.9秒
-- 高：保存の前に建て始めていた → 保存できてから。できない時は減らさず、もう一度できる
+- 高：保存の前に建て始めていた → 保存できてから（2回目で、さらに直した）
 - 中：集める絵（レンガ）と払う絵（金）が別だった → レンガにそろえた
 - 中：飛ぶブロックが手元の数を隠した → 札の右から、先に下へ落とす
 - 中：重い端末で6.5秒が長くなった → 1コマ0.15秒までは同じ長さ
 - 低：動かさない設定でも「たてる」が動いた → 止めた。写真の道具は待ちを90秒にし、押せない時間は撮影の前に見る
 
+## Astra3 の2回目（ab1999d2 に NO-GO、残り1件）で直した事
+- 高：保存の返事が8秒より遅れ、戻す保存も失敗すると、画面は「へっていないよ」なのに記録は支払い済みだった → 時間切れでの取り消しをやめ、保存できたと分かるまで「まってね」で待つ。monster_house_hozon.js で、直す前に同じ事が起き、直した後は起きない事を見た
+- 見つけた物：本編では左上の「ホーム」が「まち」に重なっていた → 右へずらした
+
 ## 公開の前に残っている事
-1. Astra3 の2回目の GO（1行目）
+1. Astra3 の3回目の GO（1行目）
 2. 家の iPad（第6世代）での重さ。まだ見ていない
 3. 本人の「こちらは止まった」
 4. ?v= を上げる（ui.js の V と index.html）。tochi.js は t=62 にしてある。同じ問題は1日2回まで（claude/cand248）と合わせると tochi/index.html の1行がぶつかる。?v= は新しい方、tochi.js は t=62 を残す

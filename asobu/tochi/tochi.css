@@ -342,8 +342,14 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
 .tc .tc-mh [data-mh=skip]{position:absolute;right:calc(var(--r) + var(--mh-pad));bottom:calc(var(--d) + var(--mh-pad))}
 .tc-mh[data-state=grow] .tc-mh-foot{right:calc(var(--r) + var(--mh-pad) + 122px)}
 @keyframes tcMh{50%{transform:scale(1.04)}}
-.tc-mh-pay[data-wait] em svg{animation:tcMh .5s ease-in-out .4s infinite}
-.tc .tc-mh.still :is(button,svg){animation:none}
+/* 保存できたか分からない間：ブロックが順に はねる。上に赤い帯（保存できていません）が出ても、「まち」を隠さない */
+.tc-mh-wait{display:flex;justify-content:center;gap:10px;padding:12px 0 4px}
+.tc .tc-mh-wait canvas{width:44px;height:44px;animation:tcMhW 1.2s ease-in-out infinite}
+.tc-mh-wait canvas:nth-child(2){animation-delay:.2s!important}.tc-mh-wait canvas:nth-child(3){animation-delay:.4s!important}
+@keyframes tcMhW{30%{transform:translateY(-10px)}60%{transform:none}}
+.eb .tc-mh header{left:calc(var(--l) + 76px)}   /* 左上に いつも出る「ホーム」（index.html の #end）の右から並べる */
+.bad .tc-mh{--mh-top:calc(62px + var(--t) + var(--mh-pad))}
+.tc .tc-mh.still :is(button,svg,canvas){animation:none}
 .tc-mh-bit{position:absolute;top:0;left:0;pointer-events:none}
 .tc .tc-mh canvas.tc-mh-bit{width:38px;height:38px;filter:drop-shadow(0 2px 3px #87410d99)}
 /* 払う前の確かめ：何こ使うかと、何になるかを絵で見せる */
@@ -360,6 +366,7 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
 @media(max-width:480px){
   .tc .tc-mh button{font-size:15px;padding:3px 7px}
   .tc-mh header b{padding:6px 9px}
+  .eb .tc-mh header b{font-size:13px;padding:7px 6px}
   .tc-mh svg,.tc-mh canvas{width:26px;height:26px}
 }
 @media(max-width:759px) and (min-height:511px),(max-width:539px){

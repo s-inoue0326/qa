@@ -1081,11 +1081,11 @@
         still: opt.still, seen: opt.seen, learned: learned, snd: snd, gather: gather,
         left: function () { return W.rest(); },
         block: function () { return copy(C.BY[10].id); },   // 「あつめる」で もらう絵（gather の prize）と同じ。金のブロックは別の材料
-        buy: async function () {
+        buy: function () {
           if (dead || !plaza) return null;
-          var result = await model.buy(W.used());
-          if (!dead) RULE.pool = model.total(W.used());
-          return result;
+          var saved = model.buy(W.used());
+          RULE.pool = model.total(W.used());
+          return saved;
         },
         leave: function () {
           plaza = null; busy = false; handT = 4; need = 2; spotT = null;
@@ -1598,7 +1598,7 @@
         if (opt.town.monsterHouse && opt.toi) {
           if (!domePicture) domePicture = renderModel(V.monsterHouse(), 14, 10, 6, 136);
           var short = TM.rule.monster_house.price - W.rest();
-          var next = opt.town.monsterHouse.read() ? 'みにいく' : short > 0 ? 'あと' + short + 'こ' : 'たてられるよ';
+          var next = opt.town.monsterHouse.wait() ? 'まってね' : opt.town.monsterHouse.read() ? 'みにいく' : short > 0 ? 'あと' + short + 'こ' : 'たてられるよ';
           var go = button(shelf, domePicture, next, toPlaza);
           go.dataset.monhouse = '1';
           domePicture.insertAdjacentHTML('afterend', '<b>モンスターハウス</b>');

@@ -261,18 +261,26 @@
       if (q && q.n == null && Number.isSafeInteger(q.to) && q.to >= 0) brickHeru(t, used, t.br.b + earned, use);
       return Math.max(used, t.br.b + earned - use);
     };
-    // モンスターハウス（町の広場）。rules.json の price こを一度だけ払うと建つ。足りない間は何も引かない。
-    // save は「保存できたら true」の約束を返す物。保存できてから { take } を返し、だめなら払う前に戻して { ng: 1 }（何も減らない。もう一度できる）。
-    // 待っている間の2回目と、もう建っている時・足りない時は null（二重に引かない）。建てる演出は { take } の後に始める。
-    C.mhBuy = function (s, used, save) {
+    // モンスターハウス（町の広場）。rules.json の price こを一度だけ払う。足りない・もう払っている時は null で、何も変えない。
+    // 払った事は、ここで1回だけ決まり、後で取り消さない（取り消しの保存に失敗すると、画面と記録が食い違うため）。
+    // この後は、どの保存も「払った、家がある」を一緒に書く。保存が入る前に閉じれば、払う前の記録のまま。片方だけが残る事は無い。
+    C.mhBuy = function (s, used) {
       var t = s.tochi = s.tochi || {}, rule = R.machi.monster_house;
-      if (t.mh || !Number.isSafeInteger(used) || used < 0 || C.bricks(s, used) - used < rule.price) return Promise.resolve(null);
-      var h = t.mh = { use: rule.price, pal: [] };
-      return new Promise(function (ok) { ok(save()); }).catch(function (e) { console.error(e); return false; }).then(function (ok) {
-        if (ok === true) return { take: rule.price };
-        if (s.tochi && s.tochi.mh === h) delete s.tochi.mh;
-        return { ng: 1 };
-      });
+      if (t.mh || !Number.isSafeInteger(used) || used < 0 || C.bricks(s, used) - used < rule.price) return null;
+      t.mh = { use: rule.price, pal: [] };
+      return { take: rule.price };
+    };
+    // 払った記録が端末に入ったと分かるまで待つ。返事が遅い時は待ち続け、失敗の返事なら少し後にもう一度 保存する。建て始めるのは true の後。
+    // save は「保存できたら true」の約束。mine が false＝ほかの子の記録に替わった時は、やめて false
+    C.mhKeep = async function (save, mine, ms) {
+      for (;;) {
+        var ok = false;
+        try { ok = await save(); } catch (e) { console.error(e); }
+        if (!mine()) return false;
+        if (ok === true) return true;
+        await new Promise(function (f) { setTimeout(f, ms || 3000); });
+        if (!mine()) return false;
+      }
     };
     // 次に引っ越して来る仲間。いっぱいか、まだ来ていない仲間がいなければ null。仲間の一覧や戦いの編成は変えない
     C.mhNext = function (s) {
