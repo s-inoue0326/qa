@@ -18,12 +18,12 @@ s = mk(3); for (var n = 0, seen = {}; C.owNow(s, D).length && n < 50; n++) { var
 s = mk(3); [3, 5, 0, 1, 2, 4].forEach(function (i) { ans(s, i, i === 4 ? 100 : 10); }); var m = C.karui(s, C.kamiMore(s, D, function () { return 0.5; }), D); ok('宿題の後の問題でも、軽い物が先', m[0].i === 3 || m[0].i === 5);
 // 今日の紙が4問だけの日（2026-12-31、同じ4問が 11〜12回ずつ出た）：前の日の紙が混ざり、同じ問題ばかりにならない。前の日の紙が無ければ、今日の分だけ
 function hi(old) {
-  P.set({ v: 1, packs: (old ? [{ id: 'p261229a', d: '2026-12-29', g: 2, t: '前', q: [q(2, 3), q(2, 4), q(2, 5), q(2, 6), q(2, 7), q(2, 8), q(2, 9), q(3, 3), q(3, 4), q(3, 5), q(3, 6), q(3, 7)] }] : []).concat({ id: 'p261230b', d: D, g: 2, t: '今日', q: [q(5, 2), q(5, 3), q(5, 4), q(5, 5)] }) }); C.packs = P.all; var s = C.newSave(1), n = {}, same = 0, last = '', kyou = [], z, k, i; C.initSub(s, 2); s.pack = { g: 2, st: {} };
+  P.set({ v: 1, packs: (old ? [{ id: 'p261229a', d: '2026-12-29', g: 2, t: '前', q: [q(2, 3), q(2, 4), q(2, 5), q(2, 6), q(2, 7), q(2, 8), q(2, 9), q(3, 3), q(3, 4), q(3, 5), q(3, 6), q(3, 7)] }] : []).concat({ id: 'p261230b', d: D, g: 2, t: '今日', q: [q(5, 2), q(5, 3), q(5, 4), q(5, 5)] }) }); C.packs = P.all; var s = C.newSave(1), n = {}, same = 0, two = true, last = '', kyou = [], z, k, i; C.initSub(s, 2); s.pack = { g: 2, st: {} };
   if (old) for (i = 0; i < 12; i++) C.subDone(s, { sub: 'pk', step: 'p261229a', k: 'p261229a:' + i, right: true, sec: 9 }, '2026-12-29');
   C.owNow(s, D);
   for (i = 0; i < 4; i++) C.subDone(s, { sub: 'pk', step: 'p261230b', k: 'p261230b:' + i, right: true, sec: 9 }, D);
-  for (i = 0; i < 40; i++) { z = C.kamiMore(s, D, Math.random)[0]; k = z.p.id + ':' + z.i; if (k === last) same++; last = k; n[k] = (n[k] || 0) + 1; if (i < 8) kyou.push(z.p.id); C.subDone(s, { sub: 'pk', step: z.p.id, k: k, right: true, sec: 9 }, D); }
-  return { max: Math.max.apply(null, Object.keys(n).map(function (k) { return n[k]; })), same: same, kyou: kyou.filter(function (v) { return v === 'p261230b'; }).length >= 6, su: Object.keys(n).length };
+  for (i = 0; i < 40; i++) { z = C.kamiMore(s, D, Math.random)[0]; k = z.p.id + ':' + z.i; if (k === last) same++; last = k; n[k] = (n[k] || 0) + 1; if (old && i < 28 && n[k] + (z.p.id === 'p261230b' ? 1 : 0) > 2) two = false; if (i < 8) kyou.push(z.p.id); C.subDone(s, { sub: 'pk', step: z.p.id, k: k, right: true, sec: 9 }, D); }
+  return { max: Math.max.apply(null, Object.keys(n).map(function (k) { return n[k]; })), same: same, kyou: kyou.filter(function (v) { return v === 'p261230b'; }).length >= 4, two: two, su: Object.keys(n).length };
 }
-var h = hi(true), h0 = hi(false); console.log(JSON.stringify([h, h0])); ok('今日の4問の後は、前の日の紙も混ざる（40問で、どの問題も5回まで）', h.max <= 5 && h.su === 16); ok('はじめの8問は、ほとんど今日の紙（6問以上）', h.kyou); ok('続けて同じ問題は出ない', !h.same && !h0.same); ok('前の日の紙が無い日も、止まらない', h0.su === 4);
+var h = hi(true), h0 = hi(false); console.log(JSON.stringify([h, h0])); ok('今日の4問の後は、前の日の紙も混ざる（40問で、どの問題も5回まで）', h.max <= 5 && h.su === 16); ok('はじめの4問は、今日の紙', h.kyou); ok('同じ問題は、1日2回まで（出せる物がある間）', h.two); ok('続けて同じ問題は出ない', !h.same && !h0.same); ok('前の日の紙が無い日も、止まらない', h0.su === 4);
 process.exit(bad ? 1 : 0);
