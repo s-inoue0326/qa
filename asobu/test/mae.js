@@ -49,13 +49,13 @@ sv.once('listening', async () => {
         out.like = [bad, Object.keys(seen).length > 300, Pack.like(P, 4, Math.random)];
         C.packs = () => [P]; const v = C.newSave(5); v.hero.grade = 2; v.pack = { g: 2, st: {} }; v.friend = 'p1'; v.friends = ['p1']; v.seen = { intro: 1 }; const D = '2026-12-28', E = '2026-12-29'; C.owEat(v, D, P.id);
         const w0 = v.ow.N, ans = (i, ok, d) => C.quizDone(v, null, 0, { sub: 'pk', step: P.id, k: P.id + ':' + i, right: ok, sec: 5 }, true, d || D); for (let i = 0; i < 5; i++) ans(i, i !== 1); ans(1, false); out.done = [w0, C.owNow(v, D).length, v.ow.ok, v.ow.dr, v.ow.N];
-        ans(0, true); const m = C.kamiMore(v, D, Math.random); out.miss = [m[0].i, m[0].like]; ans(1, false); ans(1, false); out.again = C.kamiMore(v, D, Math.random)[0].like; out.nochange = [C.owNow(v, D).length, v.ow.ok, v.ow.dr, v.ow.N];
+        ans(0, true); out.cap = C.kamiMore(v, D, Math.random).some(q => q.p.id === P.id && q.i === 1 && !q.like); v.kq.c = {}; const m = C.kamiMore(v, D, Math.random); out.miss = [m[0].i, m[0].like]; ans(1, false); ans(1, false); out.again = C.kamiMore(v, D, Math.random)[0].like; out.nochange = [C.owNow(v, D).length, v.ow.ok, v.ow.dr, v.ow.N];
         for (let q = 0; q < 40; q++) { const a = C.kamiMore(v, D, Math.random)[0], b = v.kq.last; if (a.p.id + ':' + a.i === b) out.same = (out.same || 0) + 1; ans(a.i, true); } out.kp = v.hero.kp.n; out.egg = v.hero.egg && v.hero.egg.all; out.st = Object.keys(v.hero.st).includes('0') || Object.keys(v.hero.st).includes('undefined');
         out.why = [C.door(v).why, C.door(v).left]; for (let z = 0; z < 4; z++) for (let i = 0; i < 5; i++) ans(i, true, '2027-01-0' + (z + 1)); out.pass = [v.hero.pass === v.hero.won, C.T.passed(v.hero)];
         const B = C.startBattle(v, 0, C.boss ? C.boss(v) : R0(C), false); B.lamp = { ok: 0, asked: 0, need: 3, max: 12 }; C.quizDone(v, B, 0, { sub: 'pk', step: P.id, k: P.id + ':0', right: true, sec: 5 }, false, E); C.subFight(v, B, { sub: 'pk', step: P.id, k: P.id + ':2', right: false, sec: 5 }, E); out.lamp = [B.lamp.ok, B.lamp.asked, B.ask]; return out;
         function R0() { return 'e01'; }
       });
-      is('類題：正しい・形がそろう・いろいろ出る。式でない物は作らない', o.like, [0, true, null]); is('宿題5問（1問は2回まちがい）で終わる', o.done, [5, 0, 4, 1, 5]); is('終わった後は、まちがえた問題から', o.miss, [1, false]); is('1日2回出したら、類題へ', o.again, true);
+      is('類題：正しい・形がそろう・いろいろ出る。式でない物は作らない', o.like, [0, true, null]); is('宿題5問（1問は2回まちがい）で終わる', o.done, [5, 0, 4, 1, 5]); is('同じ問題は1日2回まで', o.cap, false); is('終わった後は、まちがえた問題から', o.miss, [1, false]); is('1日2回出したら、類題へ', o.again, true);
       is('終わった後の分は、宿題の数に入れない', o.nochange, [0, 4, 1, 5]); is('同じ問題を続けて出さない', o.same || 0, 0); is('扉に数えるのは、同じ問題は1日1回', o.kp, 4); is('たまごも進む', o.egg > 40, true); is('段の記録をよごさない', o.st, false); is('扉の案内', o.why, ['kami', 16]); is('20問で扉が開く', o.pass, [true, true]); is('ボスのランプがつく', o.lamp, [1, 2, 2]);
     }),
     part('レース', SCH + RD, [PK], async (p, X) => {
