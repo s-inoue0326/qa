@@ -517,7 +517,7 @@ var festiveTown;
   ck('r7 15種の目印は投影した長い辺が25px以上。3レベル×4方向・飾りの有無', measured === 324 && shortest >= 25, [measured,shortest.toFixed(2)]);
   ck('r7 目印の面と冬・いつもの飾りは重ならない', clear);
   ck('r7 目印と入口の看板は9×9内、目印は見本の画角内、記念4種を含む', fits && boards);
-  function bench(list, dan, love, detail, decorated, sameKind) {
+  function bench(list, dan, love, detail, decorated, sameKind, house) {
     var camera = { position: {} }, times = [], max = 0;
     var groups = list.map(function (l, i) {
       var k = sameKind || (l.special || decorated ? l.k : M.KIND[i % 17].k);
@@ -530,10 +530,12 @@ var festiveTown;
       g.position.set(l.x, 0, l.z);
       return g;
     });
+    // 本番は画面を切り替える。負荷試験では5段目と仲間5体を常に描く条件も測る。
+    var candidates = house ? groups.concat([{ tris: house.tris + 10 }]) : groups;
     for (var x = -38; x <= 38; x++) for (var z = -38; z <= 38; z++) {
-      var count = 0, start = performance.now();
+      var count = house ? house.tris + 10 : 0, start = performance.now();
       camera.position.x = x; camera.position.z = z;
-      if (!detail) v.townDetail(groups, camera.position);
+      if (!detail) v.townDetail(candidates, camera.position);
       groups.forEach(function (g) {
         g.children.forEach(function (m) {
           if (!m.visible) return;
@@ -571,6 +573,10 @@ var festiveTown;
       ck((n === 45 ? '仮配置' : '実配置') + n + '棟・レベル1と3', high.max < base.max * 1.1, JSON.stringify([one, high]));
     });
   });
+  var dome = v.monsterHouse(5);
+  var combined = bench(slots.slice(0,30),3,3,false,null,null,dome);
+  ck('30軒レベル3＋モンスターハウス5段目と仲間5体を同時に描く場合', combined.max <= 18000, combined.max);
+  v.unlot(dome);
   var repeated = {};
   M.KIND.forEach(function (kind) {
     var total = bench(slots.slice(0,30),3,3,false,null,kind.k).max;

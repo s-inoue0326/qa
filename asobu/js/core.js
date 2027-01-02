@@ -248,8 +248,55 @@
     };
     // 外の世界（tochi/soto.js）。勝った時の材料、宝箱、その土地に見えているモンスター（出る子は W.pick。見るだけなので記録は変えない）、戦うマスの番号
     function sotoPut(s, z, n) { s.zai = s.zai || {}; s.zai[z.k] = (s.zai[z.k] || 0) + n; return { k: z.k, n: n, name: z.name }; }
-    // 自分の家のブロック。はじめて来た時に、もう置いてある分＋start こ。あとは家で解いた1回目の正解1つで per こ ふえる（へらない）。「何こ いる？」に当てた時も同じ per こ
-    C.bricks = function (s, used) { var t = s.tochi = s.tochi || {}, B = R.zai.brick; if (!t.br) t.br = { b: (used || 0) + B.start, t: C.ieTane(s), s: null, v: 2 }; else if (!t.br.v) brickCut(s, used || 0); if (t.brq && t.brq.n == null) brickHeru(t, used || 0, t.br.b + (t.hako || 0) + Math.max(0, C.ieTane(s) - t.br.t) * B.per); return t.br.b + (t.hako || 0) + Math.max(0, C.ieTane(s) - t.br.t) * B.per; };
+    // br は従来の総数の基準。温室で実際に使った数だけを、残数を読む時に引く。
+    // 遠隔の上限 brq.to は温室分を引いた後の手元に適用する。取り消し用の n に温室分を含めない。
+    C.bricks = function (s, used) {
+      var t = s.tochi = s.tochi || {}, B = R.zai.brick;
+      used = used || 0;
+      if (!t.br) t.br = { b: used + B.start, t: C.ieTane(s), s: null, v: 2 };
+      else if (!t.br.v) brickCut(s, used);
+      var earned = (t.hako || 0) + Math.max(0, C.ieTane(s) - t.br.t) * B.per;
+      var use = t.mh && Number.isSafeInteger(t.mh.use) ? Math.max(0, Math.min(t.mh.use, R.machi.monster_house.limit)) : 0;
+      var q = t.brq;
+      if (q && q.n == null && Number.isSafeInteger(q.to) && q.to >= 0) brickHeru(t, used, t.br.b + earned, use);
+      return Math.max(used, t.br.b + earned - use);
+    };
+    // 出題前に次の看板正解番号を控える。q は全段の通算。日付や問題文は識別に使わない。
+    C.mhTicket = function (s) {
+      var h = s.tochi && s.tochi.mh, rule = R.machi.monster_house;
+      if (h && (h.q >= rule.perStage * rule.stages || h.dan >= rule.stages)) return null;
+      return (s.machiOk || 0) + 1;
+    };
+    C.mhNext = function (s) {
+      var h = s.tochi && s.tochi.mh, pal = h && h.pal || [];
+      return (s.friends || []).find(function (id) { return pal.indexOf(id) < 0; });
+    };
+    // 町の看板の credit からだけ呼ぶ。遅れて届いた同じ番号は、開き直した後も無効。
+    C.mhAnswer = function (s, ticket, used, save) {
+      var h = s.tochi && s.tochi.mh, rule = R.machi.monster_house;
+      if (!Number.isSafeInteger(ticket) || ticket <= 0 || ticket !== s.machiOk ||
+          !Number.isSafeInteger(used) || used < 0 || !C.mhTicket(s)) return null;
+      if (!h) h = { at: 'monster_house', dan: 0, q: 0, use: 0, pal: [], last: 0 };
+      if (ticket <= h.last || !Number.isSafeInteger(h.q) || h.q < 0 ||
+          !Number.isSafeInteger(h.use) || h.use < 0 || h.use > rule.limit) return null;
+      var take = Math.min(rule.perAnswer, C.bricks(s, used) - used, rule.limit - h.use);
+      var join = null;
+      h.stack = (h.stack || 0) + take;
+      h.last = ticket;
+      h.use += take;
+      h.dan = Math.floor(++h.q / rule.perStage);
+      if (h.q % rule.perStage === 0) {
+        h.stack = 0;
+        var pal = h.pal || (h.pal = []);
+        if (pal.length < h.dan) join = C.mhNext(s);
+        if (join) pal.push(join);
+      }
+      s.tochi.mh = h;
+      save();
+      var result = { take: take, dan: h.dan, q: h.q };
+      if (join) result.join = join;
+      return result;
+    };
     C.hako = function (s, m) { var t = s.tochi = s.tochi || {}, n = m || R.aida.give; t.hako = (t.hako || 0) + n; return n; };   // 仲間が運んで来た宝箱（js/aida.js）の中身。家のブロックが いつも同じ数だけ ふえる（くじにしない）
     // めずらしい宝箱（js/mezura.js）を開けた：コインと経験値。経験値は T.gain を通す（きょうだいを追い越さない決まりも そのまま効く）。数は rules.json の mezura。ブロックは出さない（本人 2027-01-01）
     C.mezu = function (s, X, kind, half) { var n = X.nakami(kind, half, R.tiers.m.coin * C.coinMul(s.hero.lv)); s.coin += n.coin; T.gain(s.hero, n.exp); return n; };
@@ -261,7 +308,12 @@
       if ((t.eo || 0) <= e.l.length) r.b -= Math.max(0, Math.min(B.old, left) - B.start);
     }
     // 遠隔で届いた「使っていない分を、この数まで減らす」（enkaku.js の q）。1回だけ。n＝引いた数（もどす時に足す）、b＝引く前の数の控え
-    function brickHeru(t, used, all) { var q = t.brq; q.b = t.br.b; q.n = Math.max(0, all - used - q.to); t.br.b -= q.n; }
+    function brickHeru(t, used, all, use) {
+      var q = t.brq;
+      q.b = t.br.b;
+      q.n = Math.max(0, all - used - use - q.to);
+      t.br.b -= q.n;
+    }
     // 「ブロックには数がある」と はじめに1回だけ知らせる（使い放題だった子が、急に減ったと驚かないように）
     C.brickHi = function (s) { var r = s.tochi.br; if (r.hi) return false; r.hi = 1; return true; };
     C.brickUp = function (s) { var r = s.tochi.br, n = C.ieTane(s), u = r.s == null ? 0 : Math.max(0, n - r.s) * R.zai.brick.per; r.s = n; return u; };   // 前に来た時から ふえた数
