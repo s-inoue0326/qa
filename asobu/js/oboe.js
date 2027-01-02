@@ -26,6 +26,13 @@
       });
       if (D.weak.length) { var w = '今、多めに練習している計算：' + D.weak.join('、'), wh = P.high(w, IW, 30); await P.put(wh + 10, function (y) { P.text(w, L, y + 6, IW, 30); }); }
     }
+    if ((D.nig || []).length) {   // 1回目に まちがえた物と、いまの段
+      await P.head('まちがえた所と、いま', '1回目に まちがえた物は、日をあけて3回できるまで、受ける番に出ます。', 200);
+      for (var z of D.nig) await P.put(54, function (y) {
+        P.text({ kn: 'ひらがな', kt: 'ことば', ku: '九九' }[z.ty], L, y + 6, IW * 0.14, 25, { c: K.SUB }); P.text(z.n, L + IW * 0.15, y + 3, IW * 0.38, 30, { b: 1, noruby: true }); for (var i = 0; i < 3; i++) { P.g.beginPath(); P.g.arc(L + IW * 0.55 + i * 46, y + 27, 14, 0, 7); P.g.lineWidth = 3; P.g.strokeStyle = DARK; P.g.fillStyle = i < z.b ? DARK : '#fff'; P.g.fill(); P.g.stroke(); }
+        P.text(top(z) ? '★ マスター' : z.b > 0 ? 'あと' + (3 - z.b) + '回' : '練習中', L + IW * 0.66, y + 4, IW * 0.16, 27, { b: top(z), c: top(z) ? K.GO : DARK }); P.text('まちがい ' + z.m + '回', L + IW * 0.82, y + 6, IW * 0.18, 25, { al: 'r', c: K.SUB }); P.line(L, y + 52, L + IW, y + 52, '#e2d8c5');
+      });
+    }
     for (var g of D.kj) { await P.head(g.g + '年生で習う漢字', 'マスター ' + g.top + '字／' + g.of + '字', 200); await grid(P, g.l, 20); }
     if (D.kn.length) { await P.head('ひらがな', 'マスター ' + D.knTop + '字／' + D.kn.length + '字', 200); await grid(P, D.kn, 15); }
   }

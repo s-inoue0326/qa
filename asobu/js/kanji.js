@@ -132,6 +132,12 @@
   }
   // どこが くずれたか（いちばん直すと良くなる1つだけ）。判定（judge）の点は変えない。画面に出す言葉は write.js の TIP
   // → null か { t, i: お手本の何画目か（0〜。全体のことなら -1）, d: 動かす向き 'u'|'d'|'l'|'r' }。t：small 小さい／less 線が足りない／more 線が多い／short 短い／long 長い／pos 場所／tilt 向き／form 曲がり方／order 書き順（ord を渡したときだけ）
+  // 左右が反対の字（鏡の字）か（本人 2027-01-02「くを反対に書く」）。お手本を左右反対にした形の方が、線の場所も形も はっきり近い時だけ true。反対でも あまり変わらない字（す・ふ・ま・り）は いつも false
+  var MIR = { self: 15, d: 0.75, like: 0.05 };
+  function kagami(tpl, ink) {
+    ink = clean(tpl, ink); if (ink.length !== tpl.length) return false; var T = prep(tpl), M = T.M = T.M || prep(tpl.map(function (l) { return l.map(function (p) { return [109 - p[0], p[1]]; }); })); if (gap(T.R, M.R).d < MIR.self) return false;
+    var U = ready(ink), F = shape(U); return gap(M.R, U).d < gap(T.R, U).d * MIR.d && like(F, M.F) > like(F, T.F) + MIR.like;
+  }
   function look(tpl, ink, ord) {
     ink = clean(tpl, ink); if (!ink.length) return null; var n = tpl.length, box = function (ls) { var x = [], y = []; ls.forEach(function (l) { l.forEach(function (p) { x.push(p[0]); y.push(p[1]); }); }); return Math.max(Math.max.apply(null, x) - Math.min.apply(null, x), Math.max.apply(null, y) - Math.min.apply(null, y)); };
     if (box(ink) < box(tpl) * 0.45) return { t: 'small', i: -1 };
@@ -156,6 +162,6 @@
   function load(J) { var r = {}; Object.keys(J.list).forEach(function (k) { var x = J.list[k], m = /^(.*)\[(.+)\](.*)$/.exec(x[1]); r[k] = { k: k, g: x[0], pre: m[1], yomi: m[2], post: m[3], s: x[2].map(unpack) }; }); return r; }
   // 2〜3文字の言葉（data/words.json）。漢字は J、送り仮名は KN（kana() の ch）にある物だけ。g＝いちばん上の学年、x＝字ごとの線（ひらがなは kn: 1、all はくらべる相手）、h＝漢字だけの並び
   function words(W, J, KN) { KN = KN || {}; var ka = Object.keys(KN).map(function (c) { return KN[c].s; }), one = function (c) { return J[c] || { k: c, s: KN[c].s, kn: 1, all: ka }; }; return W.list.filter(function (w) { return w[0].split('').every(function (c) { return J[c] || KN[c]; }); }).map(function (w) { var m = /^(.*)\[(.+)\](.*)$/.exec(w[1]), h = w[0].split('').filter(function (c) { return J[c]; }); return { w: w[0], h: h, x: w[0].split('').map(one), g: Math.max.apply(null, h.map(function (c) { return J[c].g; })), pre: m[1], yomi: m[2], post: m[3] }; }); }
-  var api = { load: load, words: words, kana: kana, order: order, jun: jun, judge: judge, look: look, pack: pack, unpack: unpack, LIM: LIM, even: even, _: { gap: gap, ready: ready, clean: clean } };
+  var api = { load: load, words: words, kana: kana, order: order, jun: jun, judge: judge, look: look, kagami: kagami, pack: pack, unpack: unpack, LIM: LIM, even: even, _: { gap: gap, ready: ready, clean: clean } };
   if (typeof module !== 'undefined') module.exports = api; else root.Kanji = api;
 })(typeof window !== 'undefined' ? window : this);

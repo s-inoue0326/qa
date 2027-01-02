@@ -1,5 +1,11 @@
 // 点検用：地図を歩いて敵に会い、ふだんの戦いを自動で進める（pack_play.js・taiyo_look.js・yomu_play.js・bouken.js から使う）
 //   ans(問い, 選べる物)＝選ぶ答え。戻り値＝分かっていることの記録
+// にがての復習（fuku.js：ことば・九九）は、どの点検でも 正しい答えを入れて進む。問いの一覧（L.q）には入れない
+var KY = require('../js/kyouka.js'), KT = null, sp = function (v) { return KY.plain(v).replace(/\s/g, ''); };
+function nig(c) {
+  if (!KT) { KT = []; ['kk01', 'kk02'].forEach(function (id) { for (var i = 0, x; (x = KY.again(id, id + ':' + i, Math.random)); i++) KT.push(x); }); } var z = sp(c.qz), m = /^([2-9])×([2-9])は/.exec(z); if (m && /ふくしゅう|もう一度/.test(c.hd)) return String(m[1] * m[2]);
+  var x = KT.filter(function (v) { return z.indexOf(sp(v.q)) === 0 && c.l.indexOf(v.a) >= 0; })[0]; return x ? x.a : '';
+}
 module.exports = function (p, ans) {
   var K = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'], i = 0, L = { q: [], nobt: 0, write: 0, foes: 0, wide: 0 }, inB = false;
   var see = function () { return p.evaluate(function () {
@@ -32,7 +38,7 @@ module.exports = function (p, ans) {
       else if (c.n) await p.locator('.cmd [data-n]').first().click({ timeout: 700 }).catch(function () {});
       else if (c.h) await p.click('.cmd [data-h]', { timeout: 700 }).catch(function () {});
       else if (c.b) await p.locator('.cmd [data-b]:not([disabled])').first().click({ timeout: 700 }).catch(function () {});
-      else if (c.q) { if (c.ar && !c.bt) L.nobt++; var a = ans(c.qz, c.l, c); L.q.push(c.qz); await p.waitForTimeout(Math.min(2600, 700 + c.qz.length * 60)); if (c.ky) await L.key(a); else await p.locator('.cmd [data-q="' + a + '"]:not([disabled])').first().click({ timeout: 700 }).catch(function () {}); await p.waitForTimeout(150); }
+      else if (c.q) { if (c.ar && !c.bt) L.nobt++; var fk = nig(c), a = fk || ans(c.qz, c.l, c); if (!fk) L.q.push(c.qz); await p.waitForTimeout(Math.min(2600, 700 + c.qz.length * 60)); if (c.ky) await L.key(a); else await p.locator('.cmd [data-q="' + a + '"]:not([disabled])').first().click({ timeout: 700 }).catch(function () {}); await p.waitForTimeout(150); }
       else if (c.ar) await p.locator('.arena').click({ position: { x: 150, y: 150 }, timeout: 700 }).catch(function () {});   // 演出を早送り
       else if (c.fd) { var k = K[i++ % 4]; await p.keyboard.down(k); await p.waitForTimeout(400); await p.keyboard.up(k); }
       await p.waitForTimeout(60);

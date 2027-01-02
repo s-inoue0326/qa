@@ -64,4 +64,26 @@ C.packDone(s, { k: 'p270101a:0', step: 'p270101a', sub: 'pk', right: true, sec: 
     nw = Math.max(nw, Object.keys(s.hero.kan || {}).length - n0); mx = Math.max(mx, n); }
   var S = C.fk.sheet(s, KAN, KW, day(59)); is(v[0] + '年 1日の新しい漢字は3字まで・復習は上限まで', [nw <= R.fuku.fresh, v[2] < R.fuku.day ? mx <= v[2] : mx === R.fuku.day], [true, true]); is('  学年より上の漢字は出ない', Object.keys(s.hero.kan).every(function (k) { return KAN[k].g <= v[0]; }), true); console.log('  1日' + v[2] + '回・書ける割合' + v[1] + '：60日で 漢字マスター' + S.kjTop + '字、途中' + S.kjGo + '字、ひらがな' + S.knTop + '字、計算' + S.maTop, JSON.stringify(cnt));
 });
+// ---- にがて（1回目のまちがいを残して、日をあけて くり返す） ----
+var Quiz = require('../js/quiz.js'), KY = require('../js/kyouka.js'), no_ = [], op = function (d, x) { return Object.assign({ KAN: KAN, WORDS: WORDS, KW: KW, packs: [], Pack: {}, Q: KY, Quiz: Quiz, day: day(d), rand: Math.random }, x); }, nn = function (k) { var p = s.nig[k]; return [p.b, p.due - due0(0), p.m, p.n]; };
+s = kid(3); is('ほかの学年には 出さない', [C.fk.nigNext(s, 'kt', op(0)), C.fk.nigNext(s, 'ku', op(0))], [null, null]);
+s = kid(2); var n1 = C.fk.nigNext(s, 'kt', op(0)); is('はじめは「は・を・へ」', [n1.nig.step, n1.nig.t, n1.nig.x.c.length], ['kk02', 'わたし「は」 一年生です', 4]);
+C.nigDone(s, n1.nig, { right: true, sec: 5 }, day(0)); is('1回目で合えば あと1回・2週間後', nn(n1.nig.k), [2, 14, 0, 1]);
+C.fk.nigMiss(s, 'kk01:5', 'おねえさん', day(0)); C.nigDone(s, { k: 'kk01:5', t: 'おねえさん' }, { right: false, sec: 5 }, day(0)); is('まちがいは1回と数え、次の日', nn('kk01:5'), [0, 1, 1, 1]);
+is('次の日に まちがえた物が先', C.fk.nigNext(s, 'kt', op(1)).nig.k, 'kk01:5'); [[1, 1, 4], [4, 2, 18], [18, 3, 78]].forEach(function (v) { C.nigDone(s, { k: 'kk01:5' }, { right: true, sec: 5 }, day(v[0])); is(v[0] + '日目に合った', nn('kk01:5').slice(0, 2), [v[1], v[2]]); });
+C.nigDone(s, { k: 'kk01:5' }, { right: true, sec: 5 }, day(18)); is('同じ日に2回 合っても 1回分', nn('kk01:5')[0], 3);
+is('九九を見つける', [['6 × 4 は？', '24'], ['しきは？', '6×4＝24'], ['1さらに いちごが 3こ、おさらは 5まい。ぜんぶで 何こ？', '15こ'], ['17 × 6 は？', '102'], ['3こと 5こ。ぜんぶで 何こ？', '8こ'], ['12こ。6こ もらうと ぜんぶで？', '18こ']].map(function (v) { return C.fk.kuOf(v[0], v[1]); }), ['6x4', '6x4', '3x5', '', '', '']);
+is('道場が まだなら 九九は出ない', C.fk.nigNext(s, 'ku', op(0)), null); s.dj = { st: { 1: 1, 2: 1 }, g: { d: day(0), k: { '2×2': 1, '2×3': 1, '2×4': 1, '2×5': 1, '2×6': 1, '2×7': 1, '2×8': 1 } } }; is('道場で今日 答えた式は出さない', C.fk.nigNext(s, 'ku', op(0)).nig.k, '2x9');
+C.fk.nigMiss(s, '6x4', C.fk.kuku('6x4'), day(0)); var n2 = C.fk.nigNext(s, 'ku', op(1)).nig; is('まちがえた式が先', [n2.k, n2.t, n2.x.a, n2.x.q], ['6x4', '6×4＝24', '24', '6 × 4 は？']);
+// 新しい問題は1日 fresh 問まで・1日 day 問まで・にがてを先に
+s = kid(2); C.setKana(s, 1); s.dj = { st: { 2: 1 } }; var cnt = {}; for (var z = 0; z < 20; z++) { var f = C.fk.next(s, op(0)); if (!f) break; cnt[f.t] = (cnt[f.t] || 0) + 1; C.fk.did(s, day(0), f.t, !!f.nw); if (f.nig) C.nigDone(s, f.nig, { right: true, sec: 5 }, day(0)); else if (f.wd) C.kanaDone(s, { g: 'ok', sec: 5, list: f.wd.list.filter(function (v) { return !v.given; }).map(function (v) { return { k: v.x.k, g: 'ok', first: v.first }; }) }, day(0)); } is('1日の数', [z, cnt.kt, cnt.ku, cnt.kn >= 4], [12, 2, 2, true]);
+is('手書きだけの時は出さない', ['kt', 'ku'].map(function (t) { s.fk.n = { kt: 1, ku: 2 }[t]; return C.fk.next(s, op(1, { te: 1 })).t; }).every(function (t) { return t === 'kn' || t === 'kj'; }), true);
+// ひらがな：読める字は数える。外れた字は、次の日に その1字だけ
+s = kid(2); C.setKana(s, 1); s.hero.kana = { く: { b: 0, due: due0(0), n: 3, day: day(-1), k: 1 }, つ: { b: 0, due: due0(0), n: 3, day: day(-1), k: 1 } }; C.kanaDone(s, { g: 'ok', sec: 5, list: [{ k: 'つ', g: 'ok', raw: 'rough' }, { k: 'く', g: 'rough', raw: 'miss', miss: true, peek: true }] }, day(0)); is('形がくずれても読めれば1回・外れたら残す', [s.hero.kana.つ.b, s.hero.kana.く.b, s.hero.kana.く.m, s.hero.kana.く.ng], [1, 0, 1, 2]);
+var w1 = C.kanaWord(s, KW, day(1), true), pen = w1.list.filter(function (v) { return !v.given; }); is('次の日は 言葉の中の「く」だけ書く', [pen.length > 0, pen.every(function (v) { return v.x.k === 'く' && !v.first && !v.cue; }), w1.word.length > 1], [true, true, true]); C.kanaDone(s, { g: 'ok', sec: 5, list: pen.map(function () { return { k: 'く', g: 'ok' }; }) }, day(1)); is('1字で書けたら 次は言葉ぜんぶ', [s.hero.kana.く.b, s.hero.kana.く.ng < 2], [1, true]);
+// 前の記録から
+s = kid(2); s.hero.kana = { く: { b: 0, due: due0(0), n: 2 } }; var D0 = {}; D0[day(-3)] = [{ b: 'kk', st: 'kk01', k: 'kk01:3', q: '「おかあさん」 正しいのは どれ？', a: 'おかあさん', w: ['おかさん'], ok: 1 }, { b: 'kk', st: 'kk01', k: 'x', a: 'がっこう', w: [], ok: 1 }, { b: 'pk', q: 'しきは？', a: '6×4＝24', w: ['6×4＝20'], ok: 1 }, { b: 'kn', l: [{ k: 'く', g: 'rough', ms: 1, pk: 1 }] }]; C.fk.nigSeed(s, D0, KY); C.fk.nigSeed(s, D0, KY);
+is('前のまちがいを1回だけ入れる', [nn('kk01:3'), nn('kk01:0'), nn('6x4'), s.hero.kana.く.m], [[0, -2, 1, 1], [2, 11, 0, 1], [0, -2, 1, 0], 1]); is('表に まちがいが載る', C.fk.sheet(s, KAN, KW, day(0)).nig.map(function (v) { return v.ty + v.n + v.m; }).sort(), ['knく1', 'ktおかあさん1', 'ku6×4＝241']);
+// 左右が反対の字
+var mi = function (k) { return KW.ch[k].s.map(function (l) { return l.map(function (p) { return [109 - p[0], p[1]]; }); }); }; is('反対の字が分かる', 'くきさせろひ'.split('').map(function (k) { return Kanji.kagami(KW.ch[k].s, mi(k)); }), [true, true, true, true, true, true]); is('正しい字を反対と言わない', Object.keys(KW.ch).filter(function (k) { return Kanji.kagami(KW.ch[k].s, KW.ch[k].s); }), []);
 console.log(bad ? 'NG ' + bad + '件' : '全部OK'); process.exit(bad ? 1 : 0);
