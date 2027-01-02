@@ -209,10 +209,11 @@
   function camera() {
     if (CAM) return; var v = $('cvv'), me = CAM = { q: null, n: 0, at: 0, no: Date.now(), last: null }; show('cv', true); futaB(); show('cvk', /^b/.test(SEL)); if (/^b/.test(SEL)) $('cvk').src = COV[SEL]; hud('カメラを 開いているよ'); count();
     me.eye = Cam.hold({ video: v, box: $('cv'),   // 止まったら、自分でつなぎ直す（cam.js）。2回目からは、小さめの映像で頼む（古い iPad のため）
-      get: function (n) { return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: n > 1 || small() ? 1920 : 3840 }, height: { ideal: n > 1 || small() ? 1080 : 2160 } } }); },
+      get: function (n) { return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: n || small() ? 1920 : 3840 }, height: { ideal: n || small() ? 1080 : 2160 } } }); },
       ok: function () { if (CAM !== me) return; me.q = null; me.n = 0; me.l = null; me.no = Date.now(); hud(ask1()); count(); if (!me.tm) me.tm = setInterval(function () { try { watch(me); } catch (e) { console.error(e); } }, 220); },
       lost: function () { if (CAM !== me) return; me.q = null; me.n = 0; $('cvp').setAttribute('points', ''); $('cvs').classList.remove('osu'); hud('カメラを つなぎなおしているよ。まってね'); count(); },
-      stuck: function () { if (CAM !== me) return; hud('カメラが とまったよ。まんなかの ボタンを おしてね'); },
+      stuck: function () { if (CAM !== me) return; hud('カメラが とまったよ。どちらかの ボタンを おしてね'); },
+      soto: function () { if (CAM !== me || busy || me.busy) return; var g = HYG; HYG = null; LIVE = false; camOff(); HYG = g; HYP = 1; $('cam3').click(); HYP = 0; },   // ページの中のカメラをやめて、iPad のカメラを開く。撮った写真と、表紙を撮っている途中だった事は そのまま
       fail: function () { if (CAM !== me) return; LIVE = false; camOff(); say('この画面では、カメラを使えませんでした。もう一度押すと、いつものカメラで撮れます。'); } });
   }
   $('cam3').addEventListener('cancel', function () { if (!CAM) { hyx(); tray(); } });   // いつものカメラを、撮らずに閉じた時
