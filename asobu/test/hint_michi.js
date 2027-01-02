@@ -73,7 +73,14 @@ function one(x, b) {
   if ((pl(b.a).match(/\d+/) || [b.a])[0] !== (pl(x.a).match(/\d+/) || [x.a])[0] && MICHI.indexOf(k) < 0) go('知らない形');
 }
 for (var i = 0; i < 22000; i++) { var st = 1 + i % 44, x = Q.make(st, rnd), h = Hint.make(st, x); x.c.forEach(function (v) { if (v !== x.a) one(x, N.blank(x, h, Hint.miss(st, x, v))); }); }
-function kami(x) { var h = Z.of(x); if (!h || h.max || Kakezu.of(x)) return; x.c.forEach(function (v) { if (v !== x.a) one(x, h.ask && h.ask(v) || N.blank(h.y || x, h, h.miss ? h.miss(v) : '')); }); }
+// 絵の向き：「何こ ふえた・あと何こ・かくれている・ちがい」を聞く話に、とった形（点線）の絵を出したら NG（2027-01-02「1こから 4こに ふえた」に、4こから 1こ とった絵が出ていた）
+// 「11 − 2 は？」のように、引き算そのものを聞いている時の 点線の絵は よい
+function totta(f) { return !!f && (f.t === 'frame' && f.cut > 0 || f.t === 'rods' && f.b > 0 || f.t === 'blk' && f.l.some(function (o) { return (o.x || []).some(Boolean); })); }
+function muki(x, h, b) {
+  var t = pl(x.q); if (!/(?:なん|何|いく)[^、。\d]{0,3}(?:ふえ|増え)(?:た|ま)|あと(?:なん|何|いく)|かくれている|ちがいは|どちらが、?\s*(?:なん|何)/.test(t) || /\d+\s*[＋−×÷－]\s*\d+/.test(t) || h.zu === 'kasane') return;
+  [['ヒントの絵', h.show], ['まちがえた後の絵', b && !/\d ?− ?(?:\d|□)/.test(b.q) && (b.fig || N.fig(b, h.y || x, h))]].forEach(function (v) { if (totta(v[1])) (bad['絵の向き：' + v[0]] = bad['絵の向き：' + v[0]] || []).push(t + ' ' + JSON.stringify(v[1])); });
+}
+function kami(x) { var h = Z.of(x); if (!h || Kakezu.of(x)) return; x.c.forEach(function (v) { if (v === x.a) return; var b = h.ask && h.ask(v) || (h.max ? null : N.blank(h.y || x, h, h.miss ? h.miss(v) : '')); one(x, b); muki(x, h, b); }); }
 function X(q, a, u, zu) { return { k: 't1:0', q: q, a: a + u, c: [a + u, a + 1 + u, a + 2 + u, a + 10 + u], zu: zu, see: { t: 'how', lines: ['かんがえよう。'] } }; }
 for (var a = 1; a < 31; a++) for (var b = 0; b < 31; b++) {
   kami(X(a + ' ＋ ' + b + ' は？', a + b, '', a + '+' + b)); kami(X('りんごが ' + a + 'こ あります。' + b + 'こ もらいました。ぜんぶで なんこですか。', a + b, 'こ', a + '+' + b)); if (b > a) continue;
