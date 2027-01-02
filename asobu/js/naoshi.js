@@ -49,7 +49,7 @@
   function blank(x, h, mi) {
     var p = /^(?:答えの )?(.+?の位)[のを]/.exec(mi || ''), i, b, S = h && h.steps || [];
     if (p) for (i = 0; i < S.length - 1; i++) if (S[i].q.indexOf(p[1] + '：') === 0 && S[i].a !== x.a) { b = ofStep(x, S[i]); b.m = mi; return b; }
-    b = blank1(x, h); if (b) b.m = /^どの式/.test(b.q) ? 'まず、式を考えよう。' : p || /^答えを たしかめよう/.test(mi || '') ? 'まず、とちゅうの計算を してみよう。' : mi || ''; return b;
+    b = blank1(x, h); if (b) b.m = b.e ? '絵を 見て、数えてみよう。' : /^どの式/.test(b.q) ? 'まず、式を考えよう。' : p || /^答えを たしかめよう/.test(mi || '') ? 'まず、とちゅうの計算を してみよう。' : mi || ''; return b;
   }
   function ofStep(x, s) { return { q: s.q.replace(/^([\d ＋−×÷]+) は？$/, '$1 ＝ □'), a: s.a, c: s.c.slice(), n: s.q.replace(/ は？$/, ' ＝ ' + s.a).replace(/？$/, '？ → ' + s.a) + (s.n && s.n.indexOf(String(x.a)) < 0 ? '。' + s.n : '') }; }
   function blank1(x, h) {
@@ -60,7 +60,14 @@
       else if (a > 10 && a < 20 && b < 10 && a % 10 < b) return z(a + 'を 10と いくつに分ける？ ' + a + ' ＝ 10 ＋ □', a - 10); else if (a < 100 && b > 10 && b % 10) return z(a + ' − ' + (b - b % 10) + ' ＝ ' + (a - b + b % 10) + '。' + b + 'を引くには、あと □を引く', b % 10);
     }
     m = /^(\d+)x(\d+)$/.exec(x.k); if (m && +m[2] > 2) return z(m[1] + ' × ' + (m[2] - 1) + ' ＝ ' + m[1] * (m[2] - 1) + '。' + m[1] + ' × ' + m[2] + ' ＝ ' + m[1] * (m[2] - 1) + ' ＋ □', +m[1]);
-    var s = h && h.steps && h.steps.length > 1 ? h.steps[h.steps.length - 2] : null; if (s && s.a !== x.a) return ofStep(x, s);
+    // 10までの小さい たし算・ひき算：「5の1つ前の数は？」（答え4）のような、答えにつながらない途中は聞かない（4 を そのまま答えに入れて「合っているよ、とちゅう」と言われた。2027-01-02）。数を ならべた絵で、答えになる数を聞く。ふえた・ちがいは「3 ＋ □ ＝ 5」
+    function sm(t) {
+      var m = /^(\d+) ?([-+−＋]) ?(\d+)$/.exec(t) || /（(\d+) ([＋−]) (\d+)）/.exec(t) || /^(\d+) (＋) (\d+) は？$/.exec(t), a, b, p; if (!m) return null; a = +m[1]; b = +m[3]; p = m[2] === '+' || m[2] === '＋';
+      if (a > 10 || b > 10 || (p ? a + b > 10 && a !== 10 && b !== 10 : a < b)) return null;
+      return Object.assign(p ? z(a + ' ＋ ' + b + ' ＝ □', a + b) : h && h.mu === 'heri' ? z(a + ' − □ ＝ ' + b, a - b) : h && h.mu === 'fue' ? z(b + ' ＋ □ ＝ ' + a, a - b) : z(a + ' − ' + b + ' ＝ □', a - b), { e: 1 });
+    }
+    m = sm(x.k); if (m) return m;
+    var s = h && h.steps && h.steps.length > 1 ? h.steps[h.steps.length - 2] : null; if (s && /の(?:1つ前|次)の数は/.test(s.q)) return sm(h.steps[h.steps.length - 1].q) || null; if (s && /わたすよ/.test(s.q) && h.steps.length > 2) s = h.steps[h.steps.length - 3]; if (s && s.a !== x.a) return ofStep(x, s);
     // 小さすぎて途中が無い物（5 ＋ 1、10 − 9、6 × 2、25 ÷ 5 など）：入れかえた式・逆の式で考える。引き算・わり算は □ が答えと同じになる
     m = /^(\d+)([-+x])(\d+)$/.exec(x.k); if (m) return m[2] === '+' ? z(m[1] + ' ＋ ' + m[3] + ' ＝ ' + m[3] + ' ＋ □', +m[1]) : m[2] === '-' ? z(m[3] + ' ＋ □ ＝ ' + m[1], m[1] - m[3]) : +m[3] === 2 ? z(m[1] + ' × 2 ＝ ' + m[1] + ' ＋ □', +m[1]) : null;
     m = /^d?(\d+)[/÷](\d+)$/.exec(x.k); return m && m[1] % m[2] === 0 ? z(m[2] + ' × □ ＝ ' + m[1], m[1] / m[2]) : null;

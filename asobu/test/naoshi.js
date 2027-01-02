@@ -50,4 +50,6 @@ function run(grade, power, learn, seed) {
 [[1, 6, 0.004, 60, 'ちょうどの子'], [2, 4, 0.004, 60, '難しすぎる所から始めた子'], [1, 25, 0.004, 70, 'ずっと先までできる子']].forEach(function (a) {
   var l = [1, 2, 3, 4, 5].map(function (v) { return run(a[0], a[1], a[2], v); }), av = l.reduce(function (t, x) { return t + x.rate; }, 0) / 5; console.log(a[4], '平均', av + '%', JSON.stringify(l)); A(av >= a[3], a[4]);
 });
+// 10までの小さい たし算・ひき算：小さい問いの答えは、もとの答えと同じ（「5の1つ前の数は？」→ 4 を答えに入れて行き止まりになった。2027-01-02）
+(function () { for (var p = 1; p < 11; p++) for (var q = 0; q < 11; q++) ['+', '-'].forEach(function (o) { var z = o === '+' ? p + q : p - q; if (z < 0 || z > 10) return; ['hiku', 'nokori', ''].forEach(function (u) { var b = X.blank({ k: p + o + q, q: p + o + q, a: String(z), c: [] }, { zu: u, steps: [{ q: 'a', a: '99', c: [] }, { q: 'b', a: String(z), c: [] }] }, ''); A(b && b.a === String(z) && b.c.indexOf(b.a) >= 0 && b.q.indexOf('□') >= 0, p + o + q); }); }); })();
 console.log('naoshi: OK');
