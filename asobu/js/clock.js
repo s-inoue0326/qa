@@ -29,13 +29,14 @@
   T.speed = function (r) { if (T.rate === r) return; T.rate = r; anims.forEach(function (a) { a.playbackRate = r * T.boost; }); };
   T.clear = function () { waits.length = 0; anims.slice().forEach(function (a) { a.cancel(); }); T.rate = 1; if (T.paused) T.pause(false); };
 
-  var GA = null, S = { on: true, low: false, LOW: 0.7, ALL: 0.32, VOICE: 0.5, KOE: 0.3, TINY: 0.32, tiny: false }, knob = null;   // low＝音の大きさ「小さい」。LOW＝その時の割合（音楽も同じ）
+  var GA = null, S = { on: true, low: false, LOW: 0.7, ALL: 0.32, VOICE: 0.5, KOE: 0.3, TINY: 0.32, MINI: 0.32, tiny: false }, knob = null;   // low＝音の大きさ「小さい」。LOW＝その時の割合（音楽も同じ）
   // ALL＝全体の音量。耳で半分に聞こえる大きさ（-10dB＝0.32倍。本人 12-28「半分に。最大でも、うるさくない」）。VOICE＝読み上げの声（音楽より聞き取りやすいように、下げ方を少なくする）。KOE＝録音した声（元が大きいので、読み上げより下げる。それでも音楽よりは大きい）
   // どの遊びの音も G.destination へつなぐので、口の出口そのものを ALL の音量つまみに替える。新しい遊びも、G.destination へつなげば同じだけ下がる
   // tiny＝「とても小さい」（本人 12-31「小さいにしていても、iPad を最大にされるとうるさい」）。「小さい」の上に、さらに TINY（-10dB、耳で「小さい」の半分）をかける。音楽・効果音・声の全部に、この1か所で効く
+  // mini＝「もっと小さい」（本人 1/2「音量、さらに小さいの作って」）。とても小さいの上に、さらに MINI（-10dB）。リモコンから vt:2 で来る。古い iPad は vt を 1 と同じに扱い「とても小さい」になる
   // duck＝だれかがピアノのページを開いている間（本人 12-31、rimocon.js が決める）。設定は変えずに「とても小さい」と同じ大きさまで下げる。もう「とても小さい」なら、そのまま。音なしは、音なしのまま
-  S.duck = false; S.mul = function () { return S.tiny ? S.TINY : S.duck ? S.TINY * (S.low ? 1 : S.LOW) : 1; }; S.all = function () { return S.ALL * S.mul(); };
-  function turn(k, v) { S[k] = !!v; var a = S.all(); if (knob && Math.abs(knob.value - a) > 1e-4) knob.value = a; }   // ピアノの間に「小さい」だけが変わった時も、ここで合わせ直す
+  S.duck = false; S.mul = function () { return S.tiny ? (S.tiny === 2 ? S.TINY * S.MINI : S.TINY) : S.duck ? S.TINY * (S.low ? 1 : S.LOW) : 1; }; S.all = function () { return S.ALL * S.mul(); };
+  function turn(k, v) { S[k] = k === 'tiny' && v === 2 ? 2 : !!v; var a = S.all(); if (knob && Math.abs(knob.value - a) > 1e-4) knob.value = a; }   // ピアノの間に「小さい」だけが変わった時も、ここで合わせ直す
   S.setTiny = function (v) { turn('tiny', v); }; S.setDuck = function (v) { turn('duck', v); };
   function gate(G) { var m = G.createGain(); m.gain.value = S.all(); knob = m.gain; m.connect(G.destination); Object.defineProperty(G, 'destination', { configurable: true, value: m }); }
   // 声は音の口を通らない（端末が読む）ので、話す所で下げる。0（鳴らさない）や、先に小さくした声も、その割合のまま下がる

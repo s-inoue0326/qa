@@ -30,7 +30,7 @@
     function again() { if (n >= K.tries) return stuck(); n++; var g = gen; setTimeout(function () { if (!end && g === gen) go(); }, K.wait * n); }
     function stuck() {
       var bt = function (c, t, k) { var b = D.createElement('button'); b.type = 'button'; b.className = c + ' noic'; b.textContent = t; b.style.cssText = ST + k; btn.appendChild(b); return b; };
-      note('stuck', v, n); off(); hide(); btn = D.createElement('div'); btn.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;width:min(340px,84%);display:flex;flex-direction:column;gap:18px';
+      note('stuck', v, n); off(); hide(); btn = D.createElement('div'); btn.className = 'camb'; var cs = D.createElement('style'); cs.textContent = '.camb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;width:min(340px,84%);display:flex;flex-direction:column;gap:18px}@media(max-height:480px){.camb{top:58%;flex-direction:row;width:min(620px,92%)}.camb button{flex:1;min-width:0}}'; btn.appendChild(cs);   /* 背の低い画面（横向き）では横に並べる。たてだと、上のページの切りかえに重なる */
       bt('cam-r', '📷 もういちど カメラ', 'background:#ff8a1f').addEventListener('click', function () { n = K.tries; no = false; te = true; if (o.lost) o.lost('tap'); go(); });
       if (o.soto) bt('cam-s', '📱 いつもの カメラ', 'background:#1f7ae0').addEventListener('click', function () { note('soto', v, n); o.soto(); });
       o.box.appendChild(btn); if (o.stuck) o.stuck();
