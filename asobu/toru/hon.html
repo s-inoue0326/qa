@@ -4,10 +4,12 @@
 <script src="../js/tameshi.js?v=248" onerror="try{for(var w=self;w!==w.parent;){w=w.parent;if(/asobu\/tameshi/.test(w.location.pathname))stop()}}catch(e){}"></script><script src="../js/kyouka.js?v=248"></script><script src="../js/quiz.js?v=248"></script><script src="../js/pack.js?v=248"></script><script src="../js/gakkou.js?v=248"></script><script src="../js/hantei.js?v=248"></script><script src="../js/yomikomi.js?v=248"></script><script src="../../hikae/hikae.js?v=248"></script><script src="hon.js?v=248"></script>
 <script>
 (function () {
-  'use strict'; var at = 0, on = false; if (parent === window) return; Yomu.slot('yomu_hon');
-  async function tell() { var l = (await Hon.list()).filter(function (h) { return !h.stop && (!h.end || Date.now() - h.ea < 3 * 864e5); }); parent.postMessage({ hon: l.map(function (h) { return { id: h.id, nm: h.nm, g: h.g, y: h.y, end: h.end, t: Hon.kotoba(h), skip: h.skip.slice(-5).map(function (x) { return x[0] + 'ページ（' + x[1] + '）'; }).join('、') + (h.skip.length > 5 ? ' ほか' : '') }; }) }, location.origin); }
+  'use strict'; var at = 0, on = false, OKU = null; if (parent === window) return; Yomu.slot('yomu_hon');
+  async function tell() { var l = (await Hon.list()).filter(function (h) { return !h.stop && (!h.end || Date.now() - h.ea < 3 * 864e5); }); parent.postMessage({ oku: OKU, hon: l.map(function (h) { return { id: h.id, nm: h.nm, g: h.g, y: h.y, end: h.end, t: Hon.kotoba(h), skip: h.skip.slice(-5).map(function (x) { return x[0] + 'ページ（' + x[1] + '）'; }).join('、') + (h.skip.length > 5 ? ' ほか' : '') }; }) }, location.origin); }
   async function run() { if (on || Date.now() - at < 600000) return; on = true; at = Date.now(); try { await Hon.run(tell); } catch (e) { console.error(e); } on = false; tell(); }
   addEventListener('message', async function (e) { if (e.origin !== location.origin || e.source !== parent || !e.data || !e.data.honDrop) return; await Hon.drop(e.data.honDrop); tell(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) run(); }); tell(); run(); setInterval(run, 900000);
+  // 1度に届けきれなかった紙（pack.js の kime）：iPadが受け取ったかを、1分おきに見て、続きを送る
+  async function oku() { var k = null; try { k = localStorage.getItem('toru_oku'); } catch (e) {} if (document.hidden || k == null && !(OKU && OKU.mada)) return; try { OKU = await Pack.sync(); tell(); } catch (e) { console.error(e); } } setTimeout(oku, 2000); setInterval(oku, 60000);
 })();
 </script></body></html>

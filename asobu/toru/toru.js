@@ -323,10 +323,15 @@
   }
   // 家族の端末へ。届かなければ、その場で送り直せる
   async function sent() {
-    show('ok', false); say('iPadへ届けています…'); var ok = await Pack.sync().then(function (r) { return !!r; }, function (e) { console.error(e); return false; }); say(''); if (!ok) return fail('問題はできました。まだiPadへ届いていません。', sent);
+    show('ok', false); say('iPadへ届けています…'); var R0 = null, ok = await Pack.sync().then(function (r) { R0 = r; return !!r; }, function (e) { console.error(e); return false; }); say(''); if (!ok) return fail('問題はできました。まだiPadへ届いていません。', sent);
     var l = Yomu.of('ok'), bad = Yomu.bad(), n = l.reduce(function (a, p) { return a + p.n; }, 0); two2($('okt'), (TO || KID.g + '年生') + 'の宿題を、', 'iPadへ届けました。'); $('oks').textContent = KID.y ? kinds(l) + '。' : '問題は' + n + '問です。iPadで「モンタマ」を開くと出てきます。'; $('oks').parentNode.querySelectorAll('.okm').forEach(function (e) { e.remove(); });
     var more = function (t) { var e = el('p', t); e.className = 's okm'; $('okb').before(e); }, w = function (p) { return p.st === 'had' ? 'もう入れてある紙' : p.st === 'low' ? 'かなりやさしい紙' : p.why.replace(/。.*/, ''); }; if (KID.y) more('iPadで戦うと、2回に1回、この紙と同じ種類の問題が出ます。字は使わず、絵と声で聞きます。1ページで3問です。');
-    if (bad.length || LOST.length) more('入れなかった紙：' + (bad.some(function (p) { return p.pp; }) || LOST.length ? bad.map(function (p) { return (p.pp ? p.pp + 'ページ' : '写真') + '（' + w(p) + '）'; }).concat(LOST.map(function (n) { return n + 'ページ（開けませんでした）'; })).join('、') : bad.length + '枚（' + bad.map(w).filter(function (t, i, a) { return a.indexOf(t) === i; }).join('、') + '）')); show('s1', false); show('ty', false); show('ok', true); scrollTo(0, 0); await Yomu.end(); if (OY) todoke(OY.g, OY.n, OY.y); fresh(true);   // 前の続き（ほかの子の分）を届けた後は、いま選んだ子にもどす
+    if (bad.length || LOST.length) more('入れなかった紙：' + (bad.some(function (p) { return p.pp; }) || LOST.length ? bad.map(function (p) { return (p.pp ? p.pp + 'ページ' : '写真') + '（' + w(p) + '）'; }).concat(LOST.map(function (n) { return n + 'ページ（開けませんでした）'; })).join('、') : bad.length + '枚（' + bad.map(w).filter(function (t, i, a) { return a.indexOf(t) === i; }).join('、') + '）')); nokori(R0.mada); show('s1', false); show('ty', false); show('ok', true); scrollTo(0, 0); await Yomu.end(); if (OY) todoke(OY.g, OY.n, OY.y); fresh(true);   // 前の続き（ほかの子の分）を届けた後は、いま選んだ子にもどす
+  }
+  // 1度に届けきれない時（pack.js の kime）：あと何ページかを出し、この画面を開いている間は、iPadが受け取ったかを見て続きを届ける。閉じても、親のリモコンを開いた時に続く（hon.html）
+  var NOK = 0; function nokori(n) {
+    clearInterval(NOK); var p = document.querySelector('.okn'); if (p) p.remove(); if (!n) return; p = el('p'); p.className = 's okm okn'; var iu = function (n) { p.textContent = ''; if (n) p.append(el('b', 'あと' + n + 'ページ'), el('span', 'は、この端末に しまってあります。iPadで「モンタマ」を開くと、受け取ったのを確かめて、続きを届けます。写真を撮り直す必要は ありません。')); else p.append(el('b', '残りも、全部 届けました。')); if (n) two2($('okt'), (TO || KID.g + '年生') + 'の宿題を、', 'iPadへ届けはじめました。'); }; iu(n); $('okb').before(p);
+    NOK = setInterval(function () { if (!p.isConnected || gone) return clearInterval(NOK); if (document.hidden || busy) return; Pack.sync().then(function (r) { if (!r || !p.isConnected) return; iu(r.mada); if (!r.mada) clearInterval(NOK); }, function (e) { console.error(e); }); }, 30000);
   }
   // ---- 1冊を、少しずつ届ける（hon.js）---- f＝PDF（null＝続けて撮った写真）
   var HB = null; function satsu(f) {

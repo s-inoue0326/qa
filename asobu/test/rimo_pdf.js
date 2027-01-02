@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), http = require('http'), pw = r
 if (OUT) fs.mkdirSync(OUT, { recursive: true }); const MT = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png' };
 let bad = 0, made = 0, left = 40, save = [], rid = {}, slow = 150, small = null; const is = (k, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok' : 'NG', k, ok ? '' : JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); };
 function api(m) {
-  if (m.fn === 'toInfo') return { res: { ready: 1, left } }; if (m.fn === 'toList') return { res: [] }; if (m.fn === 'toSave') { save.push(m.args[0]); return { res: 1 }; } if (m.fn === 'toCheck') return { res: m.args[0].map(() => 0) };
+  if (m.fn === 'toInfo') return { res: { ready: 1, left } }; if (m.fn === 'toList') return { res: [] }; if (m.fn === 'toSave') { if (!/^chi5:(tano|uke)/.test(m.args[0].t)) save.push(m.args[0]);   /* 受け取りを頼むしるし（pack.js）は、紙に数えない */ return { res: 1 }; } if (m.fn === 'toCheck') return { res: m.args[0].map(() => 0) };
   if (m.fn === 'toMake' && small) { if (!rid[m.rid]) rid[m.rid] = { res: Object.assign({ t: 'x', q: [], extra: [], n: 0, grade: 1, src: [], skip: 0, note: '' }, small.shift()) }; return rid[m.rid]; }
   if (m.fn === 'toMake') { if (!rid[m.rid]) { const i = made++, a = 20 + 10 * (i % 7) + i; left--; rid[m.rid] = { res: { t: 'たし算' + i, q: [0, 1].map(j => [(a + j) + ' ＋ 9 は？', '' + (a + j + 9), '' + (a + j + 8), '' + (a + j + 10), '10を 作る。']), extra: [], n: 2, grade: 2, src: [a + '+9', (a + 1) + '+9', i + '+' + i], skip: 0, note: '' } }; } return rid[m.rid]; }
   return { err: '使えない操作' };

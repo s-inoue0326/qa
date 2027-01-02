@@ -1,0 +1,44 @@
+// 区切りの後・出せる問題が無くなった後の、ぬけ道と行き止まりを、本物の画面で見る（Astra3 2027-01-02 の高1・高2）
+//   PLAYWRIGHT=… node asobu/test/kugiri_nuke.js . [写真の置き場] [1080x810,360x640]
+const fs = require('fs'), path = require('path'), root = path.resolve(process.argv[2] || '.'), out = process.argv[3], sizes = (process.argv[4] || '1080x810,360x640').split(','); let ng = 0;
+require('./wakaru.js');
+const U = 'http://127.0.0.1/asobu/', ka = (a, b) => [a + ' × ' + b + ' は？', String(a * b), String(a * b + 10), String(Math.abs(a * b - 10) + 1), '九九'], yo = (k, a, i) => ['「' + k + '」の 読みは？', a, 'みみ' + i, 'はな' + i, '考える。'];
+async function one(br, size, n, play) {
+  const [w, h] = size.split('x').map(Number), T = size + ' ' + n, cx = await br.newContext({ viewport: { width: w, height: h }, hasTouch: true, timezoneId: 'Asia/Tokyo', serviceWorkers: 'block' }), p = await cx.newPage(); p.setDefaultTimeout(40000);
+  const ok = (k, v, x) => { if (!v) ng++; console.log((v ? 'ok ' : 'NG ') + T + ' ' + k + (v || x == null ? '' : ' ' + JSON.stringify(x))); }; p.on('pageerror', e => { ng++; console.log('ERR', T, e.message); });
+  await cx.route('**/*', r => { const u = new URL(r.request().url()); if (u.origin !== 'http://127.0.0.1') return r.abort(); const f = path.resolve(root, '.' + decodeURIComponent(u.pathname) + (u.pathname.endsWith('/') ? 'index.html' : '')); if (!f.startsWith(root + path.sep) || !fs.existsSync(f)) return r.abort();
+    if (f.endsWith('/data/kawatta.js')) return r.fulfill({ contentType: 'text/javascript', body: '' });
+    if (f.endsWith('/asobu/js/ui.js')) return r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(f, 'utf8').replace('/*END*/', 'window.__k = function () { return { s, C, today, owDone, needPaper, kugiriTome, field, title, resume, battle, kamiAny, kamiKaru, kamiPop, zaiQuestion, mae, maeRedo, kara, himaA, parents }; };') }); return r.fulfill({ path: f }); });
+  await p.addInitScript(ids => { try { localStorage.setItem('densetsu', JSON.stringify(Object.fromEntries(ids.map(k => [k, 1])))); } catch (e) {} }, Object.keys(require('../js/densetsu.js').all));
+  const shot = async k => { if (out) { fs.mkdirSync(out, { recursive: true }); await p.screenshot({ path: path.join(out, size + '_' + n + '_' + k + '.png') }); } }, open = async () => { await p.goto(U); await p.waitForSelector('#go', { state: 'attached' }); await p.waitForTimeout(1200); };
+  // q＝紙の問題、kai＝1問を何回解いた所から始めるか、furi＝復習と区切りまで済んだ形
+  const seed = (q, kai, o) => p.evaluate(async a => { const { s, C, today } = __k(), d = today(), id = 'p' + d.slice(2).replace(/-/g, '') + 'a'; await Pack.add({ id, d, g: 2, t: '紙', q: a.q }); Object.assign(s, { pos: [21, 47], friend: 'p1', friends: ['p1', 'k013', 'k027'], pack: { g: 2, st: {} }, km: { d }, clear: 2, seen: { intro: 1, walk: 1, adv: 1, craft: 1, dk_town: 1, dk_hit: 1, dk_gather: 1, dk_mhVisit: 1, def: 1, type: 1, fuse: 1 } }); s.hero.grade = 2; s.hero.name = 'アオ'; s.hero.lv = 14; s.hero.pv = 2; s.told = s.gate = s.den = 1; s.mitaD = d; s.opt.nojiji = true; s.opt.sound = false; C.owEat(s, d, id); for (let k = 0; k < a.kai; k++) a.q.forEach((_, i) => C.subDone(s, { sub: 'pk', step: id, k: id + ':' + i, right: true, sec: 8 }, d)); C.owDay(s, d); if (a.furi) { Furi.start(s, d, C.packOf(s), { cap: 2, furi: { miss: 3, none: 2 } }, () => false, Math.random); s.furi.n = s.furi.l.length; s.furi.ok = 1; s.ow.end = 1; } Object.assign(s, a.o || {}); await GameSave.put(s); }, { q, kai, ...o });
+  const doko = async () => { await p.waitForFunction(() => document.querySelector('.kgpaper #cam,#fd,.arena')); return p.evaluate(() => document.querySelector('.kgpaper #cam') ? '区切り' : document.querySelector('#fd') ? '地図' : '戦い'); };
+  try { await open(); await play({ p, ok, shot, open, seed, doko }); } catch (e) { ng++; console.log('NG', T, (e.stack || '').split('\n').slice(0, 4).join(' ')); await shot('NG').catch(() => {}); } await cx.close();
+}
+const Q = [ka(3, 4), ka(6, 7), ka(8, 9), ka(4, 6)], K = [yo('山', 'やま', 1), yo('川', 'かわ', 2), yo('森', 'もり', 3)];
+const CASES = {
+  '続けて遊べる': async x => {
+    const k = f => x.p.evaluate(f); await x.seed(Q, 1, { furi: 1 }); await k(async () => { __k().s.ow.go = 1; await GameSave.put(__k().s); });
+    x.ok('大人が「続けて遊べる」にしてあっても、区切りは続く', await k(() => __k().kugiriTome() && __k().needPaper())); await x.open(); await x.p.click('#go'); x.ok('「あそぶ」は区切りの画面', await x.doko() === '区切り'); await x.shot('1続けて遊べるの日');
+    await k(() => { __k().field(); }); await x.p.waitForTimeout(500); x.ok('地図へ直接もどる道も、区切りの画面へ', await x.doko() === '区切り'); await k(() => { __k().resume(); }); await x.p.waitForTimeout(500); x.ok('続きから遊ぶ道も、区切りの画面へ', await x.doko() === '区切り');
+    await k(() => { const s = __k().s; s.mt = { d: __k().today(), left: 300 }; }); x.ok('紙の時間がある間は、止めない', await k(() => !__k().kugiriTome())); await k(() => { delete __k().s.mt; });
+    await k(async () => { const s = __k().s; s.furi.oya = 1; await GameSave.put(s); }); await x.open(); await x.p.click('#go'); x.ok('大人の「紙なしで始める」は、そのまま遊べる', await x.doko() === '地図');
+  },
+  '紙の無い日の続けて遊べる': async x => {   // 紙で区切らない日は、go が今までどおり効く
+    await x.seed(Q, 1, {}); const r = await x.p.evaluate(() => { const { s, C, today, kugiriTome, needPaper } = __k(), d = today(); s.ow.end = 1; delete s.furi; const a = [kugiriTome(), C.owOver(s, d)]; s.ow.go = 1; return a.concat([kugiriTome(), needPaper(), C.owOver(s, d)]); }); x.ok('区切りの付かない日は、「続けて遊べる」が今までどおり', JSON.stringify(r) === '[false,true,false,false,false]', r);
+    const y = await x.p.evaluate(() => { const { s, kugiriTome } = __k(); s.small = { age: 5, y: 2021 }; const a = kugiriTome(); delete s.small; return a; }); x.ok('5歳は止めない', y === false);
+  },
+  '出せる問題が無い': async x => {   // 漢字3問を2回ずつ解いた子。大人が「紙なしで始める」を押した日
+    const k = (f, a) => x.p.evaluate(f, a); await x.seed(K, 2, { furi: 1 }); await k(async () => { const s = __k().s; s.furi.oya = 1; await GameSave.put(s); }); await x.open();
+    const r = await k(async () => { const { s, kara, kamiAny, kamiKaru, himaA, kamiPop, zaiQuestion, mae } = __k(); const o = { kara: kara(), any: [!!kamiAny(true), !!kamiAny(), !!kamiAny(true, ['x'])], karu: !!kamiKaru(), hm: himaA(), pop: await kamiPop({ stop: 'もどる' }), zai: await zaiQuestion({}), mae: await mae('ゲーム', true) }; return o; }); x.ok('3回目は、どの入口からも出ない。遊びは問題なしで進む', r.kara && !r.any.some(Boolean) && !r.karu && r.hm && r.pop.hm && r.zai.photo && r.mae === true, r);
+    await x.p.click('#go'); x.ok('地図へ出られる', await x.doko() === '地図'); await x.p.waitForTimeout(600); await k(() => { window.BT = __k().battle(1, ['k013'], 0, true).then(v => { window.BTR = v; }); }); await x.p.waitForSelector('.arena');
+    let toi = 0; for (let i = 0; i < 160 && !await k(() => window.BTR); i++) { const z = await k(() => { if (document.querySelector('.cmd .kyp,.cmd [data-q],.wkr')) return 'toi'; const tk = document.querySelector('.talk'); if (tk) { tk.click(); return ''; } const ato = [...document.querySelectorAll('.ov button')].filter(b => /あとで|後で/.test(b.textContent))[0]; if (ato) { ato.click(); return ''; } const at = [...document.querySelectorAll('.cmd button')].filter(b => b.getClientRects().length && !b.disabled && /威力/.test(b.textContent))[0]; if (at) { at.click(); return ''; } const b = [...document.querySelectorAll('.ov button,.cmd button')].filter(b => b.getClientRects().length && !b.disabled && !/にげる|もどる|やめ|🔊/.test(b.textContent))[0]; if (b) b.click(); else { const a = document.querySelector('.arena,.cmd'); if (a) a.click(); } return ''; }); if (z) toi++; if (i === 12) await x.shot('1問題なしの戦い'); if (process.env.V && i % 8 === 0) console.log(i, await k(() => (document.querySelector('.cmd') || {}).textContent + ' | ' + ((document.querySelector('.ov') || {}).textContent || ''))); await x.p.waitForTimeout(350); } await x.shot('2戦いの終わり'); x.ok('戦いも、問題なしで最後まで終わる', await k(() => window.BTR) === 'win' && !toi, [await k(() => window.BTR), toi]);
+    const c = await k(() => Object.values(__k().s.kq.c)); x.ok('どの問題も2回のまま', c.every(v => v <= 2), c);
+  },
+  '出せる問題が無い_区切りへ': async x => {   // 復習の付かない日（先に紙で解いた紙だけ）でも、区切りの画面へ
+    const k = f => x.p.evaluate(f); await x.seed(K, 2, {}); await k(async () => { const s = __k().s; s.ow.end = 1; delete s.furi; await GameSave.put(s); }); await x.open(); await x.p.click('#go'); x.ok('次の紙をさそう画面へ', await x.doko() === '区切り'); await x.shot('1区切り'); x.ok('家・はじめの画面へ行ける', await x.p.locator('#fin:visible').count() === 1 && await x.p.locator('#kie:visible').count() === 1);
+    await x.p.click('#fin'); await x.p.waitForSelector('.title .gos'); x.ok('はじめの画面へもどれる', true); await x.shot('2はじめの画面');
+  }
+};
+(async () => { const br = await require(process.env.PLAYWRIGHT || 'playwright').chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }); for (const s of sizes) for (const [k, f] of Object.entries(CASES)) if (!process.env.ONLY || process.env.ONLY === k) await one(br, s, k, f); await br.close(); console.log(ng ? 'NG ' + ng : 'OK'); process.exit(ng ? 1 : 0); })();

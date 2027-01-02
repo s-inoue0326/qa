@@ -152,23 +152,77 @@
   var REV = '';                                    // 前に確かめた物と同じなら、確かめ直さない（20秒ごとに来るので、紙が何百枚もあると古い iPad で引っかかる）
   function own() { return rd('mine').then(function (o) { o = o && o.v === 1 ? o : { v: 1, packs: [], sent: {} }; var r = o.rev ? o.rev + o.packs.length : ''; if (r && r === REV) return o; REV = r; M = clean(o) || []; mix(); return o; }); }
   function put(f) {                                // 読んで→変えて→書く、を1つの取引でする（2つの画面が同時に書いても消えない）
-    var out; return db('readwrite', function (s) { var q = s.get('mine'); q.onsuccess = function () { var o = q.result && q.result.v === 1 ? q.result : { v: 1, packs: [], sent: {} }, d = new Date(Date.now() - KEEP * 864e5).toISOString().slice(0, 10); f(o); o.packs = o.packs.filter(function (p) { return HON.test(p.d) ? Date.parse(hon(p).d) > Date.now() - 300 * 864e5 : p.d >= d; }); o.rev = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); s.put(o, 'mine'); out = o; }; return q; }).then(function () { REV = out.rev + out.packs.length; M = clean(out) || []; mix(); return out; });
+    var out; return db('readwrite', function (s) { var q = s.get('mine'); q.onsuccess = function () { var o = q.result && q.result.v === 1 ? q.result : { v: 1, packs: [], sent: {} }, d = new Date(Date.now() - KEEP * 864e5).toISOString().slice(0, 10); f(o); o.packs = o.packs.filter(function (p) { if (okuri(p) && !o.sent[p.id]) return true; return HON.test(p.d) ? Date.parse(hon(p).d) > Date.now() - 300 * 864e5 : p.d >= d; }); o.rev = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); s.put(o, 'mine'); out = o; }; return q; }).then(function () { REV = out.rev + out.packs.length; M = clean(out) || []; mix(); return out; });
   }
   function add(l, sent) { return put(function (o) { [].concat(l).forEach(function (p) { if (!o.packs.some(function (x) { return x.id === p.id; })) o.packs.push(p); if (sent) o.sent[p.id] = 1; }); }); }
   // 知っている本。表紙を撮った物（books）と、届いたまとまりに付いている物。新しく使った順
   async function books() { var l = [], put = function (b) { b = book(b); if (b && !l.some(function (x) { return x.id === b.id; })) l.push(b); }, k = await rd('books').catch(function () {}) || []; await own().catch(function () {}); M.slice().sort(function (a, b) { return a.d < b.d ? 1 : -1; }).forEach(function (p) { if (p.bk) put(p.bk); }); k.slice().reverse().forEach(put); return l.slice(0, 12); }
   async function addBook(b) { b = book(b); if (!b) return null; var k = (await rd('books').catch(function () {}) || []).filter(function (x) { return x.id !== b.id; }); k.push(b); await wr('books', k.slice(-30)); return b; }
   function setBook(id, b) { b = book(b); return put(function (o) { o.packs.forEach(function (p) { if (p.id === id) { if (b) p.bk = b; else delete p.bk; } }); }); }
-  // ほかの端末と合わせる。つないでいない端末では何もしない。送った数と受け取った数を返す
-  function sync() {
-    var H = root.Hikae; if (!H) return Promise.resolve(null);
-    return H.cred().then(function (c) {
-      if (!c) return null; var up = 0, down = 0;
-      return own().then(function (o) { return o.packs.filter(function (p) { return !o.sent[p.id]; }).reduce(function (w, p) { return w.then(function () { return H.call('toSave', [p]); }).then(function () { up++; return put(function (x) { x.sent[p.id] = 1; }); }); }, Promise.resolve()); })
-        .then(function () { return Promise.all([H.call('toList', []), own()]); }).then(function (a) { var K = root.Kagi; if (K && a[0].indexOf(K.ID) >= 0 && K.old()) H.call('toGet', [[K.ID]]).then(function (l) { if (l && l[0]) K.take(l[0].kagi); }).catch(function () {});   // 大人の方の暗証番号（kagi.js）も、同じ道で届く
-          var ids = a[0].filter(function (i) { return OUT.indexOf(i) < 0 && !a[1].packs.some(function (p) { return p.id === i; }); }), w = Promise.resolve(); for (var i = 0; i < ids.length; i += 10) (function (part) { w = w.then(function () { return H.call('toGet', [part]); }).then(function (l) { l = clean({ v: 1, packs: l }) || []; down += l.length; if (l.length) return add(l, true); }); })(ids.slice(i, i + 10)); return w;
-        }).then(function () { return { up: up, down: down }; });
+  // ---- 大人が届けた紙を、必ず全部届ける（2027-01-02、Astra3 の指摘）----
+  // 中継の一覧は60こまで（README）。1度に80ページ送ると、古い方が一覧から落ちて、iPadが番号を知らないまま届かない。中継は変えず、送る側と受ける側だけで確かめる
+  //   送る側：まだ だれも受け取っていない紙は、1度に ZEN こ（1人分は IMA こ）まで。残りは この端末に置いたまま（消さない・読み直さない）、受け取りを見てから続きを送る
+  //   受ける側：送る側が「受け取りを ください」（題 chi5:tano）を出していれば、持っている紙の番号を書いた「受け取り」（題 chi5:uke）を、紙と同じ道（toSave）で返す。中身が変わった時だけ
+  //   一覧から落ちたのに受け取りの無い紙は、新しい番号で送り直す（番号の新しい順でも、送った順でも、一覧の上に来る）。受ける側は、中身が同じ紙を2つ入れない（had）
+  //   題が chi5: なので、この仕組みを知らない版でも、宿題としては出ない（mix が外す）
+  // mine の oku＝{ 番号: { at 送った時, n 送った回数, i 今の番号, l: [使った番号], u だれかが受け取った } }、had＝{ 同じ中身で入れなかった番号: 持っている番号 }、tano＝{ i 番号, at }、dai＝分けて送った時、sig＝前に返した受け取りの印
+  var IMA = 32, ZEN = 44, TANO = 20, MATA = 36e5;
+  function okuri(p) { return !p.w && /^t/.test(p.id) && !/^chi5:(hon|uke|tano)(:|$)/.test(p.t); }   // 大人が届けた紙（子どもが自分で撮った紙 w・本の登録・下の2つは ちがう）
+  function mato(p) { return /^chi\d/.test(p.t) ? 1 : 1 << p.g; }   // だれの分か：5歳＝1、小学生＝学年の印
+  function atara() { var d = new Date(), z = function (n) { return ('0' + n).slice(-2); }; return 't' + z(d.getFullYear() % 100) + z(d.getMonth() + 1) + z(d.getDate()) + Array.from(crypto.getRandomValues(new Uint8Array(3)), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+  function kyou() { var d = new Date(), z = function (n) { return ('0' + n).slice(-2); }; return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
+  // 受け取りの紙。1問に番号を12こ（選択肢は12字まで・同じ物は置けない、という紙の決まりに合わせる）。はじめの1問は、端末・時こく・だれの分か
+  function ukeMake(dev, g, l, at) {
+    var q = [['うけとりの しるし', dev, 'j' + at.toString(36), 'g' + g.toString(36), '-']], i, a; l = l.slice(-348).map(function (x) { return x.slice(1); });
+    for (i = 0; i < l.length; i += 12) { a = l.slice(i, i + 12); q.push([a.slice(0, 5).join(' '), a[5] || 'x1', a[6] || 'x2', a[7] || 'x3', a.slice(8).join(' ') || '-']); } return { id: atara(), d: kyou(), g: 1, t: 'chi5:uke', n: 1, q: q };
+  }
+  // 届いている受け取りを、端末ごとに いちばん新しい1つだけ読む
+  function ukes(o) {
+    var D = {}; o.packs.forEach(function (p) { if (p.t !== 'chi5:uke' || !p.q[0]) return; var h = p.q[0], v = { dev: h[1], at: parseInt(h[2].slice(1), 36) || 0, g: parseInt(h[3].slice(1), 36) || 0, l: {} }; if (D[v.dev] && D[v.dev].at >= v.at) return;
+      p.q.slice(1).forEach(function (x) { if (x) (x.join(' ').match(/\d{6}[0-9a-f]{6}/g) || []).forEach(function (i) { v.l['t' + i] = 1; }); }); D[v.dev] = v; }); return Object.keys(D).map(function (k) { return D[k]; });
+  }
+  // 次に送る物を決める。list＝中継の今の一覧。返事：send 送る紙・mada まだ送れずに待つ紙・uke 送ったが まだ だれも受け取っていない紙・tano 受け取りを頼むか
+  // me＝この端末。自分の受け取りは数えない（自分は もちろん全部持っている）
+  function kime(o, list, now, me) {
+    var D = ukes(o).filter(function (v) { return v.dev !== me; }), O = o.oku = o.oku || {}, wait = [], again = [], fly = 0, T = {}, r = { send: [], mada: [], uke: 0, tano: false };
+    o.packs.forEach(function (p) {
+      if (!okuri(p)) return; var e = O[p.id], k = mato(p), ok; if (!e || !e.n) { if (!o.sent[p.id]) wait.push(p); return; } ok = function (v) { return e.l.some(function (i) { return v.l[i]; }); }; if (D.some(ok)) e.u = 1;
+      var tari = D.some(function (v) { return v.g & k && !ok(v) && v.at > e.at + 6e5; });   // tari＝その子のいる端末が、送った後に開いたのに、まだ持っていない
+      if (D.length && list.indexOf(e.i) < 0 && now - e.at > MATA * e.n * e.n && (!e.u || tari)) again.push(p); if (!e.u && (D.length || now - e.at < 864e5)) {   // 受け取りが まだ1度も来た事が無い間（iPadを開いていない・中継が受け取りを通さない）は、1日たった分を数えず、次の日に続きを送る。落ちた分は、受け取りが来てから送り直す
+        fly++; T[k] = (T[k] || 0) + 1; }
     });
+    again.slice(0, 10).forEach(function (p) { r.send.push(p); });
+    wait.forEach(function (p) { var k = mato(p); if (fly >= ZEN || (T[k] || 0) >= IMA) return r.mada.push(p); fly++; T[k] = (T[k] || 0) + 1; r.send.push(p); });
+    r.uke = fly; if (r.mada.length) o.dai = now; r.tano = (r.mada.length > 0 || fly >= TANO || now - (o.dai || 0) < 45 * 864e5) && !(o.tano && (list.indexOf(o.tano.i) >= 0 || now - o.tano.at < MATA)); return r;
+  }
+  // 1枚送る。送り直しは新しい番号で。番号は、送る前に書いておく（送った直後に閉じても、自分の紙として入れ直さない）
+  function okuru1(H, p) {
+    if (!okuri(p)) return H.call('toSave', [p]).then(function () { return put(function (x) { x.sent[p.id] = 1; }); }); var i = p.id;
+    return put(function (x) { var O = x.oku = x.oku || {}, e = O[p.id]; if (e && e.l.length) { i = e.yo || (e.yo = atara()); if (e.l.indexOf(i) < 0) e.l.push(i); } else O[p.id] = O[p.id] || { at: 0, n: 0, i: i, l: [] }; })
+      .then(function () { return H.call('toSave', [i === p.id ? p : Object.assign({}, p, { id: i }, /^chi\d/.test(p.t) ? { q: [p.q[0].slice(0, 4).concat('もと ' + p.id)] } : null)]); }).then(function () { return put(function (x) { var e = x.oku[p.id]; x.sent[p.id] = 1; e.at = Date.now(); e.n++; e.i = i; delete e.yo; if (e.l.indexOf(i) < 0) e.l.push(i); }); });
+  }
+  // 同じ紙か（a＝持っている紙、b＝届いた紙）。5歳の紙は、種類と段だけで中身がどれも同じなので、送り直しに書いてある「もとの番号」で見る（2ページ目を、同じ紙と まちがえて捨てないように）
+  function moto(p) { var m = /^もと (t\d{6}[0-9a-f]{6})$/.exec(p.q[0] && p.q[0][4] || ''); return m ? m[1] : p.id; }
+  function onaji(a, b) { if (/^chi\d/.test(b.t)) return /^chi\d/.test(a.t) && moto(a) === moto(b); return a.g === b.g && a.t === b.t && a.d === b.d && JSON.stringify(a.q) === JSON.stringify(b.q); }
+  // 届いた紙を入れる。中身が同じ大人の紙をもう持っていれば入れず、番号だけ覚える
+  function ireru(l) { return put(function (o) { var H = o.had = o.had || {}; l.forEach(function (p) { if (o.packs.some(function (x) { return x.id === p.id; })) return; var z = okuri(p) && o.packs.filter(function (x) { return okuri(x) && onaji(x, p); })[0]; if (z) { H[p.id] = z.id; return; } o.packs.push(p); o.sent[p.id] = 1; }); }); }
+  function shitteru(o) { var k = Object.assign({}, o.had); o.packs.forEach(function (p) { k[p.id] = 1; }); Object.keys(o.oku || {}).forEach(function (i) { o.oku[i].l.forEach(function (j) { k[j] = 1; }); }); if (o.tano) k[o.tano.i] = 1; (o.my || []).forEach(function (i) { k[i] = 1; }); return k; }
+  // ほかの端末と合わせる。つないでいない端末では何もしない。返事：up 送った数・down 受け取った数・mada まだ送らずに待っている紙・uke 受け取りを待っている紙
+  // 受け取る → 受け取りを返す → 送る、の順。どこで閉じても、次に開いた時に続きから（1枚ずつ書き残す）。2つの画面で同時には動かさない
+  function sync() { var L = root.navigator && root.navigator.locks; return L ? L.request('kids_pack_sync', sync1) : sync1(); }
+  async function sync1() {
+    var H = root.Hikae, c = H && await H.cred(), o, a, ids, i, l, up = 0, down = 0, K = root.Kagi, r, g, me, sig; if (!c) return null; me = H.me ? (await H.me()).id : '';
+    a = await H.call('toList', []); o = await own(); if (K && a.indexOf(K.ID) >= 0 && K.old()) H.call('toGet', [[K.ID]]).then(function (l) { if (l && l[0]) K.take(l[0].kagi); }).catch(function () {});   // 大人の方の暗証番号（kagi.js）も、同じ道で届く
+    l = shitteru(o); ids = a.filter(function (i) { return OUT.indexOf(i) < 0 && !l[i]; }); for (i = 0; i < ids.length; i += 10) { l = clean({ v: 1, packs: await H.call('toGet', [ids.slice(i, i + 10)]) }) || []; down += l.length; if (l.length) o = await ireru(l); }
+    // 受け取りを返す（お子さんの記録がある端末だけ。Pack.dare は ui.js が入れる）
+    if (Pack.dare && o.packs.some(function (p) { return p.t === 'chi5:tano'; }) && (g = await Pack.dare())) {
+      l = Object.keys(o.had || {}); l = o.packs.filter(okuri).map(function (p) { return p.id; }).concat(l); sig = me + g + '|' + l.length + '|' + l.slice(-1); if (l.length && sig !== o.sig) try { i = ukeMake(me, g, l, Date.now()); await H.call('toSave', [i]); await put(function (x) { x.sig = sig; x.sent[i.id] = 1; x.packs = x.packs.filter(function (p) { return !(p.t === 'chi5:uke' && p.q[0] && p.q[0][1] === me); }).concat([i]); x.my = (x.my || []).concat([i.id]).slice(-60); }); } catch (e) { console.error(e); }
+    }
+    for (o = await own(), l = o.packs, i = 0; i < l.length; i++) if (!o.sent[l[i].id] && !okuri(l[i])) { await okuru1(H, l[i]); up++; }
+    await put(function (x) { r = kime(x, a, Date.now(), me); }); for (i = 0; i < r.send.length; i++) { await okuru1(H, r.send[i]); up++; }
+    if (r.tano) try { i = { id: atara(), d: kyou(), g: 1, t: 'chi5:tano', n: 1, q: [['1と 2では、大きいのは どれ？', '2', '1', '0', '受け取りの しるしを ください。']] }; await H.call('toSave', [i]); await put(function (x) { x.tano = { i: i.id, at: Date.now() }; }); } catch (e) { console.error(e); }   // しるしが送れなくても、紙は もう届いている
+    try { if (r.mada.length || r.uke >= TANO) localStorage.setItem('toru_oku', String(r.mada.length || 0)); else localStorage.removeItem('toru_oku'); } catch (e) {}   // 親のリモコンが、続きがあるかを見る印（enkaku/pdf.js）
+    return { up: up, down: down, mada: r.mada.length, uke: r.uke };
   }
   // 端末の写し→ネットの順に読む。ページは待たない。中身が変わったら tell を呼ぶ。5分以内は読み直さない
   function load(tell) {
@@ -177,6 +231,6 @@
     return own().then(function (o) { if (o.packs.length) tell(); }).catch(function () {}).then(function () { return raw ? 0 : rd('main').then(function (t) { if (t && !raw && take(t)) tell(); }).catch(function () {}); }).then(function () { return fetch(URL, { cache: 'no-cache' }); })
       .then(function (r) { if (!r.ok) throw new Error('packs ' + r.status); return r.text(); }).then(function (t) { if (t !== raw && take(t)) { tell(); return wr('main', t); } }).catch(function () { at = 0; });
   }
-  var Pack = { out: function (id) { return OUT.indexOf(id) >= 0; }, load: load, clean: clean, why: why, make: make, like: like, hit: hit, fams: fams, kumi: kumi, easy: easy, part: part, hissan: hissan, hide: hide, all: function () { return L; }, chi: function () { return CH; }, hons: function () { return HT; }, set: function (j) { G = clean(j) || []; mix(); }, len: len, LONG: LONG, calc: calc, add: add, book: book, page: page, SORT: SORT, books: books, addBook: addBook, setBook: setBook, sync: sync, own: own, get: rd, put: wr, mod: function (k, f) { var out; return db('readwrite', function (s) { var q = s.get(k); q.onsuccess = function () { out = f(q.result); s.put(out, k); }; return q; }).then(function () { return out; }); }, del: function (k) { return db('readwrite', function (s) { return s.delete(k); }); } };
+  var Pack = { out: function (id) { return OUT.indexOf(id) >= 0; }, load: load, clean: clean, why: why, make: make, like: like, hit: hit, fams: fams, kumi: kumi, easy: easy, part: part, hissan: hissan, hide: hide, all: function () { return L; }, chi: function () { return CH; }, hons: function () { return HT; }, set: function (j) { G = clean(j) || []; mix(); }, len: len, LONG: LONG, calc: calc, add: add, book: book, page: page, SORT: SORT, books: books, addBook: addBook, setBook: setBook, sync: sync, okuri: { kime: kime, ukes: ukes, ukeMake: ukeMake, IMA: IMA, ZEN: ZEN }, dare: null, own: own, get: rd, put: wr, mod: function (k, f) { var out; return db('readwrite', function (s) { var q = s.get(k); q.onsuccess = function () { out = f(q.result); s.put(out, k); }; return q; }).then(function () { return out; }); }, del: function (k) { return db('readwrite', function (s) { return s.delete(k); }); } };
   if (typeof module !== 'undefined') module.exports = Pack; else root.Pack = Pack;
 })(this);

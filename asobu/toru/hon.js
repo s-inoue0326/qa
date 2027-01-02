@@ -53,7 +53,7 @@
   // 1冊を、今日の分まで進める。返事：'end' 終わり・'wait' お子さんに出す分は足りている・'day' 今日はここまで・'net' 電波・'busy' ほかの紙を読んでいる。やめた本（stop）は todo が空なので、残りを送るだけで終わる
   async function one(id, tell) {
     var doc = null; now = id; function whyto(t) { return up(id, function (h) { h.why = t; }); } try { for (;;) {
-      var er = await okuru(id), h = await get(id), J, i, x, p, k, info, f, was = '', dead = '', net = false, own, del = [], sent = 0, susu = 0; if (!h) return 'end'; if (er && !NET(er)) await whyto(Yomu.why(er)); if (er) return 'net'; if (!h.todo.length) return h.wa.length ? 'net' : 'end'; J = await Yomu.load(id);
+      var er = await okuru(id), h = await get(id), J, i, x, p, k, info, f, was = '', dead = '', net = false, own, del = [], sent = 0, susu = 0; if (!h) return 'end'; if (er && !NET(er)) await whyto(Yomu.why(er)); if (er) return 'net'; if (!h.todo.length) return h.wa.length ? 'uke' : 'end';   /* uke＝送る道は通じていて、iPadが受け取るのを待っている（pack.js の kime） */ J = await Yomu.load(id);
       if (J && J.hon && J.hon !== id) { await Yomu.end(); J = null; } if (J && !J.hon) { if (J.hold && J.p.some(function (x) { return x.st !== 'off'; }) || Yomu.left()) return 'busy'; await Yomu.end(); J = null; }
       if (!J) {                                      // 途中で閉じた続き（J）が無ければ、次の何ページかを始める
         k = AHEAD + left(h) * (day0() - h.at + 1) - h.ok; if (k <= 0) return 'wait'; info = await Hikae.call('toInfo', []); if (!info.ready) { await whyto(Yomu.why('NOKEY')); return 'day'; } i = info.left - KEEP; k = Math.min(k, i > 1 ? i >> 1 : i, STEP, h.todo.length); if (k <= 0) return 'day';   /* 返事がこわれた紙は1回読み直す（2枚分）ので、残りの半分ずつ進める */
@@ -87,7 +87,7 @@
   // 今の様子の文
   function kotoba(h) {
     if (h.stop) return 'やめました。'; if (h.end) return '全部おわりました（' + h.ok + 'ページ届けました）。'; var t = h.ok - h.wa.length + 'ページ届けました。のこり' + (h.todo.length + h.wa.length) + 'ページ。';
-    return t + (h.why ? h.why : h.st === 'run' ? 'いま、続きを読んでいます。' : h.st === 'day' ? '続きは、明日リモコンを開いた時に、自動で読みます。' : h.st === 'wait' ? '今はここまでで足りています。続きは、明日からリモコンを開いた時に、自動で読みます。' : h.st === 'net' ? '電波がもどったら、続きを読みます。' : h.st === 'busy' ? 'ほかの紙を読んだ後に、続きを読みます。' : '');
+    return t + (h.why ? h.why : h.st === 'run' ? 'いま、続きを読んでいます。' : h.st === 'day' ? '続きは、明日リモコンを開いた時に、自動で読みます。' : h.st === 'wait' ? '今はここまでで足りています。続きは、明日からリモコンを開いた時に、自動で読みます。' : h.st === 'uke' ? 'この端末に しまってあります。iPadで「モンタマ」を開くと、受け取ったのを確かめて、残りを届けます。' : h.st === 'net' ? '電波がもどったら、続きを読みます。' : h.st === 'busy' ? 'ほかの紙を読んだ後に、続きを読みます。' : '');
   }
   root.Hon = { open: open, page: page, sheet: sheet, list: list, add: add, tuzuki: tuzuki, drop: drop, run: run, kotoba: kotoba, AHEAD: AHEAD };
 })(window);

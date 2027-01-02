@@ -15,7 +15,7 @@ let bad = 0, made = 0, ochi = '', kowa = 0, iso = 0,  left = 40, save = [], rid 
   P.set({ v: 1, packs: [3, 1, 2].map(i => pk(i, { t: 'chi5:ten:' + i })) }); is('5歳もページの順', [P.chi().map(x => x.lv), P.all().length], [[1, 2, 3], 0]);
 })();
 function api(m) {
-  if (m.fn === 'toInfo') return { res: { ready: 1, left } }; if (m.fn === 'toList') return { res: [] }; if (m.fn === 'toSave') { const p = m.args[0]; if (!/^t\d{6}[0-9a-f]{6}$/.test(p.id) || !/^\d{4}-\d\d-\d\d$/.test(p.d)) return { err: '問題の形が違います' }; save.push(p); return { res: 1 }; } if (m.fn === 'toCheck') return { res: m.args[0].map(() => 0) };
+  if (m.fn === 'toInfo') return { res: { ready: 1, left } }; if (m.fn === 'toList') return { res: [] }; if (m.fn === 'toSave') { const p = m.args[0]; if (!/^t\d{6}[0-9a-f]{6}$/.test(p.id) || !/^\d{4}-\d\d-\d\d$/.test(p.d)) return { err: '問題の形が違います' }; if (!/^chi5:(tano|uke)/.test(p.t)) save.push(p);   /* 受け取りを頼むしるし（pack.js）は、紙に数えない */ return { res: 1 }; } if (m.fn === 'toCheck') return { res: m.args[0].map(() => 0) };
   if (m.fn === 'toMake') { if (iso && !rid[m.rid]) { iso--; return { err: 'BUSY' }; } if (kowa && !rid[m.rid]) { kowa--; left--; return { err: 'Claudeの返事がエラーでした（400）' }; } if (!rid[m.rid]) { if (left < 1) return { err: 'LIMIT' }; const i = made++, a = 20 + i; left--; rid[m.rid] = { res: i === 3 ? { t: '', kind: 'cover', bk: '', book: { t: 'x', c: '#112233', c2: '#445566', s: 'なし' }, q: [], extra: [], n: 0, grade: 0, src: [], skip: 0, note: '' } : { t: 'たし算' + i, q: [0, 1].map(j => [(a * 3 + j) + ' ＋ 9 は？', '' + (a * 3 + j + 9), '' + (a * 3 + j + 8), '' + (a * 3 + j + 10), '10を 作る。']), extra: [], n: 2, grade: 1, src: [a * 7 + '+9', a * 5 + '+19', i * 3 + '+' + i], skip: 0, note: '' } }; } return rid[m.rid]; }
   if (/^en/.test(m.fn)) return { err: 'x' }; return { err: '使えない操作' };
 }
@@ -69,6 +69,7 @@ setTimeout(() => { console.log('時間切れ'); process.exit(2); }, 480000);
     zero(); await add(8); iso = 9; is('混み合いで読めなかったページだけ、やり直す', [await run(), await p.evaluate(() => now1()), iso], ['end', [8, 0, 0, true, 0], 0]);
     zero(); await add(4); kowa = 2; await run(); is('返事がこわれたページは、後でもう1回', await p.evaluate(() => now1()), [4, 0, 0, true, 0]);
     zero(); slow = 200; await add(6); { const r = p.evaluate(() => Hon.run()); let n = 0; for (let i = 0; i < 60 && !n; i++) { await p.waitForTimeout(100); n = new Set(save.map(x => x.id)).size; } is('読めた分から、すぐ届く（全部を待たない）', n > 0 && n < 6, true); await r; }
-    zero(); await p.evaluate(async () => { for (let i = 0; i < 15; i++) await Hon.add({ g: 2, nm: 'イ' + i, n: 2, imgs: 1, img: pic }); }); is('15冊でも落ちない・番号が重ならない', await p.evaluate(async () => { const l = (await Hon.list()).filter(h => !h.end); return [l.length, new Set(l.map(h => h.b)).size]; }), [15, 15]); await cx.close(); }
+    // uke＝読み終えて、iPadの受け取りを待っている本（この点検には iPad がいないので、32ページの先は待つ。pack.js の kime）
+    zero(); await p.evaluate(async () => { for (let i = 0; i < 15; i++) await Hon.add({ g: 2, nm: 'イ' + i, n: 2, imgs: 1, img: pic }); }); is('15冊でも落ちない・番号が重ならない', await p.evaluate(async () => { const l = (await Hon.list()).filter(h => !h.end && h.st !== 'uke'); return [l.length, new Set(l.map(h => h.b)).size]; }), [15, 15]); await cx.close(); }
   await br.close(); srv.close(); console.log(bad ? 'NG ' + bad : '全部 ok'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log(e.message); process.exit(1); });
