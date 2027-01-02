@@ -249,7 +249,7 @@
     // 外の世界（tochi/soto.js）。勝った時の材料、宝箱、その土地に見えているモンスター（出る子は W.pick。見るだけなので記録は変えない）、戦うマスの番号
     function sotoPut(s, z, n) { s.zai = s.zai || {}; s.zai[z.k] = (s.zai[z.k] || 0) + n; return { k: z.k, n: n, name: z.name }; }
     // 自分の家のブロック。はじめて来た時に、もう置いてある分＋start こ。あとは家で解いた1回目の正解1つで per こ ふえる（へらない）。「何こ いる？」に当てた時も同じ per こ
-    C.bricks = function (s, used) { var t = s.tochi = s.tochi || {}, B = R.zai.brick; if (!t.br) t.br = { b: (used || 0) + B.start, t: C.ieTane(s), s: null, v: 2 }; else if (!t.br.v) brickCut(s, used || 0); return t.br.b + (t.hako || 0) + Math.max(0, C.ieTane(s) - t.br.t) * B.per; };
+    C.bricks = function (s, used) { var t = s.tochi = s.tochi || {}, B = R.zai.brick; if (!t.br) t.br = { b: (used || 0) + B.start, t: C.ieTane(s), s: null, v: 2 }; else if (!t.br.v) brickCut(s, used || 0); if (t.brq && t.brq.n == null) brickHeru(t, used || 0, t.br.b + (t.hako || 0) + Math.max(0, C.ieTane(s) - t.br.t) * B.per); return t.br.b + (t.hako || 0) + Math.max(0, C.ieTane(s) - t.br.t) * B.per; };
     C.hako = function (s, m) { var t = s.tochi = s.tochi || {}, n = m || R.aida.give; t.hako = (t.hako || 0) + n; return n; };   // 仲間が運んで来た宝箱（js/aida.js）の中身。家のブロックが いつも同じ数だけ ふえる（くじにしない）
     // めずらしい宝箱（js/mezura.js）を開けた：コインと経験値。経験値は T.gain を通す（きょうだいを追い越さない決まりも そのまま効く）。数は rules.json の mezura。ブロックは出さない（本人 2027-01-01）
     C.mezu = function (s, X, kind, half) { var n = X.nakami(kind, half, R.tiers.m.coin * C.coinMul(s.hero.lv)); s.coin += n.coin; T.gain(s.hero, n.exp); return n; };
@@ -260,6 +260,8 @@
       r.v = 2; r.b += Math.max(0, C.ieTane(s) - r.t) * B.old8; r.t = Math.max(r.t, C.ieTane(s));   // もう ふえた分は、前の数（1問8こ）のまま受け取る
       if ((t.eo || 0) <= e.l.length) r.b -= Math.max(0, Math.min(B.old, left) - B.start);
     }
+    // 遠隔で届いた「使っていない分を、この数まで減らす」（enkaku.js の q）。1回だけ。n＝引いた数（もどす時に足す）、b＝引く前の数の控え
+    function brickHeru(t, used, all) { var q = t.brq; q.b = t.br.b; q.n = Math.max(0, all - used - q.to); t.br.b -= q.n; }
     // 「ブロックには数がある」と はじめに1回だけ知らせる（使い放題だった子が、急に減ったと驚かないように）
     C.brickHi = function (s) { var r = s.tochi.br; if (r.hi) return false; r.hi = 1; return true; };
     C.brickUp = function (s) { var r = s.tochi.br, n = C.ieTane(s), u = r.s == null ? 0 : Math.max(0, n - r.s) * R.zai.brick.per; r.s = n; return u; };   // 前に来た時から ふえた数
