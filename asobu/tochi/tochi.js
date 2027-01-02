@@ -166,9 +166,10 @@
         var r = b.getBoundingClientRect();
         if (r.right > 0 && r.bottom > 0 && r.left < w && r.top < h) avoid.push(r);
       });
-      // 左上の「ホーム」は この画面の外にある。よけられる時は よける（よける場所が無ければ 今までどおり出す）
-      var home = document.getElementById('end'), hr = home && home.offsetWidth && home.getBoundingClientRect();
-      if (hr) { var clear = guideFit(w, h, card.offsetWidth, card.offsetHeight, rect, avoid.concat(hr, ov && ov.querySelector('.pc') ? ov.querySelector('.pc').getBoundingClientRect() : [])); if (clear) return clear; }
+      var warn = document.getElementById('warn'); if (warn && warn.offsetWidth) avoid.push(warn.getBoundingClientRect());   // 保存できない時の赤い帯の下には 出さない
+      // 左上の「ホーム」・題・太陽神も、よけられる時は よける（よける場所が無ければ 今までどおり出す）
+      var more = [document.getElementById('end'), $('.tc-ttl'), $('.ygi.ob'), ov && ov.querySelector('.pc')].filter(function (b) { return b && b.offsetWidth; }).map(function (b) { return b.getBoundingClientRect(); });
+      var clear = guideFit(w, h, card.offsetWidth, card.offsetHeight, rect, avoid.concat(more)); if (clear) return clear;
       var bw = card.offsetWidth, bh = card.offsetHeight, pic = ov && ov.querySelector('.pc');
       if (pic) {
         var pos = guideFit(w, h, bw, bh, rect, avoid.concat(pic.getBoundingClientRect()));

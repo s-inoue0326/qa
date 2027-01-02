@@ -179,6 +179,21 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
 .tc-r4area svg,.tc-r4open svg{width:28px;height:28px;display:block;margin:auto}
 .tc .tc-r4open{left:auto;right:calc(12px + var(--r));top:calc(152px + var(--t));background:#ffdc64;font-size:17px;min-width:118px;padding:6px 12px}
 .tc-r4open svg{width:40px;height:40px}
+/* 遊んでいる時：「じぶんの土地・まち」と「町をつくる」は、ホームと太陽神（あと◯問）に かくれないよう、太陽神の下に並べる */
+.tc.tc-ob{--ry:calc(var(--oy) + 112px);--rr:calc(12px + var(--r))}
+.tc.tc-ob .tc-r4area{left:auto;right:var(--rr);top:var(--ry);max-width:none;display:flex;align-items:center;gap:4px;height:30px;box-sizing:border-box;padding:2px 9px 2px 6px;line-height:1.2;white-space:nowrap}
+.tc.tc-ob .tc-r4area[hidden],.tc.tc-ob:not(.walk) .tc-r4area,.tc.tc-ob:is(.deep,.umie,.tabi,.out) .tc-r4area{display:none}
+.tc.tc-ob .tc-r4area svg{width:22px;height:22px}
+.tc.tc-ob .tc-r4open{right:var(--rr);top:calc(var(--ry) + 36px)}
+@media(min-width:700px) and (min-height:700px){.tc.tc-ob{--ry:calc(var(--oy) + 150px)}}
+@media(max-height:480px){.tc.tc-ob{--ry:var(--oy);--rr:calc(92px + var(--r))}.tc.tc-ob .tc-r4open:not([hidden]){display:flex;align-items:center;gap:4px;min-height:44px;padding:3px 10px}.tc.tc-ob .tc-r4open svg{width:28px;height:28px}}
+/* 横向きの小さいスマホ：道具が「ホーム」や、右上の「夜・地図」に重ならない大きさと並べ方 */
+@media(max-height:410px){.tc:not(.walk) .tc-tool{grid-template-columns:repeat(3,auto)}}
+@media(max-height:480px) and (max-width:740px){.tc.walk .tc-top{gap:4px}.tc.walk .tc-top button{min-width:42px;padding:0 4px;white-space:nowrap}.tc.walk .tc-top .tc-go{font-size:15px;gap:2px}.tc.walk .tc-top [data-x=back] svg{display:none}.tc.walk .tc-tool{gap:3px}.tc.walk .tc-tool button{width:min(54px,calc((100vw - 362px)/6));padding-left:0;padding-right:0}}
+/* 小さいスマホの建てる画面：「家へ もどる」は、左の道具（2列）に かくれないよう、右に寄せる */
+@media(max-width:560px) and (min-height:481px){.tc .tc-hb{left:auto;right:calc(8px + var(--r));top:calc(174px + var(--t));transform:none;height:56px;padding:0 10px;gap:5px;font-size:19px}.tc .tc-hb svg{width:30px;height:30px}.tc .tc-hb:active{transform:translateY(3px)}}
+@media(max-width:560px) and (min-height:481px) and (max-height:620px){.tc .tc-ttl{left:calc(150px + var(--l))}.tc:has(.tc-q:not([hidden])) .tc-ttl{display:none}}   /* もっと低い時は、題も道具の右へ（お願いの絵が出ている間は、そちらを見せる） */
+@media(max-width:560px) and (min-height:481px){html.bad .tc .tc-ttl{left:calc(150px + var(--l))}html.bad .tc:has(.tc-q:not([hidden])) .tc-ttl{display:none}}   /* 赤い帯で全体が下がる時も同じ */
 .tc-r4{position:absolute;inset:0;z-index:5;background:#c2ebf6;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-columns:minmax(0,1fr);padding:var(--t) var(--r) var(--d) var(--l);touch-action:none}
 .tc-r4>canvas{width:100%;height:100%;touch-action:none;display:block}
 .tc-r4 header,.tc-r4 section,.tc-r4 footer{display:flex;align-items:center;gap:6px;padding:7px 10px 10px;background:#fff1cf;text-align:center}
