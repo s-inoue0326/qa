@@ -261,10 +261,12 @@
       L.unshift({ d: D + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()), w: J.w, t: o.t, n: ok.length, of: N, cut: cut, skip: R.skip || 0, miss: 0, gr: R.grade || 0, pass: !!p.pass }); await Pack.put('log', L.slice(0, 20));
     }); p.hb = jibun(p, p.bk); p.n = ok.length; p.st = 'ok'; if (J.w) await mame(p); if (J.hon) return; var nb = p.sel && !/^new/.test(p.sel) ? await bookOf(p, J) : near(p, J) || bk; if ((nb && nb.id) !== (bk && bk.id)) { p.bk = nb; p.hb = jibun(p, nb); await Pack.setBook(p.id, nb); }   // 作っている間に、表紙が切り直された・本を選び直した
   }
+  // 撮った順の覚え（nanpe.js が、番号の写っていない紙のページを数えるのに使う）。表紙は入れず、問題の無いページは '' で数だけ残す。80束まで、この端末だけ
+  function junban(o) { var l = o.p.filter(function (p) { return !/^(off|book)$/.test(p.st) && !p.hy; }).map(function (p) { return p.st === 'ok' ? p.id : ''; }); if (!l.some(Boolean)) return; Pack.mod('jun', function (j) { return (Array.isArray(j) ? j : []).filter(function (x) { return x.j !== o.id; }).concat({ j: o.id, l: l }).slice(-80); }).catch(function (e) { console.error(e); }); }
   function go() {                                  // 読む紙が残っていれば、3枚まで同時に進める
     if (!J || J.hold) return; var my = J, at = 0, now = Date.now(); J.p.forEach(function (p) {
       if (p.st === 'wait' && p.nx > now) { at = Math.min(at || p.nx, p.nx); return; } if (p.st !== 'wait' || run[p.rid0] || Object.keys(run).length >= RUNS) return; run[p.rid0] = 1;
-      work(p, my).then(function () { delete run[p.rid0]; if (J !== my) return go(); keep(); tell(); go(); if (!Yomu.left()) sleep(); });
+      work(p, my).then(function () { delete run[p.rid0]; if (!my.all && !my.hon) junban(my); if (J !== my) return go(); keep(); tell(); go(); if (!Yomu.left()) sleep(); });
     }); clearTimeout(tm); if (at) tm = setTimeout(go, at - now + 50); if (Yomu.left()) awake();
   }
   // 読めなかったが、写真を残して待つ紙（電波・1日に読める数の上限・つなぎ直し）。字が読めない紙はちがう。上限の時は次の日、ほかは10分たってから、もう一度読む

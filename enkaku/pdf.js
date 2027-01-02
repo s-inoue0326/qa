@@ -16,7 +16,7 @@
   root.PdfOya = { draw: draw, start: function (el, o) {      // o＝{ kids(): [{ key, label, g: 学年, y: 5歳の子の年 }], say(字) }
     box = el; O = o; draw(); setTimeout(hon, 3000); el.addEventListener('click', function (e) {
       var b = e.target.closest('button'), i = b && b.dataset.h; if (i) { if (sure === i) { sure = ''; IF.contentWindow.postMessage({ honDrop: i }, location.origin); } else { sure = i; setTimeout(function () { if (sure === i) { sure = ''; draw(); } }, 6000); } return draw(); } var k = b && O.kids().filter(function (x) { return x.key === (b.dataset.p || b.dataset.t); })[0]; if (!k) return;
-      try { sessionStorage.setItem('toru_oya', JSON.stringify({ g: k.y ? 1 : k.g, y: k.y ? 1 : 0, n: k.label, at: Date.now() })); } catch (x) { console.error(x); return O.say('この画面では開けませんでした。ブラウザの「シークレット」や「プライベート」を使っていたら、ふつうの画面で開いてください。'); } location.href = b.dataset.t ? '../asobu/toru/touroku.html' : '../asobu/toru/#oya';
+      try { sessionStorage.setItem('toru_oya', JSON.stringify({ g: k.y ? 1 : k.g, y: k.y ? 1 : 0, n: k.label, at: Date.now(), pj: k.pj || [] })); } catch (x) { console.error(x); return O.say('この画面では開けませんでした。ブラウザの「シークレット」や「プライベート」を使っていたら、ふつうの画面で開いてください。'); } location.href = b.dataset.t ? '../asobu/toru/touroku.html' : '../asobu/toru/#oya';
     });
   } };
 })(window);
