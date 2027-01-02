@@ -46,15 +46,15 @@
         function tray(l) { return '<div class="pyt">' + (l || '<span class="sub">ここに出す</span>') + '</div>'; }
         function big(c, i, x, hot) { return '<button class="pyc c' + c + (hot ? ' rdy' : '') + '" data-' + x + '="' + i + '" aria-label="' + c + '">' + c + '</button>'; }
         function wrong() { miss++; Sound.play('put'); }
-        function draw(msg) {
+        function draw(msg, mada) {   // mada＝何も出さずに「払う」を押した後。押す所（コイン・ふくろ）を ぜんぶ光らせる
           var h, need = Kai.parts(price), help = miss > 1 || q.hint && price >= 1000;   // 1年は、4けたの金がくをまだ習っていないので、はじめから「何まい」を出す
          
           if (q.kind === 'fuku') {
             h = head('<span data-yo="おなじ かずだけ、ふくろを だそう。"><span class="nwr">同じ数だけ</span> <span class="nwr">出そう</span></span>') + '<div class="pyn novb">' + '<i></i>'.repeat(q.n) + '</div>' + '<div class="pyt fk">' + Array(bag).fill(0).map(function (_, i) { return '<button data-r="' + i + '"' + (help && i >= q.n ? ' class="rdy"' : '') + ' aria-label="もどす"><i></i></button>'; }).join('') + '</div>'
-              + (msg ? '<div class="pym">' + msg + '</div>' : '') + '<div class="row c"><button class="pyb' + (help && bag < q.n ? ' rdy' : '') + '" data-f="1" aria-label="ふくろを 1つ 出す"><i></i>＋1</button><button class="go' + (help && bag === q.n ? ' rdy' : '') + '" id="pok"' + (bag ? '' : ' disabled') + '>はい どうぞ</button>' + BACK + '</div>';
+              + (msg ? '<div class="pym">' + msg + '</div>' : '') + '<div class="row c"><button class="pyb' + (mada || help && bag < q.n ? ' rdy' : '') + '" data-f="1" aria-label="ふくろを 1つ 出す"><i></i>＋1</button><button class="go' + (help && bag === q.n ? ' rdy' : '') + (bag ? '' : ' mada') + '" id="pok">はい どうぞ</button>' + BACK + '</div>';
           } else if (q.kind === 'dasu') {
             h = head((n > 1 ? '<div class="sub">1つ ' + price / n + ' を ' + n + 'こ</div>' : '') + '<b class="pyp">' + E.coins(price) + '</b> ちょうど出そう') + tray(CO.map(function (c, i) { return Array(put[i]).fill(0).map(function (_, j) { return big(c, i, 'r', help && j >= need[i]); }).join(''); }).join(''))
-              + '<div class="pym">' + (msg || (q.hint || help ? '出した金がく <b>' + sum() + '</b>' : 'コインをおすと 出る')) + '</div><div class="pyr">' + CO.map(function (c, i) { return price < c && !put[i] ? '' : '<div class="' + (help && put[i] < need[i] ? 'rdy' : '') + '">' + big(c, i, 'p') + (help ? '<small>' + need[i] + 'まい</small>' : '') + '</div>'; }).join('') + '</div><div class="row c"><button class="go" id="pok"' + (sum() ? '' : ' disabled') + '>これで払う</button>' + BACK + '</div>';
+              + '<div class="pym">' + (msg || (q.hint || help ? '出した金がく <b>' + sum() + '</b>' : 'コインをおすと 出る')) + '</div><div class="pyr">' + CO.map(function (c, i) { return price < c && !put[i] ? '' : '<div class="' + (mada || help && put[i] < need[i] ? 'rdy' : '') + '">' + big(c, i, 'p') + (help ? '<small>' + need[i] + 'まい</small>' : '') + '</div>'; }).join('') + '</div><div class="row c"><button class="go' + (sum() ? '' : ' mada') + '" id="pok">これで払う</button>' + BACK + '</div>';
           } else {
             h = head((n > 1 ? '<div class="sub">1つ ' + price / n + ' を ' + n + 'こ</div>' : '') + E.coins(q.give) + ' 出した。<b class="pyp">' + price + '</b> の買い物。おつりは？') + (help ? '<div class="pym">' + q.give + ' − ' + price + ' ＝ <b>' + q.a + '</b></div>' : miss ? '<div class="pym">' + (msg || '') + '</div>' : '') + '<div class="pyo">' + q.op.map(function (v) { return '<button data-o="' + v + '" class="' + (help && v === q.a ? 'rdy' : '') + '"' + (v === was || help && v !== q.a ? ' disabled' : '') + '>' + v + '</button>'; }).join('') + '</div><div class="row c">' + BACK + '</div>';
           }
@@ -65,7 +65,7 @@
           on('[data-p]', function (b) { var i = +b.dataset.p; if (put[i] < 12) put[i]++; draw(); }, p);
           on('[data-o]', function (b) { var v = +b.dataset.o; if (Kai.ok(q, v)) return fin(true); was = v; wrong(); draw(price + ' に いくら足すと ' + q.give + ' かな？'); }, p);
           on('#pok', function () {
-            var v = q.kind === 'fuku' ? bag : sum(); if (Kai.ok(q, v)) return fin(true); wrong(); var m = v < (q.kind === 'fuku' ? q.n : price) ? 'もう少し いるよ' : 'ちょっと 多いよ'; if (miss > 1 && v > (q.kind === 'fuku' ? q.n : price)) m = '光った' + (q.kind === 'fuku' ? 'ふくろ' : 'コイン') + 'を おすと もどるよ'; draw(m + (q.kind === 'fuku' || miss > 1 ? '' : '（出したのは ' + v + '）')); say(m.replace('光った', 'ひかった ') + '。');
+            var v = q.kind === 'fuku' ? bag : sum(); if (!v) { Sound.play('tap'); var w = q.kind === 'fuku' ? 'ふくろを おして 出そう' : 'コインを おして 出そう'; draw(w, 1); return say(w.replace('出', 'だ') + '。'); } if (Kai.ok(q, v)) return fin(true); wrong(); var m = v < (q.kind === 'fuku' ? q.n : price) ? 'もう少し いるよ' : 'ちょっと 多いよ'; if (miss > 1 && v > (q.kind === 'fuku' ? q.n : price)) m = '光った' + (q.kind === 'fuku' ? 'ふくろ' : 'コイン') + 'を おすと もどるよ'; draw(m + (q.kind === 'fuku' || miss > 1 ? '' : '（出したのは ' + v + '）')); say(m.replace('光った', 'ひかった ') + '。');
           }, p);
         }
         draw(); say('おなじ かずだけ、ふくろを だそう。');
