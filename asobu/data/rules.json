@@ -4,7 +4,7 @@
     "rank": [0, 20, 60, 150],
     "name": ["村《むら》", "町《まち》", "大《おお》きな町《まち》", "都市《とし》"],
     "limit": 30, "signs": 5, "pave": 10, "roadMax": 300,
-    "monster_house": { "perStage": 25, "stages": 5, "perAnswer": 12, "limit": 1500 },
+    "monster_house": { "price": 1500, "pals": 5 },
     "near": 6,
     "pairs": [
       ["home","pan",3], ["home","kouen",4], ["mise","hatake",3], ["shokudo","ike",2],

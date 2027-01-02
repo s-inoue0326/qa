@@ -574,61 +574,54 @@
       }
       if (soil) for (var a = 0; a < 9; a++) for (var b = 0; b < 9; b++) o.face([[a, 0.02, b + 1], [a + 1, 0.02, b + 1], [a + 1, 0.02, b], [a, 0.02, b]], 4, [1, 1, 1], [1, 1, 1, 1], [0, 0, 0, 0]); if (o.i.length) g.add(new T3.Mesh(geo(o), M)); if (og.i.length) { var m = new T3.Mesh(geo(og), G); m.renderOrder = 2; g.add(m); } g.tris = (o.i.length + og.i.length) / 3; return g;
     };
-    // ドーム正面のガラスを、耳と牙のある門の顔に置き換える。屋根の曲面と顔の隙間も閉じる。
-    function monsterGate(rim, rows, mid, wall, front, half) {
-      var last = rows[rows.length - 1], height = last[0][1] - wall;
-      var violet = '#8152ce', dark = '#452976', ink = '#21183e', pink = '#ff8e94';
-      // 顔の幅を左右各1、高さを1として、手前に目と頬を浮かせる。
-      function point(x, y, depth) { return [mid + half*x, wall + height*y, front - 0.32*y + depth]; }
-      function patch(points, color, shade) {
-        var light = shade || [1,1,1,1];
-        rim.face(points, 0, rgb(color), light, light);
+    // 正面のモンスター「たまごから こんにちは」（本人が選んだ D、2027-01-02）。門の上のガラスの前に、箱を重ねて作る。
+    // u＝門のまん中から左右、v＝金の帯の上のはしから上、w＝正面の壁から手前
+    function monsterEgg(o, mid, wall, front) {
+      var size = 1.22, low = -0.9, egg = '#fff3d6', skin = '#7f78f2', claw = '#5f56d6', mouth = '#3a2f8f', frill = '#ffd34d';
+      var leaf = '#8ed46b', sun = '#ffb84d', pink = '#ff8fa3';
+      function at(u, v, w) { return [mid + u * size, wall + low + (v - low) * size, front + w * size]; }
+      function quad(p, color, l) { o.face(p, 0, rgb(color), [l,l,l,l], [l*0.55,l*0.55,l*0.55,l*0.55]); }
+      // 裏の面は見えないので作らない。hide＝ほかの箱に付いて見えない面（t上 b下 l左 r右）
+      function box(u0, u1, v0, v1, w0, w1, color, hide) {
+        var A = at(u0,v0,w1), B = at(u1,v0,w1), C1 = at(u1,v1,w1), D = at(u0,v1,w1);
+        var a = at(u0,v0,w0), b = at(u1,v0,w0), c = at(u1,v1,w0), d = at(u0,v1,w0);
+        hide = hide || '';
+        quad([A,B,C1,D], color, 1);
+        if (hide.indexOf('t') < 0) quad([D,C1,c,d], color, 1.16);
+        if (hide.indexOf('b') < 0) quad([a,b,B,A], color, 0.6);
+        if (hide.indexOf('l') < 0) quad([a,A,D,d], color, 0.9);
+        if (hide.indexOf('r') < 0) quad([B,b,c,C1], color, 0.76);
       }
-      function plate(points, depth, color) {
-        patch(points.map(function (p) { return point(p[0],p[1],depth); }), color);
+      function pair(u0, u1, v0, v1, w0, w1, color, hide) {
+        box(u0, u1, v0, v1, w0, w1, color, hide); box(-u1, -u0, v0, v1, w0, w1, color, hide);
       }
-      var a = point(-1,1,0), b = point(1,1,0);
-      patch([point(-1,0,0),point(1,0,0),b,a], violet, [0.74,0.55,1.04,1.24]);
-      patch([a,b,last[2*half],last[0]], '#b08aff');
-      [-1,1].forEach(function (side) {
-        var top = side < 0 ? a : b, edge = side < 0 ? 0 : 2*half;
-        for (var i = 1; i < rows.length; i++) patch([rows[i-1][edge],rows[i][edge],top], dark);
-        // 外へ反った厚い耳。根元を頭の両肩に差し込む。
-        function ear(x,y,d) { return point(side*x,y,d); }
-        var shell = [ear(0.58,0.96,-0.06),ear(1,0.73,-0.06),ear(1.32,1.33,0.06),ear(1.21,1.43,0.06)];
-        var back = shell.map(function (p) { return [p[0],p[1],p[2]-0.38]; });
-        patch(shell, violet, [1,0.68,1.15,1.24]); patch(back, dark);
-        for (i = 0; i < 4; i++) {
-          var j = (i+1)%4;
-          patch([shell[i],shell[j],back[j],back[i]], i < 2 ? dark : '#bb9aff');
-        }
-        patch([ear(0.79,1.02,0.01),ear(1,0.88,0.01),ear(1.2,1.3,0.1)], pink);
-        // 八角形の目の周りを面取りし、斜めからも厚みを見せる。
-        var x = side*0.46;
-        var eye = [[-0.14,0.42],[0.14,0.42],[0.205,0.5],[0.205,0.81],[0.14,0.9],[-0.14,0.9],[-0.205,0.81],[-0.205,0.5]];
-        var white = eye.map(function (v) { return point(x+v[0],v[1],0.1); });
-        var edgeEye = eye.map(function (v) { return point(x+v[0]*1.14,0.66+(v[1]-0.66)*1.14,0); });
-        white.forEach(function (p,i) {
-          var j = (i+1)%8;
-          patch([edgeEye[i],edgeEye[j],white[j],p], i >= 3 && i <= 5 ? '#c2a5fa' : dark);
-        });
-        patch([white[0],white[1],white[2],white[7]],'#fffbea');
-        patch([white[7],white[2],white[3],white[6]],'#fffbea');
-        patch([white[6],white[3],white[4],white[5]],'#fffbea');
-        function rect(cx,w,lo,hi,d,c) {
-          plate([[cx-w,lo],[cx+w,lo],[cx+w,hi],[cx-w,hi]],d,c);
-        }
-        var pupil = x - side*0.035;
-        rect(pupil,0.11,0.49,0.8,0.115,ink);
-        rect(pupil-0.04,0.043,0.67,0.77,0.13,'#ffffff');
-        rect(side*0.72,0.12,0.3,0.41,0.035,pink);
+      function spot(u0, u1, v0, v1, w, color) { quad([at(u0,v0,w),at(u1,v0,w),at(u1,v1,w),at(u0,v1,w)], color, 1); }
+      // 段ごとに幅を変えて丸くする。[下, 上, 半分の幅, 奥行き]
+      function round(rows, color) { rows.forEach(function (q) { box(-q[2], q[2], q[0], q[1], -0.1 - q[3], -0.1 + q[3], color); }); }
+      // 下の から。ふちは ぎざぎざ
+      round([[-0.9,-0.3,1.7,1], [-0.3,0.5,2.4,1.35], [0.5,1.3,2.8,1.5]], egg);
+      for (var i = -3; i <= 3; i++) box(i*0.8 - 0.4, i*0.8 + 0.4, 1.3, i % 2 ? 1.5 : 2, -0.9, 1.4, egg, 'b');
+      spot(-1.7,-1,0,0.45,1.27,sun); spot(1.5,2,-0.1,0.3,1.27,sun); spot(0.1,0.7,-0.15,0.35,1.27,leaf);
+      spot(0.9,1.5,0.65,1.15,1.42,pink); spot(-0.75,-0.15,0.65,1.1,1.42,pink); spot(-2.2,-1.6,0.75,1.15,1.42,leaf);
+      // 顔
+      round([[1.3,2,1.8,0.95], [2,3.5,2.1,1.05], [3.5,4.1,1.8,0.95]], skin);
+      pair(2.1,2.5,2.2,3.1,-0.5,0.3,frill); pair(2.5,2.8,2.45,2.85,-0.4,0.2,'#ffe27a');
+      [-1, 1].forEach(function (k) {
+        var u = k * 0.95, look = -k * 0.1;
+        box(u-0.55,u+0.55,2.57,3.43,0.95,1.17,'#fffdf2','b'); box(u-0.385,u+0.385,2.38,3.62,0.95,1.15,'#fffdf2','b');
+        spot(u-0.29+look,u+0.29+look,2.58,3.31,1.19,'#2a2140'); spot(u-0.23+look,u-0.01+look,3.01,3.24,1.22,'#ffffff');
       });
-      plate([[-0.4,0.37],[0.4,0.37],[0.23,0.09],[-0.23,0.09]],0.012,ink);
-      plate([[-0.17,0.1],[0.17,0.1],[0.11,0.2],[-0.11,0.2]],0.022,'#ff607b');
-      [-1,1].forEach(function (s) {
-        plate([[s*0.33,0.37],[s*0.16,0.37],[s*0.21,0.18]],0.044,'#fffbea');
-      });
-      plate([[-0.11,0.8],[0,0.65],[0.11,0.8],[0,0.96]],0.05,'#ffe368');
+      pair(1.35,1.85,2.1,2.4,0.95,1.02,'#ff9db0','tblr'); box(-0.17,0.17,2.5,2.66,0.95,1.08,'#4a41b8');
+      box(-0.5,0.5,2.06,2.34,0.95,1.03,mouth,'tblr'); pair(0.5,0.64,2.2,2.44,0.95,1.03,mouth,'tblr');
+      box(-0.28,0.28,2.06,2.18,1.03,1.06,pink,'tblr');
+      // からのふちを つかむ手
+      pair(1,1.75,1.45,2,1.1,1.75,skin);
+      [1.02,1.3,1.57].forEach(function (u) { pair(u,u+0.18,1.2,1.5,1.5,1.72,claw); });
+      // 頭に のったままの から
+      box(-1.9,1.9,4.3,4.9,-1.1,0.95,egg);
+      for (i = -2; i <= 2; i++) box(i*0.78 - 0.39, i*0.78 + 0.39, i % 2 ? 3.75 : 4.02, 4.3, -1, 0.95, egg, 't');
+      box(-1.45,1.45,4.9,5.4,-0.9,0.7,egg,'b'); box(-0.85,0.85,5.4,5.75,-0.6,0.45,egg,'b');
+      spot(-1.2,-0.6,4.45,4.8,0.97,leaf); spot(0.5,1.1,4.5,4.85,0.97,sun);
     }
     // 両側の木と寝床、入口の街灯からの距離で、夜の暖色を頂点ごとに決める。
     function houseGlow(x,y,z) {
@@ -639,71 +632,65 @@
       return Math.max(0, 1.2 - Math.min(tree,bed,gate)*0.135);
     }
     // モンスターハウス。入口は +z。丸い壁と屋根は厚みのない一枚の面を両側から見る。
-    var rimMaterial, paneMaterial;
-    V.monsterHouse = function (dan) {
-      if (!Number.isInteger(dan) || dan < 1 || dan > 5) return null;
-      var big = dan === 5, mid = root.TochiMachi.MONSTER_HOUSE.size / 2;
-      var radius = root.TochiMachi.MONSTER_HOUSE.radii[dan], half = big ? 4 : dan === 1 ? 2 : 3;
-      var wall = big ? 5 : 4, front = mid + radius, trees = dan >= 3, water = dan >= 4;
+    var rimMaterial, paneMaterial, ghostMaterial, HALF = 4, WALL = 5, TOP = 1.33;   // 門の半分の幅、丸くなり始める高さ、天窓で切る角度
+    V.monsterHouse = function () {
+      var plot = root.TochiMachi.MONSTER_HOUSE, mid = plot.size / 2, radius = plot.radius, peak = plot.height;
+      var half = HALF, wall = WALL, front = mid + radius;
       var cells = {}, rim = new Out(), panes = new Out(), floor = new Out();
       function put(x, y, z, k) { cells[x + ',' + y + ',' + z] = C.KEY[k].id * 4; }
       // 正面の平らな部分は丸ごと空け、階段状の大きな門をはめる。
       for (var x = mid - half; x < mid + half; x++) {
         var edge = Math.min(x - mid + half, mid + half - 1 - x);
         for (var y = 0; y < wall; y++) {
-          if (edge && y < wall - 1 && !(big && edge === 1 && y === wall - 2)) continue;
-          put(x, y, front - 1, y === wall - 1 ? (big && edge === 3 ? 'hoshi' : 'kin') :
+          if (edge && y < wall - 1 && !(edge === 1 && y === wall - 2)) continue;
+          put(x, y, front - 1, y === wall - 1 ? (edge === 3 ? 'hoshi' : 'kin') :
             !y || y === wall - 2 ? 'tairu' : 'dairi');
         }
       }
       [0, 1].forEach(function (side) {
         var a = side ? mid + half + 1 : mid - half - 2;
-        for (var j = 0; j < (trees ? 3 : 2); j++) {
+        for (var j = 0; j < 3; j++) {
           put(a, 0, front - 3 - j, 'kusa');
           put(a, 1, front - 3 - j, 'hana');
         }
-        if (!trees) return;
-        if (big) put(side ? 12 : 7, 0, 17, 'gaitou');
+        put(side ? 12 : 7, 0, 17, 'gaitou');
         var tx = side ? 14 : 5, tz = side ? 7 : 6;
         for (var h = 0; h < 4; h++) put(tx, h, tz, 'maruta');
         for (var dx = -2; dx <= 2; dx++) for (var dz = -2; dz <= 2; dz++) {
           var d = Math.abs(dx) + Math.abs(dz);
-          if (d <= (big ? 3 : 2)) put(tx + dx, 4, tz + dz, 'ha');
+          if (d <= 3) put(tx + dx, 4, tz + dz, 'ha');
           if (d <= 1) put(tx + dx, 5, tz + dz, 'ha');
           if (d === 2 && !dx) put(tx, 3, tz + dz, 'kin');
         }
         put(tx, 6, tz, 'ha');
         put(side ? 11 : 8, 0, 5, 'bed');
-        if (big) put(side ? 12 : 7, 0, 5, 'bed');
+        put(side ? 12 : 7, 0, 5, 'bed');
       });
-      if (!trees) put(9, 0, 9, 'bed');
       // 池・橋・小道は一つの床。板の下に水面を重ねない。
       function deck(z) { return 0.02 + 0.42 * Math.sin(Math.PI * (z - 8) / 6); }
       for (x = 1; x < 19; x++) for (var z = 3; z < front; z++) {
-        var path = x >= 9 && x <= 10, pool = water && Math.pow((x - 9.5) / 6.5, 2) + Math.pow((z - 10.5) / 3, 2) <= 1;
-        if (!(pool || path && z >= (trees ? 5 : 10))) continue;
+        var path = x >= 9 && x <= 10, pool = Math.pow((x - 9.5) / 6.5, 2) + Math.pow((z - 10.5) / 3, 2) <= 1;
+        if (!(pool || path && z >= 5)) continue;
         var bridge = pool && path, tile = bridge ? 7 : pool ? 17 : 16, bright = pool ? 0.33 : 0;
         var lo = bridge ? deck(z) : 0.02, hi = bridge ? deck(z + 1) : 0.02;
         floor.face([[x,hi,z+1],[x+1,hi,z+1],[x+1,lo,z],[x,lo,z]], tile, rgb(), [1,1,1,1], [bright,bright,bright,bright]);
       }
-      if (water) {
-        var box = blocks(floor, 0);
-        [9, 11].forEach(function (x) {
-          for (var z = 8; z < 14; z++) {
-            var start = deck(z), end = deck(z + 1);
-            var edge = [[x,start,z],[x,end,z+1]];
-            if (z < 13) edge.push([x,0.02,z+1]);
-            if (z > 8) edge.push([x,0.02,z]);
-            rim.face(edge, 7, rgb(), [0.7,0.7,0.6,0.6], [0,0,0,0]);
-            box(x, (start + end) / 2 + 0.7, z + 0.5, 0.14, 0.15, 1, '#dc533f', { slope: end - start });
-          }
-          [8,10,12,14].forEach(function (z) {
-            box(x, 0.02, z, 0.21, deck(z) + 0.92, 0.21, '#ab3928', { base: true });
-          });
+      var box = blocks(floor, 0);
+      [9, 11].forEach(function (x) {
+        for (var z = 8; z < 14; z++) {
+          var start = deck(z), end = deck(z + 1);
+          var edge = [[x,start,z],[x,end,z+1]];
+          if (z < 13) edge.push([x,0.02,z+1]);
+          if (z > 8) edge.push([x,0.02,z]);
+          rim.face(edge, 7, rgb(), [0.7,0.7,0.6,0.6], [0,0,0,0]);
+          box(x, (start + end) / 2 + 0.7, z + 0.5, 0.14, 0.15, 1, '#dc533f', { slope: end - start });
+        }
+        [8,10,12,14].forEach(function (z) {
+          box(x, 0.02, z, 0.21, deck(z) + 0.92, 0.21, '#ab3928', { base: true });
         });
-      }
+      });
       // 外周の直線と四隅の円弧をつなぐ。細い縦枠の位置でも分割し、ガラスとは重ねない。
-      var line = [], corner = radius - half, steps = big ? 8 : trees ? 6 : 4;
+      var line = [], corner = radius - half, steps = 8;
       function point(x, z, side, rib) {
         for (var j = 0; j < side; j++) { var t = x; x = z; z = -t; }
         line.push({ x: x, z: z, rib: rib });
@@ -723,14 +710,12 @@
         return line.map(function (p) { return [mid + p.x * scale, height, mid + p.z * scale]; });
       }
       var teal = '#299b94', ivory = '#fff2c5', gold = '#ffb935', base = ring(1, 0);
-      var gate = [], gateRows = dan === 1 ? 2 : 3;
       function band(top, row) {
-        if (row >= wall - 1 && row < wall + gateRows) gate.push(top);
         line.forEach(function (p, i) {
-          if (i < half * 2 && row < wall + gateRows) return;
+          if (i < half * 2 && row < wall) return;   // 門の所
           var j = (i + 1) % line.length, pts = [base[i], base[j], top[j], top[i]];
           var trim = !row || row === wall - 1 || p.rib;
-          var glow = big && trim ? (row === wall - 1 ? 0.85 : 0.28) : 0;
+          var glow = trim ? (row === wall - 1 ? 0.85 : 0.28) : 0;
           var shade = (row >= wall ? 0.95 : 0.82) + 0.09 * (p.z - p.x) / radius;
           var color = trim ? (!row ? teal : row === wall - 1 ? gold : ivory) : '#a5fff5';
           (trim ? rim : panes).face(pts, trim ? 1 : 11, rgb(color), [shade,shade,shade,shade], [glow,glow,glow,glow]);
@@ -739,25 +724,23 @@
       }
       for (y = 0; y < wall; y++) band(ring(1, y + 1), y);
       // 楕円の頂部を水平に切り、ふちを金色にした丸い天窓で閉じる。
-      var arcs = big ? 9 : 4 + dan, peak = [0,8,9,10,10.5,14][dan], endAngle = 1.33;
+      var arcs = 9, endAngle = TOP;
       for (i = 1; i <= arcs; i++) {
         angle = endAngle * i / arcs;
         band(ring(Math.cos(angle), wall + (peak-wall)*Math.sin(angle)/Math.sin(endAngle)), wall + i - 1);
       }
-      monsterGate(rim, gate, mid, wall, front, half);
+      monsterEgg(rim, mid, wall, front);
       var inner = ring(0.19, peak), center = [mid,peak,mid];
       base.forEach(function (p, i) {
-        var j = (i+1)%base.length, glow = big ? 0.95 : 0;
+        var j = (i+1)%base.length, glow = 0.95;
         rim.face([p,base[j],inner[j],inner[i]], 0, rgb(gold), [1,1,1,1], [glow,glow,glow,glow]);
         rim.face([inner[i],inner[j],center], 0, rgb('#62e3dd'), [0.84,0.84,1.25], [glow,glow,glow]);
       });
       var g = V.lot(cells, false, null, null, floor);
-      if (big) {
-        var attr = g.children[0].geometry.attributes, pos = attr.position;
-        for (i = 0; i < pos.count; i++) {
-          var glow = houseGlow(pos.getX(i),pos.getY(i),pos.getZ(i));
-          attr.li.setY(i,Math.max(attr.li.getY(i),glow));
-        }
+      var attr = g.children[0].geometry.attributes, pos = attr.position;
+      for (i = 0; i < pos.count; i++) {
+        var glow = houseGlow(pos.getX(i),pos.getY(i),pos.getZ(i));
+        attr.li.setY(i,Math.max(attr.li.getY(i),glow));
       }
       if (!rimMaterial) {
         rimMaterial = mat({ side: T3.DoubleSide });
@@ -772,15 +755,16 @@
       return g;
     };
     // 広場は町とは別に描く。芝生・小道・周囲の木は一つにまとめる。
-    V.monsterGarden = function (dan) {
+    // built＝建った後。建つ前は、完成形と同じ大きさの土台だけを置く
+    V.monsterGarden = function (built) {
       var p = root.TochiMachi.MONSTER_HOUSE, o = new Out(), box = blocks(o, 0);
-      var start = 10 + p.radii[dan];
+      var start = 10 + p.radius;
       for (var x = -p.x; x < p.width - p.x; x++) for (var z = -p.z; z < p.depth - p.z; z++) {
         var path = z >= start && x >= 9 && x <= 10;
-        var shade = !dan || Math.hypot(x - 9.5, z - 9.5) > p.radii[dan] ? 1 : 0.85;
+        var shade = !built || Math.hypot(x - 9.5, z - 9.5) > p.radius ? 1 : 0.85;
         var grass = [[x,0,z+1],[x+1,0,z+1],[x+1,0,z],[x,0,z]];
         o.face(grass, path ? 16 : 2, rgb(), [shade,shade,shade,shade],
-          dan === 5 ? grass.map(function (v) { return houseGlow(v[0],0,v[2]); }) : [0,0,0,0]);
+          built ? grass.map(function (v) { return houseGlow(v[0],0,v[2]); }) : [0,0,0,0]);
       }
       for (var i = 0; i < 32; i++) {
         var a = i * Math.PI / 16, h = 3 + i * 7 % 5;
@@ -793,86 +777,74 @@
           box(x, 2, z, 3, 2 + i % 2, 3, i % 2 ? '#9be076' : '#6cc990', { top: 0.72 });
         });
       });
-      if (!dan) {
-        // 1段目のドームと同じ形の土台。この上に、解いた分のブロックが積み上がる（monsterStack）。
-        for (i = 0; i < 30; i++) wallBlock(o, i, 0, FOOT, 4, 5.05, 16, '', [true, true, false]);
-        box(10, 0, 10, 0.55, 1.45, 0.55, '#24a258', { base: true });
-        [-1,1].forEach(function (k) { box(10 + k * 0.82, 1.15, 10, 1.7, 0.5, 1.2, '#a3e635', { rise: k * 0.8 }); });
-        box(10, 1.5, 10, 1.1, 1, 1.1, '#ff8b84');
-      }
+      if (!built) course(o, 1.02, 0.94, 0.3, 16);
       return new T3.Mesh(geo(o), M);
     };
-    // 1段目ができるまでの壁。ドームの外周を門の両脇から奥へ、1周30個・10周で高さ4（ドームの壁と同じ）まで積む。
-    var FOOT = 0.26, COURSE = 0.374, ROUND = 30, CORNER = 1.5 * Math.PI;
-    // 門の右脇から奥の真ん中までを0〜15で表す。size＝中心から壁までの長さ（4〜5）。角は半径 size-2 の円弧。
-    function wallPoint(t, side, size) {
-      var d = t / 15 * (2 * CORNER + 6), r = size - 2, x, z, a;
-      if (d < CORNER) { a = d / 3; x = 2 + r * Math.sin(a); z = 2 + r * Math.cos(a); }
-      else if (d < CORNER + 4) { x = size; z = 2 - (d - CORNER); }
-      else if (d < 2 * CORNER + 4) { a = (d - CORNER - 4) / 3; x = 2 + r * Math.cos(a); z = -2 - r * Math.sin(a); }
-      else { x = 2 - (d - 2 * CORNER - 4); z = -size; }
-      return [10 + side * x, 10 + z];
-    }
-    // 1段おきに半分ずらして積む。i＝周の中の番号（左右交互）、row＝何周目か
-    function wallCut(j, row) { return j <= 0 ? 0 : j >= 15 ? 15 : row % 2 ? j - 0.5 : j; }
-    function wallBlock(o, i, row, h, inner, outer, tile, color, show) {
-      var side = i % 2 ? 1 : -1, j = i >> 1, y = show.y || 0;
-      var near = wallCut(j, row), far = wallCut(j + 1, row);
-      var a = wallPoint(near, side, outer), b = wallPoint(far, side, outer), c = wallPoint(far, side, inner), d = wallPoint(near, side, inner);
-      function face(p, q, top) {
-        var v = top ? [[p[0],y+h,p[1]],[q[0],y+h,q[1]],[c[0],y+h,c[1]],[d[0],y+h,d[1]]] : [[p[0],y,p[1]],[q[0],y,q[1]],[q[0],y+h,q[1]],[p[0],y+h,p[1]]];
-        // 左右は鏡の形なので、片側だけ並びを逆にして表を外へ向ける。明るさは表の向きから決める
-        var nx = side * (p[1] - q[1]), nz = side * (q[0] - p[0]), n = Math.hypot(nx, nz) || 1;
-        var l = top ? 1 : 0.73 + (0.1 * nz - 0.09 * nx) / n;
-        if (side < 0) v.reverse();
-        o.face(v, tile, rgb(color), [l,l,l,l], [0.3,0.3,0.3,0.3], side < 0 ? [[0,1],[1,1],[1,0],[0,0]] : null);
+    // 外周（直線と四隅の円弧）に沿ったブロックの輪。outer・inner＝外周を1とした大きさ
+    function course(o, outer, inner, h, tile) {
+      var radius = root.TochiMachi.MONSTER_HOUSE.radius, corner = radius - HALF, bend = corner * Math.PI / 2, n = 48;
+      function at(k, size) {
+        var d = k / n * 4 * (2 * HALF + bend) + HALF, side = Math.floor(d / (2 * HALF + bend)), x, z, t;
+        d -= side * (2 * HALF + bend);
+        if (d < 2 * HALF) { x = d - HALF; z = radius; }
+        else { t = (d - 2 * HALF) / corner; x = HALF + corner * Math.sin(t); z = HALF + corner * Math.cos(t); }
+        for (; side > 0; side--) { t = x; x = z; z = -t; }
+        return [x * size, z * size];
       }
-      face(a, b); face(c, d);
-      if (show[0]) face(a, b, true);
-      if (show[1] && !j) face(d, a);
-      if (show[2]) face(b, c);
-    }
-    // 手元のブロックで積んだ所（金・白い石）を下から、手元が無くて足りなかった所は葉のブロックで。解いた分だけ必ず高くなる。
-    function monsterWall(count, all) {
-      var o = new Out(), total = Math.max(count, all || 0);
-      for (var i = 0; i < total; i++) {
-        var row = Math.floor(i / ROUND), k = i % ROUND, j = k >> 1, up = (row + 1) * ROUND + k % 2;
-        // 上の段で、このブロックの端までを ふさぐ番号
-        var over = up + 2 * Math.min(14, j + (row % 2 ? 0 : 1));
-        var show = [over >= total, true, j < 14 && i + 2 >= total];
-        show.y = FOOT + row * COURSE;
-        var paid = i < count, pillar = j === 0 || j === 5 || j === 9;
-        wallBlock(o, k, row, COURSE, 4.2, 4.9, !paid ? 12 : pillar ? 19 : 20, '', show);
+      for (var k = 0; k < n; k++) {
+        var a = at(k, outer), b = at(k + 1, outer), c = at(k + 1, inner), d = at(k, inner);
+        var l = 0.76 + 0.1 * (a[1] + b[1]) / 2 / radius - 0.08 * (a[0] + b[0]) / 2 / radius;
+        function up(p, y) { return [10 + p[0], y, 10 + p[1]]; }
+        o.face([up(a,0),up(b,0),up(b,h),up(a,h)], tile, rgb(), [l,l,l,l], [0.3,0.3,0.3,0.3]);
+        o.face([up(c,0),up(d,0),up(d,h),up(c,h)], tile, rgb(), [l,l,l,l], [0.3,0.3,0.3,0.3]);
+        o.face([up(a,h),up(b,h),up(c,h),up(d,h)], tile, rgb(), [1,1,1,1], [0.3,0.3,0.3,0.3]);
       }
-      return new T3.Mesh(geo(o), M);
     }
-    // 2段目からは正面の両側に6×5×5ずつ。共有面と地面側の面は出さない。
-    V.monsterBlock = function (dan, i) {
-      if (!dan) {
-        var row = Math.floor(i / ROUND), n = i % ROUND >> 1;
-        var p = wallPoint((wallCut(n, row) + wallCut(n + 1, row)) / 2, i % 2 ? 1 : -1, 4.55);
-        return [p[0], FOOT + (row + 0.5) * COURSE, p[1]];
-      }
-      var j = Math.floor(i / 2);
-      return [10 + (i % 2 ? 1 : -1) * (1.55 + j % 6 * 0.46), 0.18 + Math.floor(j / 30) * 0.36,
-        10 + root.TochiMachi.MONSTER_HOUSE.radii[dan] + 0.23 + (Math.floor(j / 6) % 5) * 0.46];
-    };
-    // all＝解いた分の数（手元が足りずに積めなかった分も入る。1段目だけで使う）
-    V.monsterStack = function (dan, count, all) {
-      if (!dan) return monsterWall(count, all);
+    // 建つ途中の、いちばん上の金のブロックの輪。高さ y に置くと、屋根の丸みに合わせて小さくなる
+    V.monsterRing = function () {
       var o = new Out();
-      for (var i = 0; i < count; i++) {
-        var p = V.monsterBlock(dan, i), j = Math.floor(i / 2), x = j % 6, z = Math.floor(j / 6) % 5;
-        var inner = x > 0, outer = x < 5 && i + 2 < count;
-        var hidden = [i + 60 < count, true, z < 4 && i + 12 < count, z > 0, i % 2 ? outer : inner, i % 2 ? inner : outer];
-        F.forEach(function (d, f) {
-          if (hidden[f]) return;
-          var l = d.l;
-          o.face(d.v.map(function (v) { return [p[0] + (v[0] - 0.5) * 0.46, p[1] + (v[1] - 0.5) * 0.36, p[2] + (v[2] - 0.5) * 0.46]; }),
-            j % 3 ? 20 : 19, rgb(), [l,l,l,l], [0.35,0.35,0.35,0.35]);
+      course(o, 1.03, 0.94, 0.75, 20);
+      var ring = new T3.Mesh(geo(o), M), height = root.TochiMachi.MONSTER_HOUSE.height;
+      ring.rise = function (y) {
+        var t = Math.max(0, Math.min(1, (y - WALL) / (height - WALL))), size = y <= WALL ? 1 : Math.cos(Math.asin(t * Math.sin(TOP)));
+        ring.scale.set(size, 1, size);
+        ring.position.set(10 * (1 - size), y, 10 * (1 - size));
+      };
+      return ring;
+    };
+    // 下から順に見せる。面を高さの順に並べ直し、描く数だけを変える（材料も描く回数も増えない）。返した関数へ高さを渡す
+    V.monsterRise = function (house) {
+      var parts = house.children.map(function (m) {
+        var g = m.geometry, ix = g.index, p = g.attributes.position, list = [];
+        for (var i = 0; i < ix.count; i += 3) {
+          var a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2);
+          list.push([Math.max(p.getY(a), p.getY(b), p.getY(c)), a, b, c]);
+        }
+        list.sort(function (a, b) { return a[0] - b[0]; });
+        g.setIndex([].concat.apply([], list.map(function (t) { return t.slice(1); })));
+        return { g: g, top: list.map(function (t) { return t[0]; }) };
+      });
+      return function (y) {
+        parts.forEach(function (p) {
+          var lo = 0, hi = p.top.length;
+          while (lo < hi) { var k = lo + hi >> 1; if (p.top[k] <= y + 0.01) lo = k + 1; else hi = k; }
+          p.g.setDrawRange(0, lo * 3);
         });
-      }
-      return new T3.Mesh(geo(o), M);
+      };
+    };
+    // まだ建っていない時の、うすい完成形。外側の2つ（枠とガラス）だけを、手前の面だけ すける色で見せる
+    V.monsterGhost = function () {
+      var g = V.monsterHouse(), inside = g.children[0];
+      g.remove(inside); inside.geometry.dispose();
+      ghostMaterial = ghostMaterial || [
+        new T3.MeshBasicMaterial({ colorWrite: false, side: T3.DoubleSide }),
+        new T3.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.62, side: T3.DoubleSide, forceSinglePass: true })];
+      // 先に奥行きだけを描くと、重なった裏の箱が すけて見えず、顔が読める
+      g.children.slice().forEach(function (m, i) {
+        var depth = new T3.Mesh(m.geometry, ghostMaterial[0]);
+        depth.renderOrder = 1 + i * 2; m.renderOrder = 2 + i * 2; m.material = ghostMaterial[1]; g.add(depth);
+      });
+      return g;
     };
     // 町の歩行用。建物を東西・南北から見る9通りの索引を、建てる時だけ作る。
     // 横から見て必ず裏を向く面だけ省く。上下面や斜面、カメラが幅の中にある軸はそのまま。
@@ -1028,7 +1000,7 @@
     };
     V.free = function () {
       chunks.forEach(function (c) { [c.a, c.b].forEach(function (m) { if (m) m.geometry.dispose(); }); });
-      if (rimMaterial) { rimMaterial.dispose(); paneMaterial.dispose(); }
+      [rimMaterial, paneMaterial].concat(ghostMaterial).forEach(function (m) { if (m) m.dispose(); });
       tex.dispose(); M.dispose(); G.dispose();
     };
     V.day(true); return V;

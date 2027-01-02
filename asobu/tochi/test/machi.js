@@ -573,9 +573,9 @@ var festiveTown;
       ck((n === 45 ? '仮配置' : '実配置') + n + '棟・レベル1と3', high.max < base.max * 1.1, JSON.stringify([one, high]));
     });
   });
-  var dome = v.monsterHouse(5);
+  var dome = v.monsterHouse();
   var combined = bench(slots.slice(0,30),3,3,false,null,null,dome);
-  ck('30軒レベル3＋モンスターハウス5段目と仲間5体を同時に描く場合', combined.max <= 18000, combined.max);
+  ck('30軒レベル3＋モンスターハウスと仲間5体を同時に描く場合', combined.max <= 18000, combined.max);
   v.unlot(dome);
   var repeated = {};
   M.KIND.forEach(function (kind) {

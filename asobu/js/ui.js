@@ -1262,9 +1262,9 @@
       }
       var monsterHouse = {
         read: function () { return s.tochi && s.tochi.mh; },
-        ticket: function () { return C.mhTicket(s); },
+        buy: function (used) { return C.mhBuy(s, used, save); },
         next: function () { return C.mhNext(s); },
-        answer: function (ticket, used) { return C.mhAnswer(s, ticket, used, save); },
+        join: function () { return C.mhJoin(s, save); },
         total: function (used) { return C.bricks(s, used); },
         art: function (id) { return friendArt(id); }
       };

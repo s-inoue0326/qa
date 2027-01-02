@@ -248,54 +248,38 @@
     };
     // 外の世界（tochi/soto.js）。勝った時の材料、宝箱、その土地に見えているモンスター（出る子は W.pick。見るだけなので記録は変えない）、戦うマスの番号
     function sotoPut(s, z, n) { s.zai = s.zai || {}; s.zai[z.k] = (s.zai[z.k] || 0) + n; return { k: z.k, n: n, name: z.name }; }
-    // br は従来の総数の基準。温室で実際に使った数だけを、残数を読む時に引く。
-    // 遠隔の上限 brq.to は温室分を引いた後の手元に適用する。取り消し用の n に温室分を含めない。
+    // br は従来の総数の基準。モンスターハウスに払った数だけを、残数を読む時に引く。
+    // 遠隔の上限 brq.to は、払った分を引いた後の手元に適用する。取り消し用の n に、払った分を含めない。
     C.bricks = function (s, used) {
       var t = s.tochi = s.tochi || {}, B = R.zai.brick;
       used = used || 0;
       if (!t.br) t.br = { b: used + B.start, t: C.ieTane(s), s: null, v: 2 };
       else if (!t.br.v) brickCut(s, used);
       var earned = (t.hako || 0) + Math.max(0, C.ieTane(s) - t.br.t) * B.per;
-      var use = t.mh && Number.isSafeInteger(t.mh.use) ? Math.max(0, Math.min(t.mh.use, R.machi.monster_house.limit)) : 0;
+      var use = t.mh && Number.isSafeInteger(t.mh.use) ? Math.max(0, t.mh.use) : 0;
       var q = t.brq;
       if (q && q.n == null && Number.isSafeInteger(q.to) && q.to >= 0) brickHeru(t, used, t.br.b + earned, use);
       return Math.max(used, t.br.b + earned - use);
     };
-    // 出題前に次の看板正解番号を控える。q は全段の通算。日付や問題文は識別に使わない。
-    C.mhTicket = function (s) {
-      var h = s.tochi && s.tochi.mh, rule = R.machi.monster_house;
-      if (h && (h.q >= rule.perStage * rule.stages || h.dan >= rule.stages)) return null;
-      return (s.machiOk || 0) + 1;
-    };
-    C.mhNext = function (s) {
-      var h = s.tochi && s.tochi.mh, pal = h && h.pal || [];
-      return (s.friends || []).find(function (id) { return pal.indexOf(id) < 0; });
-    };
-    // 町の看板の credit からだけ呼ぶ。遅れて届いた同じ番号は、開き直した後も無効。
-    C.mhAnswer = function (s, ticket, used, save) {
-      var h = s.tochi && s.tochi.mh, rule = R.machi.monster_house;
-      if (!Number.isSafeInteger(ticket) || ticket <= 0 || ticket !== s.machiOk ||
-          !Number.isSafeInteger(used) || used < 0 || !C.mhTicket(s)) return null;
-      if (!h) h = { at: 'monster_house', dan: 0, q: 0, use: 0, pal: [], last: 0 };
-      if (ticket <= h.last || !Number.isSafeInteger(h.q) || h.q < 0 ||
-          !Number.isSafeInteger(h.use) || h.use < 0 || h.use > rule.limit) return null;
-      var take = Math.min(rule.perAnswer, C.bricks(s, used) - used, rule.limit - h.use);
-      var join = null;
-      h.stack = (h.stack || 0) + take;
-      h.last = ticket;
-      h.use += take;
-      h.dan = Math.floor(++h.q / rule.perStage);
-      if (h.q % rule.perStage === 0) {
-        h.stack = 0;
-        var pal = h.pal || (h.pal = []);
-        if (pal.length < h.dan) join = C.mhNext(s);
-        if (join) pal.push(join);
-      }
-      s.tochi.mh = h;
+    // モンスターハウス（町の広場）。rules.json の price こを一度だけ払うと建つ。足りない間は何も引かない。
+    // 払った時点で記録するので、建つ様子の途中で閉じても、次に開けば建っている。2回目は null（二重に引かない）。
+    C.mhBuy = function (s, used, save) {
+      var t = s.tochi = s.tochi || {}, rule = R.machi.monster_house;
+      if (t.mh || !Number.isSafeInteger(used) || used < 0 || C.bricks(s, used) - used < rule.price) return null;
+      t.mh = { use: rule.price, pal: [] };
       save();
-      var result = { take: take, dan: h.dan, q: h.q };
-      if (join) result.join = join;
-      return result;
+      return { take: rule.price };
+    };
+    // 次に引っ越して来る仲間。いっぱいか、まだ来ていない仲間がいなければ null。仲間の一覧や戦いの編成は変えない
+    C.mhNext = function (s) {
+      var h = s.tochi && s.tochi.mh;
+      if (!h || h.pal.length >= R.machi.monster_house.pals) return null;
+      return (s.friends || []).find(function (id) { return h.pal.indexOf(id) < 0; }) || null;
+    };
+    C.mhJoin = function (s, save) {
+      var id = C.mhNext(s);
+      if (id) { s.tochi.mh.pal.push(id); save(); }
+      return id;
     };
     C.hako = function (s, m) { var t = s.tochi = s.tochi || {}, n = m || R.aida.give; t.hako = (t.hako || 0) + n; return n; };   // 仲間が運んで来た宝箱（js/aida.js）の中身。家のブロックが いつも同じ数だけ ふえる（くじにしない）
     // めずらしい宝箱（js/mezura.js）を開けた：コインと経験値。経験値は T.gain を通す（きょうだいを追い越さない決まりも そのまま効く）。数は rules.json の mezura。ブロックは出さない（本人 2027-01-01）

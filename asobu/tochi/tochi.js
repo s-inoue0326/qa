@@ -32,6 +32,7 @@
     dye: ic('<path d="M14 3.5l6.5 6.5-7 7H7L4 14z" fill="#ff93c0"/><path d="M4 14l3 3M9 8.5l6.5 6.5M4.5 20.5h15"/>'), redo: ic('<path d="M16 4l4.5 4.5L16 13"/><path d="M20 8.5h-9.5a5.5 5.5 0 0 0 0 11H16"/>'), bed: ic('<path d="M3 5v15M3 16h18v4M21 16v-3a3 3 0 0 0-3-3h-7v6" /><circle cx="7" cy="12" r="2" fill="#ffd84d"/>'),
     dome: ic('<path d="M2.500 20a9.500 9.500 0 0 1 19 0z" fill="#a8e8ff"/><path d="M8 20v-5l4-3.500 4 3.500v5z" fill="#ff93c0"/><path d="M3 5c1.500-1.500 3-1.500 4.500 0s3 1.500 4.500 0 3-1.500 4.500 0 3 1.500 4.500 0" stroke="#1f8fd6"/>'),
     eki: ic('<path d="M3 16c1-6 5-9 10-9h8v9z" fill="#fff"/><path d="M4 13.500h17M8.500 9.500V12h4V7.500M2.500 20h19"/>'), kuko: ic('<path d="M21.500 12c-1-2-4-2-6.500-2L10 3H7.500l2 7H6L4 7.500H2.500L4 12l-1.500 4.500H4L6 14h3.500l-2 7H10l5-7c2.500 0 5.500 0 6.500-2z" fill="#fff"/>'), kokoro: ic('<path d="M4 4h16v16H4z" fill="#fff"/><path d="M9 9h6v6H9z" fill="#ffd34a"/>'),
+    r: ic('<path d="M5 12h14M13 6l6 6-6 6"/>'), x: ic('<path d="M6 6l12 12M18 6L6 18"/>'), skip: ic('<path d="M4 5.5l7 6.500-7 6.500zM12 5.5l7 6.500-7 6.500z" fill="#ffd84d"/>'),
     undo: ic('<path d="M8 4L3.5 8.5 8 13"/><path d="M4 8.5h9.5a5.5 5.5 0 0 1 0 11H8"/>'),
     walk: ic('<path d="M7 3.5c2.5 0 3.5 2.5 3.200 5.200L9.600 12H6L5 8.200C4.5 5.5 5 3.5 7 3.5zM6.200 14.200h3.300l-.3 2a1.600 1.600 0 0 1-3 0z" fill="currentColor" stroke="none"/><path d="M17 7.5c-2.5 0-3.5 2.5-3.200 5.200l.6 3.300H18l1-3.800c.5-2.700 0-4.700-2-4.700zM17.800 18.200h-3.300l.3 2a1.600 1.600 0 0 0 3 0z" fill="currentColor" stroke="none"/>'),
     moon: ic('<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" fill="#ffd84d"/>'), sun: ic('<circle cx="12" cy="12" r="4.5" fill="#ffb02e"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.700 1.700M17.300 17.300L19 19M19 5l-1.700 1.700M6.700 17.300L5 19"/>'),
@@ -1077,13 +1078,13 @@
       flush(); hideGuide(); learned('mhVisit'); guidePlace('monster_house');
       plaza = root.TochiMonsterHouse.open({
         T: T3, view: V, renderer: ren, el: el, icons: I, model: model, rule: TM.rule.monster_house,
-        still: opt.still, seen: opt.seen, learned: learned, snd: snd, toi: toi,
+        still: opt.still, seen: opt.seen, learned: learned, snd: snd, gather: gather,
         left: function () { return W.rest(); },
         block: function () { return copy(C.KEY.kin.id); },
-        credit: function (ticket) {
+        buy: function () {
           if (dead || !plaza) return null;
-          var used = W.used(), result = model.answer(ticket, used);
-          if (result) RULE.pool = model.total(used);
+          var used = W.used(), result = model.buy(used);
+          RULE.pool = model.total(used);
           return result;
         },
         leave: function () {
@@ -1595,10 +1596,9 @@
         var left = shelf.scrollLeft;
         shelf.innerHTML = '';
         if (opt.town.monsterHouse && opt.toi) {
-          var mh = opt.town.monsterHouse.read();
-          if (!domePicture) domePicture = renderModel(V.monsterHouse(5), 14, 10, 6, 136);
-          var next = mh && mh.dan === TM.rule.monster_house.stages ? 'みにいく' : 'あと' +
-            (TM.rule.monster_house.perStage - (mh ? mh.q : 0) % TM.rule.monster_house.perStage) + 'もん';
+          if (!domePicture) domePicture = renderModel(V.monsterHouse(), 14, 10, 6, 136);
+          var short = TM.rule.monster_house.price - W.rest();
+          var next = opt.town.monsterHouse.read() ? 'みにいく' : short > 0 ? 'あと' + short + 'こ' : 'たてられるよ';
           var go = button(shelf, domePicture, next, toPlaza);
           go.dataset.monhouse = '1';
           domePicture.insertAdjacentHTML('afterend', '<b>モンスターハウス</b>');

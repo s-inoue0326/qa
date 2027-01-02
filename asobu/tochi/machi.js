@@ -4,7 +4,7 @@
   'use strict';
   var C = root.TochiCore || typeof require !== 'undefined' && require('./core.js'), STEP = 10, DAY = 2, EDGE = 38, S = 9, FIRST = 8, SIGN = [4, 19];
   // 町の看板から行く専用広場。座標は広場内だけで使う。通常の区画・道・外の地形とは重ねない。
-  var MONSTER_HOUSE = { k: 'monster_house', n: 'モンスターハウス', width: 28, depth: 32, x: 4, z: 4, size: 20, radii: [5, 5, 7, 8, 9, 10] };
+  var MONSTER_HOUSE = { k: 'monster_house', n: 'モンスターハウス', width: 28, depth: 32, x: 4, z: 4, size: 20, radius: 10, height: 14 };
   // 場所：x, z＝9×9マスの左奥、r＝向き（家のほうを向く）
   var LOTS = [[-4, 21, 2], [-4, -30, 0], [-30, -4, 1], [21, -4, 3], [-30, 21, 2], [21, 21, 2], [-30, -30, 0], [21, -30, 0],
     // ここから 新しい区画（12-29、本人「町に人が増えるのを喜んでいた。広がりがほしい」）。はじめの8つがうまると開く。南の2つは、地下と海の家の入口（z 21.5）を さけて奥
