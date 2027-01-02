@@ -184,10 +184,14 @@
     // となりの札との さかい目（札の高さの15%まで）で はなした時は、そのとなりが合っていれば、そちらと見る（指のふるえを、まちがいにしない）
     edge: function (p, s, t, f) { var g = this, h = g.rh[s], y = p[1] - g.m - t * (h + g.gap), n = y < h * 0.15 ? t - 1 : y > h * 0.85 ? t + 1 : t, l = s ? g.x.b : g.x.a; return n !== t && n >= 0 && n < l.length && !g.used(s, n) && l[n] === (s ? g.x.a : g.x.b)[f[1]] ? n : t; },
     used: function (s, i) { var o = this.ok; return s ? Object.keys(o).some(function (k) { return o[k] === i; }) : o[i] != null; },
-    down: function (p) { var s = this.side(p), i = this.row(p, s); if (s < 0 || this.used(s, i)) return false; this.from = [s, i]; this.sound('tap'); this.move(p); return true; },
-    move: function (p) { var a = (this.from[0] ? this.B : this.A)[this.from[1]], L = this.live; L.setAttribute('x1', a[0]); L.setAttribute('y1', a[1]); L.setAttribute('x2', p[0]); L.setAttribute('y2', p[1]); L.setAttribute('visibility', 'visible'); },
+    down: function (p) { var s = this.side(p), i = this.row(p, s); if (s < 0 || this.used(s, i)) return false; this.from = [s, i]; this.tori = {}; this.sound('tap'); this.move(p); return true; },
+    // 札のまん中（数字・絵の中心）を通ったか。線のはしの点や、札のふちを かすっただけでは数えない
+    naka: function (p) { var g = this, f = g.from, s = 1 - f[0], t, h, w, c, x0; if (g.side(p) !== s) return; t = g.row(p, s); h = g.rh[s]; w = s ? g.W - g.m - (g.nl) : g.cr - g.m; x0 = s ? g.nl : g.m; c = [x0 + w / 2, g.m + t * (h + g.gap) + h / 2]; if (Math.abs(p[0] - c[0]) < w * 0.3 && Math.abs(p[1] - c[1]) < h * 0.3) g.tori[t] = 1; },
+    sagasu: function () { this.oops(); },
+    move: function (p) { this.naka(p); var a = (this.from[0] ? this.B : this.A)[this.from[1]], L = this.live; L.setAttribute('x1', a[0]); L.setAttribute('y1', a[1]); L.setAttribute('x2', p[0]); L.setAttribute('y2', p[1]); L.setAttribute('visibility', 'visible'); },
     up: async function (p) {
       var g = this, f = g.from, s = g.side(p), t = g.row(p, s); g.live.setAttribute('visibility', 'hidden'); g.from = null; if (g.cut || s < 0 || s === f[0]) return; t = g.edge(p, s, t, f); if (g.used(s, t)) return; var i = f[0] ? t : f[1], j = f[0] ? f[1] : t;
+      if (g.x.a[i] === g.x.b[j] && Object.keys(g.tori).filter(function (k) { return +k !== t; }).length > 1) g.sagasu();   // はなす前に、ちがう札のまん中を2つ以上 通った（上から なぞって さがした）：つながるが、「1回で」には数えない
       if (g.x.a[i] === g.x.b[j]) { g.ok[i] = j; g.tie(i, j); g.sound('put'); if (Object.keys(g.ok).length === g.x.b.length) return g.finish(g.miss <= (g.x.b.length > 3 ? 1 : 0), NUM[g.x.a[i]] + '。ぜんぶ つながった！'); return g.tell(NUM[g.x.a[i]]); }
       g.miss++; g.oops(); var l = g.tie(i, j); l.setAttribute('stroke', '#9aa3b5'); l.setAttribute('class', 'ybf'); setTimeout(function () { l.remove(); }, 900); await g.count(i);
     },
