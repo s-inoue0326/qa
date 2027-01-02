@@ -3468,7 +3468,7 @@
       pal: function () { if (!s || !s.friend) return null; var a = friendArt(s.friend), t = ART.starters[s.friend]; return { n: s.friend, idle: a.idle, joy: a.joy || a.idle, sleep: C.stage(s, s.friend) < 2 && t && (t.sleep || t.nemu) || '', flip: a.flip }; },
       good: function (t) { if (s && Ochi.good(s, t)) save(); },   // 「しずめる」の記録に、おちつけたまでの秒を足す（ochi.js）
       heart: function (d) { var r = s && C.homeru(s, d), a = r && friendArt(s.friend); if (!r) return null; keepAll(); return Object.assign(r, { pic: a.joy || a.idle, flip: a.flip }); },
-      vol: function (v, tiny) { var o = s.opt; if (v === 'off') s.rmk = 1; else delete s.rmk; if (v === 'off') { if (o.bgm || o.sound) s.rmv = { b: !!o.bgm, s: !!o.sound }; o.bgm = o.sound = false; } else { if (!o.bgm && !o.sound) { var w = s.rmv || { b: true, s: true }; o.bgm = w.b; o.sound = w.s; } delete s.rmv; o.low = v === 'low'; o.tiny = o.low && !!tiny; } apply(); save(); } });
+      vol: function (v, tiny) { var o = s.opt; if (v === 'off') s.rmk = 1; else delete s.rmk; if (v === 'off') { if (o.bgm || o.sound) s.rmv = { b: !!o.bgm, s: !!o.sound }; o.bgm = o.sound = false; } else { if (!o.bgm && !o.sound) { var w = s.rmv || { b: true, s: true }; o.bgm = w.b; o.sound = w.s; } delete s.rmv; o.low = v === 'low'; o.tiny = o.low && tiny ? (tiny === 2 ? 2 : 1) : false; } apply(); save(); } });
   }
   // ---- 困った事を声で知らせる（js/houkoku.js）---- どの画面でも。止め方は「しずかに止める」と同じ
   function shiraseru() {
