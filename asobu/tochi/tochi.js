@@ -11,7 +11,7 @@
   function kana(s) { return String(s).replace(/<b class="tc-hue"[^>]*><\/b>/g, '').replace(/[一-龥々]+《([^》]+)》/g, '$1').replace(/<[^>]*>/g, ''); }
   function script(u, k) { return root[k] ? Promise.resolve() : new Promise(function (ok, ng) { var s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = function () { s.remove(); ng(new Error('読めない: ' + u)); }; document.head.appendChild(s); }); }
   function css() { if (document.getElementById('tc-css')) return Promise.resolve(); return new Promise(function (ok, ng) { var l = document.createElement('link'); l.id = 'tc-css'; l.rel = 'stylesheet'; l.href = BASE + 'tochi.css' + VER; l.onload = ok; l.onerror = function () { l.remove(); ng(new Error('tochi.css')); }; document.head.appendChild(l); }); }
-  function parts() { return Promise.all([css(), script(BASE + '../../game/gm3d_lib.js', 'GM_THREE'), script(BASE + '../js/aruku3d.js' + VER, 'Aruku3D').catch(function (e) { console.error(e); }), script(BASE + '../js/nakama3d.js' + VER, 'Nakama3d'), script(BASE + 'core.js' + VER, 'TochiCore').then(function () { return Promise.all([script(BASE + 'view.js' + VER, 'TochiView'), script(BASE + 'buroko.js' + VER, 'TochiBuro').catch(function (e) { console.error(e); }), script(BASE + 'machi.js' + VER, 'TochiMachi'), script(BASE + 'matome.js' + VER, 'TochiMatome'), script(BASE + 'chika.js' + VER, 'TochiChika').catch(function (e) { console.error(e); }), script(BASE + 'noriba.js' + VER, 'TochiNoriba').catch(function (e) { console.error(e); }), script(BASE + 'yuku.js' + VER, 'TochiYuku').then(function () { return script(BASE + 'tabi.js' + VER, 'TochiTabi'); }).catch(function (e) { console.error(e); }), script(BASE + 'naka.js' + VER, 'TochiNaka').catch(function (e) { console.error(e); }).then(function () { return Promise.all([script(BASE + 'umi.js' + VER, 'TochiUmi').catch(function (e) { console.error(e); }), script(BASE + 'umiie.js' + VER, 'TochiUmiie').catch(function (e) { console.error(e); })]); }).then(function () { return script(BASE + 'soto.js' + VER, 'TochiSoto'); }).catch(function (e) { console.error(e); })]); })]); }
+  function parts() { return Promise.all([css(), script(BASE + '../../game/gm3d_lib.js', 'GM_THREE'), script(BASE + '../js/aruku3d.js' + VER, 'Aruku3D').catch(function (e) { console.error(e); }), script(BASE + '../js/nakama3d.js' + VER, 'Nakama3d'), script(BASE + 'core.js' + VER, 'TochiCore').then(function () { return Promise.all([script(BASE + 'view.js' + VER, 'TochiView'), script(BASE + 'buroko.js' + VER, 'TochiBuro').catch(function (e) { console.error(e); }), script(BASE + 'machi.js' + VER, 'TochiMachi'), script(BASE + 'monster_house.js' + VER, 'TochiMonsterHouse'), script(BASE + 'matome.js' + VER, 'TochiMatome'), script(BASE + 'chika.js' + VER, 'TochiChika').catch(function (e) { console.error(e); }), script(BASE + 'noriba.js' + VER, 'TochiNoriba').catch(function (e) { console.error(e); }), script(BASE + 'yuku.js' + VER, 'TochiYuku').then(function () { return script(BASE + 'tabi.js' + VER, 'TochiTabi'); }).catch(function (e) { console.error(e); }), script(BASE + 'naka.js' + VER, 'TochiNaka').catch(function (e) { console.error(e); }).then(function () { return Promise.all([script(BASE + 'umi.js' + VER, 'TochiUmi').catch(function (e) { console.error(e); }), script(BASE + 'umiie.js' + VER, 'TochiUmiie').catch(function (e) { console.error(e); })]); }).then(function () { return script(BASE + 'soto.js' + VER, 'TochiSoto'); }).catch(function (e) { console.error(e); })]); })]); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function ic(p, o) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"' + (o || '') + '>' + p + '</svg>'; }
   var I = {
@@ -32,6 +32,7 @@
     dye: ic('<path d="M14 3.5l6.5 6.5-7 7H7L4 14z" fill="#ff93c0"/><path d="M4 14l3 3M9 8.5l6.5 6.5M4.5 20.5h15"/>'), redo: ic('<path d="M16 4l4.5 4.5L16 13"/><path d="M20 8.5h-9.5a5.5 5.5 0 0 0 0 11H16"/>'), bed: ic('<path d="M3 5v15M3 16h18v4M21 16v-3a3 3 0 0 0-3-3h-7v6" /><circle cx="7" cy="12" r="2" fill="#ffd84d"/>'),
     dome: ic('<path d="M2.500 20a9.500 9.500 0 0 1 19 0z" fill="#a8e8ff"/><path d="M8 20v-5l4-3.500 4 3.500v5z" fill="#ff93c0"/><path d="M3 5c1.500-1.500 3-1.500 4.500 0s3 1.500 4.500 0 3-1.500 4.500 0 3 1.500 4.500 0" stroke="#1f8fd6"/>'),
     eki: ic('<path d="M3 16c1-6 5-9 10-9h8v9z" fill="#fff"/><path d="M4 13.500h17M8.500 9.500V12h4V7.500M2.500 20h19"/>'), kuko: ic('<path d="M21.500 12c-1-2-4-2-6.500-2L10 3H7.500l2 7H6L4 7.500H2.500L4 12l-1.500 4.500H4L6 14h3.500l-2 7H10l5-7c2.500 0 5.500 0 6.500-2z" fill="#fff"/>'), kokoro: ic('<path d="M4 4h16v16H4z" fill="#fff"/><path d="M9 9h6v6H9z" fill="#ffd34a"/>'),
+    r: ic('<path d="M5 12h14M13 6l6 6-6 6"/>'), x: ic('<path d="M6 6l12 12M18 6L6 18"/>'), skip: ic('<path d="M4 5.5l7 6.500-7 6.500zM12 5.5l7 6.500-7 6.500z" fill="#ffd84d"/>'),
     undo: ic('<path d="M8 4L3.5 8.5 8 13"/><path d="M4 8.5h9.5a5.5 5.5 0 0 1 0 11H8"/>'),
     walk: ic('<path d="M7 3.5c2.5 0 3.5 2.5 3.200 5.200L9.600 12H6L5 8.200C4.5 5.5 5 3.5 7 3.5zM6.200 14.200h3.300l-.3 2a1.600 1.600 0 0 1-3 0z" fill="currentColor" stroke="none"/><path d="M17 7.5c-2.5 0-3.5 2.5-3.200 5.200l.6 3.300H18l1-3.800c.5-2.700 0-4.700-2-4.700zM17.800 18.200h-3.300l.3 2a1.600 1.600 0 0 0 3 0z" fill="currentColor" stroke="none"/>'),
     moon: ic('<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" fill="#ffd84d"/>'), sun: ic('<circle cx="12" cy="12" r="4.5" fill="#ffb02e"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.700 1.700M17.300 17.300L19 19M19 5l-1.700 1.700M6.700 17.300L5 19"/>'),
@@ -106,6 +107,9 @@
         scope = $('.tc-r4'); options = editor.lessons();
       } else if (!inside() && (!A || !SO || !SO.out(A.player))) {
         if (town) {
+          if (opt.town.monsterHouse && !opt.seen.dk_mhVisit) {
+            options.push(['mhVisit', $('.tc-r4open:not([hidden])'), 'まちを つくる から ドームへ いけるよ', 'dome']);
+          }
           options.push(['town', $('.tc-r4open:not([hidden])'), 'まちを つくろう', 'town']);
           if (opt.toi && spotT && spotT.job && spotT.k !== 'road') options.push(['sign', $('.tc-act'), 'かんばんで 1もん とこう', 'atsu'], ['finish', opt.seen.dk_sign && $('.tc-act'), 'できるまで といてみよう', 'town']);
           if (!opt.seen.dk_trade && spotT && spotT.i === 'yomi' && canTrade(TM.get(parseInt(spotT.k, 10)))) options.push(['trade', $('.tc-act'), 'はなして こうかんしよう', 'kuru']);
@@ -162,6 +166,10 @@
         var r = b.getBoundingClientRect();
         if (r.right > 0 && r.bottom > 0 && r.left < w && r.top < h) avoid.push(r);
       });
+      var warn = document.getElementById('warn'); if (warn && warn.offsetWidth) avoid.push(warn.getBoundingClientRect());   // 保存できない時の赤い帯の下には 出さない
+      // 左上の「ホーム」・題・太陽神も、よけられる時は よける（よける場所が無ければ 今までどおり出す）
+      var more = [document.getElementById('end'), $('.tc-ttl'), $('.ygi.ob'), ov && ov.querySelector('.pc')].filter(function (b) { return b && b.offsetWidth; }).map(function (b) { return b.getBoundingClientRect(); });
+      var clear = guideFit(w, h, card.offsetWidth, card.offsetHeight, rect, avoid.concat(more)); if (clear) return clear;
       var bw = card.offsetWidth, bh = card.offsetHeight, pic = ov && ov.querySelector('.pc');
       if (pic) {
         var pos = guideFit(w, h, bw, bh, rect, avoid.concat(pic.getBoundingClientRect()));
@@ -340,12 +348,13 @@
     // 問題の間（js/aida.js）：問題なしが90秒続くと、モンスターが1問を持って来る。handT＝ブロックを置いた・こわした直後は 待つ
     var AI = opt.aida && opt.aida('ie'), handT = 0; if (AI) { AI.basho = function () { return A && !editor ? { T3: T3, scene: A.scene, cam: A.camera, p: A.player, draw: A.draw, hashi: true, te: handT > 0 } : null; }; AI.moratta = function () { if (opt.pool) RULE.pool = opt.pool(W.used()); marks(); }; }
     function touch(px, py) {
-      if (editor || busy && going) return;
-      if (A && TM && !deep && !busy && !inland(A.player.x, A.player.z) && !inside() && !$('.tc-ov') && (Object.keys(signs).length || opt.town.decorate && !el.classList.contains('out'))) {
+      if (plaza || editor || busy && going) return;
+      if (A && TM && !deep && !busy && !inland(A.player.x, A.player.z) && !inside() && !$('.tc-ov') && (Object.keys(signs).length || opt.town.monsterHouse || opt.town.decorate && !el.classList.contains('out'))) {
         var box = el.getBoundingClientRect(), ray = new T3.Raycaster();
         ray.setFromCamera({ x: (px - box.left) * 2 / box.width - 1, y: 1 - (py - box.top) * 2 / box.height }, A.camera);
         var hit = ray.intersectObjects(Object.values(signs), false)[0];
         if (hit) return solveSign(hit.object.userData.lot);
+        if (opt.town.monsterHouse && BD && ray.intersectObject(BD.group).length) return toPlaza();
       }
       if (A && BU && fieldKids() && !busy && BU.over(px, py)) { if (BU.hit(A.player)) tapped = true; return; }   // ブロックの子を さわった：そばなら たたく。遠い時も、そこにブロックは置かない
       if (ray && opt.town.decorate && !el.classList.contains('out')) {
@@ -498,7 +507,7 @@
     function board() {                                                           // 看板：数と、人の顔（10人で1列）。字が読めなくても、ふえたのが分かる
       if (!TM) return; walkers = walkers.filter(function (o) { if (!o.who || !TM.lots().some(function (l) { var b = TM.at(l.i); return b && b.kind.who === o.who; })) return true; o.out = true; if (o.s) scene.remove(o.s); return false; });   /* 住むことになった人は、道を歩く人から外す */
       var n = TM.pop(), S1 = root.TochiMachi.SIGN, x, i, X, Y, HUE = ['#ea4b45', '#3f74e0', '#4fbf52', '#ff9632', '#9a62dc', '#ff93c0', '#3aa7a0'];
-      if (!BD) { var o = {}, g, c = document.createElement('canvas'); c.width = 512; c.height = 341; for (i = 0; i < 3; i++) { o[i + ',1,0'] = o[i + ',2,0'] = C.KEY.ita.id * 4; if (i !== 1) o[i + ',0,0'] = C.KEY.maruta.id * 4; } g = V.lot(o, 0, [1.5, 1, 2]); g.position.set(S1[0], 0, S1[1]); scene.add(g); BD = { c: c, t: new T3.CanvasTexture(c), n: -1 }; BD.t.colorSpace = T3.SRGBColorSpace; BD.t.anisotropy = 4; BD.m = new T3.MeshBasicMaterial({ map: BD.t }); [0, 1].forEach(function (b) { var p = new T3.Mesh(new T3.PlaneGeometry(2.76, 1.76), BD.m); p.position.set(1.5, 2, b ? 1.02 : -0.02); p.rotation.y = b ? 0 : Math.PI; g.add(p); }); }
+      if (!BD) { var o = {}, g, c = document.createElement('canvas'); c.width = 512; c.height = 341; for (i = 0; i < 3; i++) { o[i + ',1,0'] = o[i + ',2,0'] = C.KEY.ita.id * 4; if (i !== 1) o[i + ',0,0'] = C.KEY.maruta.id * 4; } g = V.lot(o, 0, [1.5, 1, 2]); g.position.set(S1[0], 0, S1[1]); scene.add(g); BD = { group: g, c: c, t: new T3.CanvasTexture(c), n: -1 }; BD.t.colorSpace = T3.SRGBColorSpace; BD.t.anisotropy = 4; BD.m = new T3.MeshBasicMaterial({ map: BD.t }); [0, 1].forEach(function (b) { var p = new T3.Mesh(new T3.PlaneGeometry(2.76, 1.76), BD.m); p.position.set(1.5, 2, b ? 1.02 : -0.02); p.rotation.y = b ? 0 : Math.PI; g.add(p); }); }
       if (BD.n === n) return; BD.n = n; x = BD.c.getContext('2d'); x.fillStyle = '#f6e6bf'; x.fillRect(0, 0, 512, 341); x.fillStyle = '#e9d29c'; for (i = 1; i < 4; i++) x.fillRect(0, i * 85, 512, 4); x.strokeStyle = '#7a4a22'; x.lineWidth = 16; x.strokeRect(8, 8, 496, 325);
       var head = function (X, Y, r, c) { x.fillStyle = c; x.fillRect(X - r * 1.15, Y + r * 0.9, r * 2.3, r * 1.3); x.fillStyle = '#ffd9b0'; x.fillRect(X - r, Y - r, r * 2, r * 2); x.fillStyle = '#5b3a1e'; x.fillRect(X - r, Y - r, r * 2, r * 0.6); x.fillRect(X - r * 0.55, Y + r * 0.05, r * 0.35, r * 0.4); x.fillRect(X + r * 0.2, Y + r * 0.05, r * 0.35, r * 0.4); };
       x.textBaseline = 'alphabetic'; x.fillStyle = '#5b3a1e'; x.textAlign = 'right'; x.font = '900 118px sans-serif'; x.fillText(n, 268, 122); x.textAlign = 'left'; x.font = '900 58px sans-serif'; x.fillText('にん', 288, 116); x.font = '900 30px sans-serif'; x.fillText(kana(TM.rule.name[TM.d.rank]), 285, 54);
@@ -909,6 +918,13 @@
         }
         $('.tc-act').hidden = !!$('.tc-ov'); return;
       }
+      if (inTown && opt.town.monsterHouse && Math.hypot(q.x - board[0] - 1.5, q.z - board[1] - 0.5) < bd) {
+        if (!spotT || spotT.k !== 'monster_house') {
+          spotT = { k: 'monster_house', i: 'dome', f: toPlaza };
+          $('.tc-act').innerHTML = I.dome + '<span>モンスターハウス</span>';
+        }
+        $('.tc-act').hidden = !!$('.tc-ov'); return;
+      }
       var site = TM.get(best), key = site ? best + (site.job ? 'j' : 'b') : '';
       if (key === (spotT ? spotT.k : '')) { $('.tc-act').hidden = !spotT || !!$('.tc-ov'); return; }
       spotT = !site ? null : site.special ? { t: 'うごかす', i: 'turn', f: function () { manage(site); } } : site.job ? { t: 'あと' + TM.left(site) + '問《もん》', i: 'atsu', job: true, f: function () { solveSign(site); } } :
@@ -1056,6 +1072,31 @@
         [['ok', 'やった！']], pic || thumb(l.k, l.n, l.b[1], 1, 0, TM.adorn(l))).then(noticeTown);
     }
     function limitSigns() { return townAsk('かんばんは ' + TM.rule.signs + 'つ までだよ。', [['ok', 'わかった']]); }
+    var plaza = null;
+    function toPlaza() {
+      if (dead || !A || deep || busy || going || plaza || !opt.toi || $('.tc-ov')) return;
+      var model = opt.town.monsterHouse;
+      if (!model) return;
+      busy = true;
+      RULE.pool = model.total(W.used());
+      flush(); hideGuide(); learned('mhVisit'); guidePlace('monster_house');
+      plaza = root.TochiMonsterHouse.open({
+        T: T3, view: V, renderer: ren, el: el, icons: I, model: model, rule: TM.rule.monster_house,
+        still: opt.still, seen: opt.seen, learned: learned, snd: snd, gather: gather,
+        left: function () { return W.rest(); },
+        block: function () { return copy(C.BY[10].id); },   // 「あつめる」で もらう絵（gather の prize）と同じ。金のブロックは別の材料
+        buy: function () {
+          if (dead || !plaza) return null;
+          var saved = model.buy(W.used());
+          RULE.pool = model.total(W.used());
+          return saved;
+        },
+        leave: function () {
+          plaza = null; busy = false; handT = 4; need = 2; spotT = null;
+          marks(); if (editor) editor.refresh();
+        }
+      });
+    }
     async function solveSign(l) {
       if (going || busy || !opt.toi || (l ? !l.job : !TM.d.roadJob)) return;
       var credited = false, r, n = l && l.n + 1, cost = l && TM.cost(l), from = l && l.paid;
@@ -1184,6 +1225,7 @@
       }
       return album.get(key);
     }
+    var domePicture;
     function editTown(move) {
       if (!A || !TM || deep || busy || going || $('.tc-ov')) return;
       if (editor) return move ? editor.select(move.k, move) : editor.exit();
@@ -1486,7 +1528,8 @@
         var job = opt.toi && layers.find(function (l) { return l.job && at(l); });
         var house = layers.find(function (l) { return l.n && !l.special && at(l); });
         var grow = layers.find(function (l) { return l.n && !l.special && canGrow(l) && at(l); });
-        var list = [['pick', TM.count() < TM.rule.limit && shelf.querySelector('[data-kind]:not([data-i]):not([data-kind=road])'), 'たてものを えらぼう', 'town'],
+        var list = [['mhVisit', shelf.querySelector('[data-monhouse]'), 'ドームを おすと ひろばへ いけるよ', 'dome'],
+          ['pick', TM.count() < TM.rule.limit && shelf.querySelector('[data-kind]:not([data-i]):not([data-kind=road])'), 'たてものを えらぼう', 'town'],
           ['sign', at(job), 'かんばんを おして 1もん', 'atsu'], ['finish', opt.seen.dk_sign && at(job), 'できるまで といてみよう', 'town'],
           ['gift', shelf.querySelector('[data-gift]'), 'きねんの たてものを おこう', 'chest'],
           ['move', at(house), 'おして うごかして みよう', 'turn'],
@@ -1556,6 +1599,14 @@
         focus = null; mapTags = decorTags();
         var left = shelf.scrollLeft;
         shelf.innerHTML = '';
+        if (opt.town.monsterHouse && opt.toi) {
+          if (!domePicture) domePicture = renderModel(V.monsterHouse(), 14, 10, 6, 136);
+          var short = TM.rule.monster_house.price - W.rest();
+          var next = opt.town.monsterHouse.wait() ? 'まってね' : opt.town.monsterHouse.read() ? 'みにいく' : short > 0 ? 'あと' + short + 'こ' : 'たてられるよ';
+          var go = button(shelf, domePicture, next, toPlaza);
+          go.dataset.monhouse = '1';
+          domePicture.insertAdjacentHTML('afterend', '<b>モンスターハウス</b>');
+        }
         button(shelf, copy(C.KEY.ishidatami.id), TM.d.roadJob ? 'あと1問《もん》' : '道《みち》 ' + TM.tiles(), function () { select('road'); }).dataset.kind = 'road';
         function option(k, l) {
           var icon = document.createElement('canvas'); icon.width = icon.height = 120;
@@ -2052,6 +2103,12 @@
     function frame(ms) { if (dead) return; raf = requestAnimationFrame(frame); var d0 = last ? (ms - last) / 1000 : 0.016, dt = Math.min(0.05, d0); last = ms; if (!root.Tochi.hold) step(dt, Math.min(0.1, d0 - dt)); }   // 2つめ＝0.05秒をこえた分。重い時も、人の動きが時計より おそくならないように
     function heavy(dt) { slow = dt > 0.03 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 45 && lv < 2) { lv++; slow = 0; size(); } }   // 重い時は、細かさを下げる
     function step(dt, more) {
+      if (plaza) {
+        if (!document.hidden && !(root.Clock && root.Clock.paused) && !document.querySelector('body > .ov')) {
+          plaza.step(dt + (more || 0)); heavy(dt);   // 重い時も、建つ長さは時計どおり
+        }
+        return;
+      }
       if (editor || !A || deep || !TM) guidePlace(editor ? 'map' : !A ? 'land' : deep ? 'away' : 'walk');
       if (!A && nearName) nearName.hidden = true;
       if (!editor) walkingTags();
@@ -2067,7 +2124,7 @@
       heavy(dt);
     }
 
-    function close() { if (dead) return; flush(); dead = true; if (editor) editor.disconnect(); if (BU) BU.close(); if (AI) AI.end(); if (UM) UM.quit(); if (root.TochiChiri && root.TochiChiri.ask.now) root.TochiChiri.ask.now.close(); shut3(); if (GO) GO.close(); if (A) A.close(); cancelAnimationFrame(raf); clearTimeout(msgT); root.removeEventListener('resize', size); document.removeEventListener('visibilitychange', hid); root.removeEventListener('pagehide', flush); if (V) { Object.keys(lots).forEach(function (i) { V.unlot(lots[i]); }); V.free(); } if (ren) { ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); } el.remove(); if (root.Pad) root.Pad.field = field0; if (BGM && song0) BGM.play(song0); root.Tochi.now = null; finish(result); }
+    function close() { if (dead) return; flush(); dead = true; if (plaza) plaza.close(); if (editor) editor.disconnect(); if (BU) BU.close(); if (AI) AI.end(); if (UM) UM.quit(); if (root.TochiChiri && root.TochiChiri.ask.now) root.TochiChiri.ask.now.close(); shut3(); if (GO) GO.close(); if (A) A.close(); cancelAnimationFrame(raf); clearTimeout(msgT); root.removeEventListener('resize', size); document.removeEventListener('visibilitychange', hid); root.removeEventListener('pagehide', flush); if (V) { Object.keys(lots).forEach(function (i) { V.unlot(lots[i]); }); V.free(); } if (ren) { ren.dispose(); if (ren.forceContextLoss) ren.forceContextLoss(); } el.remove(); if (root.Pad) root.Pad.field = field0; if (BGM && song0) BGM.play(song0); root.Tochi.now = null; finish(result); }
 
     var over = new Promise(function (ok) { finish = ok; });
     root.Tochi.now = { close: close, flush: flush, el: el, step: step, touch: touch, K: K, walk: function () { return A; }, get W() { return W; }, get V() { return V; }, get cam() { return cam; }, get buro() { return BU; }, get soto() { return SO; }, get umi() { return UM; }, get ie() { return UI; }, dive: function () { dive2(); }, rise: function () { rise(); }, naka: function () { return NK; }, gates: function () { return gates(); }, get mt() { return MT; }, get deep() { return deep; }, tabi: function (id, o) { return tabi(id, o); }, get yuku() { return YK; }, chikai: function () { var f = face3(); return !!(f && f.g); }, get dan() { return DN; }, get zoom() { return ZM.v; }, get busy() { return busy; }, inn: function () { inn(); }, dig: function () { return dig1(); }, face: function () { return face(); }, toi: function (f) { opt.toi = f; }, draw: function () { need = 2; step(0.001); } };

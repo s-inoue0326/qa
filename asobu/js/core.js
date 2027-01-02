@@ -248,8 +248,51 @@
     };
     // 外の世界（tochi/soto.js）。勝った時の材料、宝箱、その土地に見えているモンスター（出る子は W.pick。見るだけなので記録は変えない）、戦うマスの番号
     function sotoPut(s, z, n) { s.zai = s.zai || {}; s.zai[z.k] = (s.zai[z.k] || 0) + n; return { k: z.k, n: n, name: z.name }; }
-    // 自分の家のブロック。はじめて来た時に、もう置いてある分＋start こ。あとは家で解いた1回目の正解1つで per こ ふえる（へらない）。「何こ いる？」に当てた時も同じ per こ
-    C.bricks = function (s, used) { var t = s.tochi = s.tochi || {}, B = R.zai.brick; if (!t.br) t.br = { b: (used || 0) + B.start, t: C.ieTane(s), s: null, v: 2 }; else if (!t.br.v) brickCut(s, used || 0); if (t.brq && t.brq.n == null) brickHeru(t, used || 0, t.br.b + (t.hako || 0) + Math.max(0, C.ieTane(s) - t.br.t) * B.per); return t.br.b + (t.hako || 0) + Math.max(0, C.ieTane(s) - t.br.t) * B.per; };
+    // br は従来の総数の基準。モンスターハウスに払った数だけを、残数を読む時に引く。
+    // 遠隔の上限 brq.to は、払った分を引いた後の手元に適用する。取り消し用の n に、払った分を含めない。
+    C.bricks = function (s, used) {
+      var t = s.tochi = s.tochi || {}, B = R.zai.brick;
+      used = used || 0;
+      if (!t.br) t.br = { b: used + B.start, t: C.ieTane(s), s: null, v: 2 };
+      else if (!t.br.v) brickCut(s, used);
+      var earned = (t.hako || 0) + Math.max(0, C.ieTane(s) - t.br.t) * B.per;
+      var use = t.mh && Number.isSafeInteger(t.mh.use) ? Math.max(0, t.mh.use) : 0;
+      var q = t.brq;
+      if (q && q.n == null && Number.isSafeInteger(q.to) && q.to >= 0) brickHeru(t, used, t.br.b + earned, use);
+      return Math.max(used, t.br.b + earned - use);
+    };
+    // モンスターハウス（町の広場）。rules.json の price こを一度だけ払う。足りない・もう払っている時は null で、何も変えない。
+    // 払った事は、ここで1回だけ決まり、後で取り消さない（取り消しの保存に失敗すると、画面と記録が食い違うため）。
+    // この後は、どの保存も「払った、家がある」を一緒に書く。保存が入る前に閉じれば、払う前の記録のまま。片方だけが残る事は無い。
+    C.mhBuy = function (s, used) {
+      var t = s.tochi = s.tochi || {}, rule = R.machi.monster_house;
+      if (t.mh || !Number.isSafeInteger(used) || used < 0 || C.bricks(s, used) - used < rule.price) return null;
+      t.mh = { use: rule.price, pal: [] };
+      return { take: rule.price };
+    };
+    // 払った記録が端末に入ったと分かるまで待つ。返事が遅い時は待ち続け、失敗の返事なら少し後にもう一度 保存する。建て始めるのは true の後。
+    // save は「保存できたら true」の約束。mine が false＝ほかの子の記録に替わった時は、やめて false
+    C.mhKeep = async function (save, mine, ms) {
+      for (;;) {
+        var ok = false;
+        try { ok = await save(); } catch (e) { console.error(e); }
+        if (!mine()) return false;
+        if (ok === true) return true;
+        await new Promise(function (f) { setTimeout(f, ms || 3000); });
+        if (!mine()) return false;
+      }
+    };
+    // 次に引っ越して来る仲間。いっぱいか、まだ来ていない仲間がいなければ null。仲間の一覧や戦いの編成は変えない
+    C.mhNext = function (s) {
+      var h = s.tochi && s.tochi.mh;
+      if (!h || h.pal.length >= R.machi.monster_house.pals) return null;
+      return (s.friends || []).find(function (id) { return h.pal.indexOf(id) < 0; }) || null;
+    };
+    C.mhJoin = function (s, save) {
+      var id = C.mhNext(s);
+      if (id) { s.tochi.mh.pal.push(id); save(); }
+      return id;
+    };
     C.hako = function (s, m) { var t = s.tochi = s.tochi || {}, n = m || R.aida.give; t.hako = (t.hako || 0) + n; return n; };   // 仲間が運んで来た宝箱（js/aida.js）の中身。家のブロックが いつも同じ数だけ ふえる（くじにしない）
     // めずらしい宝箱（js/mezura.js）を開けた：コインと経験値。経験値は T.gain を通す（きょうだいを追い越さない決まりも そのまま効く）。数は rules.json の mezura。ブロックは出さない（本人 2027-01-01）
     C.mezu = function (s, X, kind, half) { var n = X.nakami(kind, half, R.tiers.m.coin * C.coinMul(s.hero.lv)); s.coin += n.coin; T.gain(s.hero, n.exp); return n; };
@@ -261,7 +304,12 @@
       if ((t.eo || 0) <= e.l.length) r.b -= Math.max(0, Math.min(B.old, left) - B.start);
     }
     // 遠隔で届いた「使っていない分を、この数まで減らす」（enkaku.js の q）。1回だけ。n＝引いた数（もどす時に足す）、b＝引く前の数の控え
-    function brickHeru(t, used, all) { var q = t.brq; q.b = t.br.b; q.n = Math.max(0, all - used - q.to); t.br.b -= q.n; }
+    function brickHeru(t, used, all, use) {
+      var q = t.brq;
+      q.b = t.br.b;
+      q.n = Math.max(0, all - used - use - q.to);
+      t.br.b -= q.n;
+    }
     // 「ブロックには数がある」と はじめに1回だけ知らせる（使い放題だった子が、急に減ったと驚かないように）
     C.brickHi = function (s) { var r = s.tochi.br; if (r.hi) return false; r.hi = 1; return true; };
     C.brickUp = function (s) { var r = s.tochi.br, n = C.ieTane(s), u = r.s == null ? 0 : Math.max(0, n - r.s) * R.zai.brick.per; r.s = n; return u; };   // 前に来た時から ふえた数
