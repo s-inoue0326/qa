@@ -74,6 +74,9 @@ async function clear(x) {
   assert.deepEqual(await x.p.evaluate(() => {
     const l = ['#end', '#warn', '[data-mh=back]', '.tc-mh header b', '[data-mh=day]', '.tc-mh-stock', '[data-mh=inside]'].map(q => document.querySelector(q)).filter(e => e && e.getClientRects().length).map(e => [e.textContent.trim(), e.getBoundingClientRect()]), bad = [];
     l.forEach(([n, a], i) => { if (a.left < 0 || a.right > innerWidth) bad.push('画面外 ' + n); l.slice(i + 1).forEach(([m, b]) => { if (a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1) bad.push(n + ' と ' + m); }); });
+    // 赤い帯の字とボタンが、帯の中に収まっている
+    const w = document.getElementById('warn'), t = w && document.createTreeWalker(w, NodeFilter.SHOW_TEXT);
+    while (w && t.nextNode()) { const r = document.createRange(), b = w.getBoundingClientRect(); r.selectNodeContents(t.currentNode); for (const q of r.getClientRects()) if (q.width && (q.top < b.top || q.bottom > b.bottom || q.left < b.left || q.right > b.right)) bad.push('帯の字が切れる ' + t.currentNode.textContent); }
     return l.length < 5 ? ['見つからない'] : bad;
   }), [], '上の重なり');
 }
