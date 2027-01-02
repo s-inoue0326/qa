@@ -32,6 +32,8 @@
     m31u: { g: 3, n: '3けた×1けた（くり上がり）', easy: 'm21u', mk: function (r) { var a, b; do { a = rg(113, 498, r); b = rg(3, 9, r); } while (a % 10 * b < 10 || a % 10 === 0); return [a, '×', b]; } },
     m22: { g: 3, n: '2けた×2けた', easy: 'm21u', late: 1, mk: function (r) { return [rg(12, 49, r), '×', rg(12, 39, r)]; } }
   }, ORDER = Object.keys(T);
+  // 進む順番（本人 2027-01-02「学習要領の順番をベースに、各々でカスタム」）。学年の中身は小学校学習指導要領（平成29年告示）、学年の中の並びは Claude 案。まだできていない型のうち、いちばん手前を練習する
+  var PATH = ['m10', 'a1', 'a1u', 's1', 's1d', 'a2', 'a2u', 'a100', 's2', 's2d', 's32d', 'm25', 'm69', 'm21', 'm21u', 'm31u', 'm22', 'a3u', 's3d', 'd1', 'dr'], michi = function (a, b) { return PATH.indexOf(a) - PATH.indexOf(b); };
   // 問いの文から型を決める。「53 − 17 は？」「53−17＝」のような式だけの問題と「8に いくつ たすと 10？」。ほかは ''
   function kata(q) {
     var t = String(q).normalize('NFKC').replace(/《[^》]*》/g, ''), m = /^\s*(\d)\s*に\s*(いくつ|何).*10\s*\??\s*$/.exec(t); if (m) return 'm10';
@@ -79,7 +81,7 @@
   function plan(o) {
     var L = look(o.days, o.sum), S = L.S, r = o.r, lo = Math.max(1, o.g - 1), past = o.past || [], inG = function (k) { return T[k].g >= lo && T[k].g <= o.g; }, pool = ORDER.filter(inG), out = [], used = {};
     past.forEach(function (p) { p.l.forEach(function (x) { used[key(x[2])] = 1; }); }); Object.keys(L.seen).forEach(function (k) { if (gap(L.seen[k], o.day) < 7) used[k] = 1; });   // 前の紙と、この1週間に解いた式は使わない
-    var weak = pool.filter(function (k) { return S[k] && S[k].n >= 3 && !S[k].fin && S[k].rate < 0.9; }).sort(function (a, b) { return S[b].miss - S[a].miss || S[a].rate - S[b].rate; }), fresh = pool.filter(function (k) { return (!S[k] || !S[k].fin) && !T[k].late && !T[k].low && weak.indexOf(k) < 0; }), top = fresh.filter(function (k) { return T[k].g === o.g; });
+    var weak = pool.filter(function (k) { return S[k] && S[k].n >= 3 && !S[k].fin && S[k].rate < 0.85; }).sort(michi), fresh = pool.filter(function (k) { return (!S[k] || !S[k].fin) && !T[k].late && !T[k].low && weak.indexOf(k) < 0; }).sort(michi), top = fresh.filter(function (k) { return T[k].g === o.g; });
     var main = weak[0] || top[0] || fresh[0] || (o.g > 2 ? 'm31u' : 's32d'), next = [weak[1], top.filter(function (k) { return k !== main; })[0], fresh.filter(function (k) { return k !== main; })[0], T[main].easy].concat(pool).filter(function (k) { return k && k !== main && inG(k); })[0];
     var ease = S[main] && S[main].bad5 >= 3 && T[main].easy && inG(T[main].easy) ? T[main].easy : '';
     // 反映：前にできた型を、2日より後に。前の紙で練習した型を先に、古い順

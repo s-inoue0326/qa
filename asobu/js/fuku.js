@@ -110,7 +110,7 @@
       for (var i = 0; i < L.length; i++) { var r = L[i](); if (r) return r; } return null;
     };
     // 出した復習を数える。nw＝新しい漢字だった
-    F.did = function (s, day, t, nw) { var o = F.box(s, day); o.n++; o.last = t; if (t === 'ma') o.m++; if (nw) { if (t === 'kt' || t === 'ku') o[t] = (o[t] || 0) + 1; else o.nw++; } };
+    F.did = function (s, day, t, nw) { var o = F.box(s, day); if (C.mzAdd) C.mzAdd(s, true); o.n++; o.last = t; if (t === 'ma') o.m++; if (nw) { if (t === 'kt' || t === 'ku') o[t] = (o[t] || 0) + 1; else o.nw++; } };
 
     // ---- シートに出す物 ---- { kj: [{ g 学年, l: [{ k, b, now 今日 進んだ }] }], kn: [...], ma: [{ k, n 名前, b, l, now }], 数 }
     F.sheet = function (s, J, KW, day) {

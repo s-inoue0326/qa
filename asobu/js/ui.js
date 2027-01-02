@@ -1691,7 +1691,8 @@
   function likeL(q) { var x = Pack.like(q.p, q.i, Math.random), n, y; if (x && s.omo && s.omo.d === today()) for (n = 0; n < 12; n++) { y = Pack.like(q.p, q.i, Math.random); if (y && Karuku.omosa(y.q, y.a) < Karuku.omosa(x.q, x.a)) x = y; } return x; }
   // 小学生に出す、次の紙の問題。宿題の残り→まちがえた問題→類題。紙が無い子・小さい子は null（ゲームが用意した問題のまま）
   function kamiAny(long, skip) {
-    if (!s || !C.kamiOn(s)) return null; var z = packAsk(long, skip), l, i, x, q; if (z) return z;
+    if (!s || !C.kamiOn(s)) return null; var z, l, i, x, q; for (l = C.mzRev(s, today(), Math.random), i = 0; i < l.length; i++) { q = l[i]; x = q.like && likeL(q) || Pack.make(q.p, q.i, Math.random); if (x && !(skip && skip.indexOf(x.k) >= 0) && (long || packFit(x)) && (!C.gk.ok || C.gk.ok(s, x))) return { b: 'pk', id: q.p.id, x: x, h: q.like ? 'ふくしゅう：できるかな？' : '前にまちがえた問題' }; }   // 宿題の途中にはさむ復習（core.js の mzRev）
+    z = packAsk(long, skip); if (z) return z;
     for (l = C.karui(s, C.kamiMore(s, today(), Math.random), today()), i = 0; i < l.length; i++) { q = l[i]; x = q.like && likeL(q) || Pack.make(q.p, q.i, Math.random); if (x && !(skip && skip.indexOf(x.k) >= 0) && (long || packFit(x))) return { b: 'pk', id: q.p.id, x: x, h: !q.like ? '前にまちがえた問題' : x.like ? '数字を変えた問題' : '紙の問題を もう一度' }; }
     return null;
   }

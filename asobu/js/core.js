@@ -563,7 +563,21 @@
       eat.forEach(function (p) { p.q.forEach(function (x, i) { if (x) put(more, p, i, true); }); });
       // 今日の紙が少ない日に、同じ数問だけが何度も回らないように（4問で1問が12回出た。2026-12-31）：今日の分を R.pack.kyou 回ずつ出し直した後は、前の日に解いた紙の問題も混ぜる
       l.forEach(function (p) { var S = s.pack.st[p.id] || {}; if (eat.indexOf(p) < 0) p.q.forEach(function (x, i) { if (x && S[i] && !(S[i].w && S[i].r < 1)) put(more, p, i, true, R.pack.kyou); }); });
-      var by = function (a, b) { return a.v - b.v; }; miss.sort(by); more.sort(by); return miss.length === 1 && miss[0].v >= 1000 ? more.concat(miss) : miss.concat(more);
+      var by = function (a, b) { return a.v - b.v; }; miss.sort(by); more.sort(by); var z = miss.length === 1 && miss[0].v >= 1000 ? more.concat(miss) : miss.concat(more), z2 = z.filter(function (q) { return !C.mzFull(s, q.p.id + ':' + q.i, day); }); return z2.length ? z2 : z;
+    };
+    // ---- 新しい問題と復習の混ぜ方 ---- 本人 2027-01-02「正答率、1回目の正答率、ヒントを見たかどうかなどを鑑みながら、復習を挟みつつ」。数は rules.json の pack.maze
+    // s.mzl＝直近の紙の問題 [日, 1＝1回目に、ヒントなしで合った]（新しい V.last 問）、s.mzg＝復習の「たまり」（新しい問題で ふえ、復習で へる。1になったら、宿題の途中でも復習を1問はさむ）
+    // 同じ問題（数も同じ）は1日 V.cap 回まで。ほかに出せる物が無い時だけ、こえてよい
+    var MZ = R.pack.maze = R.pack.maze || { last: 20, few: 10, hi: 0.85, lo: 0.6, share: [0.2, 0.3, 0.5], cap: 2, gap: 3 };
+    C.mzFull = function (s, k, day) { return (kq(s, day).c || {})[k] >= MZ.cap; };
+    C.mzRate = function (s) { var l = s.mzl || []; return l.length < MZ.few ? null : l.reduce(function (a, x) { return a + x[1]; }, 0) / l.length; };
+    C.mzLog = function (s, ok, day) { s.mzl = (s.mzl || []).concat([[day, ok ? 1 : 0]]).slice(-MZ.last); };   // oshi.js が包む（教えた問題は入れない）
+    C.mzAdd = function (s, rev) { var v = C.mzRate(s), p = MZ.share[v == null ? 1 : v >= MZ.hi ? 0 : v >= MZ.lo ? 1 : 2]; s.mzg = rev ? Math.max(-2, (s.mzg || 0) - 1) : Math.min(2, (s.mzg || 0) + p / (1 - p)); };
+    // 宿題の途中にはさむ復習（前の日までの紙から）。順は、まちがえたまま → ヒントを見て合った → V.gap 日より前に合った物（数を変える）。直近の正解が V.lo より少ない時は、1問おきに、自分で解けた物を先に
+    C.mzRev = function (s, day, rand) {
+      if (!((s.mzg || 0) >= 1)) return []; var K = kq(s, day), on = {}, l = [], v = C.mzRate(s), easy = v != null && v < MZ.lo && Object.keys(K.a).length % 2; C.owNow(s, day).forEach(function (q) { on[q.p.id + ':' + q.i] = 1; }); if (!Object.keys(on).length) return [];   // 宿題が終わった後は kamiMore が受け持つ
+      C.packOf(s).forEach(function (p) { if (GK.of(s, p.id)) return; var S = s.pack.st[p.id] || {}; p.q.forEach(function (x, i) { var z = S[i], k = p.id + ':' + i, n; if (!x || !z || z.d === day || on[k] || K.last === k || C.mzFull(s, k, day)) return; n = z.r < 1 ? 0 : z.hn ? 1 : dayNo(day) - dayNo(z.d) >= MZ.gap ? 2 : -1; if (n < 0) return; l.push({ p: p, i: i, like: n === 2, v: (easy && n === 2 ? -1 : n) + rand() * 0.9 }); }); });
+      return l.sort(function (a, b) { return a.v - b.v; });
     };
     // 時間のかかった問題の次だけ、いちばん軽い物を先頭に（C.owNow・C.kamiMore の並びに使う。数は変えない）
     C.karui = function (s, l, day) { return KR.karui(s, l, day, R.karumi, function (z) { return { k: z.p.id + ':' + z.i, x: z.p.q[z.i] }; }, String(s.ow && s.ow.d === day && s.ow.at || '').slice(3)); };
@@ -571,7 +585,7 @@
     // 紙の問題でも、たまご・仲間・頼みごと・ボスの扉が進む。扉に数えるのは、1回目で合った物を、同じ問題は1日1回だけ
     function paperStep(s, r, day, more, old) {
       if (!C.kamiOn(s)) return; var K = kq(s, day), h = s.hero, first = !K.a[r.k], a = { paper: true, rev: old, step: 0, k: r.k, right: r.right, quit: r.quit, day: day, same: false, mt: r.mt, sec: r.sec, noexp: !!r.hasty && !r.right && C.rush(s) >= R.think.type && C.thinkMode(s) === 'norm' }, o = {};
-      K.last = r.k; if (!r.quit) { K.a[r.k] = 1; if (more) K.n[r.k] = (K.n[r.k] || 0) + 1; }
+      K.last = r.k; if (!r.quit) { if (!r.like) (K.c = K.c || {})[r.k] = (K.c[r.k] || 0) + 1; K.a[r.k] = 1; if (more) K.n[r.k] = (K.n[r.k] || 0) + 1; }
       if (r.right && !r.quit) { C.taleAdd(s, 'solve'); C.taleAdd(s, 'kanji'); if (first && !r.mita) { if (!h.kp || h.kp.w !== h.won) h.kp = { w: h.won, n: 0 }; if (++h.kp.n >= R.pack.door) h.pass = h.won; } }
       try { o = T.eggStep(h, a, C.ownKid(s)); } catch (x) { console.error(x); } W.quiz(s, a, o.rev); eggNews(s, o); pal(s, a);
     }
@@ -605,7 +619,7 @@
       if (!z.d && C.packs && C.packs().some(function (p) { return p.id === a[0] && p.hon; })) { var H1 = P.h1 = P.h1 || {}, hk = Object.keys(H1); H1[a[0]] = day; if (hk.length > 80) delete H1[hk[0]]; }   // 1冊の紙：はじめての問題を解いた、いちばん新しい日（honDake が、今日進んだページを数える）
       var mada = eggPk(s, r, day);
       if (r.cnt) { if (mada && C.kamiOn(s)) try { eggNews(s, T.eggStep(s.hero, { paper: true, rev: old, step: 0, k: r.k, right: false, day: day }, C.ownKid(s))); } catch (x) { console.error(x); } /* まちがえて閉じ、開き直して解けた1問も、あたためている たまごに数える */ delete s.pend; z.q = 0; z.d = day; if (z.c !== day && (now || s.ow.k !== 'pk')) C.owAdd(s, 'pk|' + r.k, false, day); z.c = day; T.gain(s.hero, e); return e; }   // まちがいは もう数えてある（途中で もどった問題の続き。ui.js）
-      sodate(s, C.packSub(r.k), r, day, !!z.m && z.m !== day && !z.r, old); C.solved(s, r, day); delete s.pend; z.n++; if (r.right) { if (!r.mita && tada(z, day)) { if (!(r.ezu || r.hint) || !z.r) z.r++; if (!C.ieNow()) { s.coin += R.pack.coin; r.coin = R.pack.coin; } }   /* ヒントを見て合った日は「1回目の できた」まで。別の日に、ヒントなしで合うまで また出る */ } else { z.w++; z.r = 0; z.m = day; if (r.quit) delete z.c; else z.c = day; } z.q = r.quit ? 1 : 0; z.d = day; if (r.mita) z.v = day; if (!r.quit && (now || s.ow.k !== 'pk')) C.owAdd(s, 'pk|' + r.k, r.right, day); paperStep(s, r, day, !now, old);
+      sodate(s, C.packSub(r.k), r, day, !!z.m && z.m !== day && !z.r, old); C.solved(s, r, day); delete s.pend; C.mzAdd(s, z.n > 0); C.mzLog(s, r.right && !r.hint && !r.ezu && !r.mita, day); if (r.right) { if (r.hint || r.ezu) z.hn = day; else delete z.hn; } z.n++; if (r.right) { if (!r.mita && tada(z, day)) { if (!(r.ezu || r.hint) || !z.r) z.r++; if (!C.ieNow()) { s.coin += R.pack.coin; r.coin = R.pack.coin; } }   /* ヒントを見て合った日は「1回目の できた」まで。別の日に、ヒントなしで合うまで また出る */ } else { z.w++; z.r = 0; z.m = day; if (r.quit) delete z.c; else z.c = day; } z.q = r.quit ? 1 : 0; z.d = day; if (r.mita) z.v = day; if (!r.quit && (now || s.ow.k !== 'pk')) C.owAdd(s, 'pk|' + r.k, r.right, day); paperStep(s, r, day, !now, old);
       if (C.kamiOn(s) && !r.hasty && !r.early) { var px = !r.like && (C.packs ? C.packs() : []).filter(function (x) { return x.id === a[0]; })[0]; FU.math(s, r.like || px && px.q[a[1]] && px.q[a[1]][0], r.right && !r.hint && !r.ezu && !r.quit, day); }   // 種類ごとの「できた」（fuku.js）
       d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right && !r.mita ? 1 : 0); d.sec += r.sec || 0; T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right, quit: r.quit }); KR.log(s, r, day, R.karuku); return e;
     };

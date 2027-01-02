@@ -54,11 +54,13 @@
       , ans: { get: function (s, i) { return str(((s.ans || {}).c || {})[i]); }, put: function (s, i, t) { var a = s.ans = s.ans || {}, c = a.c = a.c || {}; if (t === null) delete c[i]; else c[i] = JSON.parse(t); }, go: function (z, i, x) { al(z, i, x[0], x[1]); } }
       // ことば・九九の復習（fuku.js の にがて）：まちがえた・終わった を、順にやり直す
       , nig: { get: function (s, i) { return str((s.nig || {})[i]); }, put: function (s, i, t) { var v = s.nig = s.nig || {}; if (t === null) delete v[i]; else v[i] = JSON.parse(t); }, go: function (z, i, x) { (x[0] ? nd : ng).apply(FU, [z, i].concat(x[1])); } }
-    }, al = C.askLog, sd = C.smallDone, FU = C.fk, fm = FU && FU.math, ng = FU && FU.nigMiss, nd = FU && FU.nigDone;
+      , mzl: { get: function (s) { return str(s.mzl); }, put: function (s, i, t) { if (t === null) delete s.mzl; else s.mzl = JSON.parse(t); }, go: function (z, i, x) { ml(z, x[0], x[1]); } }   // 直近の正解（混ぜ方）
+    }, ml = C.mzLog, al = C.askLog, sd = C.smallDone, FU = C.fk, fm = FU && FU.math, ng = FU && FU.nigMiss, nd = FU && FU.nigDone;
     function val(s, u) { var p = u.split(SEP); return CH[p[0]] ? CH[p[0]].get(s, p[1]) : get(s, u); }
     function put(s, u, t) { var p = u.split(SEP); if (CH[p[0]]) CH[p[0]].put(s, p[1], t); else set(s, u, t); }
     function link(c, s, i, x, run) { if (deep !== 1) return run(); var u = c + SEP + i, a = CH[c].get(s, i), z = run(), o = chain[u]; chain[u] = { a: o ? o.a : a, z: CH[c].get(s, i), x: (o ? o.x : []).concat([cp(x)]) }; return z; }
     if (al) C.askLog = function (s, key, typed, right) { var t = this, g = arguments; return link('ans', s, key, [typed, right], function () { return al.apply(t, g); }); };
+    if (ml) C.mzLog = function (s, ok, day) { return link('mzl', s, 'l', [ok, day], function () { return ml(s, ok, day); }); };
     C.smallDone = function (s, kind, r, day) { var t = this, g = arguments; return link('small', s, kind, [r, day], function () { return sd.apply(t, g); }); };
     if (fm) FU.math = function (s, q, good, day) { var t = this, g = arguments, i = FU.kata(q); return i ? link('ms', s, i, [q, good, day], function () { return fm.apply(t, g); }) : fm.apply(t, g); };
     if (ng) [['nigMiss', ng], ['nigDone', nd]].forEach(function (v, j) { FU[v[0]] = function (s, k) { var t = this, g = arguments; return FU.nigOn(s) ? link('nig', s, k, [j, [].slice.call(g, 2)], function () { return v[1].apply(t, g); }) : undefined; }; });
