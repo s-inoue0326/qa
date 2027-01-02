@@ -166,6 +166,9 @@
         var r = b.getBoundingClientRect();
         if (r.right > 0 && r.bottom > 0 && r.left < w && r.top < h) avoid.push(r);
       });
+      // 左上の「ホーム」は この画面の外にある。よけられる時は よける（よける場所が無ければ 今までどおり出す）
+      var home = document.getElementById('end'), hr = home && home.offsetWidth && home.getBoundingClientRect();
+      if (hr) { var clear = guideFit(w, h, card.offsetWidth, card.offsetHeight, rect, avoid.concat(hr, ov && ov.querySelector('.pc') ? ov.querySelector('.pc').getBoundingClientRect() : [])); if (clear) return clear; }
       var bw = card.offsetWidth, bh = card.offsetHeight, pic = ov && ov.querySelector('.pc');
       if (pic) {
         var pos = guideFit(w, h, bw, bh, rect, avoid.concat(pic.getBoundingClientRect()));

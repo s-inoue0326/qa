@@ -184,6 +184,7 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
 .tc-r4 header,.tc-r4 section,.tc-r4 footer{display:flex;align-items:center;gap:6px;padding:7px 10px 10px;background:#fff1cf;text-align:center}
 .tc-r4 header{border-bottom:3px solid #704c2b}
 .tc-r4 header b{flex:1;font-size:19px}
+html.eb .tc .tc-r4 header{padding-left:76px}   /* 左上に いつも出る「ホーム」（index.html の #end）の右から並べる */
 .tc-r4 section{justify-content:center;flex-wrap:wrap;border-top:3px solid #704c2b;min-height:66px}
 .tc-r4 button{min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;padding:3px;flex:none;gap:4px}
 .tc-r4 svg{width:25px;height:25px;flex:none}
@@ -201,11 +202,16 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
 .tc-machie .pc:is(canvas){width:min(190px,40vw);height:auto}
 @media(max-width:560px){
   .tc-r4 header b{font-size:15px}
+  /* せまい時は、数（0人 0/30）を2段目に1行で置く */
+  html.eb .tc .tc-r4 header{flex-wrap:wrap;padding:7px 5px 5px 70px;gap:3px 4px}
+  html.eb .tc .tc-r4 header button:first-child{margin-right:auto}
+  html.eb .tc .tc-r4 header>b{order:1;flex:0 0 100%;font-size:15px;line-height:1.2}
   .tc-r4 section{font-size:14px;gap:5px;padding:5px 4px 9px}
   .tc-r4 section button{min-width:39px}
   .tc-r4 section button:last-child svg{width:19px;height:19px}
   .tc-r4area{font-size:10px;max-width:73px}
 }
+@media(max-width:350px){html.eb .tc .tc-r4 header button:first-child svg{display:none}}
 @media(max-height:480px){
   .tc-r4 footer canvas{width:42px;margin:auto}
   .tc-r4 footer button{font-size:13px}
