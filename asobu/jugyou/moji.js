@@ -143,24 +143,32 @@
     var E0, HK = 'class="pd pk" style="fill:#fff3c4;stroke:#ff8a1f;stroke-width:3"', PK = '<path d="M234 164h14m-8 -8l8 8l-8 8" fill="none" stroke="#ff8a1f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>';   // HK＝ここに書く（だいだいに光る四角）、PK＝お手本から そこへの矢印
     // 小さすぎた時：書いた字が ふくらんで 四角いっぱいになる
     async function ookiku(E, ink) { var l = [].concat.apply([], ink), a = l.map(function (p) { return p[0]; }), b = l.map(function (p) { return p[1]; }), m = function (f, z) { return f.apply(0, z); }, x = (m(Math.min, a) + m(Math.max, a)) / 2, y = (m(Math.min, b) + m(Math.max, b)) / 2, s = Math.min(6, 80 / Math.max(8, m(Math.max, a) - m(Math.min, a), m(Math.max, b) - m(Math.min, b))); await E.run(1000, function (k) { var z = 1 + (s - 1) * k; q('.ik').setAttribute('transform', 'translate(' + (x + (54.5 - x) * k) + ' ' + (y + (54.5 - y) * k) + ') scale(' + z + ') translate(' + -x + ' ' + -y + ')'); }); await E.wait(500); }
-    // 1つ書く。how：t＝なぞる、s＝小さい お手本を見て書く。3回まで
-    async function hitotsu(E, how) {
-      for (var n = 0; n < 3; n++) {
-        paper(how === 't' ? left() + pad(ji(c, 'u') + dot(true)) : g('<rect class="pd" x="1" y="1" width="107" height="107" rx="8"/>' + ji(c), 40, 74, 1.7) + PK + pad(dot()).replace('class="pd"', HK)); E.say(N + how);
-        var ink = await kaku(E, false, how === 't'), on; if (E.out()) return; on = how !== 't' || nazo(ink); if (on && good(E, ink)) { E.S('get'); E.hit(how === 't' ? 1 : 2); E.say(how === 't' ? 'mjy' : 'y1'); maruP(); await E.heard(); return true; }
-        E.S('no'); var f = root.Kanji.look(B[c].s, ink); E.hint(!on ? 'mjt' : f && f.t === 'small' ? 'mjs' : 'mjm'); if (on && f && f.t === 'small') await ookiku(E, ink); await E.heard(); if (E.out()) return; await mite(E, N + 'd'); if (E.out()) return;
+    // 1回で書けなければ 下書き（うすい線＋みどりの丸）をなぞる。なぞりも2回まで。だめなら お手本を見せて、先へ進む（本人 2027-01-02「下書きが必要」「おしいの場合、延々と終わらない」）。その回は tasu＝1（自分の力で書けた数には入れない）
+    var tasu = 0;
+    async function sita(E, h, a, b) {   // h＝なぞる紙（下書きつき）、a・b＝1回目・2回目に言う声
+      for (var n = 0; n < 2; n++) {
+        paper(h); E.say(n ? b : a); var ink = await kaku(E, false, true); if (E.out()) return;
+        if (nazo(ink) && good(E, ink)) { E.S('get'); E.hit(1); E.say('mjy'); maruP(); await E.heard(); return true; }
+        if (!n) { E.S('no'); E.hint('mjt'); await E.heard(); if (E.out()) return; }
       }
-      return false;
+      tasu = 1; await mite(E, N + 'd'); return true;
     }
-    // 言葉の はじめの字を、お手本なしで書く → 書けたら その言葉を読む
+    // 1つ書く。how：t＝なぞる、s＝小さい お手本を見て書く（1回で書けなければ、なぞる）
+    async function hitotsu(E, how) {
+      var h = left() + pad(ji(c, 'u') + dot(true)); if (how === 't') return sita(E, h, N + 't', 'mjt'); if (tasu) return true;   // なぞりで助けた時は、見て書くのは とばす
+      paper(g('<rect class="pd" x="1" y="1" width="107" height="107" rx="8"/>' + ji(c), 40, 74, 1.7) + PK + pad(dot()).replace('class="pd"', HK)); E.say(N + how); var ink = await kaku(E, false); if (E.out()) return;
+      if (good(E, ink)) { E.S('get'); E.hit(2); E.say('y1'); maruP(); await E.heard(); return true; }
+      if (!await osii(E, ink)) return; tasu = 1; return sita(E, h, 'mjt', 'mjt');
+    }
+    // 書けなかった：一言（小さい時は ふくらませて見せる）→ お手本を1回
+    async function osii(E, ink) { E.S('no'); var f = root.Kanji.look(B[c].s, ink), z = f && f.t === 'small'; E.hint(z ? 'mjs' : 'mjm'); if (z) await ookiku(E, ink); await E.heard(); if (E.out()) return; await mite(E, N + 'd'); return !E.out(); }
+    // 言葉の はじめの字を、お手本なしで書く → 書けたら その言葉を読む。ほかの字は 書き終わるまで出さない（「くま」の「ま」を まねて書いたため。本人 2027-01-02）。返す物：true＝自分で書けた、'h'＝助けて書いた
     async function kotoba(E, w) {
-      if (U) use(w[0][w[2]]); var at = w[2] || 0, l = w[0].split(''), z = l.length > 3 ? .54 : l.length > 2 ? .72 : .95, dx = 109 * z + 4, x0 = 131 - dx * l.length / 2, slot = function (on) { return l.map(function (x, i) { return g('<rect class="pd' + (i !== at || on ? '' : ' pk') + '" x="1" y="1" width="107" height="107" rx="10"' + (i !== at || on ? '' : ' style="fill:#fff3c4;stroke:#ff8a1f;stroke-width:4"') + '/>' + (i !== at || on ? ji(x, i === at ? 'o' : U && U.sumi.indexOf(x) < 0 ? 'u' : '') : ''), x0 + dx * i, 252 - 54 * z, z); }).join(''); }, pic = '<text x="131" y="160" font-size="150" text-anchor="middle">' + w[1] + '</text>', h = false;
-      for (var n = 0; n < 3; n++) {
-        paper(pic + slot() + pad('').replace('class="pd"', HK) + (at < l.length - 1 ? '' : '<path d="M' + (x0 + dx * l.length + 2) + ' 250h' + Math.max(8, 246 - x0 - dx * l.length) + 'm-9 -9l9 9l-9 9" fill="none" stroke="#ff8a1f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>')); E.say((U ? YN : N) + 'k_' + W(w[0])); var ink = await kaku(E, true); if (E.out()) return;
-        if (ink && good(E, ink)) { E.S('get'); E.hit(2); q('.ik').querySelectorAll('path').forEach(function (p) { p.setAttribute('class', 's o'); }); await E.wait(350); paper(pic + slot(true) + pad(ji(c, 'o'))); maruP(); E.say((U ? YN : N) + 'r_' + W(w[0])); await E.heard(); if (E.out()) return; return h ? (U && !E.at ? 'h' : false) : true; }
-        h = true; if (ink) { E.S('no'); E.hint('mjm'); await E.heard(); if (E.out()) return; } await mite(E, N + 'd'); if (E.out()) return; if (n < 2 && !await hitotsu(E, 't')) { if (E.out()) return; }
-      }
-      return false;
+      if (U) use(w[0][w[2]]); var at = w[2] || 0, l = w[0].split(''), z = l.length > 3 ? .54 : l.length > 2 ? .72 : .95, dx = 109 * z + 4, x0 = 131 - dx * l.length / 2, slot = function (on) { return l.map(function (x, i) { return g('<rect class="pd' + (i !== at || on ? '' : ' pk') + '" x="1" y="1" width="107" height="107" rx="10"' + (i !== at || on ? on ? '' : ' style="opacity:.45"' : ' style="fill:#fff3c4;stroke:#ff8a1f;stroke-width:4"') + '/>' + (on ? ji(x, i === at ? 'o' : U && U.sumi.indexOf(x) < 0 ? 'u' : '') : ''), x0 + dx * i, 252 - 54 * z, z); }).join(''); }, pic = '<text x="131" y="160" font-size="150" text-anchor="middle">' + w[1] + '</text>', h = !!tasu, V = (U ? YN : N), ink;
+      var kami = function (x) { return pic + slot() + pad(x).replace('class="pd"', HK) + (at < l.length - 1 ? '' : '<path d="M' + (x0 + dx * l.length + 2) + ' 250h' + Math.max(8, 246 - x0 - dx * l.length) + 'm-9 -9l9 9l-9 9" fill="none" stroke="#ff8a1f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'); };
+      if (!h) { paper(kami('')); E.say(V + 'k_' + W(w[0])); ink = await kaku(E, true); if (E.out()) return; h = !ink || !good(E, ink); if (h) { if (ink) { if (!await osii(E, ink)) return; } else { await mite(E, N + 'd'); if (E.out()) return; } } else { E.S('get'); E.hit(2); q('.ik').querySelectorAll('path').forEach(function (p) { p.setAttribute('class', 's o'); }); await E.wait(350); } }
+      if (h) { tasu = 1; await sita(E, kami(ji(c, 'u') + dot(true)), 'mjt', 'mjt'); if (E.out()) return; }
+      paper(pic + slot(true) + pad(ji(c, 'o'))); if (!h) maruP(); E.say(V + 'r_' + W(w[0])); await E.heard(); if (E.out()) return; return h ? 'h' : true;
     }
     // さいご：その字の つく言葉を、絵から えらぶ（読めた！）。採点しない
     async function yomu(E) {
@@ -185,14 +193,16 @@
     return {
       ready: load,
       // から1まい分 → 自分の力で できたか（できなければ、から は割れない）
-      one: async function (E) {
+      // 返す物：true＝自分で書けた、'h'＝助けて進んだ（からは割れるが、確かめは次の日）。3日後・2週間後の1問（E.at）は、自分で書けた時だけ合格
+      one: async function (E) { tasu = 0; var v = await one1(E); return E.at ? v === true && !tasu : v && tasu ? 'h' : v; }
+    };
+    async function one1(E) {
         set(E); if (U) return futatsu(E); if (E.at) return kotoba(E, J.w[(E.at - 1 + wk++) % J.w.length]);
         if (!E.sub) { if (!wn++) { if (o.tame && await tameshi(E)) { shiru = 1; return true; } if (E.out()) return; await deau(E); } if (E.out()) return; if (!await sagasu(E)) return false; return oto(E); }
-        if (E.sub === 1 && shiru) { shiru = 0; if (await kotoba(E, J.w[wk++ % J.w.length])) return true; if (E.out()) return; }   // もう読める字：すぐに 書いてみる。書けなければ、お手本から
+        if (E.sub === 1 && shiru) { shiru = 0; if (await kotoba(E, J.w[wk++ % J.w.length]) === true) return true; if (E.out()) return; tasu = 0; }   // もう読める字：すぐに 書いてみる。書けなければ、お手本から
         if (E.sub === 1) { await mite(E, N + 'd'); if (E.out()) return; if (await E.ask([['r', '🔊 もう1かい'], ['n', '▶ つぎへ', 'go']]) === 'r') { await mite(E, N + 'd'); } if (E.out()) return; if (!await hitotsu(E, 't')) return false; return hitotsu(E, 's'); }
-        for (var n = 0, k = 0; n < 2; k++) { if (k > 3) return false; if (await kotoba(E, J.w[wk++ % J.w.length])) n++; if (E.out()) return; } await yomu(E); return true;
-      }
-    };
+        for (var n = 0; n < 2; n++) { await kotoba(E, J.w[wk++ % J.w.length]); if (E.out()) return; } await yomu(E); return true;
+    }
   }
   var ID = { 'く': 'ku', 'し': 'shi', 'の': 'no', 'つ': 'tsu', 'て': 'te', 'へ': 'he', 'ま': 'ma', 'る': 'ru', 'り': 'ri', 'ね': 'ne', 'こ': 'ko', 'い': 'i', 'ぬ': 'nu', 'か': 'ka', 'さ': 'sa', 'ほ': 'ho', 'た': 'ta', 'は': 'ha', 'な': 'na', 'き': 'ki', 'に': 'ni', 'め': 'me', 'お': 'o', 'ろ': 'ro', 'う': 'u', 'す': 'su', 'ち': 'chi', 'ご': 'go', 'ぎ': 'gi', 'み': 'mi', 'も': 'mo' };
   root.Moji = { lesson: lesson, load: load, JI: JI, css: CSS };
