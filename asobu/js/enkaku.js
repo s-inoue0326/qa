@@ -37,6 +37,8 @@
   function haya(c) { return /^v([0-9]|[12]\d|30)$/.test(c.friend); }
   // 家の「使っていないブロック」を、決めた数まで減らす（本人 2027-01-02）＝{ friend: 'q325' }（数字×10こまで。今より多くはしない）。次に家へ入った時、置いてある数が分かってから C.bricks が1回だけ引く。置いた物は変えない。中継は変えずに送れる。q で始まる子は作らない。もどせる（引いた数だけ足す）
   function heru(c) { return /^q[1-9]\d{0,2}$/.test(c.friend); }
+  // お子さんが1回に撮れる紙の数（本人 2027-01-02「子供は10、場合によっては子供も無制限に」）＝{ friend: 'y1' }（たくさん。'y0'＝10まいまで）。撮るページ（toru.js の mai）が s.mai を読む。中継は変えずに送れる。y で始まる子は作らない。もどせる
+  function maisu(c) { return /^y[01]$/.test(c.friend); }
   function side(c) { return Object.keys(c).every(function (k) { return k === 'nm' || k === 'oya'; }); }
   function starter(s) { return s.friends.filter(function (f) { return FIRST.indexOf(f) >= 0; })[0] || ''; }
   // 1つの依頼を記録 s に入れる。D＝{ C, Small, day }。返すのは { ok } か { ng: わけ }。同じ番号は2回入れない
@@ -53,13 +55,14 @@
     } else {
       // 先に全部たしかめる（半分だけ入ることがないように）
       if ('ne' in c && Object.keys(c).length > 1) return { ng: 'katachi' }; var NE = 'ne' in c ? D.C.neJudge(s, c.ne.slice(0, 10), c.ne.slice(10)) : null; if ('ne' in c && !NE) return { ng: 'zumi' };
-      if (c.first && !starter(s)) return { ng: 'nai' }; var fr = haya(c) || heru(c) ? '' : c.friend; if (fr && s.friends.indexOf(fr) < 0 && fr !== c.first && (c.first || FIRST.indexOf(fr) < 0) || fr && c.first && fr === starter(s) && fr !== c.first) return { ng: 'nakama' };
+      if (c.first && !starter(s)) return { ng: 'nai' }; var fr = haya(c) || heru(c) || maisu(c) ? '' : c.friend; if (fr && s.friends.indexOf(fr) < 0 && fr !== c.first && (c.first || FIRST.indexOf(fr) < 0) || fr && c.first && fr === starter(s) && fr !== c.first) return { ng: 'nakama' };
       if ('os' in c) { w.os = { opt: copy(s.opt), ans: s.ans ? s.ans.m || null : null, pack: s.pack ? s.pack.g : null, small: copy(s.small), san: s.san ? copy(s.san.on) : null, grade: copy(s.grade), hg: HG.reduce(function (o, k) { o[k] = copy(s.hero[k]); return o; }, {}) }; Object.keys(w.os.opt).forEach(function (k) { if (OSOPT.indexOf(k) < 0) delete w.os.opt[k]; }); var sm = (s.en.small = s.en.small || {}), age = s.small ? s.small.age : 0; if (age) sm[age] = copy(s.small);
         D.C.osusume(s, c.os, 'calmset' in c ? c.calmset : !!s.opt.calm, D.Small); if (s.small && s.small.age !== age && sm[s.small.age] && !(s.osK && s.osK['y' + s.small.age])) s.small = copy(sm[s.small.age]);   // 小さい子の入口の進みは、年齢ごとに取っておき、同じ年齢へもどした時に続きから
         w.os.to = { opt: OSOPT.reduce(function (o, k) { o[k] = copy(s.opt[k]); return o; }, {}), ans: copy(s.ans && s.ans.m), pack: s.pack ? s.pack.g : null, grade: copy(s.hero.grade) }; }
       if (c.first) { var a = starter(s), i = s.friends.indexOf(a), j = s.friends.indexOf(c.first); w.first = { from: a, to: c.first, had: j >= 0, friend: s.friend }; if (a !== c.first) { if (j >= 0) s.friends[j] = a; s.friends[i] = c.first; if (s.friend === a) s.friend = c.first; } }
       if (fr) { w.friend = s.friend; if (s.friends.indexOf(fr) < 0) s.friends.push(fr); s.friend = fr; }   // はじめの仲間（FIRST）は、まだいなくても仲間に足して連れて行く。前の子も仲間のまま。戻す時も、足した子は残す
       if (haya(c)) { w.bai = s.bai || null; put(s, 'bai', +c.friend.slice(1) || null); }
+      if (maisu(c)) { w.mai = s.mai || null; put(s, 'mai', +c.friend[1] || null); }
       if (heru(c)) { s.tochi = s.tochi || {}; w.brq = copy(s.tochi.brq); s.tochi.brq = { id: id, to: +c.friend.slice(1) * 10 }; }
       if ('plan' in c) { var ps = s.small; w.plan = { p: copy(ps.plan), lv: copy(ps.lv) }; D.C.setPlan(s, c.plan); w.plan.to = copy(ps.lv); }
       if ('ans' in c) { w.ans = s.ans ? s.ans.m || null : null; D.C.setAns(s, c.ans); }
@@ -76,7 +79,7 @@
   // 変えた項目だけを、変える前の値へ。その後に進んだ分（レベル・解いた問題・新しい仲間・稼いだコイン）はそのまま
   function back(s, t, D) {
     var w = t.was; if ('coin' in w) s.coin = Math.max(0, (s.coin || 0) - w.coin); if (w.ne) D.C.neUndo(s, w.ne);
-    if ('nm' in w && s.hero.name === t.c.nm) s.hero.name = w.nm; if ('oya' in w) put(s, 'oya', w.oya); if ('bai' in w) put(s, 'bai', w.bai);
+    if ('nm' in w && s.hero.name === t.c.nm) s.hero.name = w.nm; if ('oya' in w) put(s, 'oya', w.oya); if ('bai' in w) put(s, 'bai', w.bai); if ('mai' in w) put(s, 'mai', w.mai);
     if ('brq' in w && s.tochi) { var bq = s.tochi.brq; if (bq && bq.id === t.id) { if (bq.n && s.tochi.br) s.tochi.br.b += bq.n; put(s.tochi, 'brq', w.brq); } }
     OPT.forEach(function (k) { if ('o_' + k in w) s.opt[k] = w['o_' + k]; }); if ('mode' in w) s.opt.mode = w.mode; if ('rq' in w) s.restQ = { m: w.rq || 'norm' }; if ('ans' in w) put(s.ans = s.ans || {}, 'm', w.ans);
     if ('friend' in w && s.friend === t.c.friend && s.friends.indexOf(w.friend) >= 0) s.friend = w.friend;   // その後に子どもが選び直していたら、そのまま
@@ -96,7 +99,7 @@
     var o = {}; OPT.forEach(function (k) { o[k] = s.opt && s.opt[k] ? 1 : 0; });
     return { id: id, kind: s.hero && s.hero.kind === 'girl' ? 'girl' : 'boy', lv: s.hero && s.hero.lv || 1, coin: s.coin || 0, friend: s.friend || '', first: s.friends ? starter(s) : '', friends: (s.friends || []).slice(0, 220).join(','), ans: s.ans && s.ans.m || 'step', rq: s.restQ && s.restQ.m || 'norm', mode: s.opt && s.opt.mode || 'normal', opt: o, small: s.small && s.small.age || 0, sch: s.pack && s.pack.g || 0, at: s.at || 0, ne: s.opt && s.opt.noneru ? '' : (s.neL || []).slice(-7).map(function (x) { return x.d + x.k + (x.c ? 1 : 0) + (x.v || '-'); }).join(','), log: (s.en && s.en.log || []).slice(-6).map(function (x) { return { id: x.id, at: x.at, off: x.off ? 1 : 0, c: noName(x.c) }; }) };
   }
-  var X = { KEYS: KEYS, OPT: OPT, FIRST: FIRST, check: check, apply: apply, state: state, has: has, once: once, tama: tama, setLim: setLim, haya: function (c) { return haya(c) || heru(c); } };   // haya＝お子さんの画面に言葉を出さない依頼
+  var X = { KEYS: KEYS, OPT: OPT, FIRST: FIRST, check: check, apply: apply, state: state, has: has, once: once, tama: tama, setLim: setLim, haya: function (c) { return haya(c) || heru(c) || maisu(c); } };   // haya＝お子さんの画面に言葉を出さない依頼
   if (typeof module !== 'undefined') { module.exports = X; return; }
   root.Enkaku = X;
 

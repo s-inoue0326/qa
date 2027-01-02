@@ -8,7 +8,7 @@
   function mine() { try { var c = JSON.parse(localStorage.getItem(KEY)); return ok(c) ? c : null; } catch (e) { return null; } }
   // 家族用のリンク：#r=<送り先>&k=rm…（読んだら、アドレス欄から消す）
   (function () { var m = /#r=([^&\s]+)&k=(rm[0-9a-f]{64})(?:&n=([\w-]+))?$/.exec(location.hash); if (!m) return; history.replaceState(null, '', location.pathname); var a = decodeURIComponent(m[1]), c = { api: /^[\w-]+$/.test(a) ? GAS + a + '/exec' : a, key: m[2] }; if (ok(c)) try { localStorage.setItem(KEY, JSON.stringify(c)); if (m[3] && Na.open(m[3])) { Na.take(Na.open(m[3])); Rimo.take(Na.cfg(m[3])); } } catch (e) { } })();
-  var full = !!H.full(); if ($('asb')) $('asb').hidden = !full; if ($('gkf')) $('gkf').hidden = !full;
+  var full = !!H.full(); if ($('asb')) $('asb').hidden = !full; if ($('gkf')) $('gkf').hidden = !full; if ($('srb')) { $('srb').hidden = !full; $('srb').onclick = function () { var n = 0; (function go() { var b = document.querySelector('#rm [data-o="km"]'); if (!b) { if (n++ < 40) setTimeout(go, 250); return; } if (b.getAttribute('aria-expanded') !== 'true') b.click(); setTimeout(function () { $('kmw').scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); })(); }; }
   // 「ピアノを ためす」：お子さんの iPad だけに届いた教本の曲を、いちばん新しい控えから写して、お試し（piano/tameshi.js の控え）に入れてから開く。曲だけで、記録は写さない。読めない時は、曲なしで開く
   if (full && $('pia')) $('pia').addEventListener('click', function (e) {
     if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); var a = this, s = a.querySelector('small'), t = s.textContent; if (a.dataset.on) return; a.dataset.on = 1; s.textContent = 'お子さんの曲を写しています…';
