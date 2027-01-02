@@ -697,7 +697,10 @@
     C.chiriDone = function (s, r, day) { var d = C.quizDay(s, day), e = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed) * (r.old ? R.learn.easy : 1)); C.solved(s, { sub: 'ch', k: r.k, right: r.right, sec: r.sec }, day); d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0; T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right }); return e; };
     // 受ける番の復習（ことば・九九＝fuku.js の にがて）の1問。教科の段・計算の段は動かさず、解いた数と経験値だけ足す
     C.nigMiss = function (s, k, name, day) { C.fk.nigMiss(s, k, name, day); };   // 1回目に まちがえた時（oshi.js が包む）
-    C.nigDone = function (s, n, r, day) { r.fk = 1; var d = C.quizDay(s, day), e = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed)); delete s.pend; C.fk.nigDone(s, n.k, n.t, !r.right, day); C.solved(s, { sub: 'fk', k: n.k, right: r.right, sec: r.sec }, day); d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0; T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right }); return e; };
+    // 復習の まちがいは、s.nigP に持っておき、その1問が終わった時（nigDone）か、よけた・閉じた後（nigQuit）に1回だけ数える。「教えた」の印を、終わるまで付け外しできるように
+    C.nigHold = function (s, n, day) { s.nigP = { k: n.k, t: n.t, d: day }; };
+    C.nigQuit = function (s) { var p = s.nigP, o = s.osn; if (!p) return; delete s.nigP; if (!(o && o.on && o.k === p.k)) C.fk.nigMiss(s, p.k, p.t, p.d); };
+    C.nigDone = function (s, n, r, day) { r.fk = 1; delete s.nigP; if (!r.right) C.fk.nigMiss(s, n.k, n.t, day); var d = C.quizDay(s, day), e = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed)); delete s.pend; C.fk.nigDone(s, n.k, n.t, !r.right, day, !!(r.hint || r.ezu)); C.solved(s, { sub: 'fk', k: n.k, right: r.right, sec: r.sec }, day); d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0; T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right }); return e; };
     C.subDone = function (s, r, day) {
       if (r.small) return C.quizDone(s, null, 0, r, true, day);   // 小さい子の問題に替わっていた時（ui.js の quizBox）
       if (r.sub === 'pk') return C.packDone(s, r, day); if (r.sub === 'q3') return C.sanDone(s, r, day);
@@ -1010,8 +1013,8 @@
       if (!sure && !end && r() < R.kanji.kana.mix) return null;   // 覚えている途中も、ときどき漢字を書く
       if (!sure && end && (r() >= R.kanji.kana.review || !Object.keys(K).some(due))) return null;
       // 続けて外れている字（ng 2）：その字の入った短い言葉で、その1字だけを書く。1つの字は1日1回
-      var yw = Object.keys(K).filter(function (k) { return K[k].ng > 1 && due(k) && K[k].day !== day; }).sort(function (a, b) { return (K[b].m || 0) - (K[a].m || 0); }), yk, yl; for (var yi = 0; yi < yw.length && !yl; yi++) { yk = yw[yi]; var yc = W.words.filter(function (w) { return w[0].indexOf(yk) >= 0 && last.indexOf(w[0]) < 0; }).sort(function (a, b) { return a[0].length - b[0].length; }); if (yc.length) yl = yc[Math.floor(r() * Math.min(3, yc.length))]; }
-      if (yl) { s.kanaW = last.concat(yl[0]).slice(-6); return { word: yl[0], pic: yl[1], list: yl[0].split('').map(function (k) { return k === yk ? { x: W.ch[k], first: false, cue: 0 } : { x: W.ch[k], given: 1 }; }) }; }
+      var yw = Object.keys(K).filter(function (k) { return K[k].ng > 1 && due(k) && K[k].day !== day; }).sort(function (a, b) { return (K[b].m || 0) - (K[a].m || 0); }), yk, yl; for (var yi = 0; yi < yw.length && !yl; yi++) { yk = yw[yi]; var yc = W.words.filter(function (w) { return w[0].indexOf(yk) >= 0; }), y1 = yc.filter(function (w) { return w[0].split(yk).length === 2; }), y2; if (y1.length) yc = y1; y2 = yc.filter(function (w) { return last.indexOf(w[0]) < 0; }); if (y2.length) yc = y2; yc.sort(function (a, b) { return a[0].length - b[0].length; }); if (yc.length) yl = yc[Math.floor(r() * Math.min(3, yc.length))]; }
+      if (yl) { s.kanaW = last.concat(yl[0]).slice(-6); return { word: yl[0], pic: yl[1], list: yl[0].split('').map(function (k, i) { return i === yl[0].indexOf(yk) ? { x: W.ch[k], first: false, cue: 0 } : { x: W.ch[k], given: 1 }; }) }; }
       var best = null, top = -1e9; W.words.forEach(function (w) {
         var u = w[0].split('').filter(function (k, i, a) { return a.indexOf(k) === i; }), nw = u.filter(function (k) { return !K[k]; }), v; if (u.every(function (k) { return given(K, k, t); })) return; v = r() - Math.max(0, nw.length - R.kanji.kana.fresh) * 5 - (last.indexOf(w[0]) >= 0 ? 6 : 0) - w[0].length * 0.6;
         u.forEach(function (k) { if (due(k)) v += K[k].b ? 1.5 : 2.5; else if (!K[k]) { var i = KANA.indexOf(k); v += i < 0 ? 0.6 : 1.8 - i / KANA.length; } else v -= 0.3; if (K[k] && K[k].jz > 1 && due(k)) v += 1; }); if (v > top) { top = v; best = w; }
@@ -1022,7 +1025,7 @@
       var K = s.hero.kana = s.hero.kana || {}, t = dayNo(day), d = C.quizDay(s, day), w = R.kanji.wait, e; C.gotInit(s); C.owAdd(s, 'kn|' + r.list.map(function (a) { return a.k; }).join(''), r.list.every(function (a) { return a.g !== 'miss' && !a.peek; }), day);
       r.list.forEach(function (a) {
         if (a.trace && !K[a.k]) return; var p = K[a.k] || (K[a.k] = { b: 0, due: t, n: 0 }); if (a.trace) { p.k = p.day === day ? (p.k || 0) + 1 : 1; p.day = day; FK.seen(p, t); junMark(p, a, t); return; } var good = a.g !== 'miss'; p.k = p.day === day ? (p.k || 0) + 1 : 1; p.day = day; p.n++;
-        if (!a.first) { p.t = (p.t || 0) + 1; p.o = (p.o || 0) + (good && !a.peek ? 1 : 0); FK.yowa(p, !good || !!a.miss, good && !a.peek && !a.aid && !a.cue); }
+        if (!a.first) { p.t = (p.t || 0) + 1; p.o = (p.o || 0) + (good && !a.peek ? 1 : 0); FK.yowa(p, !good || !!a.miss, good && !a.peek && !a.aid && !a.cue, t); }
         if ((a.peek || !good) && !a.first && p.b > 0) FK.down(p, t); else if (a.first || a.peek || !good) { p.b = 0; p.no = t; p.due = t + (p.k < 4 ? 0 : 1); } else if (a.aid || a.cue) FK.seen(p, t); else if (FK.ripe(p, w, t)) { FK.up(p, w, t); if (p.b >= R.kanji.kana.good) p.w = 1; } else FK.keep(p, w, t); junMark(p, a, t); cued(p, a, good && !a.peek); got(s, 'kn|' + a.k, p.w, day);   // 形がくずれても、読める字を自分で書けたら1回に数える（2027-01-02〜。漢字と同じ。数えないと、読める字の段が1つも上がらなかった）。きれいさは kirei.js
       });
       e = Math.round(R.kanji.exp[RANK[r.g]] * ((s.kanaD || {}).d === day && s.kanaD.n >= R.kanji.kana.full ? R.kanji.sameDay : 1)); s.kanaD = { d: day, n: (s.kanaD || {}).d === day ? s.kanaD.n + 1 : 1 }; sodate(s, 'kk', { right: RANK[r.g] < 'd' }, day); T.gain(s.hero, e); d.hn = (d.hn || 0) + 1; d.ksec = (d.ksec || 0) + r.sec; return { rank: RANK[r.g], exp: e };

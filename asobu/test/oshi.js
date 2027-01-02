@@ -130,5 +130,10 @@ var Da = require('../js/dasu.js'); is('3けた×2けたを見分ける', ['706 �
 P[1].q.push(['706 × 61 は？', '43066', []]); U3 = { u: { m22: 1, m32: 1 }, l: [{ id: 'g1' }] }; O.us = us; s = p3(); kk(s, 4, true); kk(s, 0, true); kk(s, 2, true); is('3けた×2けたにも 自動で印', s.osh.map(function (x) { return x.au || 0; }), [1, 1, 0]); O.us = null;
 is('3けた×2けたの 1人でできたかも', Ki.teach({ a: [te({ q: '706 × 61 は？' })] }, { m32: 1 }, C.fk.tani)[0].n, 1);
 // ことば・九九の復習（fuku.js の にがて）：教えた1問は、段もまちがいの回数も動かさず、次の日にもう一度
-[[true, 'できた'], [false, '外れた']].forEach(function (v) { var s = paper(), t0 = Date.UTC(2027, 0, 1) / 864e5; s.nig = { '6x4': { t: '6×4＝24', b: 1, a: t0 - 3, due: t0, n: 1, m: 1 } }; O.ask(s, '6x4'); O.tap(s); if (!v[0]) C.nigMiss(s, '6x4', '6×4＝24', day(0)); C.nigDone(s, { k: '6x4', t: '6×4＝24' }, { k: '6x4', right: v[0], sec: 5 }, day(0)); var p = s.nig['6x4']; is('九九の復習を教えた（' + v[1] + '）', [p.b, p.due - t0, p.m], [1, 1, 1]); });
+[[true, 'できた'], [false, '外れた']].forEach(function (v) { var s = paper(), t0 = Date.UTC(2027, 0, 1) / 864e5; s.nig = { '6x4': { t: '6×4＝24', b: 1, a: t0 - 3, due: t0, n: 1, m: 1 } }; O.ask(s, '6x4'); O.tap(s); if (!v[0]) C.nigHold(s, { k: '6x4', t: '6×4＝24' }, day(0)); C.nigDone(s, { k: '6x4', t: '6×4＝24' }, { k: '6x4', right: v[0], sec: 5 }, day(0)); var p = s.nig['6x4']; is('九九の復習を教えた（' + v[1] + '）', [p.b, p.due - t0, p.m], [1, 1, 1]); });
+(function () {   // 後から印を付けても、後の問題の結果を計算し直す
+  var s = paper(), t0 = Date.UTC(2027, 0, 1) / 864e5, k = '6x4', n = { k: k, t: '6×4＝24' }, g = function () { var p = s.nig[k]; return p ? [p.b, p.m, p.due - t0] : null; }; s.nig = {};
+  O.ask(s, k); C.nigDone(s, n, { k: k, right: true, sec: 5 }, day(0)); O.ask(s, 'k:0'); C.nigMiss(s, k, n.t, day(0)); C.packDone(s, { sub: 'pk', k: 'k:0', right: false, sec: 5 }, day(0)); var a = g(), e = s.osh.filter(function (x) { return x.k === k; })[0]; O.mark(s, e.t, true); var b = g(); O.mark(s, e.t, false);
+  is('復習で合い、同じ日の紙で外れ、後から復習に印', [a, b, g()], [[1, 1, 1], [0, 1, 1], [1, 1, 1]]); O.mark(s, s.osh.filter(function (x) { return x.k === 'k:0'; })[0].t, true); is('紙の方に印なら まちがいは0', g()[1], 0);
+})();
 console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);

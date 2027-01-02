@@ -6,6 +6,7 @@
 (function (root) {
   'use strict';
   var node = typeof module !== 'undefined';
+  function kakezu() { return node ? require('./kakezu.js') : root.Kakezu; }
   function dasu() { return node ? require('./dasu.js') : root.Dasu; }
   function no(d) { return Math.floor(Date.parse(d + 'T00:00:00Z') / 864e5); }
   // 段を1つ進めてよい日か
@@ -17,7 +18,7 @@
   // お手本・下書き・なぞり・まちがいで、その日に字の形を見た：その日は もう段を上げず、次の日にもう一度
   function seen(p, t) { p.no = t; if (p.due <= t) p.due = t + 1; }
   // ひらがな1字の にがて：m＝1回目に まちがえた回数、ng＝今の にがて度（外れると2、自分で書けるたびに1つへる）。2の字は、言葉の中のその1字だけを書く（core.js の kanaWord）
-  function yowa(p, miss, self) { if (miss) { p.m = (p.m || 0) + 1; p.ng = 2; } else if (self && p.ng) p.ng--; }
+  function yowa(p, miss, self, t) { if (miss) { p.m = (p.m || 0) + 1; p.ng = 2; p.nd = t; } else if (self && p.ng && p.nd !== t) p.ng--; }   // nd＝外れた日。その日のうちに書けても、次の日の1字だけの練習は なくさない
   function make(R, C) {
     if (!R.fuku) { R.kanji.wait = [0, 3, 14, 60, 3650]; R.kanji.hint = R.kanji.hint || { one: 10, all: 20 }; }   // 古い rules.json が端末に残っていた時の補い
     var W = R.kanji.wait, V = R.fuku = R.fuku || { day: 12, fresh: 3, math: 4, need: 2, same: 3, fast: 2, next: 0, write: 2 }, F = { DONE: 3 };
@@ -49,14 +50,14 @@
     // s.nig = { 'kk01:3' か '6x4': { t: 出す名前, b, a, due, no（上と同じ段）, n: 答えた回数, m: 1回目に まちがえた回数, md: さいごに まちがえた日 } }。出す学年と、1日の新しい問題の数は rules.json の fuku.nig
     // はじめての問題が1回目で合った時は「あと1回」から（2週間後に確かめて終わり）。できる物を何度も出さず、まちがえた物に回数を使う
     var NG = V.nig = V.nig || { g: [2], fresh: 2 };
-    F.nigOn = function (s) { return !s.small && !!s.pack && NG.g.indexOf(+s.pack.g) >= 0; };
+    F.nigOn = function (s) { return !s.small && !s.oya && !!s.pack && NG.g.indexOf(+s.pack.g) >= 0; };
     F.nigMiss = function (s, k, name, day) {
       if (!F.nigOn(s)) return; var N = s.nig = s.nig || {}, t = no(day), p = N[k]; if (!p) p = N[k] = { t: name, b: 0, due: t, n: 0, m: 0 };
       p.m++; p.md = day; if (p.no !== t) down(p, t);
     };
-    // 1問 終わった。miss＝1回目にまちがえた（nigMiss で、まちがえた時に数えてある）
-    F.nigDone = function (s, k, name, miss, day) {
-      if (!F.nigOn(s)) return; var N = s.nig = s.nig || {}, t = no(day), p = N[k], nw = !p; if (!p) p = N[k] = { t: name, b: 0, due: t, n: 0, m: 0 }; p.n++; if (miss) return;
+    // 1問 終わった。miss＝1回目にまちがえた（nigMiss で数えてある）。help＝ヒントを見て合った：段は上げず、次の日にもう一度
+    F.nigDone = function (s, k, name, miss, day, help) {
+      if (!F.nigOn(s)) return; var N = s.nig = s.nig || {}, t = no(day), p = N[k], nw = !p; if (!p) p = N[k] = { t: name, b: 0, due: t, n: 0, m: 0 }; p.n++; if (miss) return; if (help) return seen(p, t);
       if (nw) { p.b = 2; p.a = p.up = t; p.due = t + W[2]; } else if (ripe(p, W, t)) up(p, W, t); else keep(p, W, t);
     };
     F.kuku = function (k) { var a = k.split('x'); return a[0] + '×' + a[1] + '＝' + a[0] * a[1]; };
@@ -64,7 +65,7 @@
     F.kuOf = function (q, a) {
       var z = function (v) { return String(v == null ? '' : v).replace(/《[^》]*》|\s/g, '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }); }, m; q = z(q); a = z(a);
       if ((m = /^([1-9])×([1-9])(?:[=＝]\d+)?$/.exec(a) || /^([1-9])×([1-9])[=＝]?(?:は)?[？?。]?$/.exec(q))) return m[1] + 'x' + m[2];
-      if (!/ぜんぶ|全部|みんなで/.test(q) || /[+＋\-−÷]/.test(q) || !(m = /^(\d+)[^\d]*$/.exec(a))) return ''; var n = (q.match(/\d+/g) || []).map(Number).filter(function (v) { return v > 1; }); return n.length === 2 && n[0] < 10 && n[1] < 10 && n[0] * n[1] === +m[1] ? n[0] + 'x' + n[1] : '';
+      var K = kakezu(), z9 = K && K.of({ q: q, a: a }); return z9 && z9.kiku === 'zenbu' && z9.hitotsu < 10 && z9.ikutsu < 10 ? z9.hitotsu + 'x' + z9.ikutsu : '';   // 文は、絵のヒントと同じ読み方（kakezu.js）で「1つ分・いくつ分・ぜんぶ」と分かる時だけ。分からない文は入れない
     };
     // ことばの問題の一覧（kyouka.js の並び）。「は・を・へ」と「のばす音・小さい字」を1つずつ かわりばんこに
     var KT = null;
@@ -74,15 +75,16 @@
       if (!F.nigOn(s) || !o.Q || !o.Quiz) return null; var N = s.nig || {}, t = no(o.day), b = F.box(s, o.day), ku = ty === 'ku', l = Object.keys(N).filter(function (k) { return /^kk/.test(k) !== ku && N[k].due <= t && N[k].b < W.length - 1; }).sort(function (x, y) { return N[x].b - N[y].b || N[y].m - N[x].m || N[x].due - N[y].due; }), nw = 0, k;
       var j = s.dj || {}, kyo = j.g && j.g.d === o.day ? j.g.k : {}; if (ku) l = l.filter(function (k) { return !kyo[k.replace('x', '×')]; });   // 今日 道場で答えた式は出さない
       if (!l.length && (b[ty] || 0) < NG.fresh) { nw = 1; if (ku) Object.keys(j.st || {}).forEach(function (a) { if (+a > 1 && j.st[a]) for (var i = 2; i < 10; i++) if (!N[a + 'x' + i] && !kyo[a + '×' + i]) l.push(a + 'x' + i); }); else l = kotoba(o.Q).filter(function (v) { return !N[v.k]; }).map(function (v) { return v.k; }).slice(0, 1); if (ku && l.length) l = [l[Math.floor(o.rand() * l.length)]]; }
-      if (!(k = l[0])) return null; var id = k.split(':')[0], x = ku ? o.Quiz.again(17, k, o.rand) : o.Q.again(id, k, o.rand); if (!x) return null;
-      return { t: ty, nw: nw, nig: { k: k, t: ku ? F.kuku(k) : kotoba(o.Q).filter(function (v) { return v.k === k; })[0].t, sub: ku ? undefined : 'kk', step: ku ? 17 : id, x: x } };
+      if (!(k = l[0])) return null; var id = k.split(':')[0], x = ku ? o.Quiz.again(9, k, o.rand) : o.Q.again(id, k, o.rand); if (!x) return null;
+      return { t: ty, nw: nw, nig: { k: k, t: ku ? F.kuku(k) : kotoba(o.Q).filter(function (v) { return v.k === k; })[0].t, sub: ku ? undefined : 'kk', step: ku ? 9 : id, x: x } };
     };
     // この仕組みの前の記録（1問ごと）から、1回目のまちがいを1回だけ入れる。days＝Kiroku.since の形
     F.nigSeed = function (s, days, Q) {
       if (s.nigS || !F.nigOn(s)) return; s.nigS = 1; var by = {}, K = s.hero.kana || {}; kotoba(Q).forEach(function (v) { by[v.a] = by[v.a] || v; });
       Object.keys(days).sort().forEach(function (d) {
         days[d].forEach(function (e) {
-          var ms = e.w && e.w.length, v, k; if (e.b === 'kn' && !e.kz) (e.l || []).forEach(function (c) { var p = K[c.k]; if (p) yowa(p, !!c.ms || c.g === 'miss', !c.pk); });
+          if (e.os) return; var ms = e.w && e.w.length, v, k;   // 大人が教えた問題は入れない
+          if (e.b === 'kn' && !e.kz) (e.l || []).forEach(function (c) { var p = K[c.k]; if (p && !c.fs) yowa(p, !!c.ms || c.g === 'miss', !c.pk, no(d)); });
           else if (e.b === 'kk' && e.st === 'kk01' && (v = by[Q.plain(e.a || '')]) && v.id === e.st) { if (ms) F.nigMiss(s, v.k, v.t, d); if (ms || e.ok) F.nigDone(s, v.k, v.t, !!ms, d); }
           else if (ms && (!e.b || e.b === 'ma' || e.b === 'pk') && (k = F.kuOf(e.q, e.a))) F.nigMiss(s, k, F.kuku(k), d);
         });

@@ -12,7 +12,7 @@
   // KEEP＝控えの数、SHOW＝一覧に出す数。印を付けた事のある問題（mk）は、その日の間ずっと控えと一覧に残す（いつでも外せるように）。計算し直すのに間の問題も要るので、そこから後ろは全部残す。多くても MAX 問
   var KEEP = 12, SHOW = 5, NAO = 5e12, MAX = 40, SEP = '\t';
   // 1つずつ見る欄。[道, その下を何段 分けるか]。ボスの扉（small.last）・今日の分（ow）・復習の並び（nao.q）は、わざと見ない
-  var MAP = [[['hero', 'st'], 1], [['hero', 'kan'], 1], [['hero', 'kana'], 1], [['hero', 'miss'], 0], [['sub'], 1], [['subSt'], 1], [['nao', 'l'], 1], [['got'], 1], [['best'], 1], [['nig'], 1]];
+  var MAP = [[['hero', 'st'], 1], [['hero', 'kan'], 1], [['hero', 'kana'], 1], [['hero', 'miss'], 0], [['sub'], 1], [['subSt'], 1], [['nao', 'l'], 1], [['got'], 1], [['best'], 1]];
   var LV = ['now', 'up', 'bad', 'run', 'adv', 'fd', 'hot'];   // 算数の段は、7つで1組（1つだけ戻すと合わなくなる）
   var CNT = ['n', 'sn', 'ok', 'sok', 're', 'reOk', 'ko', 'kt', 'kok'], BACK = ['ok', 'sok', 're', 'reOk', 'ko', 'kt', 'kok'];
   // 包む所：名前 → r（1問の結果）が何番目の引数か。END＝ここで1問が終わる
@@ -52,13 +52,16 @@
       small: { get: function (s, i) { return s.small ? JSON.stringify([s.small.lv[i], (s.small.fl || {})[i] || {}]) : null; }, put: function (s, i, t) { var v = JSON.parse(t); if (v[0] == null) delete s.small.lv[i]; else s.small.lv[i] = v[0]; (s.small.fl = s.small.fl || {})[i] = v[1]; }, go: function (z, i, x) { sd(z, i, x[0], x[1]); } },
       ms: { get: function (s, i) { return JSON.stringify((s.ms || {})[i] || null); }, put: function (s, i, t) { var v = JSON.parse(t); s.ms = s.ms || {}; if (v) s.ms[i] = v; else delete s.ms[i]; }, go: function (z, i, x) { fm(z, x[0], x[1], x[2]); } }
       , ans: { get: function (s, i) { return str(((s.ans || {}).c || {})[i]); }, put: function (s, i, t) { var a = s.ans = s.ans || {}, c = a.c = a.c || {}; if (t === null) delete c[i]; else c[i] = JSON.parse(t); }, go: function (z, i, x) { al(z, i, x[0], x[1]); } }
-    }, al = C.askLog, sd = C.smallDone, FU = C.fk, fm = FU && FU.math;
+      // ことば・九九の復習（fuku.js の にがて）：まちがえた・終わった を、順にやり直す
+      , nig: { get: function (s, i) { return str((s.nig || {})[i]); }, put: function (s, i, t) { var v = s.nig = s.nig || {}; if (t === null) delete v[i]; else v[i] = JSON.parse(t); }, go: function (z, i, x) { (x[0] ? nd : ng).apply(FU, [z, i].concat(x[1])); } }
+    }, al = C.askLog, sd = C.smallDone, FU = C.fk, fm = FU && FU.math, ng = FU && FU.nigMiss, nd = FU && FU.nigDone;
     function val(s, u) { var p = u.split(SEP); return CH[p[0]] ? CH[p[0]].get(s, p[1]) : get(s, u); }
     function put(s, u, t) { var p = u.split(SEP); if (CH[p[0]]) CH[p[0]].put(s, p[1], t); else set(s, u, t); }
     function link(c, s, i, x, run) { if (deep !== 1) return run(); var u = c + SEP + i, a = CH[c].get(s, i), z = run(), o = chain[u]; chain[u] = { a: o ? o.a : a, z: CH[c].get(s, i), x: (o ? o.x : []).concat([cp(x)]) }; return z; }
     if (al) C.askLog = function (s, key, typed, right) { var t = this, g = arguments; return link('ans', s, key, [typed, right], function () { return al.apply(t, g); }); };
     C.smallDone = function (s, kind, r, day) { var t = this, g = arguments; return link('small', s, kind, [r, day], function () { return sd.apply(t, g); }); };
     if (fm) FU.math = function (s, q, good, day) { var t = this, g = arguments, i = FU.kata(q); return i ? link('ms', s, i, [q, good, day], function () { return fm.apply(t, g); }) : fm.apply(t, g); };
+    if (ng) [['nigMiss', ng], ['nigDone', nd]].forEach(function (v, j) { FU[v[0]] = function (s, k) { var t = this, g = arguments; return FU.nigOn(s) ? link('nig', s, k, [j, [].slice.call(g, 2)], function () { return v[1].apply(t, g); }) : undefined; }; });
     Object.keys(END).concat(MID).forEach(wrap);
     // 欄 u を、控えの古い順にたどり直す。つながっている所（前の後＝次の前、最後＝今の値）だけ
     function replay(s, e, u) {
@@ -69,7 +72,7 @@
     }
     // 前の値が、解いた時とちがう時の、その問題の結果。t＝いまの前の値、a0・z0＝解いた時の前と後
     function step(s, e, u, t, a0, z0) {
-      var p = u.split(SEP), H = CH[p[0]], v, a, z; if (H && e.x && e.x[u]) { z = { opt: s.opt, ans: s.ans && { m: s.ans.m }, small: s.small ? Object.assign(cp(s.small), { last: [] }) : undefined, ms: {}, hero: {} }; H.put(z, p[1], t); deep += 2; try { e.x[u].forEach(function (x) { H.go(z, p[1], cp(x)); }); } finally { deep -= 2; } return H.get(z, p[1]); }
+      var p = u.split(SEP), H = CH[p[0]], v, a, z; if (H && e.x && e.x[u]) { z = { pack: s.pack && { g: s.pack.g }, opt: s.opt, ans: s.ans && { m: s.ans.m }, small: s.small ? Object.assign(cp(s.small), { last: [] }) : undefined, ms: {}, hero: {} }; H.put(z, p[1], t); deep += 2; try { e.x[u].forEach(function (x) { H.go(z, p[1], cp(x)); }); } finally { deep -= 2; } return H.get(z, p[1]); }
       v = JSON.parse(t); a = JSON.parse(a0); z = JSON.parse(z0); if (!z || p[0] !== 'pack' && !(p[0] === 'hero' && (p[1] === 'kan' || p[1] === 'kana'))) return z0;
       if (p[0] === 'pack') {   // core.js の packDone と同じ決まり
         var w = v || { r: 0, d: '', n: 0, w: 0 }, was = w.d, D = e.d; w.d = D; if (e.cnt) { w.q = 0; w.c = D; return str(w); }
@@ -97,7 +100,7 @@
       var n = no(e.d), p = u.split(SEP), v = JSON.parse(t), x = JSON.parse(z0);
       if (p[0] === 'pack') { v = v || { r: 0, d: '', n: 0, w: 0 }; if (!e.cnt) v.n++; v.d = v.v = e.d; v.q = 0; if (x && x.c) v.c = x.c; return str(v); }
       if (p[0] === 'ms') { v = v || { b: 0, due: n + 1, l: [], f: e.d }; v.no = n; if (v.due <= n) v.due = n + 1; return str(v); }
-      if (p[0] === 'nig' && x) { v = v || { t: x.t, b: 0, due: n + 1, n: 0, m: 0 }; v.no = n; if (v.due <= n) v.due = n + 1; return str(v); }   // ことば・九九の復習（fuku.js の にがて）
+      if (p[0] === 'nig' && x) { v = v || { t: x.t, b: 0, due: n + 1, n: 0, m: 0 }; if (v.due <= n) v.due = n + 1; return str(v); }   // ことば・九九の復習（fuku.js の にがて）
       if (p[0] === 'hero' && (p[1] === 'kan' || p[1] === 'kana') && x) { v = v || { b: 0, due: n + 1, n: 0 }; v.no = n; v.day = x.day; v.k = x.k; if (v.due <= n) v.due = n + 1; return str(v); }
       if (u === e.nk) { v = v || { i: 0, w: 0 }; v.d = n + 1; return str(v); } return t;
     }
