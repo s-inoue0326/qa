@@ -55,7 +55,7 @@ sv.once('listening', async () => {
         const B = C.startBattle(v, 0, C.boss ? C.boss(v) : R0(C), false); B.lamp = { ok: 0, asked: 0, need: 3, max: 12 }; C.quizDone(v, B, 0, { sub: 'pk', step: P.id, k: P.id + ':0', right: true, sec: 5 }, false, E); C.subFight(v, B, { sub: 'pk', step: P.id, k: P.id + ':2', right: false, sec: 5 }, E); out.lamp = [B.lamp.ok, B.lamp.asked, B.ask]; return out;
         function R0() { return 'e01'; }
       });
-      is('類題：正しい・形がそろう・いろいろ出る。式でない物は作らない', o.like, [0, true, null]); is('宿題5問（1問は2回まちがい）で終わる', o.done, [5, 0, 4, 1, 5]); is('同じ問題は1日2回まで', out.cap, false); is('終わった後は、まちがえた問題から', o.miss, [1, false]); is('1日2回出したら、類題へ', o.again, true);
+      is('類題：正しい・形がそろう・いろいろ出る。式でない物は作らない', o.like, [0, true, null]); is('宿題5問（1問は2回まちがい）で終わる', o.done, [5, 0, 4, 1, 5]); is('同じ問題は1日2回まで', o.cap, false); is('終わった後は、まちがえた問題から', o.miss, [1, false]); is('1日2回出したら、類題へ', o.again, true);
       is('終わった後の分は、宿題の数に入れない', o.nochange, [0, 4, 1, 5]); is('同じ問題を続けて出さない', o.same || 0, 0); is('扉に数えるのは、同じ問題は1日1回', o.kp, 4); is('たまごも進む', o.egg > 40, true); is('段の記録をよごさない', o.st, false); is('扉の案内', o.why, ['kami', 16]); is('20問で扉が開く', o.pass, [true, true]); is('ボスのランプがつく', o.lamp, [1, 2, 2]);
     }),
     part('レース', SCH + RD, [PK], async (p, X) => {
