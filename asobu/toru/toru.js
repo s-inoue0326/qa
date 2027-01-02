@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var WHO = (/^#w=(main|p\d)$/.exec(location.hash) || [])[1] || (Namae.now() || {}).id || '', KID = null;   // だれの宿題か（あそぶページで選んだ記録の番号。名前はアドレスに入れない）
-  var MAX = 10, SATSU = 300, BIG = 40, HAD = 0, TO = '', OY = null, OYA = false, LOST = [], EDGE = 2200;   // OYA＝親のリモコンで お子さんを選んで来た（TO＝その名前。端末の中だけ）。LOST＝絵にできなかったPDFのページ
+  var MAX = 10, SATSU = 300, BIG = 80, HAD = 0, TO = '', OY = null, OYA = false, LOST = [], EDGE = 2200;   // OYA＝親のリモコンで お子さんを選んで来た（TO＝その名前。端末の中だけ）。LOST＝絵にできなかったPDFのページ
   var $ = function (i) { return document.getElementById(i); }, H = window.Hikae, same = 0, busy = false, pdf = null, info = null, why = Yomu.why, call = Yomu.call;
   // 入口（学校の宿題か、ほかの勉強か）と、はじめの日の案内（gakkou.js）。SK＝1 学校の宿題・0 ほか・null まだ選んでいない、GP＝案内のページ（0 書く・1 撮る・null 出さない）
   var SK = null, GP = null, MK = null;   // MK＝ほかの勉強の紙を、もう解いたか（1 できた＝丸つけ・0 まだ・null まだ選んでいない。matomete.js）
@@ -91,7 +91,7 @@
   // 見開き（o.nx＝右のページ）は、2まいを いちどに並べる（間で開き直しても、片方だけにならない）。p.mi＝見開きから作った紙
   async function put(o, now) { var w = o.w, h = o.h, b = o.b; if (!Yomu.job()) { await Yomu.start({ w: ALL ? '' : WHO, g: KID.g, same: same, all: ALL, hold: ALL && !now }); HAD = 0; LOST = []; if (TO) Yomu.job().nm = TO; if (KID.y) Yomu.job().chi = 1; } var p = await Yomu.add(b, w, h, ALL ? '' : key(), two() && SK === 1, Object.assign(o.kt && !ALL ? { kt: o.kt } : {}, o.chk ? { chk: 1 } : five() ? { mk: 1, m5: 1 } : two() && SK === 0 && MK ? { mk: 1 } : {}), o.nx), mi = o.nx && Yomu.job().p[Yomu.job().p.indexOf(p) + 1]; await kao(p, o); if (mi) { await kao(mi, o.nx); if (o.nx.org) ORG[mi.rid0] = o.nx.org; } if (!ALL) { await Pack.del(KARI).catch(function () {}); } if (HYG && !ALL) { var hy = HYG; HYG = null; p.hy = 1; var hl = Yomu.list().filter(function (x) { return hy.r.indexOf(x.rid0) >= 0; }), sue = Yomu.list().filter(function (x) { return x !== p; }).pop(), mae = sue && hl.indexOf(sue) < 0; if (hl.some(function (x) { return x.st === 'book' && (hy.c || []).indexOf(x.rid0) < 0; })) hl = []; else { await Yomu.hon(hl, key()); if (hl[0]) await Yomu.mae(p, hl[0]); } if (mae) { SEL = hy.sel; NG = hy.ng; } HYD = 1; } if (!ALL) oboe(); if (o.org) ORG[p.rid0] = o.org; if (ALL) Yomu.list().slice(0, -20).forEach(function (x) { if (!x.chk) delete ORG[x.rid0]; }); return p; }
   async function kao(p, o) { if (!ALL) { URLS[p.rid0] = o.u; return; } var m = await pic(o.b), k = 300 / Math.max(m.naturalWidth, m.naturalHeight), c = document.createElement('canvas'); c.width = Math.round(m.naturalWidth * k); c.height = Math.round(m.naturalHeight * k); c.getContext('2d').drawImage(m, 0, 0, c.width, c.height); m.removeAttribute('src'); URLS[p.rid0] = c.toDataURL('image/jpeg', 0.7); c.width = 0; URL.revokeObjectURL(o.u); }
-  var URLS = {}, ORG = {}; // 大人が学年・お子さんを選んで届ける時：今日すぐ届けられるのは、1日の残り（多くて40）まで（lim）。それより多い分は、1冊として少しずつ届ける（hon.js）ので、撮るのは SATSU ページまで（room）
+  var URLS = {}, ORG = {}; // 大人が学年・お子さんを選んで届ける時：今日すぐ届けられるのは、1日の残り（多くて80。中継が家族みんなで1日に読む数と同じ）まで（lim）。それより多い分は、1冊として少しずつ届ける（hon.js）ので、撮るのは SATSU ページまで（room）
   function lim() { return Math.min(BIG, info && info.ready ? info.left + HAD : BIG) - (Yomu.job() && Yomu.job().hold ? 0 : Yomu.list().length); }
   function mai() { return ALL ? SATSU : KID && KID.s && KID.s.mai ? 80 : MAX; }   // お子さんは10まい。親のリモコンで「たくさん」にした子は80まい（中継が1日に読む数と同じ）
   function room() { return mai() - Yomu.list().length + (HYG ? 1 : 0); }   // 後から足す表紙は、いっぱいの時でも撮れる

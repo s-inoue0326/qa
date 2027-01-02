@@ -208,6 +208,7 @@
     var K5 = function (on) { return '<svg class="mt-k5' + (on == null ? ' mada' : '') + '" viewBox="0 0 80 92" aria-hidden="true"><rect x="4" y="4" width="72" height="84" rx="8" fill="' + (on == null ? '#efe2c8' : '#fff') + '" stroke="#4a3a28" stroke-width="6"/>' + (on == null ? '' : '<circle cx="40" cy="46" r="22" fill="none" stroke="' + (on ? '#e2322b' : '#0b57b0') + '" stroke-width="7"' + (on ? '' : ' stroke-dasharray="11 7"') + '/>') + '</svg>'; };
     var YA5 = '<svg class="mt-y5" viewBox="0 0 60 60" aria-hidden="true"><path d="M6 30h40M32 14l16 16-16 16" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>', CA5 = '<svg class="mt-ca" viewBox="0 0 110 88" aria-hidden="true"><path d="M8 24h24l9-16h28l9 16h24v56H8z" fill="#fff" stroke="#4a3a28" stroke-width="7" stroke-linejoin="round"/><circle cx="55" cy="50" r="17" fill="#aadcff" stroke="#4a3a28" stroke-width="7"/></svg>';
     M.toru5 = function (on) { return '<i class="mt-e5">' + K5(on) + YA5 + CA5 + '</i>'; };
+    M.cam = function () { return CA5; };   // カメラの絵だけ（furi.js）
     M.play5 = function () { return '<i class="mt-e5"><svg class="mt-p5" viewBox="0 0 60 60" aria-hidden="true"><path d="M14 6l40 24-40 24z" fill="currentColor" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/></svg></i>'; };
     M.tugi5 = function (u) { return '<i class="mt-e5">' + YA5 + (u ? '<img class="mt-t5" src="' + u + '" alt="">' : K5(null)) + '</i>'; };   // u＝次の紙の写真（小さく見せる）
     // l＝今日の面ごとの できた印（1・0）。1日の目安の6面分の台を先に見せる

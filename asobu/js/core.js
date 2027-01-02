@@ -539,7 +539,7 @@
         if (!end) { N[k]--; ok[p.id] = 1; }
       }); return l.filter(function (p) { return !p.hon || ok[p.id]; });
     }
-    C.packOf = function (s) { var g = s.pack && s.pack.g, o = s.pack && s.pack.own || {}, on = function (p) { return s.ow && s.ow.p === p.id ? 2 : s.pack.st[p.id] ? 1 : 0; }; return s.pack && !s.small ? honDake(s, C.packs().filter(function (p) { return o[p.id] || !p.w && (p.g === g || p.g > g && s.pack.st[p.id]); })).sort(function (a, b) { return on(a) !== on(b) ? on(b) - on(a) : (o[a.id] || 0) !== (o[b.id] || 0) ? (o[b.id] || 0) - (o[a.id] || 0) : a.hon || b.hon ? (a.hon ? a.hon.i : 0) - (b.hon ? b.hon.i : 0) : a.d < b.d ? 1 : a.d > b.d ? -1 : a.id < b.id ? 1 : -1; }) : []; };
+    C.packOf = function (s) { var g = s.pack && s.pack.g, o = s.pack && s.pack.own || {}, sa = s.pack && s.pack.sa || {}, on = function (p) { return s.ow && s.ow.p === p.id ? 3 : sa[p.id] ? 2 : s.pack.st[p.id] ? 1 : 0; }; return s.pack && !s.small ? honDake(s, C.packs().filter(function (p) { return o[p.id] || !p.w && (p.g === g || p.g > g && s.pack.st[p.id]); })).sort(function (a, b) { return on(a) !== on(b) ? on(b) - on(a) : (o[a.id] || 0) !== (o[b.id] || 0) ? (o[b.id] || 0) - (o[a.id] || 0) : a.hon || b.hon ? (a.hon ? a.hon.i : 0) - (b.hon ? b.hon.i : 0) : a.d < b.d ? 1 : a.d > b.d ? -1 : a.id < b.id ? 1 : -1; }) : []; };
     // お手本を見た問題。画面の変数ではなく記録に持つ（「もどる」・遊びをやめて続きから、でも消えない）。s.pack.mt＝{ d: 日, k: { 問題: 1 見てまだ解いていない・2 見て解いた } }。一度でも見たら、その日は消さない（まちがえても、答え方の設定を変えても）
     C.mitaOf = function (s, k, day) { var m = s.pack && s.pack.mt; return m && m.d === day && m.k[k] || 0; };
     C.mitaSet = function (s, k, day, v) { if (!s.pack) return; var m = s.pack.mt; if (!m || m.d !== day) m = s.pack.mt = { d: day, k: {} }; m.k[k] = v; };
@@ -555,7 +555,7 @@
     // s.kq＝今日、紙の問題を答えた様子。a 答えた問題・n 宿題のほかに出し直した回数・last 直前の問題
     function kq(s, day) { var k = s.kq; return k && k.d === day ? k : s.kq = { d: day, a: {}, n: {}, last: '' }; }
     // 宿題を解き終わった後に出す順：まちがえた問題（まだ別の日に合っていない物）→ 類題（今日の紙から、足りなければ前の日の紙も。like＝数を変えられる物は変える）。少なく出した物が先、直前と同じ物は最後
-    C.kamiMore = function (s, day, rand) {
+    C.kamiMore = function (s, day, rand, all) {
       var K = kq(s, day), o = s.ow || {}, l = C.packOf(s), miss = [], more = [], eat = l.filter(function (p) { return o.d === day && (o.p === p.id || (o.b || []).indexOf(p.id) >= 0); }), top = l.reduce(function (a, p) { return p.d > a ? p.d : a; }, ''); if (!eat.length) eat = l.filter(function (p) { return p.d === top; });
       function sel(p, i, like) { var g = GK.of(s, p.id); return !g || GK.dase(s, p.id, i, like) && (!!g.q[p.id] && g.q[p.id].indexOf(i) >= 0 || !!(s.pack.st[p.id] || {})[i]); }   // 学校の宿題は、選んだ にた問題（と、出し終えた復習）だけ
       function put(to, p, i, like, ato) { if (!sel(p, i, like)) return; var k = p.id + ':' + i; to.push({ p: p, i: i, like: like, v: (ato || 0) + (K.n[k] || 0) + (K.last === k ? 1000 : 0) + rand() * 0.9 }); }
@@ -563,7 +563,10 @@
       eat.forEach(function (p) { p.q.forEach(function (x, i) { if (x) put(more, p, i, true); }); });
       // 今日の紙が少ない日に、同じ数問だけが何度も回らないように（4問で1問が12回出た。2026-12-31）：今日の分を R.pack.kyou 回ずつ出し直した後は、前の日に解いた紙の問題も混ぜる
       l.forEach(function (p) { var S = s.pack.st[p.id] || {}; if (eat.indexOf(p) < 0) p.q.forEach(function (x, i) { if (x && S[i] && !(S[i].w && S[i].r < 1)) put(more, p, i, true, R.pack.kyou); }); });
-      var by = function (a, b) { return a.v - b.v; }; miss.sort(by); more.sort(by); var z = miss.length === 1 && miss[0].v >= 1000 ? more.concat(miss) : miss.concat(more), c = K.c || {}, z2 = z.filter(function (q) { return !(c[q.p.id + ':' + q.i] >= (R.pack.cap || 2)); }); return z2.length ? z2 : z;   // 同じ問題（数も同じ）は1日 cap 回まで。宿題で解いた1回目も数える。全部とどいた時だけ、こえてよい（止まらないように）
+      var by = function (a, b) { return a.v - b.v; }; miss.sort(by); more.sort(by); var z = miss.length === 1 && miss[0].v >= 1000 ? more.concat(miss) : miss.concat(more), c = K.c || {}, z2 = z.filter(function (q) { return !(c[q.p.id + ':' + q.i] >= (R.pack.cap || 2)); }); if (all || !z2.length) return z;   // 同じ問題（数も同じ）は1日 cap 回まで。宿題で解いた1回目も数える。全部とどいた時だけ、こえてよい（止まらないように）。all＝回数を見ない（短い箱に入る物が、ほかに無い時だけ）
+      // 残りの回数が、ほかの全部の残りより多い1問は、先に出す。後に残すと、最後にその問題だけが続けて2回出る（紙が少ない日、2027-01-02）
+      var nk = {}, sum = 0, big; z2.forEach(function (q) { var k = q.p.id + ':' + q.i; if (nk[k] == null) sum += nk[k] = (R.pack.cap || 2) - (c[k] || 0); }); big = z2.filter(function (q) { var k = q.p.id + ':' + q.i; return k !== K.last && nk[k] * 2 > sum; })[0];
+      return big ? [big].concat(z2.filter(function (q) { return q !== big; })) : z2;
     };
     // 時間のかかった問題の次だけ、いちばん軽い物を先頭に（C.owNow・C.kamiMore の並びに使う。数は変えない）
     C.karui = function (s, l, day) { return KR.karui(s, l, day, R.karumi, function (z) { return { k: z.p.id + ':' + z.i, x: z.p.q[z.i] }; }, String(s.ow && s.ow.d === day && s.ow.at || '').slice(3)); };
@@ -653,6 +656,14 @@
     // 選んだ紙から始める（今撮った紙・届いたばかりの紙）。やりかけの紙の残りは、消えずに後で出る
     C.owEat = function (s, day, id) { var o = C.owDay(s, day); if (s.small) return o; if (o.end || (id && o.p !== id)) owRound(s, day, id || C.owPaper(s, day), 0); return C.owDay(s, day); };
     // 食べている紙に、もう1枚足す（何ページも続けて撮った時。読めた順に入る）。おなかの数も、その分ふえる
+    // 紙に答えを書いた宿題・課題（先に解いた紙・学校の宿題）は、答えを書いていない紙より先に使う（本人 2027-01-02）。s.pack.sa＝{ まとまり: 読んだ日 }（3日）。食べている途中の、書いていない紙は消さず、後ろへ回す（b）
+    C.owSaki = function (s, day, id) {
+      var P = s.pack, a = P.sa = P.sa || {}, o; Object.keys(a).forEach(function (k) { if (Date.parse(day) - Date.parse(a[k]) >= 3 * 864e5) delete a[k]; }); o = C.owDay(s, day); var mae = a[o.p]; a[id] = day;
+      if (o.k !== 'pk' || o.end) return C.owEat(s, day, id); if (o.p === id || mae && C.owNow(s, day).some(function (q) { return q.p.id === o.p; })) return C.owJoin(s, day, id);
+      o.b = [o.p].concat(o.b || []).filter(function (x) { return x !== id; }); o.p = id; return C.owDay(s, day);
+    };
+    // 今日の分に、答えを書いた紙の残りがあるか（後から届いた、書いていない紙で置きかえない）
+    C.owSaNokori = function (s, day) { var a = s.pack && s.pack.sa || {}, o = C.owDay(s, day); return o.k === 'pk' && !o.end && C.owNow(s, day).some(function (q) { return !q.re && a[q.p.id]; }); };
     C.owJoin = function (s, day, id) { var o = C.owDay(s, day); if (o.k !== 'pk' || o.end) return C.owEat(s, day, id); if (o.p !== id) { o.b = o.b || []; if (o.b.indexOf(id) < 0) o.b.push(id); } return C.owDay(s, day); };
     // 太陽神の火の数 0〜9：紙を食べた日は3つから、紙が無い日は0から、解いた割合でともる。1問でも残っていれば 8 まで（全部ともるのは、全部できた時だけ）
     C.owHi = function (s, day) { var o = C.owDay(s, day); var b = o.k === 'pk' ? 3 : 0; return !o.left || o.end ? 9 : Math.max(b, Math.min(8, Math.floor(b + (1 - o.left / o.N) * (9 - b)))); };
