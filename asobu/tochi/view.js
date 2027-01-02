@@ -794,23 +794,72 @@
         });
       });
       if (!dan) {
-        for (i = 0; i < 10; i++) {
-          [5,14].forEach(function (x) { box(x + 0.5, 0, 5.5 + i, 1, 0.26, 1, '', { tex: 19, base: true }); });
-          if (i > 0 && i < 9) box(5.5 + i, 0, 5.5, 1, 0.26, 1, '', { tex: 19, base: true });
-        }
+        // 1段目のドームと同じ形の土台。この上に、解いた分のブロックが積み上がる（monsterStack）。
+        for (i = 0; i < 30; i++) wallBlock(o, i, 0, FOOT, 4, 5.05, 16, '', [true, true, false]);
         box(10, 0, 10, 0.55, 1.45, 0.55, '#24a258', { base: true });
         [-1,1].forEach(function (k) { box(10 + k * 0.82, 1.15, 10, 1.7, 0.5, 1.2, '#a3e635', { rise: k * 0.8 }); });
         box(10, 1.5, 10, 1.1, 1, 1.1, '#ff8b84');
       }
       return new T3.Mesh(geo(o), M);
     };
-    // 正面の両側に6×5×5ずつ。共有面と地面側の面は出さない。
+    // 1段目ができるまでの壁。ドームの外周を門の両脇から奥へ、1周30個・10周で高さ4（ドームの壁と同じ）まで積む。
+    var FOOT = 0.26, COURSE = 0.374, ROUND = 30, CORNER = 1.5 * Math.PI;
+    // 門の右脇から奥の真ん中までを0〜15で表す。size＝中心から壁までの長さ（4〜5）。角は半径 size-2 の円弧。
+    function wallPoint(t, side, size) {
+      var d = t / 15 * (2 * CORNER + 6), r = size - 2, x, z, a;
+      if (d < CORNER) { a = d / 3; x = 2 + r * Math.sin(a); z = 2 + r * Math.cos(a); }
+      else if (d < CORNER + 4) { x = size; z = 2 - (d - CORNER); }
+      else if (d < 2 * CORNER + 4) { a = (d - CORNER - 4) / 3; x = 2 + r * Math.cos(a); z = -2 - r * Math.sin(a); }
+      else { x = 2 - (d - 2 * CORNER - 4); z = -size; }
+      return [10 + side * x, 10 + z];
+    }
+    // 1段おきに半分ずらして積む。i＝周の中の番号（左右交互）、row＝何周目か
+    function wallCut(j, row) { return j <= 0 ? 0 : j >= 15 ? 15 : row % 2 ? j - 0.5 : j; }
+    function wallBlock(o, i, row, h, inner, outer, tile, color, show) {
+      var side = i % 2 ? 1 : -1, j = i >> 1, y = show.y || 0;
+      var near = wallCut(j, row), far = wallCut(j + 1, row);
+      var a = wallPoint(near, side, outer), b = wallPoint(far, side, outer), c = wallPoint(far, side, inner), d = wallPoint(near, side, inner);
+      function face(p, q, top) {
+        var v = top ? [[p[0],y+h,p[1]],[q[0],y+h,q[1]],[c[0],y+h,c[1]],[d[0],y+h,d[1]]] : [[p[0],y,p[1]],[q[0],y,q[1]],[q[0],y+h,q[1]],[p[0],y+h,p[1]]];
+        // 左右は鏡の形なので、片側だけ並びを逆にして表を外へ向ける。明るさは表の向きから決める
+        var nx = side * (p[1] - q[1]), nz = side * (q[0] - p[0]), n = Math.hypot(nx, nz) || 1;
+        var l = top ? 1 : 0.73 + (0.1 * nz - 0.09 * nx) / n;
+        if (side < 0) v.reverse();
+        o.face(v, tile, rgb(color), [l,l,l,l], [0.3,0.3,0.3,0.3], side < 0 ? [[0,1],[1,1],[1,0],[0,0]] : null);
+      }
+      face(a, b); face(c, d);
+      if (show[0]) face(a, b, true);
+      if (show[1] && !j) face(d, a);
+      if (show[2]) face(b, c);
+    }
+    // 手元のブロックで積んだ所（金・白い石）を下から、手元が無くて足りなかった所は葉のブロックで。解いた分だけ必ず高くなる。
+    function monsterWall(count, all) {
+      var o = new Out(), total = Math.max(count, all || 0);
+      for (var i = 0; i < total; i++) {
+        var row = Math.floor(i / ROUND), k = i % ROUND, j = k >> 1, up = (row + 1) * ROUND + k % 2;
+        // 上の段で、このブロックの端までを ふさぐ番号
+        var over = up + 2 * Math.min(14, j + (row % 2 ? 0 : 1));
+        var show = [over >= total, true, j < 14 && i + 2 >= total];
+        show.y = FOOT + row * COURSE;
+        var paid = i < count, pillar = j === 0 || j === 5 || j === 9;
+        wallBlock(o, k, row, COURSE, 4.2, 4.9, !paid ? 12 : pillar ? 19 : 20, '', show);
+      }
+      return new T3.Mesh(geo(o), M);
+    }
+    // 2段目からは正面の両側に6×5×5ずつ。共有面と地面側の面は出さない。
     V.monsterBlock = function (dan, i) {
+      if (!dan) {
+        var row = Math.floor(i / ROUND), n = i % ROUND >> 1;
+        var p = wallPoint((wallCut(n, row) + wallCut(n + 1, row)) / 2, i % 2 ? 1 : -1, 4.55);
+        return [p[0], FOOT + (row + 0.5) * COURSE, p[1]];
+      }
       var j = Math.floor(i / 2);
       return [10 + (i % 2 ? 1 : -1) * (1.55 + j % 6 * 0.46), 0.18 + Math.floor(j / 30) * 0.36,
         10 + root.TochiMachi.MONSTER_HOUSE.radii[dan] + 0.23 + (Math.floor(j / 6) % 5) * 0.46];
     };
-    V.monsterStack = function (dan, count) {
+    // all＝解いた分の数（手元が足りずに積めなかった分も入る。1段目だけで使う）
+    V.monsterStack = function (dan, count, all) {
+      if (!dan) return monsterWall(count, all);
       var o = new Out();
       for (var i = 0; i < count; i++) {
         var p = V.monsterBlock(dan, i), j = Math.floor(i / 2), x = j % 6, z = Math.floor(j / 6) % 5;

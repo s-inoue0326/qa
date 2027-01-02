@@ -304,6 +304,40 @@ for (const n of [1, 2, 3, 4, 5]) {
   scene.remove(garden, friends); garden.geometry.dispose(); friends.free();
   view.unlot(g);
 }
+// 1段目ができるまでの壁：1問ごとに必ず高く（広く）なり、面は全部 表を向く。手元が無くても葉のブロックで育つ。
+{
+  const size = m => { const b = new T.Box3().setFromObject(m); return b.max.y; };
+  let before = 0;
+  for (let q = 1; q <= 25; q++) {
+    const wall = view.monsterStack(0, 12*q, 12*q), p = wall.geometry.attributes.position, ix = wall.geometry.index;
+    assert.ok(ix.count/3 > before, '1問ごとに増える');
+    before = ix.count/3;
+    for (let k = 0; k < ix.count; k += 3) {
+      const [a,b,c] = [0,1,2].map(j => new T.Vector3().fromBufferAttribute(p, ix.getX(k+j)));
+      const n = b.clone().sub(a).cross(c.clone().sub(a)).normalize(), at = a.clone().add(b).add(c).divideScalar(3);
+      assert.ok(n.y > -0.01, '下向きの面は作らない');
+      if (n.y > 0.5) continue;
+      const near = new T.Vector3(10 + Math.max(-2, Math.min(2, at.x-10)), 0, 10 + Math.max(-2, Math.min(2, at.z-10)));
+      const d = at.clone().setY(0).sub(near), out = n.dot(d.clone().normalize());
+      if (Math.abs(out) > 0.5) assert.equal(out > 0, d.length() > 2.55, '外の面は外、内の面は内を向く');
+    }
+    const none = view.monsterStack(0, 0, 12*q);
+    assert.equal(size(none), size(wall), '手元が無くても同じ高さまで育つ');
+    if (q === 25) assert.ok(Math.abs(size(wall) - 4) < 0.01, 'ドームの壁と同じ高さ');
+    scene.add(wall);
+    const garden = view.monsterGarden(0);
+    scene.add(garden);
+    view.day(true);
+    renderer.render(scene, cam);
+    assert.ok(renderer.info.render.calls <= 2 && renderer.info.render.triangles < 4500);
+    if (q === 24) console.log('1段目の24問目 広場込み', renderer.info.render.triangles, renderer.info.render.calls);
+    scene.remove(wall, garden); [wall, none, garden].forEach(m => m.geometry.dispose());
+  }
+  for (let i = 0; i < 300; i++) {
+    const [x,y,z] = view.monsterBlock(0, i);
+    assert.ok(Math.max(Math.abs(x-10), Math.abs(z-10)) < 5 && y > 0.26 && y < 4, '飛ぶ先は壁の中');
+  }
+}
 // JSDOM=… node asobu/test/monster_house.js で、連打・中断・演出・再入場も確かめる。
 async function screen() {
   const { JSDOM } = require(process.env.JSDOM);

@@ -94,12 +94,29 @@ async function run(browser, width, height) {
         if (r.x < 0 || r.y < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) throw Error('画面外 ' + b.dataset.mh);
       }
     });
+    // 案内と札が重ならない。札とボタンの字が折れない
+    await p.evaluate(() => {
+      const tip = document.querySelector('.tc-mh-tip:not([hidden])'), sign = document.querySelector('.tc-mh-sign:not([hidden])');
+      if (!sign) return;
+      const b = sign.getBoundingClientRect(), a = tip && tip.getBoundingClientRect();
+      if (a && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) throw Error('案内と札の重なり');
+      for (const e of [sign.firstChild, sign.querySelector('button:not([hidden])')]) {
+        if (!e) continue;
+        const r = document.createRange(), tops = new Set();
+        for (const t of e.childNodes) if (t.nodeType === 3) { r.selectNodeContents(t); for (const q of r.getClientRects()) tops.add(Math.round(q.top)); }
+        if (tops.size > 1) throw Error('字の折れ ' + e.textContent);
+      }
+    });
     const file = path.join(out, size + '_' + name + '.png');
     await p.screenshot({ path: file }); console.log(file);
   }
   if (!only) {
     await p.click('.tc-r4 [aria-label="ひく"]');
     await shot('08_town');
+    for (const q of [0, 3, 8, 16]) {   // 1段目ができるまでの育ち方
+      await open(q); await shot('12_kabe' + String(q).padStart(2, '0'));
+      await button('back').click();
+    }
     await open(24); await shot('09_sign');
     await button('solve').click();
     await p.waitForSelector('.tc-mh[data-flight="12"]');

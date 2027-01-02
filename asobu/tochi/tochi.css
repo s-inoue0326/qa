@@ -317,6 +317,7 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
 .tc .tc-mh button{min-height:46px;min-width:46px;padding:3px 9px;font-size:17px;line-height:1.15;font-weight:800}
 .tc-mh header{position:absolute;top:var(--mh-top);left:calc(var(--l) + var(--mh-pad));right:calc(var(--r) + var(--mh-pad));justify-content:space-between}
 .tc-mh header b,.tc-mh-stock,.tc-mh-tip{border:2px solid #316054;background:#fffcf0f5;box-shadow:0 3px 0 #173a4133;border-radius:18px;color:#184548}
+.tc-mh button,.tc-mh-stock{white-space:nowrap}
 .tc-mh header b{font-size:clamp(16px,2.4vw,25px);padding:5px 13px}
 .tc-mh-stock{position:absolute;left:calc(var(--l) + var(--mh-pad));top:calc(var(--mh-top) + 59px);padding:4px 10px;font-size:18px}
 .tc-mh-stock span{border-left:2px solid #b5c4b0;padding-left:7px;font-size:14px}
@@ -325,7 +326,7 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
 .tc-mh-tip i{display:flex}
 .tc-mh-tip img{width:58px;height:58px}
 .tc .tc-mh [data-mh=voice]{padding:3px;border:0;min-width:40px;min-height:40px;box-shadow:none;background:#ffe499}
-.tc-mh-sign{position:absolute;bottom:calc(var(--d) + var(--mh-pad));right:calc(var(--r) + var(--mh-pad));width:clamp(202px,30vw,280px);border:4px solid #713d22;background:#fff0c7;border-radius:15px;padding:7px 10px 10px;text-align:center;color:#67301e;font-size:clamp(17px,2vw,22px);box-shadow:0 5px 0 #8f502c}
+.tc-mh-sign{position:absolute;bottom:calc(var(--d) + var(--mh-pad));right:calc(var(--r) + var(--mh-pad));width:clamp(244px,30vw,280px);white-space:nowrap;border:4px solid #713d22;background:#fff0c7;border-radius:15px;padding:7px 10px 10px;text-align:center;color:#67301e;font-size:clamp(17px,2vw,22px);box-shadow:0 5px 0 #8f502c}
 .tc-mh-sign progress{appearance:none;display:block;width:100%;height:11px;border-radius:6px;background:#d9b893;margin:6px auto;overflow:hidden}
 .tc-mh-sign progress::-webkit-progress-bar{background:#d9b893}
 .tc-mh-sign progress::-webkit-progress-value{background:#16886d}
@@ -337,14 +338,18 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
   .tc-mh-stock{padding:5px 6px;font-size:15px;gap:3px}
   .tc-mh-stock span{font-size:12px}
   .tc-mh svg{width:25px;height:25px}
-  .tc-mh-tip{bottom:calc(var(--d) + 133px)}
+}
+/* 縦長で幅のせまい画面：案内と札を下から積む。字の大きさや行数が変わっても重ならない */
+@media(max-width:759px) and (min-height:511px),(max-width:539px){
+  .tc-mh-foot{position:absolute;left:calc(var(--l) + var(--mh-pad));right:calc(var(--r) + var(--mh-pad));bottom:calc(var(--d) + var(--mh-pad));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+  .tc-mh-foot>*{position:static;max-width:100%;transform:none;pointer-events:auto}
+  .tc-mh-sign{width:100%;max-width:420px}
 }
 @media(max-height:510px) and (min-width:540px){
-  .tc-mh-tip{left:auto;right:calc(var(--r) + 228px);bottom:calc(var(--d) + 10px);max-width:calc(100% - 385px);transform:none;font-size:14px}
-  .tc-mh-sign{width:202px}
+  .tc-mh-tip{left:auto;right:calc(var(--r) + clamp(244px,30vw,280px) + 32px);bottom:calc(var(--d) + 10px);max-width:calc(100% - clamp(244px,30vw,280px) - 52px);transform:none;font-size:14px}
 }
 .tc-mh-sign small{font-size:15px;background:#fff4c9;color:#6e3012;border-radius:10px;padding:2px 5px;white-space:nowrap}
 @media(min-width:760px) and (min-height:511px){
-  .tc-mh-tip{bottom:calc(var(--d) + 24px);max-width:calc(100% - 2 * clamp(202px,30vw,280px) - 52px)}
+  .tc-mh-tip{bottom:calc(var(--d) + 24px);max-width:calc(100% - 2 * clamp(244px,30vw,280px) - 52px)}
 }
 .tc-mh[data-flight] .tc-mh-tip{visibility:hidden}

@@ -82,8 +82,8 @@
     panel.innerHTML = '<header><button data-mh="back">' + I.l + 'まち</button><b>' + plot.n +
       '</b><button data-mh="day"></button></header>' +
       '<div class="tc-mh-stock">' + I.put + '<strong></strong><span></span></div>' +
-      '<button data-mh="inside"></button><div class="tc-mh-tip"><i></i><span></span><button data-mh="voice" aria-label="もういちど きく">' + I.yomi + '</button></div>' +
-      '<div class="tc-mh-sign"><div></div><progress></progress><button data-mh="solve"></button></div>';
+      '<button data-mh="inside"></button><div class="tc-mh-foot"><div class="tc-mh-tip"><i></i><span></span><button data-mh="voice" aria-label="もういちど きく">' + I.yomi + '</button></div>' +
+      '<div class="tc-mh-sign"><div></div><progress></progress><button data-mh="solve"></button></div></div>';
     var find = function (q) { return panel.querySelector(q); };
     var back = find('[data-mh=back]'), enter = find('[data-mh=inside]'), light = find('[data-mh=day]');
     var solve = find('[data-mh=solve]'), sign = find('.tc-mh-sign'), stock = find('strong'), hint = find('.tc-mh-tip');
@@ -143,9 +143,11 @@
       scene.fog = new T.Fog(color, 43, 92);
     }
     function remove(mesh) { if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); } }
+    // n＝手元のブロックで積んだ数。1段目ができるまでは、手元が無くても 解いた分だけ壁が高くなる
     function pile(n) {
       remove(stack); stack = null;
-      if (n) { stack = V.monsterStack(state.dan, n); scene.add(stack); }
+      var all = state.dan ? n : Math.max(n, state.q * rule.perAnswer);
+      if (all) { stack = V.monsterStack(state.dan, n, all); scene.add(stack); }
     }
     function clear() {
       remove(garden); remove(stack); stack = null;
@@ -185,7 +187,7 @@
       delete panel.dataset.flight;
       var stage = result.dan !== state.dan;
       if (stage) build();
-      else { state = Object.assign({}, model.read()); update(); }
+      else { state = Object.assign({ stack: 0 }, model.read()); pile(state.stack); update(); }
       o.snd(stage ? 'win' : 'get');
       if (result.join) {
         tell('なかまが ひっこして きたよ！', 'walk', true, model.art(result.join).joy);
