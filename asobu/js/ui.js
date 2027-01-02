@@ -807,14 +807,42 @@
         if (await yubiKami()) return true; if (me !== scene) return true; if (!mine()) break; await kamiOwari(); goatPut(true);
       } if (needPaper()) { title(); return true; }
     } var o = C.owDay(s, today()); if (o.end || o.left) return false; if (Pack.out(o.p)) { delete s.ow; fed(); await save(); return false; }   // 出すのをやめた紙（pack.js の OUT）は、解き終わったのではない
-    await owEnd(); return true; }
+    var once = C.kamiKugiri(s, today());
+    if (once && kamiReview(true)) return false;
+    return await owEnd(once) !== false; }
   // 次に食べる紙の、まだ解いていない問題の数
   function nextN() { var p = C.owPaper(s, today()); return p ? C.packDue(s, today()).filter(function (q) { return q.o === 0 && q.p.id === p; }).length : 0; }
   var HOUSE = '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" style="vertical-align:-5px;margin-right:6px"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>';
-  async function owEnd() {
+  function kamiNext(o) {
+    var ids = [o.p].concat(o.b || []), p, book, page = 0;
+    if (window.Nanpe) {
+      p = C.packOf(s).filter(function (x) { return ids.indexOf(x.id) >= 0 && x.bk; }).sort(function (a, b) { return ids.indexOf(b.id) - ids.indexOf(a.id); })[0];
+      book = p ? Nanpe.of(s, p.bk.id) : Nanpe.zen(s)[0];
+      if (book && !book.owari) page = book.tsugi;
+    }
+    var head = s.pack.g === 2 ? 'つぎの かみを とろう' : QuizKyouka.ruby('次《つぎ》の 紙《かみ》を 撮《と》ろう');
+    var paper = window.Matomete ? Matomete.kami(0) : '📄';
+    var arrow = '<svg viewBox="0 0 50 50" aria-hidden="true"><path d="M4 17h20V6l22 19-22 19V33H4z" fill="#ffb52b" stroke="#703c17" stroke-width="4" stroke-linejoin="round"/></svg>';
+    var cam = '<svg viewBox="0 0 112 96" aria-hidden="true" stroke="#213758" stroke-width="6"><path d="M8 30q0-8 8-8h16l9-13h30l9 13h16q8 0 8 8v48q0 9-9 9H17q-9 0-9-9z" fill="#66ceff" stroke-linejoin="round"/><path d="M11 60h90v16q0 8-7 8H18q-7 0-7-8z" fill="#3797da" stroke="none"/><circle cx="56" cy="53" r="27" fill="white"/><circle cx="56" cy="53" r="15" fill="#2365ad"/><circle cx="51" cy="48" r="5" fill="white" stroke="none"/><circle cx="90" cy="34" r="5" fill="#ffdf58" stroke-width="3"/></svg>';
+    var done = o.ok ? o.ok + (s.pack.g === 2 ? 'もん' : QuizKyouka.ruby('問《もん》')) + ' できた！' : 'できたね！';
+    show('<div class="scr title fine yge kgpaper" style="background-image:url(' + scenery(ART.bg.end) + ')">' + BK +
+      '<div class="panel ygp"><b>' + done + '</b><h2 class="ygb">' + head + '</h2><div class="kgflow" aria-hidden="true"><i>' + paper + '</i>' + arrow + cam + arrow + '<img src="' + TY.src('tomoru') + '" alt=""></div>' +
+      (page ? '<strong>' + page + ' ページ</strong>' : '') + '<button class="go noic" id="cam">' + cam + 'カメラを ひらく</button></div></div>');
+    Bgm.play('title'); Sound.play('win');
+    on('#cam', toToru); on('#bk', field);
+    mtSay('できたね！ ' + (page ? page + 'ページを ' : 'つぎの かみを ') + 'カメラで とって、' + TY.y + 'に たべさせよう。かみが なければ、もどるを おしてね。');
+  }
+  async function owEnd(once) {
     var m0 = scene; await news(1); if (m0 !== scene) return;
+    if (once && window.Nanpe && !HOLD) {
+      var jun = await Pack.get('jun').catch(function () {});
+      if (m0 !== scene) return;
+      Nanpe.take(s, Pack.all(), jun || []);
+    }
+    if (once && (C.owNow(s, today()).length || mine())) return false;
     var o = C.owDay(s, today()), go = o.go, sm = !!s.small, nx = nextN(), cv = s.cave && !s.cave.over, np, sk = sm ? null : C.gk.end(s, today()); AU = null; o.end = 1; np = needPaper();   // np＝前の日の残りが終わった。続きは、今日の紙を食べさせてから
     await save(); if (!nx && window.Hikae) setTimeout(function () { Hikae.run(1).catch(function () {}); }, 1500); log('owari', o.ok + '/' + o.N); await load([TY.src('tomoru')]);
+    if (once && !sk && !nx && !np) { if (m0 === scene) kamiNext(o); return; }
     var bm = sm ? null : C.door(s).end ? null : C.bossId(s), me = show('<div class="scr title fine px yge' + (T.still ? ' nomo' : '') + '" style="background-image:url(' + scenery(ART.bg.end) + ')"><h1>' + (o.k !== 'pk' ? '今日の分、できた！' : nx ? '1つ できた！' : sk ? 'にた問題、できた！' : '宿題、全部できた！') + '</h1><div class="ygs"><img src="' + TY.src('tomoru') + '" alt=""></div><div class="ygp"></div></div>'), im = $('.ygs img'), i, c = s.opt.calm || T.still; TY.sora($('.yge'), 9); Bgm.play('title'); Sound.play('win');
     if (Yomi.ok()) Yomi.say(o.ok + 'もん、できたね。' + (nx ? 'つぎの しゅくだいも、あるよ。' : 'きょうの ぶんは、できたよ。'));
     await T.wait(900); if (me !== scene) return;
@@ -1691,9 +1719,20 @@
   }
   // 数を変えた問題。時間のかかった問題の次（C.karui）は、いくつか作って いちばん軽い数にする
   function likeL(q) { var x = Pack.like(q.p, q.i, Math.random), n, y; if (x && s.omo && s.omo.d === today()) for (n = 0; n < 12; n++) { y = Pack.like(q.p, q.i, Math.random); if (y && Karuku.omosa(y.q, y.a) < Karuku.omosa(x.q, x.a)) x = y; } return x; }
+  // 区切りの判定と出題で同じ選び方を使う。数を変えられない問題は飛ばす。
+  function kamiReview(long, skip) {
+    var d = today(), l = C.karui(s, C.kamiMore(s, d, Math.random, true), d);
+    for (var i = 0; i < l.length; i++) {
+      var q = l[i], x = q.like ? likeL(q) : Pack.make(q.p, q.i, Math.random);
+      if (x && !(skip && skip.indexOf(x.k) >= 0) && (long || packFit(x))) return { b: 'pk', id: q.p.id, x: x, h: q.like ? '数字を変えた問題' : 'もう一度、この問題！' };
+    }
+    return null;
+  }
   // 小学生に出す、次の紙の問題。宿題の残り→まちがえた問題→類題。紙が無い子・小さい子は null（ゲームが用意した問題のまま）
   function kamiAny(long, skip) {
     if (!s || !C.kamiOn(s)) return null; var z = packAsk(long, skip), l, i, x, q; if (z) return z;
+    // 戦いの途中で復習が終わった時と「もどる」の後は、いつもの並びで続ける。
+    if (C.kamiKugiri(s, today())) { z = kamiReview(long, skip); if (z) return z; }
     for (l = C.karui(s, C.kamiMore(s, today(), Math.random), today()), i = 0; i < l.length; i++) { q = l[i]; x = q.like && likeL(q) || Pack.make(q.p, q.i, Math.random); if (x && !(skip && skip.indexOf(x.k) >= 0) && (long || packFit(x))) return { b: 'pk', id: q.p.id, x: x, h: !q.like ? '前にまちがえた問題' : x.like ? '数字を変えた問題' : '紙の問題を もう一度' }; }
     return null;
   }
@@ -2118,7 +2157,7 @@
       // 宿題がある間：漢字を書く代わりに、紙の問題で受ける（宿題の数をふやさない）
       if (fin) return { guard: 'b', nq: 1 }; var hw7 = fk || hb ? null : hwq(), hz = fk ? fk.z || null : hb ? null : hw7 || kamiAny(true); if (fk) C.fk.did(s, today(), fk.t, !!x && C.kanjiNew(s, x.k));   if (only && !hz) return { guard: 'b', nq: 1 };   // 復習の漢字は、宿題がある間も書く（攻撃＝宿題、受ける＝復習。本人 2026-12-29）
       if (hz) {
-        if (hw7) hwWas = true; var g7 = await quizBox(cmd, { sub: 'pk', step: hz.id, x: hz.x, noe: !!B.lamp, alt: C.mustWrite(s) ? '' : 'よける', head: hz.h || '答えて ガード！', done: function (r) { var e = C.subDone(s, r, today()); xpQ += e; save(); return { exp: e, say: r.right ? 'ガードできた！' : '少しガードできた', ms: 600, big: r.right }; } }); if (me !== scene) return null;
+        if (hw7) hwWas = true; var g7 = await quizBox(cmd, { sub: 'pk', step: hz.id, x: hz.x, noe: !!B.lamp, alt: C.mustWrite(s) ? '' : 'よける', head: hz.h || '答えて ガード！', done: function (r) { if (fk) r.fuku = true; var e = C.subDone(s, r, today()); xpQ += e; save(); return { exp: e, say: r.right ? 'ガードできた！' : '少しガードできた', ms: 600, big: r.right }; } }); if (me !== scene) return null;
         C.guarded(s, !g7); hwFin(); return g7 ? { guard: g7.right ? 'a' : 'c' } : { guard: 'dodge', just: await timing() };
       }
       // なぞりも外れた：この1回は書かずに、できている計算で受ける。その次は、また なぞりから
