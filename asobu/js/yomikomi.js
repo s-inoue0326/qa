@@ -301,7 +301,7 @@
     // y＝見開きのもう1ページ { b, w, h }。写真を端末に残してから、一覧に並べる（間で開き直しても、写真の無い紙・片方だけの紙が残らない）。端末がいっぱいなどで残せなかった時は、今まで通り、この画面の間だけで読む（B にある）。1枚も残せなかった時だけ kt を付けず、控えが残っていれば使う（片方でも残せたら付ける：もう一度聞くと、残せた方が二重になる）
     add: async function (b, w, h, sel, sk, x, y) {
       var my = J, l = [], ng = 0, i, o, k, p; for (i = 0; i < (y ? 2 : 1); i++) {
-        o = i ? y : { b: b, w: w, h: h }; k = 'to' + hex(8); p = { id: 't' + day().slice(2).replace(/-/g, '') + (my.all ? my.id.slice(0, 4) + ('0' + (255 - (my.p.length + i) % 256).toString(16)).slice(-2) : hex(3)), rid0: k, rid: k, st: 'wait', raw: null, sel: sel || '' }; if (sk) p.sk = 1; if (x) Object.assign(p, x); if (y) p.mi = 1;
+        o = i ? y : { b: b, w: w, h: h }; k = 'to' + hex(8); p = { id: 't' + day().slice(2).replace(/-/g, '') + (my.all ? my.id.slice(0, 4) + ('0' + (255 - (my.p.length + i) % 256).toString(16)).slice(-2) : hex(3)), rid0: k, rid: k, st: 'wait', raw: null, sel: sel || '' }; if (sk) p.sk = 1; if (x) Object.assign(p, x); if (y && !my.all) p.mi = 1;
         o = { b: await o.b.arrayBuffer(), w: o.w, h: o.h }; if (!my.hold) B[k] = o; l.push(p);
         await Pack.put('yomu:' + k, o).catch(function (e) { console.error(e); ng++; });
       }
