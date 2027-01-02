@@ -699,7 +699,7 @@
     C.nigMiss = function (s, k, name, day) { C.fk.nigMiss(s, k, name, day); };   // 1回目に まちがえた時（oshi.js が包む）
     // 復習の まちがいは、s.nigP に持っておき、その1問が終わった時（nigDone）か、よけた・閉じた後（nigQuit）に1回だけ数える。「教えた」の印を、終わるまで付け外しできるように
     C.nigHold = function (s, n, day) { s.nigP = { k: n.k, t: n.t, d: day }; };
-    C.nigQuit = function (s) { var p = s.nigP, o = s.osn; if (!p) return; delete s.nigP; if (!(o && o.on && o.k === p.k)) C.fk.nigMiss(s, p.k, p.t, p.d); };
+    C.nigQuit = function (s) { var p = s.nigP, o = s.osn; if (!p) return; delete s.nigP; if (!(o && o.on && o.k === p.k)) C.fk.nigMiss(s, p.k, p.t, p.d); if (o && o.k === p.k) delete s.osn; };
     C.nigDone = function (s, n, r, day) { r.fk = 1; delete s.nigP; if (!r.right) C.fk.nigMiss(s, n.k, n.t, day); var d = C.quizDay(s, day), e = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed)); delete s.pend; C.fk.nigDone(s, n.k, n.t, !r.right, day, !!(r.hint || r.ezu)); C.solved(s, { sub: 'fk', k: n.k, right: r.right, sec: r.sec }, day); d.sn = (d.sn || 0) + 1; d.sok = (d.sok || 0) + (r.right ? 1 : 0); d.sec += r.sec || 0; T.gain(s.hero, e); T.fuseAdd(s.hero, { right: r.right }); return e; };
     C.subDone = function (s, r, day) {
       if (r.small) return C.quizDone(s, null, 0, r, true, day);   // 小さい子の問題に替わっていた時（ui.js の quizBox）

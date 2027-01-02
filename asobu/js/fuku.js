@@ -62,10 +62,10 @@
     };
     F.kuku = function (k) { var a = k.split('x'); return a[0] + '×' + a[1] + '＝' + a[0] * a[1]; };
     // 問題と答えから、使う九九を見つける：「6×4は？」・答えが「6×4＝24」・「1さらに 3こ、5さら。ぜんぶで？」で答えが15。無ければ ''
-    F.kuOf = function (q, a) {
-      var z = function (v) { return String(v == null ? '' : v).replace(/《[^》]*》|\s/g, '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }); }, m; q = z(q); a = z(a);
+    F.kuOf = function (q, a, x) {
+      var z = function (v) { return String(v == null ? '' : v).replace(/《[^》]*》|\s/g, '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }); }, m, q0 = q, a0 = a; q = z(q); a = z(a);
       if ((m = /^([1-9])×([1-9])(?:[=＝]\d+)?$/.exec(a) || /^([1-9])×([1-9])[=＝]?(?:は)?[？?。]?$/.exec(q))) return m[1] + 'x' + m[2];
-      var K = kakezu(), z9 = K && K.of({ q: q, a: a }); return z9 && z9.kiku === 'zenbu' && z9.hitotsu < 10 && z9.ikutsu < 10 ? z9.hitotsu + 'x' + z9.ikutsu : '';   // 文は、絵のヒントと同じ読み方（kakezu.js）で「1つ分・いくつ分・ぜんぶ」と分かる時だけ。分からない文は入れない
+      var K = kakezu(), z9 = K && K.of(x || { q: q0, a: a0 }); return z9 && z9.kiku === 'zenbu' && z9.hitotsu < 10 && z9.ikutsu < 10 ? z9.hitotsu + 'x' + z9.ikutsu : '';   // 文は、絵のヒントと同じ読み方（kakezu.js）で「1つ分・いくつ分・ぜんぶ」と分かる時だけ。分からない文は入れない
     };
     // ことばの問題の一覧（kyouka.js の並び）。「は・を・へ」と「のばす音・小さい字」を1つずつ かわりばんこに
     var KT = null;
@@ -86,7 +86,7 @@
           if (e.os) return; var ms = e.w && e.w.length, v, k;   // 大人が教えた問題は入れない
           if (e.b === 'kn' && !e.kz) (e.l || []).forEach(function (c) { var p = K[c.k]; if (p && !c.fs) yowa(p, !!c.ms || c.g === 'miss', !c.pk, no(d)); });
           else if (e.b === 'kk' && e.st === 'kk01' && (v = by[Q.plain(e.a || '')]) && v.id === e.st) { if (ms) F.nigMiss(s, v.k, v.t, d); if (ms || e.ok) F.nigDone(s, v.k, v.t, !!ms, d); }
-          else if (ms && (!e.b || e.b === 'ma' || e.b === 'pk') && (k = F.kuOf(e.q, e.a))) F.nigMiss(s, k, F.kuku(k), d);
+          else if (ms && (!e.b || e.b === 'ma' || e.b === 'pk') && (k = F.kuOf(e.q, e.a, e))) F.nigMiss(s, k, F.kuku(k), d);
         });
       });
     };
