@@ -61,8 +61,13 @@
     }
     m = /^(\d+)x(\d+)$/.exec(x.k); if (m && +m[2] > 2) return z(m[1] + ' × ' + (m[2] - 1) + ' ＝ ' + m[1] * (m[2] - 1) + '。' + m[1] + ' × ' + m[2] + ' ＝ ' + m[1] * (m[2] - 1) + ' ＋ □', +m[1]);
     // 10までの小さい たし算・ひき算：「5の1つ前の数は？」（答え4）のような、答えにつながらない途中は聞かない（4 を そのまま答えに入れて「合っているよ、とちゅう」と言われた。2027-01-02）。数を ならべた絵で、答えになる数を聞く。ふえた・ちがいは「3 ＋ □ ＝ 5」
-    m = /^(\d+)([-+])(\d+)$/.exec(x.k); if (m && +m[1] < 11 && +m[3] < 11 && (m[2] === '+' ? +m[1] + +m[3] < 11 : +m[1] >= +m[3])) return Object.assign(m[2] === '+' ? z(m[1] + ' ＋ ' + m[3] + ' ＝ □', +m[1] + +m[3]) : h && /^(chigai|fueta|ato|hiku)$/.test(h.zu) ? z(m[3] + ' ＋ □ ＝ ' + m[1], m[1] - m[3]) : z(m[1] + ' − ' + m[3] + ' ＝ □', m[1] - m[3]), { e: 1 });
-    var s = h && h.steps && h.steps.length > 1 ? h.steps[h.steps.length - 2] : null; if (s && s.a !== x.a) return ofStep(x, s);
+    function sm(t) {
+      var m = /^(\d+) ?([-+−＋]) ?(\d+)$/.exec(t) || /（(\d+) ([＋−]) (\d+)）/.exec(t) || /^(\d+) (＋) (\d+) は？$/.exec(t), a, b, p; if (!m) return null; a = +m[1]; b = +m[3]; p = m[2] === '+' || m[2] === '＋';
+      if (a > 10 || b > 10 || (p ? a + b > 10 && a !== 10 && b !== 10 : a < b)) return null;
+      return Object.assign(p ? z(a + ' ＋ ' + b + ' ＝ □', a + b) : h && h.mu === 'heri' ? z(a + ' − □ ＝ ' + b, a - b) : h && h.mu === 'fue' ? z(b + ' ＋ □ ＝ ' + a, a - b) : z(a + ' − ' + b + ' ＝ □', a - b), { e: 1 });
+    }
+    m = sm(x.k); if (m) return m;
+    var s = h && h.steps && h.steps.length > 1 ? h.steps[h.steps.length - 2] : null; if (s && /の(?:1つ前|次)の数は/.test(s.q)) return sm(h.steps[h.steps.length - 1].q) || null; if (s && /わたすよ/.test(s.q) && h.steps.length > 2) s = h.steps[h.steps.length - 3]; if (s && s.a !== x.a) return ofStep(x, s);
     // 小さすぎて途中が無い物（5 ＋ 1、10 − 9、6 × 2、25 ÷ 5 など）：入れかえた式・逆の式で考える。引き算・わり算は □ が答えと同じになる
     m = /^(\d+)([-+x])(\d+)$/.exec(x.k); if (m) return m[2] === '+' ? z(m[1] + ' ＋ ' + m[3] + ' ＝ ' + m[3] + ' ＋ □', +m[1]) : m[2] === '-' ? z(m[3] + ' ＋ □ ＝ ' + m[1], m[1] - m[3]) : +m[3] === 2 ? z(m[1] + ' × 2 ＝ ' + m[1] + ' ＋ □', +m[1]) : null;
     m = /^d?(\d+)[/÷](\d+)$/.exec(x.k); return m && m[1] % m[2] === 0 ? z(m[2] + ' × □ ＝ ' + m[1], m[1] / m[2]) : null;

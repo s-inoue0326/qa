@@ -57,6 +57,17 @@
     return { show: { t: 'blk', l: [{ n: A, x: B, k: K }] }, say: (T.length ? '黄色《きいろ》い わくは、' + T.join('、') + ' かえた 所《ところ》。' : '四角《しかく》い 板《いた》は 100、ぼうは 10、つぶは 1。') + TOTTA(b) };
   }
   function TOTTA(b) { return '点線《てんせん》は、とった ' + b + '。のこりは どれだけかな？'; }
+  // ひき算の文章題で、話と絵の向きを合わせる（本人 2027-01-02「1こから 4こに ふえました」に、4こから 1こ とった絵が出ていた）。
+  // 'fue'＝ふえた分・ちがい・あといくつ・かくれている数（青＝分かっている数、オレンジ＝聞かれている数を 横に足す）、'heri'＝何こ へったか（点線＝へった分）、''＝とった残りなど、今までの絵
+  function muki(id, t) {
+    if (/から.*(?:に|へ)(?:へ[っり]|減)/.test(t) && /(?:なん|何|いく)[^。]{0,4}(?:へ[っり]|減)/.test(t)) return 'heri'; if (id === 'chigai') return 'fue'; if (id !== 'hiku' || /たべ|食べ|あげ|使|つか|帰|かえ|へ[っり]|減|わた|なくな|売|うれ/.test(t)) return '';
+    return /ふえ|増え|あと(?:なん|何|いく)|かくれ|隠れ|見えて|たりな|足りな|ちが/.test(t) ? 'fue' : '';
+  }
+  function mukiE(mu, id, a, b) {
+    var z = a - b, c; if (mu === 'heri') { if (a > 99) { c = blocks(a, '-', z).show; } else c = a < 11 ? { t: 'frame', n: [a], cut: z } : a < 21 && z < 11 ? { t: 'frame', n: [10, a - 10], cut: z } : { t: 'rods', n: [a], b: z, s: -1 }; return { show: c, say: '点線《てんせん》の 所《ところ》が、へった 分《ぶん》だよ。' }; }
+    c = a > 99 ? blocks(b, '+', z).show : a < 11 || b < 11 && z < 11 ? { t: 'frame', n: [b, z] } : { t: 'rods', n: [b, z], b: 0, s: 1 };
+    return { show: c, say: id === 'chigai' ? '青《あお》は、すくない ほうと 同《おな》じ ' + b + '。オレンジの 所《ところ》が ちがいだよ。' : '青《あお》は、分《わ》かっている ' + b + '。オレンジの 所《ところ》が「？」だよ。' };
+  }
   // ひき算の絵は「とった・のこり」で話す。くらべる問題と、どちらとも言えない問題では、言い方を替える
   function iikae(say, id, b) {
     if (id !== 'chigai' && id !== 'hiku') return say; var s = id === 'chigai' ? '点線《てんせん》は、すくない ほうと 同《おな》じ ' + b + '。青《あお》い 所《ところ》が ちがいだよ。' : '点線《てんせん》は、分《わ》かっている ' + b + '。青《あお》い 所《ところ》が「？」だよ。';
@@ -172,11 +183,12 @@ var d = p.e === q.e;   // 置きかえは1回だけ（物の名前が「オレ�
     var d = dai(a, o, b, x); if (!d) return null; big = d.steps.slice(); var end = big.pop().q, S = a + ' ' + OP[o] + ' ' + b, ng = o === '+' ? [Math.max(a, b) + ' − ' + Math.min(a, b)] : o === '-' ? [a + ' ＋ ' + b] : [a + ' ＋ ' + b]; if (o === '+' && a === b) ng = [a + ' ＋ ' + (a === 1 ? 2 : 1)];
     var s1 = k.kura ? { t: 'tape2', p: [[a, String(a)], [b, String(b)]], q: '？ ちがい' } : o === '*' ? { t: 'tape', all: 'ぜんぶで ？', p: Array.apply(null, Array(b)).map(function () { return [1, String(a), 'a']; }) } : { t: 'tape', all: put(k.al, a, b), c1: k.id === 'nokori' ? 1 : undefined, p: k.id === 'nokori' ? [[a - b, k.l2], [b, put(k.l1, a, b), 'b']] : o === '-' ? [[b, put(k.l1, a, b), 'b'], [a - b, k.l2]] : [[a, String(a)], [b, String(b)]] };
     // 帯（tape・tape2）は見せない（本人 12-31「わかりにくいので もういりません」）。物の絵が無い時は show1 なし＝ヒントは すぐ計算の絵から。s1 は、色を付ける数の順を決めるためだけに作る
-    s1 = monoE(s1, k.id, t, a, b); var sy = iikae(d.say, k.id, b), mw = monoW(d.show, s1, sy);
+    var mu = o === '-' ? muki(k.id, t) : '', e2 = mu && mukiE(mu, k.id, a, b); if (e2) d = Object.assign({}, d, { show: e2.show });
+    s1 = monoE(s1, k.id, t, a, b); var sy = e2 ? e2.say : iikae(d.say, k.id, b), mw = monoW(d.show, s1, sy);
     var y = d.y, M = function (v) { var n = nums(plain(v)); if (n[0] === z) return k.kura ? '数《かず》は 合《あ》っているよ。どちらなのかを、もう一度《いちど》 くらべよう。' : '数《かず》の ほかの 所《ところ》を、見直《みなお》そう。'; return chigau(n[0]) ? '何《なに》を 聞《き》かれているか、絵《え》を 見《み》て たしかめよう。' : Hint.miss(d.st, y, String(n[0])); };
     function chigau(n) { return ['+', '-', '*', '/'].some(function (v) { return v !== o && calc(v, Math.max(a, b), Math.min(a, b)) === n; }); }   // ちがう計算をした答え
     var F = { q: 'どの 式《しき》で 計算《けいさん》する？', a: S, c: [S].concat(ng), n: '' };
-    return { zu: k.id, look: s1.t === 'mo' ? (k.id === 'nokori' ? put(k.look, a, b) : k.kura ? s1.l[0].n + 'と ' + s1.l[1].n + 'を くらべるよ。ちがう 所《ところ》は どこかな？' : put(k.look, s1.l[0].n, s1.l[1].n)) : s1.t === 'tape2' ? put(k.look, s1.p[0][0], s1.p[1][0]) : s1.jun ? put(k.look, s1.jun[0], s1.jun[1]) : put(k.look, a, b), show1: s1.t === 'mo' ? s1 : undefined, show: mw ? mw.f : d.show, say: mw ? mw.say : sy, steps: [F].concat(big, { q: S === end.replace(/ は？$/, '') ? S + ' は？' : end, a: x.a, c: x.c.slice(), n: '' }), y: y, iro: s1.t === 'mo' && !s1.l[0].c ? [] : o === '*' ? [a] : s1.jun || [a, b], miss: M, ask: function (v) { return chigau(nums(plain(v))[0]) ? { q: (s1.t === 'mo' ? '「？」' : '答《こた》え') + 'を 出《だ》す 式《しき》は、どちらかな？', a: S, c: [S].concat(ng), n: S, m: M(v), fig: s1.t === 'mo' ? s1 : d.show } : null; } };
+    return { zu: k.id, mu: mu, look: s1.t === 'mo' ? (k.id === 'nokori' ? put(k.look, a, b) : k.kura ? s1.l[0].n + 'と ' + s1.l[1].n + 'を くらべるよ。ちがう 所《ところ》は どこかな？' : put(k.look, s1.l[0].n, s1.l[1].n)) : s1.t === 'tape2' ? put(k.look, s1.p[0][0], s1.p[1][0]) : s1.jun ? put(k.look, s1.jun[0], s1.jun[1]) : put(k.look, a, b), show1: s1.t === 'mo' ? s1 : undefined, show: mw ? mw.f : d.show, say: mw ? mw.say : sy, steps: [F].concat(big, { q: S === end.replace(/ は？$/, '') ? S + ' は？' : end, a: x.a, c: x.c.slice(), n: '' }), y: y, iro: s1.t === 'mo' && !s1.l[0].c ? [] : o === '*' ? [a] : s1.jun || [a, b], miss: M, ask: function (v) { return chigau(nums(plain(v))[0]) ? { q: (s1.t === 'mo' ? '「？」' : '答《こた》え') + 'を 出《だ》す 式《しき》は、どちらかな？', a: S, c: [S].concat(ng), n: S, m: M(v), fig: s1.t === 'mo' ? s1 : d.show } : null; } };
   }
   // 文の全体が、下の形に ぴったり合う時だけ式を決める（単位がちがう文・聞く言葉が無い文のため。1か所でも外れたら null）
   // つなぐ：「ゼリーが 5こ、スプーンが 8本 あります。1こに 1本ずつ つけると、スプーンは なん本 あまる？」＝1つずつ線でつないで、つながらない物を光らせる
