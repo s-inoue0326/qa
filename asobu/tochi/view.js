@@ -577,7 +577,7 @@
     // 正面のモンスター「たまごから こんにちは」（本人が選んだ D、2027-01-02）。門の上のガラスの前に、箱を重ねて作る。
     // u＝門のまん中から左右、v＝金の帯の上のはしから上、w＝正面の壁から手前
     function monsterEgg(o, mid, wall, front) {
-      var size = 1.22, low = -0.9, egg = '#fff3d6', skin = '#7f78f2', claw = '#5f56d6', mouth = '#3a2f8f', frill = '#ffd34d';
+      var size = 1.22, low = -0.9, egg = '#fff3d6', skin = '#7f78f2', claw = '#5f56d6', mouth = '#ff4f64', frill = '#ffd34d';
       var leaf = '#8ed46b', sun = '#ffb84d', pink = '#ff8fa3';
       function at(u, v, w) { return [mid + u * size, wall + low + (v - low) * size, front + w * size]; }
       function quad(p, color, l) { o.face(p, 0, rgb(color), [l,l,l,l], [l*0.55,l*0.55,l*0.55,l*0.55]); }
@@ -612,8 +612,9 @@
         spot(u-0.29+look,u+0.29+look,2.58,3.31,1.19,'#2a2140'); spot(u-0.23+look,u-0.01+look,3.01,3.24,1.22,'#ffffff');
       });
       pair(1.35,1.85,2.1,2.4,0.95,1.02,'#ff9db0','tblr'); box(-0.17,0.17,2.5,2.66,0.95,1.08,'#4a41b8');
-      box(-0.5,0.5,2.06,2.34,0.95,1.03,mouth,'tblr'); pair(0.5,0.64,2.2,2.44,0.95,1.03,mouth,'tblr');
-      box(-0.28,0.28,2.06,2.18,1.03,1.06,pink,'tblr');
+      // 笑った口。暗い色だと、小さく見えた時に ひげに見える。赤い口は下ほど細く、上に白い歯
+      [[0.6,2.27,2.42], [0.48,2.14,2.27], [0.3,2.02,2.14]].forEach(function (q) { box(-q[0],q[0],q[1],q[2],0.95,1.03,mouth,'tblr'); });
+      box(-0.44,0.44,2.32,2.42,1.03,1.06,'#fffdf2','tblr');
       // からのふちを つかむ手
       pair(1,1.75,1.45,2,1.1,1.75,skin);
       [1.02,1.3,1.57].forEach(function (u) { pair(u,u+0.18,1.2,1.5,1.5,1.72,claw); });
