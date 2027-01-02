@@ -20,7 +20,7 @@ function hidden() {
   const vis = e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.1;
   const ov = document.querySelector('.tc-ov') || document.querySelector('.tc-mh') || document.querySelector('.tc-r4'), bad = [];
   const name = e => (e.textContent.replace(/\s+/g, '').slice(0, 10) || e.getAttribute('aria-label') || '') + '.' + e.className, here = e => !ov || ov.contains(e) || e.id === 'end' || e.id === 'warn' || e.closest('.tc-dk');
-  const all = [...document.querySelectorAll('button,#warn,.ygi,.ar-a,.ar-j,.tc-dk,.tc-r4area,.tc-ttl')].filter(e => vis(e) && here(e));
+  const all = [...document.querySelectorAll('button,#warn,.ygi,.ar-a,.ar-j,.tc-dk,.tc-r4area,.tc-ttl,.tc-buro:not([hidden])')].filter(e => vis(e) && here(e));
   all.filter(e => e.matches('button,.ygi,.ar-a,.ar-j,.tc-r4area') && !e.closest('.tc-pal,footer,#warn')).forEach(e => {
     const r = e.getBoundingClientRect(), by = new Set(); let n = 0;
     for (let a = 1; a < 12; a++) for (let b = 1; b < 12; b++) {

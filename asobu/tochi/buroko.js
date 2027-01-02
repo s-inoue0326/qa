@@ -165,6 +165,8 @@
           var r = b.getBoundingClientRect();
           if (r.width && r.height && root.getComputedStyle(b).visibility !== 'hidden') blocks.push(r);
         });
+        var hm = document.getElementById && document.getElementById('end'), hr = hm && hm.getBoundingClientRect();   // 左上の「ホーム」は、この画面の外（あそぶページ）に置いてある
+        if (hr && hr.width && root.getComputedStyle(hm).visibility !== 'hidden') { var er = el.getBoundingClientRect(); blocks.push({ left: hr.left - er.left, top: hr.top - er.top, right: hr.right - er.left, bottom: hr.bottom - er.top, width: hr.width, height: hr.height }); }
       }
       return blocks.slice();
     }
