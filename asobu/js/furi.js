@@ -32,7 +32,7 @@
   F.css = function () {
     if (document.getElementById('furi-css')) return; var c = document.createElement('style'); c.id = 'furi-css'; document.head.appendChild(c);
     c.textContent = '.furi-m{display:flex;align-items:center;justify-content:center;gap:clamp(4px,1.4vw,10px);width:min(72vw,430px);margin:0 auto}.furi-m>i{flex:0 1 46px;min-width:0;aspect-ratio:1;border:4px solid #4a3a28;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font:900 22px/1 sans-serif;color:#fff;box-sizing:border-box}.furi-m>i.on{background:#3fa650}.furi-m>i.im{background:#ffd84d;box-shadow:0 0 0 4px #fff6c8}.furi-m>svg{flex:0 1 64px;min-width:0;height:auto}'
-      + '.furi-e .mt-e5{height:min(15vh,96px)}.furi-g{display:block;width:100%;box-sizing:border-box;padding:8px}.furi-g b{display:block;font-size:clamp(20px,5.4vw,28px)}@media(max-height:480px){.furi-e .mt-e5{height:13vh}}';
+      + '.furi-e .mt-e5{height:min(15vh,96px)}.furi-g{display:block;width:100%;box-sizing:border-box;padding:8px}.furi-g b{display:block;font-size:clamp(20px,5.4vw,28px)}@media(max-height:480px){.furi-e .mt-e5{height:13vh}}@media(max-height:480px) and (orientation:landscape){.mt-c.one:has(.furi-m) .mt-b{width:min(100%,400px);margin:0 auto}}';   // 横向きの小さい画面：左下に出る「押すと音が出る」（#otob）と重ねない
   };
   // すすみ：丸が問題の数（緑＝できた、黄＝今）、その先に 紙とカメラ＝終わったら、次の紙
   F.michi = function (f, now) { var h = ''; for (var i = 0; i < f.l.length; i++) h += '<i class="' + (i < f.n ? 'on' : now && i === f.n ? 'im' : '') + '">' + (i < f.n ? '✓' : '') + '</i>'; return '<div class="furi-m" role="img" aria-label="復習 ' + f.n + '／' + f.l.length + '">' + h + Matomete.cam() + '</div>'; };
