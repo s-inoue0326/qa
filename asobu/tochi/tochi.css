@@ -316,10 +316,10 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
 .tc-mh header,.tc-mh-stock,.tc-mh-tip,.tc-mh button{display:flex;align-items:center;justify-content:center;gap:6px}
 .tc-mh svg,.tc-mh canvas{width:30px;height:30px;flex:none}
 .tc .tc-mh button{min-height:46px;min-width:46px;padding:3px 9px;font-size:17px;line-height:1.15;font-weight:800;white-space:nowrap}
-.tc-mh header{position:absolute;top:var(--mh-top);left:calc(var(--l) + var(--mh-pad));right:calc(var(--r) + var(--mh-pad));justify-content:space-between}
+.tc-mh header{position:absolute;top:var(--mh-top);left:calc(var(--l) + var(--mh-pad));right:calc(var(--r) + var(--mh-pad));justify-content:space-between;z-index:1}
 .tc-mh header b,.tc-mh-stock,.tc-mh-tip{border:2px solid #316054;background:#fffcf0f5;box-shadow:0 3px 0 #173a4133;border-radius:18px;color:#184548}
 .tc-mh header b{font-size:clamp(15px,2.4vw,25px);padding:5px 13px;white-space:nowrap}
-.tc-mh-stock{position:absolute;left:calc(var(--l) + var(--mh-pad));top:calc(var(--mh-top) + 59px);padding:3px 11px 3px 6px;font-size:20px}
+.tc-mh-stock{position:absolute;left:calc(var(--l) + var(--mh-pad));top:calc(var(--mh-top) + 59px);padding:3px 11px 3px 6px;font-size:20px;z-index:1}
 .tc-mh-stock i,.tc-mh-tip i,.tc-mh-need i{display:flex}
 .tc .tc-mh [data-mh=inside]{position:absolute;right:calc(var(--r) + var(--mh-pad));top:calc(var(--mh-top) + 58px);background:#bff3e8}
 /* 案内と札。広い画面は横に、せまい画面は上下に並ぶ。字の大きさや行数が変わっても重ならない */
@@ -342,10 +342,12 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
 .tc .tc-mh [data-mh=skip]{position:absolute;right:calc(var(--r) + var(--mh-pad));bottom:calc(var(--d) + var(--mh-pad))}
 .tc-mh[data-state=grow] .tc-mh-foot{right:calc(var(--r) + var(--mh-pad) + 122px)}
 @keyframes tcMh{50%{transform:scale(1.04)}}
+.tc-mh-pay[data-wait] em svg{animation:tcMh .5s ease-in-out .4s infinite}
+.tc .tc-mh.still :is(button,svg){animation:none}
 .tc-mh-bit{position:absolute;top:0;left:0;pointer-events:none}
 .tc .tc-mh canvas.tc-mh-bit{width:38px;height:38px;filter:drop-shadow(0 2px 3px #87410d99)}
 /* 払う前の確かめ：何こ使うかと、何になるかを絵で見せる */
-.tc-mh-pay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(28,20,60,.45)}
+.tc-mh-pay{position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:rgba(28,20,60,.45)}
 .tc-mh-pay>div{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;width:min(400px,calc(100% - 24px));padding:16px;border:4px solid #713d22;border-radius:18px;background:#fff8e6;color:#67301e;text-align:center}
 .tc-mh-price,.tc-mh-pay p{grid-column:1/-1;margin:0}
 .tc-mh-price{display:flex;align-items:center;justify-content:center;gap:14px}
@@ -354,7 +356,7 @@ body:has(>.ov.qd [data-z]) .tc-top [data-x=back]{visibility:hidden}   /* 問題�
 .tc .tc-mh-price :is(canvas,svg){width:84px;height:84px}
 .tc .tc-mh-price em svg{width:36px;height:36px}
 .tc-mh-pay p{font-size:18px}
-.tc .tc-mh-pay [data-mh=yes]{color:#fff;background:#16886d;border-color:#0b4f3f;font-size:20px}
+.tc .tc-mh-pay [data-mh=yes]{color:#fff;background:#16886d;border-color:#0b4f3f;font-size:clamp(16px,4.6vw,20px)}
 @media(max-width:480px){
   .tc .tc-mh button{font-size:15px;padding:3px 7px}
   .tc-mh header b{padding:6px 9px}

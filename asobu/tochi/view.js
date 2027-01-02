@@ -801,10 +801,10 @@
         o.face([up(a,h),up(b,h),up(c,h),up(d,h)], tile, rgb(), [1,1,1,1], [0.3,0.3,0.3,0.3]);
       }
     }
-    // 建つ途中の、いちばん上の金のブロックの輪。高さ y に置くと、屋根の丸みに合わせて小さくなる
+    // 建つ途中の、いちばん上のブロックの輪。手元から飛んで来るレンガと同じ絵。高さ y に置くと、屋根の丸みに合わせて小さくなる
     V.monsterRing = function () {
       var o = new Out();
-      course(o, 1.03, 0.94, 0.75, 20);
+      course(o, 1.03, 0.94, 0.75, C.BY[10].t);
       var ring = new T3.Mesh(geo(o), M), height = root.TochiMachi.MONSTER_HOUSE.height;
       ring.rise = function (y) {
         var t = Math.max(0, Math.min(1, (y - WALL) / (height - WALL))), size = y <= WALL ? 1 : Math.cos(Math.asin(t * Math.sin(TOP)));

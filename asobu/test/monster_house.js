@@ -19,38 +19,39 @@ function start(left) {
 }
 const price = rules.machi.monster_house.price, pals = rules.machi.monster_house.pals;
 assert.deepEqual([price, pals], [1500, 5]);
-// 払う。記録は1回だけ保存し、保存した中身は今の中身と同じ。
-function buy(s, placed) {
+// 払う。記録は1回だけ保存し、保存できてから答えが返る。
+async function buy(s, placed) {
   let saved = 0;
-  const result = C.mhBuy(s, placed === undefined ? used : placed, () => { saved++; assert.deepEqual(s.tochi.mh, { use: price, pal: [] }); });
+  const result = await C.mhBuy(s, placed === undefined ? used : placed, async () => { saved++; assert.deepEqual(s.tochi.mh, { use: price, pal: [] }); return true; });
   assert.equal(saved, result ? 1 : 0);
   return result;
 }
-function reject(s, placed) {
+async function reject(s, placed) {
   C.bricks(s, used);
   const before = clone(s);
-  assert.equal(buy(s, placed), null);
+  assert.equal(await buy(s, placed), null);
   assert.deepEqual(s, before);
 }
+async function money() {
 {
   // 足りない間は、何回押しても何も引かない。ちょうどで建つ。2回目は引かない。
   let s = start(price - 1);
-  for (let i = 0; i < 3; i++) reject(s);
+  for (let i = 0; i < 3; i++) await reject(s);
   assert.equal(C.bricks(s, used), used + price - 1);
   C.hako(s, 1);
   const before = clone(s.tochi);
-  assert.deepEqual(buy(s), { take: price });
+  assert.deepEqual(await buy(s), { take: price });
   assert.equal(C.bricks(s, used), used);
   const { mh, ...rest } = s.tochi;
   assert.deepEqual(rest, before, '置いたブロック・町・総数の基準は変えない');
   assert.deepEqual(s.zai, { kin: 3 });
-  reject(s);
+  await reject(s);
   // 払った直後に閉じて開き直しても、建ったまま。また貯まっても二重に引かない。
   s = clone(s);
   C.hako(s, 4000);
-  for (let i = 0; i < 3; i++) { reject(s); s = clone(s); }
+  for (let i = 0; i < 3; i++) { await reject(s); s = clone(s); }
   assert.equal(C.bricks(s, used), used + 4000);
-  for (const bad of [-1, NaN, 1.5, undefined, null]) assert.equal(C.mhBuy(start(4000), bad, () => assert.fail('保存した')), null);
+  for (const bad of [-1, NaN, 1.5, undefined, null]) assert.equal(await C.mhBuy(start(4000), bad, () => assert.fail('保存した')), null);
   // 問題の正解では何も引かない。家で解くと今までどおり増える。
   const old = clone(s.tochi.mh);
   C.solved(s, { right: true, k: 'kanban' }, day);
@@ -64,20 +65,20 @@ function reject(s, placed) {
 {
   // 家にたくさん置いていても、置いた分は数に入れず、払った後も減らない。
   const s = start(1600), many = used + 700;
-  reject(s, many);
+  await reject(s, many);
   assert.equal(C.bricks(s, many), many + 900);
   C.hako(s, 600);
-  assert.ok(buy(s, many));
+  assert.ok(await buy(s, many));
   assert.equal(C.bricks(s, many), many);
   // 始めたばかりの子、前の数え方の子
   const fresh = C.newSave(5);
-  assert.equal(C.mhBuy(fresh, used, () => assert.fail('保存した')), null);
+  assert.equal(await C.mhBuy(fresh, used, () => assert.fail('保存した')), null);
   assert.equal(C.bricks(fresh, used), used + rules.zai.brick.start);
   const old = start(150);
   delete old.tochi.br.v;
-  reject(old);
+  await reject(old);
   C.hako(old, price);
-  assert.ok(buy(old));
+  assert.ok(await buy(old));
   assert.equal(old.tochi.br.b, used + rules.zai.brick.start);
 }
 {
@@ -88,7 +89,7 @@ function reject(s, placed) {
   const prev = mod.exports.make(...args);
   let s = start(1550);
   s.friends = ['p1']; s.friend = 'p1';
-  buy(s); C.mhJoin(s, () => {});
+  await buy(s); C.mhJoin(s, () => {});
   const mh = clone(s.tochi.mh);
   s = clone(s);
   assert.equal(prev.bricks(s, used), used + 1550);
@@ -105,7 +106,7 @@ function reject(s, placed) {
   assert.equal(remote.apply(s, 'prior1', { friend: 'q325' }, { C: prev }).ok, 1);
   assert.equal(prev.bricks(s, used), used + 3250);
   s = clone(s);
-  assert.ok(buy(s));
+  assert.ok(await buy(s));
   assert.equal(s.tochi.brq.n, 750);
   assert.equal(C.bricks(s, used), used + 1750);
   assert.equal(remote.apply(s, 'prior2', { undo: 'prior1' }, { C }).ok, 1);
@@ -115,14 +116,14 @@ function reject(s, placed) {
   // 建てた後に、遠隔で「手元を1,000個まで」。4,000 − 1,500 ＝ 2,500 から 1,500 だけを引く。
   let town = start(4000);
   town.friends = ['p1']; town.friend = 'p1';
-  buy(town);
+  await buy(town);
   assert.equal(remote.apply(town, 'house1', { friend: 'q100' }, { C }).ok, 1);
   for (let i = 0; i < 3; i++) {
     town = clone(town);
     assert.equal(C.bricks(town, used), used + 1000);
     assert.deepEqual(town.tochi.brq, { id: 'house1', to: 1000, b: used + 4000, n: 1500 });
     assert.equal(town.tochi.mh.use, price);
-    reject(town);
+    await reject(town);
   }
   C.hako(town, 20);
   assert.equal(C.bricks(town, used), used + 1020);
@@ -135,7 +136,7 @@ function reject(s, placed) {
   const s = start(2000);
   s.friends = ['p1']; s.friend = 'p1';
   assert.equal(remote.apply(s, 'house3', { friend: 'q100' }, { C }).ok, 1);
-  reject(s);
+  await reject(s);
   assert.equal(C.bricks(s, used), used + 1000);
 }
 for (const ids of [[], ['p1','k027'], ['p1','k013','k032','k027','k109','k152']]) {
@@ -143,7 +144,7 @@ for (const ids of [[], ['p1','k027'], ['p1','k013','k032','k027','k109','k152']]
   s.friends = ids.slice(); s.friend = ids[0];
   const join = () => C.mhJoin(s, () => saved++), come = ids.slice(0, pals);
   assert.equal(C.mhNext(s), null); assert.equal(join(), null);   // 建つ前は来ない
-  buy(s);
+  await buy(s);
   come.forEach((id, i) => { assert.equal(C.mhNext(s), id); assert.equal(join(), id); assert.equal(saved, i + 1); s = clone(s); });
   assert.equal(join(), null); assert.equal(saved, come.length);
   assert.deepEqual(s.tochi.mh.pal, come);
@@ -151,6 +152,26 @@ for (const ids of [[], ['p1','k027'], ['p1','k013','k032','k027','k109','k152']]
   // 仲間が後から増えると、空いている分だけ来る
   s.friends.push('k200');
   assert.equal(join(), come.length < pals ? 'k200' : null);
+}
+{
+  // 保存できない時：何も減らず、記録も残らず、もう一度できる。待っている間の2回目は引かない。
+  const quiet = console.error; console.error = () => {};
+  for (const fail of [async () => false, () => Promise.reject(new Error('いっぱい')), () => { throw new Error('こわれた'); }, async () => undefined]) {
+    const s = start(1800); C.bricks(s, used);
+    const before = clone(s);
+    assert.deepEqual(await C.mhBuy(s, used, fail), { ng: 1 });
+    assert.deepEqual(s, before); assert.equal(C.bricks(s, used), used + 1800);
+    assert.deepEqual(await buy(s), { take: price }); assert.equal(C.bricks(s, used), used + 300);
+  }
+  console.error = quiet;
+  const s = start(4000); let finish, done = false;
+  const first = C.mhBuy(s, used, () => new Promise(f => finish = f)).then(r => { done = true; return r; });
+  assert.equal(await C.mhBuy(s, used, () => assert.fail('2回目の保存')), null);
+  await new Promise(f => setTimeout(f, 30)); assert.equal(done, false, '保存の返事より先に答えない');
+  finish(true); assert.deepEqual(await first, { take: price });
+  assert.equal(C.bricks(s, used), used + 2500);
+}
+console.log('不足・ちょうど・二重・保存できない時・再開・置いた分・旧版・brqと取り消し・仲間 OK');
 }
 {
   const K = require('../js/kawatta.js'), L = require('../data/kawatta.js');
@@ -165,7 +186,7 @@ for (const ids of [[], ['p1','k027'], ['p1','k013','k032','k027','k109','k152']]
     assert.deepEqual(shown, [0,1]);
   }
 }
-console.log('不足・ちょうど・二重・再開・置いた分・旧版・brqと取り消し・仲間・お知らせ2日間 OK');
+console.log('お知らせ2日間 OK');
 
 global.window = global;
 require('../../game/gm3d_lib.js');
@@ -263,7 +284,7 @@ async function screen() {
   const el = document.querySelector('.tc'), voices = [], seen = {}, snd = [];
   global.Yomi = { ok: () => true, say: text => voices.push(text) };
   Object.defineProperties(el, { clientWidth: {value: 360}, clientHeight: {value: 640} });
-  let s, closed = 0, saved = 0, board, still = false, gathered = 0;
+  let s, closed = 0, saved = 0, board, still = false, gathered = 0, disk = async () => true;
   const friends = ['k013','k027','k032','k109','k152'], save = () => saved++;
   function open() {
     board = TochiMonsterHouse.open({
@@ -271,12 +292,12 @@ async function screen() {
       model: { read: () => s.tochi.mh, next: () => C.mhNext(s), join: () => C.mhJoin(s, save), art: () => ({idle:'pal',joy:'joy'}) },
       seen, learned: k => seen['dk_' + k] = 1, snd: k => snd.push(k), left: () => C.bricks(s, used) - used,
       block: () => document.createElement('canvas'), leave: () => closed++,
-      buy: () => C.mhBuy(s, used, save), gather: async () => { gathered++; C.hako(s, 8); }
+      buy: () => C.mhBuy(s, used, () => { save(); return disk(); }), gather: async () => { gathered++; C.hako(s, 8); }
     });
   }
   const button = k => el.querySelector('[data-mh=' + k + ']'), root = () => el.querySelector('.tc-mh');
   const frame = n => { while (n-- > 0) board.step(0.05); }, wait = ms => new Promise(f => setTimeout(f, ms));
-  const left = () => C.bricks(s, used) - used;
+  const left = () => C.bricks(s, used) - used, tick = () => wait(5);
   function child(n, ids) { s = start(n); s.friends = (ids || friends).slice(); saved = 0; if (root()) board.close(); open(); }
   // 足りない子
   child(1490);
@@ -298,9 +319,27 @@ async function screen() {
   button('no').click(); assert.ok(el.querySelector('.tc-mh-pay').hidden);
   button('build').click(); button('back').click();
   assert.ok(root() && closed === 0 && el.querySelector('.tc-mh-pay').hidden); assert.equal(left(), 1506);
+  // 「まだ」で閉じて すぐ開き直しても、毎回0.9秒 待つ（前の待ちが残らない）
+  button('build').click(); await wait(600); button('no').click(); button('build').click(); await wait(450);
+  assert.ok(button('yes').disabled, '開き直して0.45秒では払えない');
+  button('yes').click(); button('yes').onclick(); await tick(); assert.deepEqual([saved, left()], [0, 1506]);
+  await wait(550); assert.equal(button('yes').disabled, false); button('no').click();
+  // 保存できない：減らず、建たず、同じ窓で もう一度。保存の返事が来るまでは建て始めず、閉じるボタンも待つ
+  let reply; const quiet = console.error; console.error = () => {};
+  disk = () => new Promise(f => reply = f);
+  button('build').click(); await wait(950); button('yes').click(); await tick();
+  assert.ok(el.querySelector('.tc-mh-pay').dataset.wait && button('no').disabled && root().dataset.state !== 'grow');
+  button('back').click(); button('no').click(); button('yes').onclick(); assert.ok(root() && !el.querySelector('.tc-mh-pay').hidden); assert.equal(closed, 0);
+  reply(false); await tick();
+  assert.deepEqual([root().dataset.state, left(), s.tochi.mh, saved], ['ready', 1506, undefined, 1]);
+  assert.match(el.querySelector('.tc-mh-pay').textContent, /へっていないよ.*もういちど/); assert.ok(button('yes').disabled && !button('no').disabled);
+  assert.match(voices.at(-1), /もういちど/);
+  disk = () => Promise.reject(new Error('だめ')); await wait(950); button('yes').click(); await tick();
+  assert.deepEqual([root().dataset.state, left()], ['ready', 1506]);
+  button('no').click(); disk = async () => true; saved = 0; console.error = quiet;
   // 払う。連打しても1回だけ
   button('build').click(); await wait(950);
-  button('yes').click(); button('yes').click(); button('yes').onclick(); button('build').click();
+  button('yes').click(); button('yes').click(); button('yes').onclick(); button('build').click(); await tick();
   assert.deepEqual([saved, left(), root().dataset.state], [1, 6, 'grow']);
   frame(20);
   assert.ok(el.querySelectorAll('.tc-mh-bit').length > 2);
@@ -319,7 +358,7 @@ async function screen() {
   button('back').click(); assert.equal(view.isDay, true);
   assert.equal(el.childElementCount, 0); assert.equal(closed, 1);
   // 引っ越しの途中で閉じても、残りは次に開いた時に来る
-  child(1500, friends.slice(0, 3)); button('build').click(); await wait(950); button('yes').click();
+  child(1500, friends.slice(0, 3)); button('build').click(); await wait(950); button('yes').click(); await tick();
   button('skip').click(); button('skip').click();
   assert.equal(root().dataset.state, 'done'); assert.equal(el.querySelectorAll('.tc-mh-bit').length, 0);
   frame(50); assert.equal(s.tochi.mh.pal.length, 1);
@@ -327,19 +366,20 @@ async function screen() {
   assert.deepEqual([s.tochi.mh.pal.length, left(), saved], [3, 0, 4]);
   // 動かさない設定：すぐ完成し、仲間も はじめからいる。案内の字と音は同じに出る
   still = true; snd.length = 0;
-  child(1700); button('build').click(); await wait(950); button('yes').click();
+  child(1700); assert.ok(root().classList.contains('still')); button('build').click(); await wait(950); button('yes').click(); await tick();
   assert.deepEqual([root().dataset.state, root().dataset.pals, left()], ['done', '5', 200]);
   assert.match(el.querySelector('.tc-mh-tip').textContent, /かんせい/); assert.ok(snd.includes('win'));
   assert.equal(el.querySelectorAll('.tc-mh-bit').length, 0);
   board.close(); still = false;
   // 仲間がまだ いない子
-  child(1500, []); button('build').click(); await wait(950); button('yes').click(); button('skip').click(); frame(120);
+  child(1500, []); button('build').click(); await wait(950); button('yes').click(); await tick(); button('skip').click(); frame(120);
   assert.deepEqual([root().dataset.state, root().dataset.pals], ['done', '0']);
   board.close();
   dom.window.close();
   console.log('足りない・確かめの窓・連打・途中で閉じる・とばす・引っ越し・動かさない設定・中・夜 OK');
 }
 (async () => {
+  await money();
   if (process.env.JSDOM) await screen();
   view.free(); renderer.dispose();
   console.log('OK');

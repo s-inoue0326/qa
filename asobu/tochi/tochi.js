@@ -1080,11 +1080,11 @@
         T: T3, view: V, renderer: ren, el: el, icons: I, model: model, rule: TM.rule.monster_house,
         still: opt.still, seen: opt.seen, learned: learned, snd: snd, gather: gather,
         left: function () { return W.rest(); },
-        block: function () { return copy(C.KEY.kin.id); },
-        buy: function () {
+        block: function () { return copy(C.BY[10].id); },   // 「あつめる」で もらう絵（gather の prize）と同じ。金のブロックは別の材料
+        buy: async function () {
           if (dead || !plaza) return null;
-          var used = W.used(), result = model.buy(used);
-          RULE.pool = model.total(used);
+          var result = await model.buy(W.used());
+          if (!dead) RULE.pool = model.total(W.used());
           return result;
         },
         leave: function () {
@@ -2101,7 +2101,7 @@
     function step(dt, more) {
       if (plaza) {
         if (!document.hidden && !(root.Clock && root.Clock.paused) && !document.querySelector('body > .ov')) {
-          plaza.step(dt); heavy(dt);
+          plaza.step(dt + (more || 0)); heavy(dt);   // 重い時も、建つ長さは時計どおり
         }
         return;
       }

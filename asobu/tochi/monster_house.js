@@ -101,9 +101,9 @@
     var T = o.T, V = o.view, I = o.icons, model = o.model, rule = o.rule, el = o.el, plot = root.TochiMachi.MONSTER_HOUSE;
     var scene = new T.Scene(), camera = new T.PerspectiveCamera(46, 1, 0.1, 140);
     var panel = document.createElement('div'), night = !V.isDay, wasDay = V.isDay;
-    var house, garden, pals, grow, state, time = 0, busy = false, gone = false, moving = false, arrival = 1, pause = 0, LONG = 6.5;
+    var house, garden, pals, grow, state, time = 0, busy = false, gone = false, moving = false, arrival = 1, pause = 0, wait = 0, LONG = 6.5;
     var yaw = 0.16, target = yaw, inside = false, zoom = 0, near = 0, drag, voice;
-    panel.className = 'tc-mh';
+    panel.className = 'tc-mh' + (o.still ? ' still' : '');
     panel.innerHTML = '<header><button data-mh="back">' + I.l + 'まち</button><b>' + plot.n +
       '</b><button data-mh="day"></button></header>' +
       '<div class="tc-mh-stock"><i></i><strong></strong></div><button data-mh="inside"></button>' +
@@ -206,7 +206,7 @@
       else camera.clearViewOffset();
       camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     }
-    // 下から伸びる。見えている上のはしに金のブロックの輪を置き、手元のブロックが そこへ飛ぶ
+    // 下から伸びる。見えている上のはしにブロックの輪を置き、手元のブロックが そこへ飛ぶ
     function rise() {
       build();
       grow = { t: 0, next: 0, bits: [], show: V.monsterRise(house), ring: V.monsterRing(), left: o.left() };
@@ -228,14 +228,15 @@
         bit.el.className = 'tc-mh-bit'; panel.appendChild(bit.el); g.bits.push(bit);
         if (bit.a % 3 === 1) o.snd('put');
       }
-      var from = stock.getBoundingClientRect(), base = panel.getBoundingClientRect(), n = g.bits.n;
+      var from = find('.tc-mh-stock').getBoundingClientRect(), base = panel.getBoundingClientRect(), n = g.bits.n;
       g.bits = g.bits.filter(function (b) {
         b.t += dt;
         var v = b.t / 0.75, side = (b.a * 7 % 11 / 10 - 0.5) * 1.7;
         if (v >= 1) { b.el.remove(); return false; }
         var scale = g.ring.scale.x, p = new T.Vector3(10 + Math.sin(side) * plot.radius * scale, y + 0.7, 10 + Math.cos(side) * plot.radius * scale).project(camera);
-        var x0 = from.left - base.left + 10, y0 = from.top - base.top + 10;
-        var x = x0 + ((1 + p.x) * el.clientWidth / 2 - x0) * v, z = y0 + ((1 - p.y) * el.clientHeight / 2 - y0) * v - Math.sin(v * Math.PI) * 60;
+        var x0 = from.right - base.left + 28, y0 = (from.top + from.bottom) / 2 - base.top;   // 手元の数を隠さないように、札の右から出す
+        // 先に下へ、後から横へ。左へ行く時も札を横切らない
+        var x = x0 + ((1 + p.x) * el.clientWidth / 2 - x0) * v * v * v, z = y0 + ((1 - p.y) * el.clientHeight / 2 - y0) * v;
         b.el.style.transform = 'translate(' + x + 'px,' + z + 'px) translate(-50%,-50%) scale(' + (1 - v * 0.35) + ')';
         return true;
       });
@@ -266,21 +267,38 @@
     }
     function ask(open) {
       pay.hidden = !open;
+      clearTimeout(wait);
       if (!open) return;
       var n = o.left();
-      pay.querySelector('p').textContent = 'てもち ' + n + ' → ' + (n - rule.price) + 'こ';
-      // 続けて押した指で払わないように、少しの間 押せない
+      offer('てもち ' + n + ' → ' + (n - rule.price) + 'こ', I.dome + 'たてる', 'ブロックを ' + rule.price + 'こ つかって たてるよ。いい？');
+    }
+    // 続けて押した指で払わないように、出すたびに0.9秒 押せない。前に出した時の待ちは、必ず消してから始める
+    function offer(line, label, voice) {
+      pay.querySelector('p').textContent = line;
+      yes.innerHTML = label;
       yes.disabled = true;
-      setTimeout(function () { yes.disabled = false; }, 900);
-      say('ブロックを ' + rule.price + 'こ つかって たてるよ。いい？');
+      clearTimeout(wait);
+      wait = setTimeout(function () { yes.disabled = false; }, 900);
+      say(voice);
     }
     function can() { return !busy && !grow && pay.hidden; }
     make.onclick = function () { if (can() && !state && o.left() >= rule.price) { o.snd('tap'); ask(true); } };
-    key('no').onclick = function () { o.snd('tap'); ask(false); };
-    yes.onclick = function () {
-      if (pay.hidden || yes.disabled || grow) return;
+    key('no').onclick = function () { if (!busy) { o.snd('tap'); ask(false); } };
+    // 保存できたのを見てから建て始める。できなければ何も減らさず、同じ窓で「もういちど」
+    yes.onclick = async function () {
+      if (pay.hidden || yes.disabled || grow || busy) return;
+      busy = true; yes.disabled = key('no').disabled = true; pay.dataset.wait = 1;
+      var result = null;
+      try { result = await o.buy(); } catch (error) { console.error(error); result = { ng: 1 }; }
+      busy = false; key('no').disabled = false; delete pay.dataset.wait;
+      if (gone) return;
+      update();
+      if (result && result.ng) {
+        o.snd('dodge');
+        return offer('ブロックは へっていないよ', I.redo + 'もういちど', 'うまく できなかったよ。ブロックは へっていないよ。もういちど おしてね。');
+      }
       ask(false);
-      if (o.buy()) { target = 0.16; rise(); } else build();
+      if (result) { target = 0.16; rise(); } else build();
     };
     gather.onclick = async function () {
       if (!can()) return;
@@ -314,7 +332,7 @@
     panel.onpointerup = panel.onpointercancel = function () { drag = null; };
     function close() {
       if (gone) return;
-      gone = true; clear(); V.day(wasDay);
+      gone = true; clearTimeout(wait); clear(); V.day(wasDay);
       panel.remove(); el.classList.remove('tc-mh-open');
     }
     back.onclick = function () {

@@ -14,7 +14,7 @@ async function run(browser, width, height) {
   const size = width + 'x' + height, errors = [];
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, serviceWorkers: 'block' });
   const p = await ctx.newPage();
-  p.setDefaultTimeout(15000);
+  p.setDefaultTimeout(90000);   // 遅い機械でも、立体の用意と撮影を待てる長さ
   p.on('pageerror', e => errors.push(e.message));
   await ctx.route('**/*', async route => {
     const url = new URL(route.request().url()), file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
@@ -28,11 +28,11 @@ async function run(browser, width, height) {
   await p.addInitScript(({ town, ids, price }) => {
     window.POWER = window.TANE = 380; window.TOWN = town; window.POOL = 0;
     window.SEEN = { dk_town: 1, dk_hit: 1, dk_mhVisit: 1, dk_gather: 1 };
-    window.REC = null; window.FRIENDS = ids.slice(); window.PAID = 0;
+    window.REC = null; window.FAIL = 0; window.FRIENDS = ids.slice(); window.PAID = 0;
     // 計算は本編と同じ決まり。本編そのものは monster_house.js が見る
     window.HOUSE = {
       read: () => window.REC, total: used => used + window.POOL,
-      buy: () => { if (window.REC || window.POOL < price) return null; window.POOL -= price; window.PAID++; window.REC = { use: price, pal: [] }; return { take: price }; },
+      buy: async () => { if (window.REC || window.POOL < price) return null; if (window.FAIL) { window.FAIL--; return { ng: 1 }; } window.POOL -= price; window.PAID++; window.REC = { use: price, pal: [] }; return { take: price }; },
       next: () => window.REC && window.REC.pal.length < 5 && window.FRIENDS.find(id => !window.REC.pal.includes(id)) || null,
       join: () => { const id = window.HOUSE.next(); if (id) window.REC.pal.push(id); return id; },
       art: id => ({ idle: '../img/kid/' + id + '_1_idle.webp', joy: '../img/kid/' + id + '_1_joy.webp', flip: true })
@@ -66,6 +66,9 @@ async function run(browser, width, height) {
         if (a.x < 0 || a.y < 0 || a.right > innerWidth + 1 || a.bottom > innerHeight + 1) bad.push('画面外 ' + n);
         l.slice(i + 1).forEach(([m, b]) => { if (a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1) bad.push('重なり ' + n + ' と ' + m); });
       });
+      // 飛ぶブロックは、手元の数を隠さない
+      const n = box(document.querySelector('.tc-mh-stock'));
+      for (const e of document.querySelectorAll('.tc-mh-bit')) { const a = box(e); if (a.left < n.right - 1 && a.right > n.left + 1 && a.top < n.bottom - 1 && a.bottom > n.top + 1) bad.push('飛ぶブロックが数にかぶる'); }
       for (const e of top.querySelectorAll('button,.tc-mh-left,.tc-mh-stock strong,header b')) {
         if (!on(e)) continue;
         const r = document.createRange(), rows = new Set();
@@ -86,13 +89,19 @@ async function run(browser, width, height) {
   await p.locator('.tc-ov button', { hasText: 'おわり' }).click();
   assert.equal(await p.evaluate(() => window.POOL), 628);
   await visit(price + 300, null); await shot('02_たまった');
-  await button('build').click({ force: true }); await shot('03_払う前の確かめ');
+  // 押せない間かは、開いたその場で見る（撮影に0.9秒より長くかかる機械があるため）
+  const open = () => p.evaluate(() => { document.querySelector('[data-mh=build]').click(); return document.querySelector('[data-mh=yes]').disabled; });
+  assert.ok(await open()); await shot('03_払う前の確かめ');
   assert.equal(await p.evaluate(() => window.PAID), 0);
-  assert.ok(await button('yes').isDisabled());
   await button('no').click();
   assert.deepEqual(await p.evaluate(() => [window.PAID, window.POOL]), [0, price + 300]);
-  await button('build').click({ force: true }); await p.waitForTimeout(1000);
-  await button('yes').click();
+  // 保存できない時：減らず、もう一度できる
+  await p.evaluate(() => { window.FAIL = 1; }); await open(); await button('yes').click();
+  await p.waitForFunction(() => /へっていないよ/.test(document.querySelector('.tc-mh-pay p').textContent)); await shot('14_保存できない');
+  assert.deepEqual(await p.evaluate(() => [window.PAID, window.POOL, document.querySelector('.tc-mh').dataset.state]), [0, price + 300, 'ready']);
+  await button('no').click();
+  await open();
+  await button('yes').click(); await p.waitForSelector('.tc-mh[data-state=grow]');
   assert.deepEqual(await p.evaluate(() => [window.PAID, window.POOL]), [1, 300]);
   await frames(40); await shot('04_のびる1'); await frames(30); await shot('05_のびる2'); await frames(30); await shot('06_のびる3');
   await frames(32); await p.waitForSelector('.tc-mh[data-state=done]'); await frames(20); await shot('07_完成');
@@ -113,13 +122,17 @@ async function run(browser, width, height) {
   await button('inside').click(); await frames(40);
   await button('day').click(); await frames(3); await shot('11_夜'); await button('day').click();
   // 途中で町へ戻っても、次に開くと建っている
-  await visit(price, null); await button('build').click({ force: true }); await p.waitForTimeout(1000); await button('yes').click(); await frames(10);
+  await visit(price, null); await open(); await button('yes').click(); await p.waitForSelector('.tc-mh[data-state=grow]'); await frames(10);
   await button('back').click(); await visit(0, await p.evaluate(() => window.REC));
   assert.equal(await p.evaluate(() => document.querySelector('.tc-mh').dataset.state), 'done');
   // とばす
-  await visit(price, null); await button('build').click({ force: true }); await p.waitForTimeout(1000); await button('yes').click(); await frames(10);
+  await visit(price, null); await open(); await button('yes').click(); await p.waitForSelector('.tc-mh[data-state=grow]'); await frames(10);
   await button('skip').click();
   assert.equal(await p.evaluate(() => document.querySelector('.tc-mh').dataset.state), 'done');
+  // 重い時：1コマ0.15秒でも、建つ長さは6.5秒のまま（0.05秒をこえた分も進む）
+  await visit(price, null); await open(); await button('yes').click(); await p.waitForSelector('.tc-mh[data-state=grow]');
+  const slow = n => p.evaluate(n => { for (let i = 0; i < n; i++) Tochi.now.step(0.05, 0.1); return document.querySelector('.tc-mh').dataset.state; }, n);
+  assert.equal(await slow(42), 'grow'); assert.equal(await slow(3), 'done');
   // 仲間が2体だけ
   await p.evaluate(() => { window.FRIENDS = window.FRIENDS.slice(0, 2); });
   await visit(40, { use: price, pal: ids.slice(0, 2) }); await shot('12_仲間が2体');

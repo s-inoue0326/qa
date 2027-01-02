@@ -262,13 +262,17 @@
       return Math.max(used, t.br.b + earned - use);
     };
     // モンスターハウス（町の広場）。rules.json の price こを一度だけ払うと建つ。足りない間は何も引かない。
-    // 払った時点で記録するので、建つ様子の途中で閉じても、次に開けば建っている。2回目は null（二重に引かない）。
+    // save は「保存できたら true」の約束を返す物。保存できてから { take } を返し、だめなら払う前に戻して { ng: 1 }（何も減らない。もう一度できる）。
+    // 待っている間の2回目と、もう建っている時・足りない時は null（二重に引かない）。建てる演出は { take } の後に始める。
     C.mhBuy = function (s, used, save) {
       var t = s.tochi = s.tochi || {}, rule = R.machi.monster_house;
-      if (t.mh || !Number.isSafeInteger(used) || used < 0 || C.bricks(s, used) - used < rule.price) return null;
-      t.mh = { use: rule.price, pal: [] };
-      save();
-      return { take: rule.price };
+      if (t.mh || !Number.isSafeInteger(used) || used < 0 || C.bricks(s, used) - used < rule.price) return Promise.resolve(null);
+      var h = t.mh = { use: rule.price, pal: [] };
+      return new Promise(function (ok) { ok(save()); }).catch(function (e) { console.error(e); return false; }).then(function (ok) {
+        if (ok === true) return { take: rule.price };
+        if (s.tochi && s.tochi.mh === h) delete s.tochi.mh;
+        return { ng: 1 };
+      });
     };
     // 次に引っ越して来る仲間。いっぱいか、まだ来ていない仲間がいなければ null。仲間の一覧や戦いの編成は変えない
     C.mhNext = function (s) {

@@ -1262,7 +1262,12 @@
       }
       var monsterHouse = {
         read: function () { return s.tochi && s.tochi.mh; },
-        buy: function (used) { return C.mhBuy(s, used, save); },
+        // 端末が8秒 返事をしない時も、できなかった事にする。戻した記録も保存し、遅れて入った「払った記録」を残さない
+        buy: function (used) {
+          return C.mhBuy(s, used, function () {
+            return Promise.race([save(), new Promise(function (ok) { setTimeout(function () { ok(false); }, 8000); })]);
+          }).then(function (r) { if (r && r.ng) save(); return r; });
+        },
         next: function () { return C.mhNext(s); },
         join: function () { return C.mhJoin(s, save); },
         total: function (used) { return C.bricks(s, used); },
