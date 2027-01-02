@@ -9,6 +9,8 @@ module.exports = async function (p, packs) {
   if (!process.env.IN) await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () { if (!window.GameCore) return; var m = GameCore.make; GameCore.make = function () { var C = m.apply(this, arguments); C.askIn = function () { return false; }; return C; }; }); });
   // 指で線を引く遊びの始まりの案内は、見た後にしておく（案内そのものは yubi_look.js が見る）
   await p.addInitScript(function () { try { if (localStorage.getItem('annai')) return; var m = {}; ['ten', 'musubi', 'meiro'].forEach(function (k) { m[k] = { n: 1, d: Date.now() }; }); localStorage.setItem('annai', JSON.stringify(m)); } catch (e) {} });
+  // 線つなぎの、やる前の動く見本も出さない（見本そのものは yubi_ikkai_look.js が window.__tame で見る）
+  await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () { if (window.Yubi) ['one', 'play'].forEach(function (k) { var f = Yubi[k]; if (f) Yubi[k] = function (o) { o.tame = o.tame && !!window.__tame; return f(o); }; }); }); });
   // たまごの授業のさそい（1日1回の札）も出さない。札が前に出ている間は 後ろのボタンを押せないため。HODO=1 で本当の決まりのまま（hodo.js・hodo_moji.js が見る）
   if (!process.env.HODO) await p.addInitScript(function () { document.addEventListener('DOMContentLoaded', function () { if (!window.GameCore) return; var m = GameCore.make; GameCore.make = function () { var C = m.apply(this, arguments); C.hdAsk = function () { return null; }; return C; }; }); });
   // 世界の伝説（densetsu.js）も、見た後にしておく（文と画面は test/densetsu.js が見る）

@@ -485,6 +485,9 @@
       var S = s.small, w = S.fl = S.fl || {}, z = w[kind] = w[kind] || {}, Y = C.Yubi, yb = Y.KINDS.indexOf(kind) >= 0, d = S.day; if (!d || d.d !== day) d = S.day = { d: day, k: {} }; d.k[kind] = (d.k[kind] || 0) + 1;
       S.lv[kind] = T.nao.level(z, yb ? Y.level(S, kind) : S.lv[kind], smallMax(S, kind, day), r.ok, r); if (S.sk && S.sk[kind]) S.sk[kind].n = 0; S.last = (S.last || []).concat(r.ok ? 1 : 0).slice(-R.learn.master.last);   // 種類ごとに、続けて外れたら下へ、続けて合ったら上へ（naoshi.js）
     };
+    // 線つなぎ（点つなぎ・かずつなぎ）を、1回もまちがえずにできた時のコイン。画面の札に出す数も、ここから。S.ik＝{ 種類: 1回でできた数 }（0の間は、やる前に見本を見せる）
+    C.ikCoin = function (kind) { var V = R.learn.ikkai; return V && V.kinds.indexOf(kind) >= 0 && !C.ieNow() ? V.coin : 0; };
+    C.ikGet = function (s, S, kind) { var n = C.ikCoin(kind); if (n) { s.coin += n; S.ik = S.ik || {}; S.ik[kind] = (S.ik[kind] || 0) + 1; } return n; };
     // 冒険の中の1問。経験値・たまご・仲間・合体のゲージ・ボスのランプは、ほかの学年と同じに進む。算数の段の記録には入れない
     C.smallFight = function (s, B, r, day) {
       var S = s.small, q = s.quiz, d = C.quizDay(s, day), h = s.hero, e = Math.round(R.learn.exp * (r.right ? 1 : R.learn.fixed)), k = 'small|' + r.small, a = { step: T.top(h), k: k, right: r.right, day: day, quit: r.quit, sec: r.sec }, o = {}, was = h.seen[k], od = !!S.at && S.at !== day;
