@@ -12,11 +12,11 @@
   // KEEP＝控えの数、SHOW＝一覧に出す数。印を付けた事のある問題（mk）は、その日の間ずっと控えと一覧に残す（いつでも外せるように）。計算し直すのに間の問題も要るので、そこから後ろは全部残す。多くても MAX 問
   var KEEP = 12, SHOW = 5, NAO = 5e12, MAX = 40, SEP = '\t';
   // 1つずつ見る欄。[道, その下を何段 分けるか]。ボスの扉（small.last）・今日の分（ow）・復習の並び（nao.q）は、わざと見ない
-  var MAP = [[['hero', 'st'], 1], [['hero', 'kan'], 1], [['hero', 'kana'], 1], [['hero', 'miss'], 0], [['sub'], 1], [['subSt'], 1], [['nao', 'l'], 1], [['got'], 1], [['best'], 1]];
+  var MAP = [[['hero', 'st'], 1], [['hero', 'kan'], 1], [['hero', 'kana'], 1], [['hero', 'miss'], 0], [['sub'], 1], [['subSt'], 1], [['nao', 'l'], 1], [['got'], 1], [['best'], 1], [['nig'], 1]];
   var LV = ['now', 'up', 'bad', 'run', 'adv', 'fd', 'hot'];   // 算数の段は、7つで1組（1つだけ戻すと合わなくなる）
   var CNT = ['n', 'sn', 'ok', 'sok', 're', 'reOk', 'ko', 'kt', 'kok'], BACK = ['ok', 'sok', 're', 'reOk', 'ko', 'kt', 'kok'];
   // 包む所：名前 → r（1問の結果）が何番目の引数か。END＝ここで1問が終わる
-  var END = { packDone: 0, subDone: 0, subFight: 1, quizDone: 2, smallFight: 1, smallDone: 1, sanDone: 0, kanjiDone: 0, kanjiWordDone: 0, kanaDone: 0 }, MID = ['askLog', 'pend', 'kanjiPaper'];
+  var END = { packDone: 0, subDone: 0, subFight: 1, quizDone: 2, smallFight: 1, smallDone: 1, sanDone: 0, kanjiDone: 0, kanjiWordDone: 0, kanaDone: 0, nigDone: 1 }, MID = ['askLog', 'pend', 'kanjiPaper', 'nigMiss'];
 
   function cp(v) { return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
   function str(v) { return v === undefined ? null : JSON.stringify(v); }
@@ -88,7 +88,7 @@
       while (L.some(function (x) { return x.t === t; })) t++;
       e = { k: k, t: t, d: day, n: my && my.n || '', s: Math.round(my && my.s || r.sec || 0), r: (r.right != null ? r.right : r.ok != null ? r.ok : r.g !== 'miss') ? 1 : 0, ids: (my && my.ids || []).filter(function (i) { return !L.some(function (x) { return x.ids.indexOf(i) >= 0; }); }), ch: diff(cur.u, units(s, k)), dd: {} };
       if (r.cnt) e.cnt = 1; if (r.mita) e.mi = 1; Object.keys(chain).forEach(function (u) { e.ch[u] = [chain[u].a, chain[u].z]; (e.x = e.x || {})[u] = chain[u].x; });
-      if (!r.small && !r.probe && !r.same && r.sub !== 'pk' && r.sub !== 'q3' && r.step != null) { var nu = ['nao', 'l', (r.sub || 'ma') + '|' + r.step + '|' + r.k].join(SEP), nv = get(s, nu), nl = s.nao && s.nao.l || {}, full = Object.keys(e.ch).some(function (u) { return u !== nu && !u.indexOf('nao' + SEP) && e.ch[u][1] === null; }); if (!e.ch[nu]) e.ch[nu] = [nv, nv]; if (e.ch[nu][0] !== null || !full && Object.keys(nl).length < 40) e.nk = nu; }   // 印を付けた時、次の日の出し直しに入れるため（いっぱいなら入れない）
+      if (!r.small && !r.probe && !r.same && !r.fk && r.sub !== 'pk' && r.sub !== 'q3' && r.step != null) { var nu = ['nao', 'l', (r.sub || 'ma') + '|' + r.step + '|' + r.k].join(SEP), nv = get(s, nu), nl = s.nao && s.nao.l || {}, full = Object.keys(e.ch).some(function (u) { return u !== nu && !u.indexOf('nao' + SEP) && e.ch[u][1] === null; }); if (!e.ch[nu]) e.ch[nu] = [nv, nv]; if (e.ch[nu][0] !== null || !full && Object.keys(nl).length < 40) e.nk = nu; }   // 印を付けた時、次の日の出し直しに入れるため（いっぱいなら入れない）
       if (r.quit) e.q = 1; Object.keys(c).forEach(function (x) { if (c[x] > c0[x]) e.dd[x] = c[x] - c0[x]; }); s.osh = trim(L.concat(e)); if (n && n.k === k) delete s.osn; if (hit) mark(s, e, true); else { try { hit = auto(s, r, k, my); } catch (x) { console.error(x); hit = false; } if (hit) mark(s, e, true, true); }
     }
     function trim(L) { var i = L.map(function (x) { return x.mk || x.os; }).indexOf(1), n = Math.max(0, L.length - KEEP); return L.slice(Math.max(L.length - MAX, i < 0 ? n : Math.min(i, n))); }
@@ -97,6 +97,7 @@
       var n = no(e.d), p = u.split(SEP), v = JSON.parse(t), x = JSON.parse(z0);
       if (p[0] === 'pack') { v = v || { r: 0, d: '', n: 0, w: 0 }; if (!e.cnt) v.n++; v.d = v.v = e.d; v.q = 0; if (x && x.c) v.c = x.c; return str(v); }
       if (p[0] === 'ms') { v = v || { b: 0, due: n + 1, l: [], f: e.d }; v.no = n; if (v.due <= n) v.due = n + 1; return str(v); }
+      if (p[0] === 'nig' && x) { v = v || { t: x.t, b: 0, due: n + 1, n: 0, m: 0 }; v.no = n; if (v.due <= n) v.due = n + 1; return str(v); }   // ことば・九九の復習（fuku.js の にがて）
       if (p[0] === 'hero' && (p[1] === 'kan' || p[1] === 'kana') && x) { v = v || { b: 0, due: n + 1, n: 0 }; v.no = n; v.day = x.day; v.k = x.k; if (v.due <= n) v.due = n + 1; return str(v); }
       if (u === e.nk) { v = v || { i: 0, w: 0 }; v.d = n + 1; return str(v); } return t;
     }

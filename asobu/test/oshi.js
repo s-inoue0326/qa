@@ -129,4 +129,6 @@ is('1日だけ続いても まだ', tt({ a: [te(), te(), te(), te(), te(), te()]
 var Da = require('../js/dasu.js'); is('3けた×2けたを見分ける', ['706 × 61 は？', '61×706＝', '70 × 100', '517 × 6 は？', '43 × 26 は？', '1000 × 12', '706 ＋ 61 は？', ''].map(Da.tani), ['m32', 'm32', 'm32', 'm31u', 'm22', '', Da.kata('706 ＋ 61 は？'), '']); is('復習の種類には入れない', [Da.kata('706 × 61 は？'), Da.T.m32, Da.na('m32'), Da.na('m22')], ['', undefined, '3けた×2けた', '2けた×2けた']);
 P[1].q.push(['706 × 61 は？', '43066', []]); U3 = { u: { m22: 1, m32: 1 }, l: [{ id: 'g1' }] }; O.us = us; s = p3(); kk(s, 4, true); kk(s, 0, true); kk(s, 2, true); is('3けた×2けたにも 自動で印', s.osh.map(function (x) { return x.au || 0; }), [1, 1, 0]); O.us = null;
 is('3けた×2けたの 1人でできたかも', Ki.teach({ a: [te({ q: '706 × 61 は？' })] }, { m32: 1 }, C.fk.tani)[0].n, 1);
+// ことば・九九の復習（fuku.js の にがて）：教えた1問は、段もまちがいの回数も動かさず、次の日にもう一度
+[[true, 'できた'], [false, '外れた']].forEach(function (v) { var s = paper(), t0 = Date.UTC(2027, 0, 1) / 864e5; s.nig = { '6x4': { t: '6×4＝24', b: 1, a: t0 - 3, due: t0, n: 1, m: 1 } }; O.ask(s, '6x4'); O.tap(s); if (!v[0]) C.nigMiss(s, '6x4', '6×4＝24', day(0)); C.nigDone(s, { k: '6x4', t: '6×4＝24' }, { k: '6x4', right: v[0], sec: 5 }, day(0)); var p = s.nig['6x4']; is('九九の復習を教えた（' + v[1] + '）', [p.b, p.due - t0, p.m], [1, 1, 1]); });
 console.log(bad ? 'NG ' + bad : 'OK'); process.exit(bad ? 1 : 0);
